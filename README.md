@@ -8,12 +8,16 @@
 
 基于 sing-box 内核的 Android 网络调试与规则分流工具——连接明细、DNS 采样、泄漏自检与诊断包导出，让每一条流量都可观测、可解释、可复现。
 
-[![Release](https://img.shields.io/github/v/release/justnpcx/Starveil?label=下载最新版)](https://github.com/justnpcx/Starveil/releases)
+*An Android network-debugging and rule-based routing client on the sing-box kernel — every connection observable, explainable and reproducible.*
+
+[![Build](https://github.com/justnpcx/starveil/actions/workflows/build.yml/badge.svg)](https://github.com/justnpcx/starveil/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/justnpcx/starveil?label=%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/justnpcx/starveil/releases)
+[![Downloads](https://img.shields.io/github/downloads/justnpcx/starveil/total)](https://github.com/justnpcx/starveil/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B-green.svg)](#下载与安装)
-[![Kernel](https://img.shields.io/badge/kernel-sing--box%201.14.4-orange.svg)](docs/04-libbox-build.md)
+[![Kernel](https://img.shields.io/badge/kernel-sing--box%201.14.7-orange.svg)](docs/04-libbox-build.md)
 
-[下载](#下载与安装) · [特性](#特性) · [快速上手](#快速上手) · [文档](#文档) · [更新日志](CHANGELOG.md)
+[下载](#下载与安装) · [特性](#特性) · [截图](#截图) · [快速上手](#快速上手) · [构建](#构建) · [文档](#文档) · [更新日志](CHANGELOG.md)
 
 </div>
 
@@ -21,12 +25,14 @@
 >
 > **免责声明**：本项目为网络调试与学习研究用途的开源工具。使用者应遵守所在地法律法规与网络服务条款；因使用本工具产生的任何后果由使用者自行承担。
 
-<!-- 发布前放入四张真机截图：docs/screenshots/01-home.png 02-nodes.png 03-rules.png 04-diagnostics.png
 ## 截图
+
 <div align="center">
-<img src="docs/screenshots/01-home.png" width="200"> <img src="docs/screenshots/02-nodes.png" width="200"> <img src="docs/screenshots/03-rules.png" width="200"> <img src="docs/screenshots/04-diagnostics.png" width="200">
+<img src="docs/screenshots/home-standby-light.png" width="200" alt="待机 · 浅色">
+<img src="docs/screenshots/home-connected.png" width="200" alt="已连接">
+<img src="docs/screenshots/home-standby-dark.png" width="200" alt="待机 · 深色">
+<img src="docs/screenshots/rule-editor.png" width="200" alt="规则编辑">
 </div>
--->
 
 ## 特性
 
@@ -59,11 +65,17 @@
 
 ## 下载与安装
 
-1. 到 [Releases](https://github.com/justnpcx/Starveil/releases) 下载最新 APK（需 Android 10 / API 29 以上）。
-2. 安装时如系统提示，允许「安装未知应用」。
-3. 已装旧版可在 App 内「关于 → 版本更新」直接升级；更新包在下载后校验 SHA-256 与签名证书，不匹配不会安装。
+到 [Releases](https://github.com/justnpcx/starveil/releases) 下载对应 ABI 的 APK（需 Android 10 / API 29 以上）：
 
-想自己核对文件：下载目录里的 `SHA256SUMS` 可直接用 `sha256sum -c SHA256SUMS` 校验。
+| 文件 | 适用设备 |
+|---|---|
+| `starveil-vX.Y.Z-arm64-v8a.apk` | 主流手机 / 平板（**推荐**） |
+| `starveil-vX.Y.Z-armeabi-v7a.apk` | 旧款 32 位设备（含部分电视棒） |
+| `starveil-vX.Y.Z-x86_64.apk` | 模拟器 / x86 设备 |
+
+1. 安装时如系统提示，允许「安装未知应用」。
+2. 已装旧版可在 App 内「关于 → 版本更新」直接升级；更新包在下载后校验 SHA-256 与签名证书，不匹配不会安装。
+3. 想自己核对文件：下载目录里的 `SHA256SUMS` 可直接用 `sha256sum -c SHA256SUMS` 校验。
 
 ## 快速上手
 
@@ -83,7 +95,7 @@
   ├── :feature:editor      节点编辑
   ├── :feature:logs        日志
   └── :feature:settings    设置 / 诊断 / 备份
-:core:kernel       ── sing-box 1.14.4 自维护 fork（libbox）+ KernelBridge 唯一契约
+:core:kernel       ── sing-box 1.14.7 自维护 fork（libbox）+ KernelBridge 唯一契约
 :core:probe        ── 延迟探测 / 健康采样 / DNS 采样 / 泄漏自检
 :core:ui           ── 设计系统（主题 / 组件 / 图标）
 :core:model        ── 数据模型（Profile / ProxyGroup / Rule / 健康评分 / 选点）
@@ -104,6 +116,11 @@
 
 `checkTranslations` 校验全模块中英字符串键与占位符双向一致。内核 AAR 的构建方式（一次只编一个 ABI）见 [docs/04-libbox-build.md](docs/04-libbox-build.md)。签名密钥不入库，CI 只做 debug 构建与 lint。
 
+## 自动化
+
+- **外部 Intent**：`START` · `STOP` · `TOGGLE` 三个动作启停隧道，无界面、幂等，适合 Tasker / MacroDroid / adb（见 [docs/23](docs/23-automation.md)）
+- **本地 API**：`127.0.0.1` + Token，默认关闭，供本机自动化调用（见 [docs/14](docs/14-local-api.md)）
+
 ## 安全与隐私
 
 - 凭证加密存储、日志脱敏、备份加密，细节见 [隐私政策](docs/10-privacy-policy.md)（与 App 内版本同一份）。
@@ -115,7 +132,7 @@
 |---|---|
 | 核心能力（7 协议 / 规则分流 / Kill Switch / 订阅） | 已交付 |
 | 调试套件（连接明细 / DNS 采样 / 泄漏自检 / 诊断包） | 已交付 |
-| 体验打磨（双语 / 主题 / 字号 / 场景自动化） | 0.9.x 进行中 |
+| 体验打磨（双语 / 主题 / 字号 / 场景自动化） | 已交付 |
 | 长期日常使用验证与性能收尾 | 进行中 |
 | 公开发布准备 | 规划中 |
 
@@ -125,6 +142,16 @@
 - [本地 API](docs/14-local-api.md) · [外部自动化](docs/23-automation.md) · [规则市场](docs/15-rule-market.md)
 - [libbox 构建](docs/04-libbox-build.md) · [发布流程](docs/12-release.md) · [技术裁定](docs/24-decisions.md)
 - [更新日志](CHANGELOG.md) · [安全策略](SECURITY.md)
+
+## 贡献
+
+欢迎 Issue 与 PR。提交前请跑 `./gradlew testDebugUnitTest checkTranslations lintDebug`，并保持中英文字符串键一致；模块边界规则见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [产品指南](docs/03-top-tier-product-guide.md)。
+
+## 致谢
+
+- [sing-box](https://github.com/SagerNet/sing-box)（[SagerNet](https://github.com/SagerNet)）—— 内核，本项目在其基础上维护 [自维护 fork](docs/04-libbox-build.md)
+- [gomobile](https://github.com/sagernet/gomobile) —— Android 绑定构建
+- Jetpack Compose · Material 3 · Hilt · Room —— 应用框架
 
 ## 许可证
 
