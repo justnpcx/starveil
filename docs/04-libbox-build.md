@@ -7,24 +7,27 @@ built from the Starveil fork and consumed as an Android AAR.
 
 | | |
 |---|---|
-| Upstream | `SagerNet/sing-box`, tag **`v1.14.4`** |
-| Fork | `justnpcx/sing-box`, branch **`starveil-1.14.4`** |
-| Pinned commit | **`e15eab12f`** |
-| Reported version | **`1.14.4-e15eab12f`** |
+| Upstream | `SagerNet/sing-box`, tag **`v1.14.7`** |
+| Fork | `justnpcx/sing-box`, branch **`starveil-1.14.7`** |
+| Pinned commit | **`d4701972a`** |
+| Reported version | **`1.14.7-d4701972a`** |
 | Local tree | `$SINGBOX_DIR` |
 
-The branch is upstream v1.14.4 plus six commits, and nothing else. The four
-patch themes were replayed from `starveil-1.14.x` without changing their
-content; `git range-diff` reports every old/new pair as equivalent:
+The branch is upstream v1.14.7 plus six commits, and nothing else. Five of them
+replayed from `starveil-1.14.x` unchanged. The REALITY one did not: v1.14.7
+removed both the unconditional X25519MLKEM768 strip and the ALPN workaround
+(it now sets `NextProtos` on the TLS config before the handshake), so the
+conditional strip was re-applied to the new handshake and the ALPN override was
+dropped. That is a behaviour-preserving adaptation, not a new patch theme:
 
 | Commit | What | Why it exists |
 |---|---|---|
-| `9c6f77e4e` | XHTTP `stream-one` transport | not in upstream |
-| `a956e02c6` | XHTTP `stream-up` + `downloadSettings` | not in upstream |
-| `2f8622182` | XHTTP REALITY handshake uses uTLS | keeps the handshake on the REALITY path |
-| `acf082882` | REALITY `support_x25519mlkem768` | upstream still strips X25519MLKEM768 from the ClientHello unconditionally |
-| `397f9143d` | VLESS: multiplex wins over flow | upstream sends both when a node carries both |
-| `e15eab12f` | `LIBBOX_TAGS` replaces the default tags | lets the build select its tag set |
+| `c1886f1f4` | XHTTP `stream-one` transport | not in upstream |
+| `fedadf534` | XHTTP `stream-up` + `downloadSettings` | not in upstream |
+| `ea6cd87ee` | XHTTP REALITY handshake uses uTLS | keeps the handshake on the REALITY path |
+| `a67617b32` | REALITY `support_x25519mlkem768` | upstream dropped the option; Starveil still emits the key |
+| `768130f3d` | VLESS: multiplex wins over flow | upstream sends both when a node carries both |
+| `d4701972a` | `LIBBOX_TAGS` replaces the default tags | lets the build select its tag set |
 
 ### Branch roles and discipline
 
@@ -35,7 +38,7 @@ the 2026-11-01 incident below, so the split is written down here.
 |---|---|---|---|
 | `testing` | Mirror of upstream `SagerNet/sing-box`; the only entry point for upstream sync | Track upstream verbatim | Carry Starveil patches |
 | `starveil-1.14.x` | Patch source line: the four patch themes (six commits) are developed and kept here; every version line is replayed from it | Receive new patch commits; serve as the replay source | Be built for shipping; be merged into from upstream |
-| `starveil-1.14.4` | Shipping pinned line: upstream `v1.14.4` plus the six commits | Be the only line the build script and the checked-in `libbox.aar` take source from | Receive new work; be rebased or moved |
+| `starveil-1.14.7` | Shipping pinned line: upstream `v1.14.7` plus the six commits | Be the only line the build script and the checked-in `libbox.aar` take source from | Receive new work; be rebased or moved |
 
 Two rules follow from that table:
 
@@ -71,7 +74,7 @@ it, and the answer was that almost none of it was ours to keep: see
 
 | Component | Version | Why pinned |
 |---|---|---|
-| Go | **1.25.5** | `go.mod` requires `go 1.25.5` |
+| Go | **1.26.8** | 1.14.7's `go.mod` requires `go 1.26.0` |
 | gomobile / gobind | **v0.1.13** (`github.com/sagernet/gomobile`) | the fork's `make lib_install` |
 | Android NDK | **28.2.13676358 (r28)** | the fork's CI uses `ndk-version: r28`; see gotcha 2 |
 | JDK | 17 | `build_libbox` calls `checkJavaVersion()` and requires `openjdk 17` |
@@ -98,10 +101,10 @@ Produces, in the fork tree:
 
 | Artifact | API | ABIs | Tags | sha256 | Size |
 |---|---|---|---|---|---|
-| `libbox.aar` (checked in) | 24 | arm64-v8a, armeabi-v7a, x86_64 | the `LIBBOX_TAGS` list below | `3f601b53667bb2378e78c18b9b0e3ad10493c8e452bed0222a2ea0700f7762bb` | 58 MB |
+| `libbox.aar` (checked in) | 24 | arm64-v8a, armeabi-v7a, x86_64 | the `LIBBOX_TAGS` list below | `3a124b6b8340a28d8414bccfadba24ef2566562140ef8da085845fe5a21a137a` | 58 MB |
 
 The hash is of the file actually consumed, not of a build that was thrown away:
-`core/kernel/libs/libbox.aar`, built from `starveil-1.14.4@e15eab12f` with all
+`core/kernel/libs/libbox.aar`, built from `starveil-1.14.7@d4701972a` with all
 three ABIs. A rebuild changes the AAR contents and therefore the hash — update
 this line in the same change that replaces the file, or the document starts
 lying about the binary the app ships.
@@ -125,7 +128,7 @@ Decision (task 1): the built AAR is **checked into the repo at
 
 Rationale, against the "which keeps CI green with the least churn" standard:
 
-- **vs. CI builds from source**: that would make every CI run install Go 1.25.5,
+- **vs. CI builds from source**: that would make every CI run install Go 1.26,
   gomobile v0.1.13 and NDK r28 and spend ~10 min compiling — a toolchain cost
   with nothing to do with the app.
 - **vs. GitHub Packages**: works, but adds a publish step and a second set of
@@ -244,7 +247,7 @@ emit one APK per ABI.
 
 ```sh
 # All three env vars matter — see the traps below.
-export PATH=/opt/jdk17/bin:/opt/go/bin:$PATH
+export PATH=/opt/jdk17/bin:/usr/local/go1.26/bin:$PATH
 export JAVA_HOME=/opt/jdk17
 export ANDROID_HOME=/opt/android-sdk
 
