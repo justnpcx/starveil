@@ -27,11 +27,20 @@
 
 ## 截图
 
+**核心：调试与诊断**
+
 <div align="center">
-<img src="docs/screenshots/home-standby-light.png" width="200" alt="待机 · 浅色">
+<img src="docs/screenshots/connections.png" width="200" alt="连接明细：谁连了哪里、命中哪条规则、走的哪个节点">
+<img src="docs/screenshots/diagnostics-selfcheck.png" width="200" alt="自检：输入域名即见规则判定与去向">
+<img src="docs/screenshots/diagnostic-bundle.png" width="200" alt="诊断包：版本 / 内核 / DNS 统计，分享前可预览">
+</div>
+
+**首页与主题**
+
+<div align="center">
 <img src="docs/screenshots/home-connected.png" width="200" alt="已连接">
+<img src="docs/screenshots/home-standby-light.png" width="200" alt="待机 · 浅色">
 <img src="docs/screenshots/home-standby-dark.png" width="200" alt="待机 · 深色">
-<img src="docs/screenshots/rule-editor.png" width="200" alt="规则编辑">
 </div>
 
 ## 特性
