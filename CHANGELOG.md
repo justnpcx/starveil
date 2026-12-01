@@ -8,6 +8,18 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.38] — 2026-12-01
+
+### Changed
+
+- **Kernel sync:** sing-box 1.14.4 → 1.14.7 (fork branch `starveil-1.14.7`,
+  the six patches replayed). The REALITY ML-KEM patch needed adapting rather
+  than replaying: 1.14.7 removed the unconditional post-quantum strip and the
+  ALPN workaround, so the conditional strip is re-applied to the new handshake
+  and the ALPN override is gone (upstream now sets `NextProtos` on the TLS
+  config before the handshake). The toolchain moves to Go 1.26, which 1.14.7's
+  `go.mod` requires.
+
 ## [0.9.37] — 2026-11-15
 
 ### Changed

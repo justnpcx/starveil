@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Build sing-box `libbox` AARs for Android from the Starveil fork
-# (justnpcx/sing-box, starveil-1.14.4 — the tree at $SINGBOX_DIR).
+# (justnpcx/sing-box, starveil-1.14.7 — the tree at $SINGBOX_DIR).
 #
 # Reproducibility notes (learned the hard way — see docs/04-libbox-build.md):
 #   * Build ONE ABI at a time. `gomobile bind` compiles every ABI in parallel
@@ -24,7 +24,7 @@
 set -euo pipefail
 
 SINGBOX_DIR="${SINGBOX_DIR:-/root/sing-box}"
-GO_BIN="${GO_BIN:-/opt/go/bin}"
+GO_BIN="${GO_BIN:-/usr/local/go1.26/bin}"
 ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-/opt/android-sdk}"
 NDK_VERSION="28.2.13676358"
 GOMOBILE_VERSION="v0.1.13"
@@ -37,7 +37,7 @@ NDK_DIR="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
 die() { echo "error: $*" >&2; exit 1; }
 
 [ -d "$SINGBOX_DIR" ] || die "sing-box fork not found at $SINGBOX_DIR"
-[ -x "$GO_BIN/go" ] || die "Go not found at $GO_BIN/go (need Go 1.25.5)"
+[ -x "$GO_BIN/go" ] || die "Go not found at $GO_BIN/go (need Go 1.26)"
 [ -d "$NDK_DIR" ] || die "NDK $NDK_VERSION not found at $NDK_DIR"
 
 # gomobile shells out to gobind, so both go and $GOPATH/bin must be on PATH.
