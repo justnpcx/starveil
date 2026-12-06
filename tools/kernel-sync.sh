@@ -111,6 +111,13 @@ flock -n 9 || { log "another kernel sync holds the lock; exiting"; exit 0; }
 
 cd "$STARVEIL_DIR"
 [ -z "$(git status --porcelain)" ] || die "Starveil working tree is dirty"
+
+# Bring main up to date before reading the pin: a stale local main must not
+# make an already-released version look like the one to sync from.
+git fetch -q origin main || die "git fetch origin failed"
+git checkout -q main
+git merge -q --ff-only origin/main || die "local main cannot fast-forward to origin/main"
+
 CURRENT="$(tr -d '[:space:]' < .kernel-version 2>/dev/null || true)"
 [ -n "$CURRENT" ] || die ".kernel-version is missing"
 if [ "$CURRENT" = "$NEW" ]; then
@@ -121,10 +128,6 @@ semver_gt "$NEW" "$CURRENT" || die "$NEW is not newer than the pinned $CURRENT"
 
 log "kernel sync $CURRENT -> $NEW (Starveil $(git rev-parse --short HEAD))"
 notify "Starveil 内核升级开始" "$CURRENT → $NEW，预计 40-60 分钟" 3 "hammer"
-
-git fetch -q origin main || die "git fetch origin failed"
-git checkout -q main
-git merge -q --ff-only origin/main || die "local main cannot fast-forward to origin/main"
 
 # ---------------------------------------------------------------- fork replay
 cd "$SINGBOX_DIR"
@@ -404,6 +407,14 @@ for _ in $(seq 1 120); do
     if [ "$ASSETS" -ge 4 ]; then break; fi
 done
 [ "$ASSETS" -ge 4 ] || die "Release v$APP_VERSION did not publish 3 APKs + SHA256SUMS"
+
+# The merged feature branch has done its job. The fork's shipping branch stays:
+# it is the patch source for the next sync.
+log "deleting the merged Starveil branch $BRANCH"
+git push "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" \
+    ":refs/heads/$BRANCH" >/dev/null 2>&1 || log "warning: remote branch $BRANCH not deleted"
+git branch -d "$BRANCH" >/dev/null 2>&1 || true
+git fetch -q --prune origin || true
 
 notify "Starveil $APP_VERSION 已发布" "sing-box $NEW · 三 ABI Release 就绪" 4 "white_check_mark"
 log "DONE: Starveil $APP_VERSION with sing-box $NEW is released"
