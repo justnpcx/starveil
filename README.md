@@ -15,7 +15,7 @@
 [![Downloads](https://img.shields.io/github/downloads/justnpcx/starveil/total)](https://github.com/justnpcx/starveil/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B-green.svg)](#下载与安装)
-[![Kernel](https://img.shields.io/badge/kernel-sing--box%201.14.7-orange.svg)](docs/04-libbox-build.md)
+[![Kernel](https://img.shields.io/badge/kernel-sing--box%201.14.8-orange.svg)](docs/04-libbox-build.md)
 
 [下载](#下载与安装) · [特性](#特性) · [截图](#截图) · [快速上手](#快速上手) · [构建](#构建) · [文档](#文档) · [更新日志](CHANGELOG.md)
 
@@ -104,7 +104,7 @@
   ├── :feature:editor      节点编辑
   ├── :feature:logs        日志
   └── :feature:settings    设置 / 诊断 / 备份
-:core:kernel       ── sing-box 1.14.7 自维护 fork（libbox）+ KernelBridge 唯一契约
+:core:kernel       ── sing-box 1.14.8 自维护 fork（libbox）+ KernelBridge 唯一契约
 :core:probe        ── 延迟探测 / 健康采样 / DNS 采样 / 泄漏自检
 :core:ui           ── 设计系统（主题 / 组件 / 图标）
 :core:model        ── 数据模型（Profile / ProxyGroup / Rule / 健康评分 / 选点）

@@ -91,7 +91,7 @@ fun AboutScreen(
     val kernel = state.kernelVersion
         .takeIf { it.isNotBlank() }
         ?.substringBefore('-')
-        ?: "1.14.4"
+        ?: "1.14.8"
 
     Column(
         modifier = Modifier
