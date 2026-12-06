@@ -324,6 +324,9 @@ s = s.replace("## [Unreleased]\n\n", "## [Unreleased]\n\n" + entry, 1)
 p.write_text(s)
 PY
 
+./scripts/leak-scan.sh >/dev/null || die "leak scan found something"
+git diff --check >/dev/null || die "whitespace errors in the change"
+
 BRANCH="feat/kernel-$NEW"
 git checkout -q -b "$BRANCH" 2>/dev/null || git checkout -q "$BRANCH"
 git add -A
@@ -379,7 +382,7 @@ done
 
 log "merging PR #$PR_NUM"
 api PUT "/repos/$REPO/pulls/$PR_NUM/merge" \
-    '{"merge_method":"merge","commit_title":"Merge kernel sync to '"$NEW"'"}' >/dev/null \
+    '{"merge_method":"merge","sha":"'"$COMMIT"'","commit_title":"Merge kernel sync to '"$NEW"'"}' >/dev/null \
     || die "merge failed"
 
 git fetch -q origin main
