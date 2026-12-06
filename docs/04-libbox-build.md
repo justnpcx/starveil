@@ -306,6 +306,28 @@ zout.close()
 PY
 ```
 
+## Automatic upstream tracking
+
+`tools/kernel-watch.py` follows `SagerNet/sing-box`'s latest stable release.
+When it is newer than `.kernel-version`, the watcher runs
+`tools/kernel-sync.sh X.Y.Z`, which is the whole upgrade in one pass:
+
+1. replay the six patches from the previous `starveil-X.Y.Z` branch onto the
+   new tag (a conflict stops here and notifies; it never force-resolves one);
+2. build libbox for `arm64-v8a`, `armeabi-v7a` and `x86_64`, one ABI at a time,
+   and merge the three single-ABI AARs;
+3. update the checked-in AAR, `.kernel-version`, `CHANGELOG.md`, the README
+   badge and the version facts in this document;
+4. push a branch, open a PR, wait for the required `build` check, merge, tag
+   `v0.9.N`, and wait for the three-ABI Release.
+
+Cron runs the watcher every six hours. A failed version is recorded in
+`~/.cache/starveil-kernel-watch/failed-X.Y.Z` and is not retried, because a
+patch conflict or a red build needs a decision. After fixing the cause, clear
+the marker with `tools/kernel-watch.py --clear-failure X.Y.Z`; delete the
+leftover `starveil-X.Y.Z` and `feat/kernel-X.Y.Z` branches before retrying.
+`--dry-run` prints what the watcher would do without touching anything.
+
 ## Upgrading the core
 
 Written from the v1.14.0 → v1.14.3 upgrade, which is the one to copy.
