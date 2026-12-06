@@ -8,6 +8,17 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.39] — 2026-12-06
+
+### Changed
+
+- **Kernel sync:** sing-box 1.14.7 → 1.14.8 (fork branch `starveil-1.14.8`,
+  the six patches replayed unchanged). Upstream brings TLS-fragmentation
+  recovery after HelloRetryRequest, batched UDP inbound reads with TProxy
+  write-back, one shared file watcher for local rule-sets, QUIC error wrapping
+  and the OpenConnect Fortinet password-cache fix. The core reports
+  `1.14.8-6ae604201`.
+
 ## [0.9.38] — 2026-12-01
 
 ### Changed

@@ -20,3 +20,7 @@ Thumbs.db
 # Profiling / captures
 captures/
 *.hprof
+
+# Python tooling
+__pycache__/
+*.pyc
