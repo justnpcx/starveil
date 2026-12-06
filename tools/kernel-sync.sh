@@ -405,5 +405,13 @@ for _ in $(seq 1 120); do
 done
 [ "$ASSETS" -ge 4 ] || die "Release v$APP_VERSION did not publish 3 APKs + SHA256SUMS"
 
+# The merged feature branch has done its job. The fork's shipping branch stays:
+# it is the patch source for the next sync.
+log "deleting the merged Starveil branch $BRANCH"
+git push "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" \
+    ":refs/heads/$BRANCH" >/dev/null 2>&1 || log "warning: remote branch $BRANCH not deleted"
+git branch -d "$BRANCH" >/dev/null 2>&1 || true
+git fetch -q --prune origin || true
+
 notify "Starveil $APP_VERSION 已发布" "sing-box $NEW · 三 ABI Release 就绪" 4 "white_check_mark"
 log "DONE: Starveil $APP_VERSION with sing-box $NEW is released"
