@@ -418,7 +418,7 @@ Wi-Fi 没有 IPv6 出口，但 tun 带 IPv6 地址，于是所有 AAAA 目标都
 - 其余所有 AAAA 查询用 `predefined` + `NOERROR` 空答案压掉，等价于原来的
   `ipv4_only`，所以代理流量仍然只看到 IPv4。
 
-这样只有 AAAA 记录的直连目标（例如 `tutor.justnpc.com:9444`）才能解析并直连；
+这样只有 AAAA 记录的直连目标（例如 `ipv6-only.example:9444`）才能解析并直连；
 IPv4-only 接入网下配置与旧版一致（tun 无 v6、`ipv4_only`、无额外 DNS 规则）。
 **尚未在真机 IPv6 接入网复测**——上面 2026-10-19 的环境限制仍在，验证待补。
 

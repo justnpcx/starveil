@@ -709,7 +709,7 @@ class ConfigBuilderTest {
         // The DNS twin of the routing rule: without it the AAAA guard would
         // answer the very host the rule was written for empty.
         val rules = listOf(
-            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "justnpc.com"), action = RuleAction.DIRECT),
+            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "direct.example"), action = RuleAction.DIRECT),
             Rule(matcher = RuleMatcher(MatcherKind.DOMAIN, "host.example"), action = RuleAction.DIRECT),
             Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_KEYWORD, "lan"), action = RuleAction.DIRECT),
             Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "proxied.example"), action = RuleAction.PROXY),
@@ -718,7 +718,7 @@ class ConfigBuilderTest {
 
         assertTrue(
             json.contains(
-                "{\"domain_suffix\":[\"justnpc.com\"],\"action\":\"route\",\"server\":\"local\"}",
+                "{\"domain_suffix\":[\"direct.example\"],\"action\":\"route\",\"server\":\"local\"}",
             ),
         )
         assertTrue(
@@ -740,7 +740,7 @@ class ConfigBuilderTest {
     @Test
     fun `the direct-rule DNS exemption comes before geosite-cn and the AAAA guard`() {
         val rules = listOf(
-            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "justnpc.com"), action = RuleAction.DIRECT),
+            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "direct.example"), action = RuleAction.DIRECT),
         )
         val json = builder.build(
             listOf(vlessProfile()),
@@ -750,7 +750,7 @@ class ConfigBuilderTest {
             ipv6 = true,
         )
 
-        val exemption = json.indexOf("{\"domain_suffix\":[\"justnpc.com\"],\"action\":\"route\",\"server\":\"local\"}")
+        val exemption = json.indexOf("{\"domain_suffix\":[\"direct.example\"],\"action\":\"route\",\"server\":\"local\"}")
         val guard = json.indexOf("{\"query_type\":[\"AAAA\"]")
         val domestic = json.indexOf("\"rule_set\":\"geosite-cn\"")
         assertTrue("exemption missing", exemption >= 0)

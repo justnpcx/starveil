@@ -14,10 +14,10 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 - **A direct rule can now reach an IPv6-only host.** `dns.strategy` was
   `ipv4_only`, so an AAAA query was answered empty before any routing rule
-  ran: a domain whose only public record is AAAA (for example
-  `tutor.justnpc.com`) never resolved, and the domain-suffix direct rule had
-  nothing to match. The tun also declared no IPv6 address, so an AAAA would
-  have been rejected even if one had been returned.
+  ran: a domain whose only public record is AAAA (an internal service on an
+  IPv6-only host, for example) never resolved, and the domain-suffix direct
+  rule had nothing to match. The tun also declared no IPv6 address, so an
+  AAAA would have been rejected even if one had been returned.
 
   When — and only when — the network under the tunnel has a global/ULA IPv6
   address, the tun now gets `fdfe:dcba:9876::1/126` and the resolver switches
