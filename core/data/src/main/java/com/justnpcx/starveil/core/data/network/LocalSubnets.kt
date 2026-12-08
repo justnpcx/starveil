@@ -2,7 +2,10 @@ package com.justnpcx.starveil.core.data.network
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.net.Inet6Address
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,6 +21,17 @@ import javax.inject.Singleton
 interface LocalSubnets {
     /** CIDR strings, e.g. `192.168.50.0/24`. Empty when there is no network. */
     fun current(): List<String>
+
+    /**
+     * Whether the network **under** the tunnel has a global or ULA IPv6
+     * address.
+     *
+     * Deliberately not `current().any { ':' in it }`: once the VPN is up the
+     * active network is the tun, and the tun's own address would make IPv6
+     * sticky across a move to an IPv4-only network. The answer has to come
+     * from the physical network the tunnel rides on.
+     */
+    fun hasIpv6(): Boolean = current().any { it.contains(':') }
 }
 
 @Singleton
@@ -46,5 +60,41 @@ class AndroidLocalSubnets @Inject constructor(
             // tunnel for nothing.
             .distinct()
             .sorted()
+    }
+
+    override fun hasIpv6(): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = underlyingNetwork(manager) ?: return false
+        val properties = manager.getLinkProperties(network) ?: return false
+        return properties.linkAddresses.any { link ->
+            val address = link.address ?: return@any false
+            address is Inet6Address && !address.isLoopbackAddress && !address.isLinkLocalAddress
+        }
+    }
+
+    /**
+     * The physical network the tunnel rides on.
+     *
+     * Once the tunnel is up the active network is the VPN itself, so look for
+     * a non-VPN network with internet instead. Same rule as the local DNS
+     * transport; a network change rebuilds the config, so this is read fresh
+     * every time.
+     */
+    private fun underlyingNetwork(manager: ConnectivityManager): Network? {
+        val active = manager.activeNetwork
+        if (active != null) {
+            val capabilities = manager.getNetworkCapabilities(active)
+            if (capabilities != null &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            ) {
+                return active
+            }
+        }
+        return manager.allNetworks.firstOrNull { network ->
+            val capabilities = manager.getNetworkCapabilities(network) ?: return@firstOrNull false
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        }
     }
 }

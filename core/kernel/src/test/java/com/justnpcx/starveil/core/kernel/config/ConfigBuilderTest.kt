@@ -676,6 +676,91 @@ class ConfigBuilderTest {
     }
 
     @Test
+    fun `ipv6 stays off when the network has none`() {
+        // The default must stay byte-for-byte what shipped: an IPv4-only tun
+        // and a resolver that never hands out AAAA.
+        val json = builder.build(vlessProfile())
+
+        assertTrue(json.contains("\"strategy\":\"ipv4_only\""))
+        assertTrue(json.contains("\"address\":[\"172.19.0.1/30\"]"))
+        assertFalse(json.contains(ConfigBuilder.IPV6_TUN_ADDRESS))
+        assertFalse(json.contains("\"query_type\":[\"AAAA\"]"))
+    }
+
+    @Test
+    fun `ipv6 adds a tun address and keeps AAAA off for proxied names`() {
+        // An IPv6-only host is unreachable with ipv4_only: the query is
+        // answered empty before any routing rule runs. prefer_ipv4 lets AAAA
+        // through; the guard then answers it empty for every name that is not
+        // covered by a direct rule, so proxied traffic stays IPv4.
+        val json = builder.build(vlessProfile(), ipv6 = true)
+
+        assertTrue(json.contains("\"address\":[\"172.19.0.1/30\",\"${ConfigBuilder.IPV6_TUN_ADDRESS}\"]"))
+        assertTrue(json.contains("\"strategy\":\"prefer_ipv4\""))
+        assertTrue(
+            json.contains(
+                "{\"query_type\":[\"AAAA\"],\"action\":\"predefined\",\"rcode\":\"NOERROR\"}",
+            ),
+        )
+    }
+
+    @Test
+    fun `a direct domain rule keeps its AAAA when IPv6 is on`() {
+        // The DNS twin of the routing rule: without it the AAAA guard would
+        // answer the very host the rule was written for empty.
+        val rules = listOf(
+            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "direct.example"), action = RuleAction.DIRECT),
+            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN, "host.example"), action = RuleAction.DIRECT),
+            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_KEYWORD, "lan"), action = RuleAction.DIRECT),
+            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "proxied.example"), action = RuleAction.PROXY),
+        )
+        val json = builder.build(vlessProfile(), rules, ipv6 = true)
+
+        assertTrue(
+            json.contains(
+                "{\"domain_suffix\":[\"direct.example\"],\"action\":\"route\",\"server\":\"local\"}",
+            ),
+        )
+        assertTrue(
+            json.contains(
+                "{\"domain\":[\"host.example\"],\"action\":\"route\",\"server\":\"local\"}",
+            ),
+        )
+        assertTrue(
+            json.contains(
+                "{\"domain_keyword\":[\"lan\"],\"action\":\"route\",\"server\":\"local\"}",
+            ),
+        )
+        assertFalse(
+            "a proxied domain must not be exempted from the AAAA guard",
+            json.contains("{\"domain_suffix\":[\"proxied.example\"],\"action\":\"route\",\"server\":\"local\"}"),
+        )
+    }
+
+    @Test
+    fun `the direct-rule DNS exemption comes before geosite-cn and the AAAA guard`() {
+        val rules = listOf(
+            Rule(matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "direct.example"), action = RuleAction.DIRECT),
+        )
+        val json = builder.build(
+            listOf(vlessProfile()),
+            rules,
+            mainland = mainland,
+            preset = RoutePreset.BYPASS_MAINLAND,
+            ipv6 = true,
+        )
+
+        val exemption = json.indexOf("{\"domain_suffix\":[\"direct.example\"],\"action\":\"route\",\"server\":\"local\"}")
+        val guard = json.indexOf("{\"query_type\":[\"AAAA\"]")
+        val domestic = json.indexOf("\"rule_set\":\"geosite-cn\"")
+        assertTrue("exemption missing", exemption >= 0)
+        assertTrue("guard missing", guard >= 0)
+        assertTrue("domestic rule missing", domestic >= 0)
+        assertTrue("the exemption must precede the AAAA guard", exemption < guard)
+        assertTrue("the AAAA guard must precede geosite-cn", guard < domestic)
+    }
+
+    @Test
     fun `missing settings fail with a message that carries no credentials`() {
         val profile = Profile(name = "x", type = ProfileType.VLESS, server = "h.example", port = 443)
         try {

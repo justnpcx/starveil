@@ -5,6 +5,7 @@ import com.justnpcx.starveil.core.kernel.registry.ProtocolRegistry
 import com.justnpcx.starveil.core.model.MainlandRuleSets
 import com.justnpcx.starveil.core.model.InstalledRulePack
 import com.justnpcx.starveil.core.model.LocalApiConfig
+import com.justnpcx.starveil.core.model.MatcherKind
 import com.justnpcx.starveil.core.model.PerAppOutbound
 import com.justnpcx.starveil.core.model.GroupMode
 import com.justnpcx.starveil.core.model.Profile
@@ -51,6 +52,15 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
          * pure function.
          */
         front: Profile? = null,
+        /**
+         * Whether the network under the tunnel has IPv6.
+         *
+         * The tunnel is IPv4-only unless this is true. See [tunInbound] and
+         * [dnsBlock]: handing apps an AAAA on an IPv4-only tunnel is the one
+         * combination that turns an unreachable network into a reset, so the
+         * caller decides from the phone's own addresses.
+         */
+        ipv6: Boolean = false,
     ): String {
         // A front that is the node itself, or one the caller could not resolve,
         // is not a chain: emitting a detour for it produces a config the core
@@ -96,6 +106,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             localApi = localApi,
             localSubnets = localSubnets,
             subscriptionProxyPort = subscriptionProxyPort,
+            ipv6 = ipv6,
         )
     }
 
@@ -133,6 +144,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
          * the others behind it.
          */
         frontFor: (Profile) -> Profile? = { null },
+        /** Whether the network under the tunnel has IPv6; see the single-node build. */
+        ipv6: Boolean = false,
     ): String {
         require(profiles.isNotEmpty()) { "profiles must not be empty" }
         require(mode != GroupMode.MANUAL) {
@@ -213,6 +226,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             localApi = localApi,
             localSubnets = localSubnets,
             subscriptionProxyPort = subscriptionProxyPort,
+            ipv6 = ipv6,
         )
     }
 
@@ -578,23 +592,42 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
      * on the `dns` block, where sing-box actually defines it; see the note on
      * the preset branch below.
      */
-    private fun dnsBlock(mainland: MainlandRuleSets?, proxyTag: String): Map<String, Any?> {
+    private fun dnsBlock(
+        mainland: MainlandRuleSets?,
+        proxyTag: String,
+        rules: List<Rule>,
+        ipv6: Boolean,
+    ): Map<String, Any?> {
+        // A direct rule is a routing decision, but an IPv6-only host is
+        // unreachable long before routing runs: the resolver has to be allowed
+        // to answer AAAA at all. With IPv6 on, the strategy becomes
+        // prefer_ipv4 so AAAA survives, and every AAAA not covered by a direct
+        // rule is answered empty — which keeps proxied traffic on IPv4 exactly
+        // as ipv4_only did. See [directDomainDnsRules] and
+        // [aaaaSuppressionRule] for why this is a rule pair and not a
+        // per-rule strategy.
+        val strategy = if (ipv6) DNS_STRATEGY_IPV6 else DNS_STRATEGY
+        val directDomains = if (ipv6) directDomainDnsRules(rules) else emptyList()
+        val aaaaGuard = if (ipv6) listOf(aaaaSuppressionRule()) else emptyList()
         if (mainland == null) {
             // New DNS server format. The legacy {"address": "local"} shape was
             // deprecated in sing-box 1.12 and REMOVED in 1.14, where it fails
             // config decode with an explicit migration message.
-            return linkedMapOf(
-                "strategy" to DNS_STRATEGY,
+            return linkedMapOf<String, Any?>(
+                "strategy" to strategy,
                 "servers" to listOf(
                     linkedMapOf<String, Any?>(
                         "type" to "local",
                         "tag" to LOCAL_DNS_TAG,
                     ),
                 ),
-            )
+            ).apply {
+                val allRules = directDomains + aaaaGuard
+                if (allRules.isNotEmpty()) put("rules", allRules)
+            }
         }
         return linkedMapOf(
-            "strategy" to DNS_STRATEGY,
+            "strategy" to strategy,
             "servers" to listOf(
                 linkedMapOf<String, Any?>(
                     "type" to "local",
@@ -634,24 +667,33 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                     "domain_resolver" to LOCAL_DNS_TAG,
                 ),
             ),
-            "rules" to listOf(
+            "rules" to buildList {
                 // A name only the LAN can answer must not be sent anywhere.
                 // This matches the *name*, before anything is resolved, which
                 // is the only way to know a question is about the LAN without
                 // first asking a resolver that is not on it.
-                linkedMapOf<String, Any?>(
-                    "domain_suffix" to LAN_DNS_SUFFIXES,
-                    "action" to "route",
-                    "server" to LOCAL_DNS_TAG,
-                ),
+                add(
+                    linkedMapOf<String, Any?>(
+                        "domain_suffix" to LAN_DNS_SUFFIXES,
+                        "action" to "route",
+                        "server" to LOCAL_DNS_TAG,
+                    ),
+                )
+                // The direct-rule exemptions go before everything that could
+                // send the name elsewhere, and before the AAAA guard, or the
+                // IPv6-only host the rule exists for gets an empty answer.
+                addAll(directDomains)
+                addAll(aaaaGuard)
                 // Domestic names next. This is the rule that keeps a poisoned
                 // answer from sending domestic traffic abroad, and putting it
                 // first means the common case costs exactly one lookup.
-                linkedMapOf<String, Any?>(
-                    "rule_set" to GEOSITE_CN_TAG,
-                    "action" to "route",
-                    "server" to DNS_CN_TAG,
-                ),
+                add(
+                    linkedMapOf<String, Any?>(
+                        "rule_set" to GEOSITE_CN_TAG,
+                        "action" to "route",
+                        "server" to DNS_CN_TAG,
+                    ),
+                )
                 // Everything else resolves through the tunnel, and then the
                 // answer is inspected: a private one means a split-horizon
                 // name, and only the LAN resolver has the right address.
@@ -667,17 +709,21 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 //
                 // The evaluated server is the route's `final`, so the final
                 // lookup is a cache hit rather than a second round trip.
-                linkedMapOf<String, Any?>(
-                    "action" to "evaluate",
-                    "server" to DNS_PROXY_TAG,
-                ),
-                linkedMapOf<String, Any?>(
-                    "match_response" to true,
-                    "ip_is_private" to true,
-                    "action" to "route",
-                    "server" to LOCAL_DNS_TAG,
-                ),
-            ),
+                add(
+                    linkedMapOf<String, Any?>(
+                        "action" to "evaluate",
+                        "server" to DNS_PROXY_TAG,
+                    ),
+                )
+                add(
+                    linkedMapOf<String, Any?>(
+                        "match_response" to true,
+                        "ip_is_private" to true,
+                        "action" to "route",
+                        "server" to LOCAL_DNS_TAG,
+                    ),
+                )
+            },
             "final" to DNS_PROXY_TAG,
             // `optimistic` is sing-box's serve-stale cache: a cached answer is
             // returned at once and refreshed behind the request. It is a field
@@ -692,6 +738,49 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             "optimistic" to true,
         )
     }
+
+    /**
+     * DNS twins of the user's direct domain rules.
+     *
+     * A direct rule routes the *connection*, but with IPv6 enabled the
+     * resolver would otherwise answer AAAA empty for every non-LAN name (see
+     * [aaaaSuppressionRule]) — including the IPv6-only host the rule was
+     * written for. Resolving those names through `local` keeps the split-
+     * horizon answer at home and gives them the AAAA they need.
+     *
+     * One rule per matcher kind, not one rule with three fields: sing-box
+     * ANDs the items of a default rule, so a combined rule would require a
+     * name to match `domain` and `domain_suffix` and `domain_keyword` at once
+     * and never fire.
+     */
+    private fun directDomainDnsRules(rules: List<Rule>): List<Map<String, Any?>> =
+        rules.asSequence()
+            .filter { it.enabled && it.action == RuleAction.DIRECT }
+            .filter { it.matcher.kind != MatcherKind.IP_CIDR }
+            .groupBy({ it.matcher.kind.wireName }, { it.matcher.value })
+            .map { (wireName, values) ->
+                linkedMapOf<String, Any?>(
+                    wireName to values.distinct(),
+                    "action" to "route",
+                    "server" to LOCAL_DNS_TAG,
+                )
+            }
+            .toList()
+
+    /**
+     * "No AAAA here", as a NOERROR with an empty answer.
+     *
+     * This is the new-DNS-rule form of what `strategy: ipv4_only` did. It has
+     * to be a rule rather than a per-rule strategy: a strategy on a DNS rule
+     * action flips the whole router into legacy mode, and `resolveLegacyDNSMode`
+     * rejects that combination outright when an `evaluate` rule is also
+     * present (verified with the 1.14.8 kernel: the config never starts).
+     */
+    private fun aaaaSuppressionRule(): Map<String, Any?> = linkedMapOf(
+        "query_type" to listOf("AAAA"),
+        "action" to "predefined",
+        "rcode" to "NOERROR",
+    )
 
     /** Where this profile's fragment belongs; unknown types default to outbound. */
     private fun placementOf(profile: Profile): ConfigPlacement =
@@ -718,19 +807,25 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
      * established. With no inbound the kernel has nothing to attach the tun to
      * and never asks for a descriptor at all.
      */
-    private fun tunInbound() = linkedMapOf<String, Any?>(
+    private fun tunInbound(ipv6: Boolean) = linkedMapOf<String, Any?>(
         "type" to "tun",
         "tag" to TUN_TAG,
-        // IPv4 only. An IPv6 address here makes the OS route every AAAA
-        // destination into the tunnel; on a Wi-Fi network with no IPv6 egress
-        // the direct outbound then fails with `network is unreachable`, but
-        // the app has already completed its TCP handshake with the tun and
-        // sees a reset instead of an unreachable network — so Happy Eyeballs
-        // never falls back to IPv4. Chrome shows ERR_CONNECTION_RESET on
-        // domestic sites while curl to the same IPv4 address works. Leaving
-        // IPv6 off the interface makes the OS reject AAAA immediately, which
-        // is the behaviour the IPv4-only DNS strategy already assumes.
-        "address" to listOf("172.19.0.1/30"),
+        // IPv4 always; IPv6 only when the network under the tunnel has it.
+        //
+        // An IPv6 address here makes the OS route every AAAA destination into
+        // the tunnel. On a Wi-Fi network with no IPv6 egress the direct
+        // outbound then fails with `network is unreachable`, but the app has
+        // already completed its TCP handshake with the tun and sees a reset
+        // instead — so Happy Eyeballs never falls back to IPv4, and Chrome
+        // shows ERR_CONNECTION_RESET while curl to the same IPv4 address
+        // works. That is why this is not unconditional: the caller turns it on
+        // only when the phone's own interface has a global IPv6 address, and
+        // the DNS block then suppresses AAAA for everything except the user's
+        // direct rules. An IPv4-only network keeps the old shape byte for byte.
+        "address" to buildList {
+            add("172.19.0.1/30")
+            if (ipv6) add(IPV6_TUN_ADDRESS)
+        },
         "mtu" to 9000,
         // hijack: sing-box answers DNS itself instead of letting queries reach
         // the tun and be dropped. Without it an Android app resolves nothing
@@ -767,12 +862,13 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         cacheFileName: String = "cache.db",
         localSubnets: List<String> = emptyList(),
         subscriptionProxyPort: Int? = null,
+        ipv6: Boolean = false,
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
-            "dns" to dnsBlock(mainland, finalTag),
+            "dns" to dnsBlock(mainland, finalTag, rules, ipv6),
             "inbounds" to buildList {
-                add(tunInbound())
+                add(tunInbound(ipv6))
                 // Loopback only, and only when the user asked for subscription
                 // fetches to leave through the tunnel: Android keeps this app's
                 // own sockets out of its own tun, so the only way to reach the
@@ -1008,6 +1104,28 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
          * IPv4 path is fine, so the resolver must not hand out AAAA.
          */
         const val DNS_STRATEGY = "ipv4_only"
+
+        /**
+         * The same setting when the tunnel has IPv6.
+         *
+         * `ipv4_only` would answer every AAAA empty, which is exactly what an
+         * IPv6-only host cannot survive. `prefer_ipv4` lets AAAA through and
+         * keeps A first; the DNS rules then answer AAAA empty for every name
+         * that is not covered by a direct rule, so proxied traffic still only
+         * sees IPv4.
+         */
+        const val DNS_STRATEGY_IPV6 = "prefer_ipv4"
+
+        /**
+         * The address the tun gets when IPv6 is enabled.
+         *
+         * A ULA, not a global one: it only has to be a valid local address for
+         * the interface, and the kernel's auto_route turns it into the IPv6
+         * default routes that bring AAAA destinations into the tunnel. The
+         * direct outbound then leaves through the physical interface, where the
+         * real IPv6 address lives.
+         */
+        const val IPV6_TUN_ADDRESS = "fdfe:dcba:9876::1/126"
 
         /**
          * What the node's own hostname is resolved with.

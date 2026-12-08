@@ -408,10 +408,19 @@ Wi-Fi 没有 IPv6 出口，但 tun 带 IPv6 地址，于是所有 AAAA 目标都
 - `gsm.sim.state = ABSENT`，没有 SIM，`ip link` 里没有 rmnet/wwan；
 - 节点域名没有 AAAA 记录——即使接入网有 IPv6，当前节点也建立不了隧道。
 
-当前实现有意关闭隧道 IPv6（与 `ipv4_only` 一致）。在双栈网络里，IPv6 流量不会进隧道
-（tun 没有 v6），会直连底层网络，属于已知泄漏面。要支持 IPv6 需要三件事：可配置的
-IPv6 模式（给 tun 加回 v6 与路由）、配套的 DNS 策略、以及一个带 AAAA 的节点；同时要
-明确 `ipv4_only` 下是阻断还是放行 IPv6。
+**2026-12-08 起：IPv6 按接入网自动启用**。`ConfigBuilder` 在构建配置时读
+`LocalSubnets.current()`：只有拿到全局/ULA IPv6 地址（列表里出现带冒号的项）时，
+才给 tun 加 `fdfe:dcba:9876::1/126`，并把 `dns.strategy` 从 `ipv4_only` 换成
+`prefer_ipv4`。同时 DNS 规则加两件事：
+
+- 用户标记为「直连」的域名规则会生成对应的 DNS 规则（`domain` /
+  `domain_suffix` / `domain_keyword`，按 kind 分组），走 `local` 解析；
+- 其余所有 AAAA 查询用 `predefined` + `NOERROR` 空答案压掉，等价于原来的
+  `ipv4_only`，所以代理流量仍然只看到 IPv4。
+
+这样只有 AAAA 记录的直连目标（例如 `ipv6-only.example:9444`）才能解析并直连；
+IPv4-only 接入网下配置与旧版一致（tun 无 v6、`ipv4_only`、无额外 DNS 规则）。
+**尚未在真机 IPv6 接入网复测**——上面 2026-10-19 的环境限制仍在，验证待补。
 
 ### HY2 性能：与 NekoBox 同机对比（2026-10-19）
 

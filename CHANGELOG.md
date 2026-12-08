@@ -8,6 +8,26 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.40] — 2026-12-08
+
+### Fixed
+
+- **A direct rule can now reach an IPv6-only host.** `dns.strategy` was
+  `ipv4_only`, so an AAAA query was answered empty before any routing rule
+  ran: a domain whose only public record is AAAA (an internal service on an
+  IPv6-only host, for example) never resolved, and the domain-suffix direct
+  rule had nothing to match. The tun also declared no IPv6 address, so an
+  AAAA would have been rejected even if one had been returned.
+
+  When — and only when — the network under the tunnel has a global/ULA IPv6
+  address, the tun now gets `fdfe:dcba:9876::1/126` and the resolver switches
+  to `prefer_ipv4`. Direct-rule domains (`domain`, `domain_suffix`,
+  `domain_keyword`) get matching DNS rules through `local`, so they keep the
+  split-horizon answer at home and receive the AAAA they need. Every other
+  AAAA is answered `NOERROR` with an empty answer, which is exactly what
+  `ipv4_only` did, so proxied traffic still only sees IPv4. An IPv4-only
+  network produces the previous config unchanged.
+
 ## [0.9.39] — 2026-12-06
 
 ### Changed
