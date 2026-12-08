@@ -185,6 +185,11 @@ class ConnectionController @Inject constructor(
             // not cached: the config describes this network, and the tunnel is
             // rebuilt when the network changes.
             val subnets = localSubnets.current()
+            // Whether the physical network under the tunnel has IPv6. Read
+            // from the underlying network, not from [subnets]: once the tunnel
+            // is up the active network is the tun, and its own address would
+            // keep IPv6 on after a move to an IPv4-only network.
+            val ipv6 = localSubnets.hasIpv6()
             // Off the caller's dispatcher: a subscription of a thousand nodes
             // is 5 ms here and an order of magnitude more on a low-end phone,
             // and this is called from the main thread's scope. The builder
@@ -204,6 +209,7 @@ class ConnectionController @Inject constructor(
                         localSubnets = subnets,
                         subscriptionProxyPort = subscriptionProxyPort,
                         front = front,
+                        ipv6 = ipv6,
                     )
 
                     is Target.Group -> configBuilder.build(
@@ -219,6 +225,7 @@ class ConnectionController @Inject constructor(
                         localSubnets = subnets,
                         subscriptionProxyPort = subscriptionProxyPort,
                         frontFor = ::frontOf,
+                        ipv6 = ipv6,
                     )
 
                     Target.None -> null
