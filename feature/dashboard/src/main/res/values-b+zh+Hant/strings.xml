@@ -76,5 +76,13 @@
     <string name="dashboard_exit_last_empty">暫無上次會話</string>
     <string name="dashboard_exit_last_today_value">今天 %1$s</string>
     <string name="dashboard_exit_last_date_value">%1$s</string>
-    <string name="dashboard_current">目前</string>
+
+    <string name="dashboard_bento_session">工作階段</string>
+    <string name="dashboard_bento_live">即時</string>
+    <string name="dashboard_bento_via">經由 %1$s</string>
+    <string name="dashboard_bento_last_measured">上次測量 %1$s</string>
+    <string name="dashboard_bento_started">開始於 %1$s</string>
+    <string name="dashboard_bento_last_probe">上次探測</string>
+    <string name="dashboard_bento_minutes">%1$d 分鐘</string>
+    <string name="dashboard_bento_hours">%1$d 小時 %2$02d 分</string>
 </resources>

@@ -64,6 +64,10 @@ fun StarveilCard(
     /** The face. Defaults to the palette's card; a tinted card is still a card. */
     face: Color = StarveilColors.card,
     shape: Shape = StarveilShapes.card,
+    /** The hairline. A selected card passes its accent here. */
+    border: Color = StarveilColors.glassBorder,
+    /** The hairline's weight; a selected card may sit a little heavier. */
+    borderWidth: Dp = 1.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The day gets a contact shadow and a wide, weak one; the night gets one
@@ -124,7 +128,7 @@ fun StarveilCard(
                     )
                 }
             }
-            .border(1.dp, StarveilColors.glassBorder, shape)
+            .border(borderWidth, border, shape)
             .then(
                 if (onClick == null) {
                     Modifier

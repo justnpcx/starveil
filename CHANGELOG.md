@@ -31,6 +31,16 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   read shows skeleton rows instead of "No nodes yet".
 - **The hub's icon tiles give under a press**, and page changes cross-fade
   instead of cutting.
+- **Nodes is a block grid.** The search box is the first row; the Auto row
+  and the long-press hint above it are gone. Groups are tabs with counts, Auto
+  is a pinned block that stays on the first screen, and nodes are two-column
+  cards with a visible overflow menu, a graded latency pill, a favourite star
+  and the same current-node check the home card uses. Under All, empty folders
+  are hidden; under their own tab they say why they are empty. The filter
+  sheet keeps favourites and countries; the group filter moved to the tabs.
+- **Home's extra Connect row is gone.** The bento card ends after its three
+  blocks; connecting is the ring's job. The current node wears a check badge
+  instead of the word "Current".
 
 ## [0.9.40] — 2026-12-08
 

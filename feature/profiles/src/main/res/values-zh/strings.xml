@@ -163,7 +163,7 @@
     <string name="profiles_group_empty_label">%1$s · 0</string>
     <string name="profiles_msg_group_created">已新建分组「%1$s」</string>
     <string name="profiles_group_empty_title">%1$s</string>
-    <string name="profiles_group_empty_body">这个分组还没有节点。长按分组可管理。</string>
+    <string name="profiles_group_empty_body">这个分组还没有节点。用分组菜单来管理。</string>
     <string name="profiles_group_delete_keep">只删分组</string>
     <string name="profiles_group_delete_with_nodes">连同 %1$d 个节点删除</string>
     <string name="profiles_group_delete_body_count">共 %1$d 个节点</string>
@@ -246,4 +246,7 @@
     <string name="profiles_group_test">测速本组</string>
     <string name="profiles_group_expand">展开分组</string>
     <string name="profiles_group_collapse">收起分组</string>
+
+    <string name="profiles_tab_all">全部</string>
+    <string name="profiles_node_actions">节点操作</string>
 </resources>

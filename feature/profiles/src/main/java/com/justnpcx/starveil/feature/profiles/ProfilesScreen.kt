@@ -39,6 +39,7 @@ import com.justnpcx.starveil.core.model.NodeStatus
 import com.justnpcx.starveil.core.ui.components.LatencySparkline
 import com.justnpcx.starveil.core.ui.components.NodeHealthChart
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonRow
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilChip
@@ -74,6 +75,7 @@ import androidx.compose.foundation.layout.size
 import com.justnpcx.starveil.core.model.GroupMode
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.BasicTextField
@@ -85,11 +87,14 @@ import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import kotlinx.coroutines.delay
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -139,6 +144,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -223,7 +229,7 @@ fun ProfilesScreen(
     val clipboardSuggestion by viewModel.clipboardSuggestion.collectAsStateWithLifecycle()
     val subscriptionImport by viewModel.lastSubscriptionImport.collectAsStateWithLifecycle()
     val highlightedNode by viewModel.highlightedNode.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val context = LocalContext.current
     // The second of the two moments the clipboard is read: the page coming back
     // to the foreground. Nothing polls, and Android's own "pasted from" notice
@@ -372,6 +378,33 @@ fun ProfilesScreen(
         if (loose.isEmpty()) owned else owned + NodeSection(null, loose)
     }
 
+    // The tab is the group; the filter sheet keeps favourites and countries.
+    val activeGroup = (state.filter as? NodeFilter.Group)?.id?.let { id ->
+        state.groups.firstOrNull { it.id == id }
+    }
+    val groupCounts = remember(state.allProfiles) {
+        state.allProfiles.groupingBy { it.groupId }.eachCount()
+    }
+    val tabGroups = remember(state.groups) { state.groups.filter { it.region == null } }
+    val showHeaders = activeGroup == null && !searching && sections.size > 1
+    val gridEntries = remember(sections, showHeaders, timedOut.size, showTimedOut, activeGroup?.id) {
+        buildList {
+            sections.forEach { section ->
+                // Under All, an empty folder is noise: the user can open its
+                // tab to see the empty state. Under that tab, the section is
+                // the only thing on screen and must say why it is empty.
+                if (section.nodes.isEmpty() && activeGroup == null) return@forEach
+                if (showHeaders) add(NodeGridEntry.Header(section))
+                if (section.nodes.isEmpty()) {
+                    add(NodeGridEntry.Empty(section))
+                } else {
+                    section.nodes.forEach { add(NodeGridEntry.Card(it)) }
+                }
+            }
+            if (timedOut.isNotEmpty()) add(NodeGridEntry.TimedOut)
+        }
+    }
+
     // The countries the list actually holds, so the sheet never offers a choice
     // that would empty it.
     val countries = remember(state.allProfiles) {
@@ -383,11 +416,10 @@ fun ProfilesScreen(
     // and a folded group has to open before its row can be seen.
     LaunchedEffect(highlightedNode) {
         val id = highlightedNode ?: return@LaunchedEffect
-        val index = sections.indexOfFirst { section -> section.nodes.any { it.id == id } }
-        if (index >= 0) {
-            collapsedGroups.remove(sections[index].group?.id ?: 0L)
-            listState.animateScrollToItem(index + 1)
+        val index = gridEntries.indexOfFirst {
+            it is NodeGridEntry.Card && it.profile.id == id
         }
+        if (index >= 0) gridState.animateScrollToItem(index)
         delay(HIGHLIGHT_MS)
         viewModel.clearHighlight()
     }
@@ -516,52 +548,6 @@ fun ProfilesScreen(
                     )
                 }
             }
-            // The pinned row: what "automatic" means, and the way back to it.
-            // It replaces the Fastest / By hand segmented control, which taught
-            // the wrong thing — that picking a node is a mode you set first.
-            // Here the default is stated once, and the row itself is the way
-            // back, so a manual pick can never become a one-way door.
-            if (state.hasProfiles) {
-                AutoRow(
-                    mode = selectionMode,
-                    currentLabel = currentLabel,
-                    currentMs = currentMs,
-                    onClick = { viewModel.setSelectionMode(NodeSelectionMode.AUTO) },
-                )
-                StarveilDivider(startInset = 0.dp)
-            }
-            // The clipboard bar sits above the list: close to the content it
-            // would add. Not while the add panel is up — the panel's own
-            // clipboard card is the same import, and two doors to it on one
-            // screen is what the panel was rewritten to stop doing.
-            if (!addPanel) {
-                clipboardSuggestion?.let { suggestion ->
-                    ClipboardBar(
-                        suggestion = suggestion,
-                        onImport = viewModel::importClipboardSuggestion,
-                        onDismiss = viewModel::dismissClipboardSuggestion,
-                    )
-                }
-            }
-            // One line, once. Long-press is the only way to reach edit, share,
-            // move and delete, and nothing on the row says so; a caption that
-            // stayed forever would be chrome, so it leaves after the first
-            // long-press or the first tap on it.
-            if (state.showLongPressHint) {
-                Text(
-                    text = stringResource(R.string.profiles_long_press_hint),
-                    style = StarveilType.label,
-                    color = StarveilColors.accentText,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { viewModel.dismissNodeHint() }
-                        .padding(
-                            horizontal = StarveilSpacing.pageMargin,
-                            vertical = StarveilSpacing.sm,
-                        ),
-                )
-            }
-
             // The quota the provider published, when it published one.
             // Filtered to a group: that group's number or nothing. Showing
             // another subscription's quota here would be worse than showing
@@ -573,9 +559,6 @@ fun ProfilesScreen(
             } else {
                 state.usage[state.selectedGroupId]
             }
-            if (usage != null) {
-                UsageBanner(info = usage)
-            }
 
             if (!state.hasProfiles && state.loading) {
                 // The first read is not the same as an empty library. Showing
@@ -584,9 +567,7 @@ fun ProfilesScreen(
                 NodesLoadingState()
             } else if (!state.hasProfiles) {
                 // A list with nothing in it says what it is and offers the two
-                // ways in, in the middle of the page. "No nodes yet" above an
-                // empty white card and a button in the corner is a page that
-                // looks broken rather than new.
+                // ways in, in the middle of the page.
                 NodesEmptyState(
                     onAdd = {
                         clipboardText = readClipboardText(context)
@@ -600,35 +581,91 @@ fun ProfilesScreen(
                     },
                 )
             } else {
-                // The page is the list. The search bar scrolls with it — it is
-                // the first row, not a second header — and the list itself is
-                // one card per group rather than one card holding everything:
-                // a folder is a unit, and its header is where its mode, its
-                // count and its own test live.
-                LazyColumn(
-                    state = listState,
+                // The page has one fixed header: search, groups, Auto. The grid
+                // below scrolls; the header does not. The Auto row and the
+                // long-press hint that used to sit above the search are gone —
+                // Auto is a block of its own, and every card carries a ⋮.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = StarveilSpacing.pageMargin),
+                ) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    SearchFilterBar(
+                        query = state.query,
+                        onQueryChange = viewModel::setQuery,
+                        onClear = viewModel::clearQuery,
+                        filterActive = state.filter is NodeFilter.Favorites || state.filter is NodeFilter.Country,
+                        onOpenFilter = { filterSheet = true },
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    GroupTabsRow(
+                        groups = tabGroups,
+                        counts = groupCounts,
+                        allCount = state.allProfiles.size,
+                        activeGroup = activeGroup,
+                        onSelectAll = { viewModel.filterByGroup(null) },
+                        onSelectGroup = { viewModel.filterByGroup(it) },
+                        onTest = {
+                            val ids = activeGroup?.let { group ->
+                                state.allProfiles
+                                    .filter { it.groupId == group.id }
+                                    .map { it.id }
+                            } ?: allIds
+                            onTestNodes(ids) { message -> viewModel.postMessage(message) }
+                        },
+                        onGroupMenu = { groupMenu = it },
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    if (activeGroup != null) {
+                        ActiveGroupCaption(
+                            group = activeGroup,
+                            count = groupCounts[activeGroup.id] ?: 0,
+                        )
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    } else {
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    }
+                    AutoCard(
+                        mode = selectionMode,
+                        currentLabel = currentLabel,
+                        currentMs = currentMs,
+                        onClick = { viewModel.setSelectionMode(NodeSelectionMode.AUTO) },
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                }
+                // The clipboard bar sits above the grid: close to the content
+                // it would add. Not while the add panel is up — the panel's
+                // own clipboard card is the same import.
+                if (!addPanel) {
+                    clipboardSuggestion?.let { suggestion ->
+                        ClipboardBar(
+                            suggestion = suggestion,
+                            onImport = viewModel::importClipboardSuggestion,
+                            onDismiss = viewModel::dismissClipboardSuggestion,
+                        )
+                    }
+                }
+                if (usage != null) {
+                    UsageBanner(info = usage)
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    state = gridState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
                     contentPadding = PaddingValues(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.sm,
+                        top = StarveilSpacing.xs,
                         bottom = StarveilSpacing.lg,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                 ) {
-                    item(key = "search") {
-                        SearchFilterBar(
-                            query = state.query,
-                            onQueryChange = viewModel::setQuery,
-                            onClear = viewModel::clearQuery,
-                            filterActive = state.filter !is NodeFilter.All,
-                            onOpenFilter = { filterSheet = true },
-                        )
-                    }
                     if (sections.isEmpty()) {
-                        item(key = "empty") {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
                             // Two ways to end up with nothing, and they need
                             // different sentences: a search that matched
                             // nothing, and a filter that did.
@@ -645,82 +682,62 @@ fun ProfilesScreen(
                             }
                         }
                     }
-                    sections.forEach { section ->
-                        val key = section.group?.id ?: 0L
-                        item(key = "group-$key") {
-                            GroupCard(
-                                title = section.group?.name
-                                    ?: stringResource(R.string.profiles_group_none),
-                                // The group's mode is a fact about the group, not
-                                // a control: changing it stays in the long-press
-                                // menu, where it has always been, and the two
-                                // cannot be mistaken for each other.
-                                modeLabel = section.group?.let { stringResource(it.mode.labelRes()) },
-                                count = section.nodes.size,
-                                collapsed = collapsedGroups[key] == true,
-                                onToggle = {
-                                    collapsedGroups[key] = collapsedGroups[key] != true
-                                },
-                                onTest = {
+                    items(
+                        items = gridEntries,
+                        key = { entry ->
+                            when (entry) {
+                                is NodeGridEntry.Header ->
+                                    "h-" + (entry.section.group?.id ?: 0L)
+                                is NodeGridEntry.Card -> "n-" + entry.profile.id
+                                is NodeGridEntry.Empty ->
+                                    "e-" + (entry.section.group?.id ?: 0L)
+                                NodeGridEntry.TimedOut -> "timed-out"
+                            }
+                        },
+                        span = { entry ->
+                            if (entry is NodeGridEntry.Card) {
+                                GridItemSpan(1)
+                            } else {
+                                GridItemSpan(maxLineSpan)
+                            }
+                        },
+                    ) { entry ->
+                        when (entry) {
+                            is NodeGridEntry.Header -> GroupSectionHeader(
+                                section = entry.section,
+                                onTest = { section ->
                                     onTestNodes(section.nodes.map { it.id }) { message ->
                                         viewModel.postMessage(message)
                                     }
                                 },
-                                onLongPress = section.group?.let { group ->
-                                    {
-                                        groupMenu = group
-                                        viewModel.dismissNodeHint()
+                                onMenu = { group -> groupMenu = group },
+                            )
+                            is NodeGridEntry.Card -> NodeCard(
+                                profile = entry.profile,
+                                health = state.health[entry.profile.id],
+                                selected = entry.profile.id == state.selectedId,
+                                highlighted = entry.profile.id == highlightedNode,
+                                onSelect = { viewModel.select(entry.profile.id) },
+                                onMenu = { rowMenu = entry.profile },
+                                onTest = {
+                                    onTestNode(entry.profile.id) { message ->
+                                        viewModel.postMessage(message)
                                     }
                                 },
-                                // A folder with nothing in it says so, and says
-                                // where its own management lives — the generic
-                                // "long-press a node" would point at nothing.
-                                emptyText = stringResource(R.string.profiles_group_empty_body),
-                            ) {
-                                section.nodes.forEachIndexed { index, profile ->
-                                    // §5.2: rows settle in top-down instead of
-                                    // snapping in as a block. `appeared` lives
-                                    // out here so a row that scrolls away and
-                                    // back does not replay its entrance.
-                                    AppearOnFirstShow(
-                                        key = profile.id,
-                                        index = index,
-                                        seen = appeared,
-                                    ) {
-                                        SwipeToDeleteRow(
-                                            onDelete = { viewModel.deleteWithUndo(profile) },
-                                        ) {
-                                            NodeRow(
-                                                profile = profile,
-                                                health = state.health[profile.id],
-                                                disambiguator = disambiguators[profile.id],
-                                                selected = profile.id == state.selectedId,
-                                                highlighted = profile.id == highlightedNode,
-                                                showDivider = index != section.nodes.lastIndex,
-                                                onClick = { viewModel.select(profile.id) },
-                                                onLongClick = {
-                                                    rowMenu = profile
-                                                    viewModel.dismissNodeHint()
-                                                },
-                                                onTestClick = {
-                                                    onTestNode(profile.id) { msg ->
-                                                        viewModel.postMessage(msg)
-                                                    }
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    // Timed-out nodes are hidden by default: a subscription
-                    // with hundreds of dead rows is a list you scroll once and
-                    // never again. The rows are not deleted — a footer says how
-                    // many are out of the way and brings them back.
-                    if (timedOut.isNotEmpty()) {
-                        item(key = "timed-out") {
-                            Text(
+                                onFavorite = { viewModel.toggleFavorite(entry.profile) },
+                            )
+                            is NodeGridEntry.Empty -> Text(
+                                text = stringResource(R.string.profiles_group_empty_body),
+                                style = StarveilType.label,
+                                color = StarveilColors.ink2,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        horizontal = StarveilSpacing.xs,
+                                        vertical = StarveilSpacing.md,
+                                    ),
+                            )
+                            NodeGridEntry.TimedOut -> Text(
                                 text = stringResource(
                                     if (showTimedOut) {
                                         R.string.profiles_timed_out_shown
@@ -733,14 +750,12 @@ fun ProfilesScreen(
                                 color = StarveilColors.accentText,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .clip(RoundedCornerShape(StarveilSpacing.xs))
                                     .clickable(
                                         role = Role.Button,
                                         onClick = { showTimedOut = !showTimedOut },
                                     )
-                                    .padding(
-                                        horizontal = StarveilSpacing.lg,
-                                        vertical = StarveilSpacing.md,
-                                    ),
+                                    .padding(vertical = StarveilSpacing.sm),
                             )
                         }
                     }
@@ -808,11 +823,9 @@ fun ProfilesScreen(
     if (filterSheet) {
         FilterSheet(
             filter = state.filter,
-            groups = state.groups,
             countries = countries,
             onFavorites = viewModel::filterFavorites,
             onCountry = viewModel::filterByCountry,
-            onGroup = viewModel::filterByGroup,
             onClear = viewModel::clearFilter,
             onDismiss = { filterSheet = false },
         )
@@ -1549,6 +1562,490 @@ private fun SwipeToDeleteRow(onDelete: () -> Unit, content: @Composable () -> Un
  * spec's 72dp minimum.
  */
 
+/** One item in the node grid: a full-width header, a card, or a full-width note. */
+private sealed interface NodeGridEntry {
+    data class Header(val section: NodeSection) : NodeGridEntry
+    data class Card(val profile: Profile) : NodeGridEntry
+    data class Empty(val section: NodeSection) : NodeGridEntry
+    data object TimedOut : NodeGridEntry
+}
+
+/**
+ * The group switcher: All, then every folder that is not a derived region.
+ *
+ * A tab is the filter. It is the same value the filter sheet used to set, so
+ * choosing one cannot leave the list narrowed by two things at once. The two
+ * actions at the end are about the active group: test its nodes, or open its
+ * menu. "All" has no group menu, so only the bolt is shown.
+ */
+@Composable
+private fun GroupTabsRow(
+    groups: List<ProxyGroup>,
+    counts: Map<Long, Int>,
+    allCount: Int,
+    activeGroup: ProxyGroup?,
+    onSelectAll: () -> Unit,
+    onSelectGroup: (Long) -> Unit,
+    onTest: () -> Unit,
+    onGroupMenu: (ProxyGroup) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GroupTab(
+                name = stringResource(R.string.profiles_tab_all),
+                count = allCount,
+                selected = activeGroup == null,
+                onClick = onSelectAll,
+            )
+            groups.forEach { group ->
+                GroupTab(
+                    name = group.name,
+                    count = counts[group.id] ?: 0,
+                    selected = activeGroup?.id == group.id,
+                    onClick = { onSelectGroup(group.id) },
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+        SmallAction(
+            icon = StarveilIcons.Bolt,
+            contentDescription = stringResource(R.string.profiles_group_test),
+            onClick = onTest,
+            tint = StarveilColors.accent,
+        )
+        if (activeGroup != null) {
+            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+            SmallAction(
+                icon = StarveilIcons.More,
+                contentDescription = stringResource(R.string.profiles_group_actions),
+                onClick = { onGroupMenu(activeGroup) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun GroupTab(
+    name: String,
+    count: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = CircleShape
+    Row(
+        modifier = Modifier
+            .height(34.dp)
+            .clip(shape)
+            .background(if (selected) StarveilColors.accent else StarveilColors.card)
+            .border(
+                1.dp,
+                if (selected) StarveilColors.accent else StarveilColors.glassBorder,
+                shape,
+            )
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = StarveilSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Text(
+            text = name,
+            style = StarveilType.body.copy(
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
+            color = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
+            maxLines = 1,
+        )
+        Text(
+            text = count.toString(),
+            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            color = if (selected) {
+                StarveilColors.onAccent.copy(alpha = 0.72f)
+            } else {
+                StarveilColors.ink3
+            },
+            maxLines = 1,
+        )
+    }
+}
+
+/** The active group's facts, in one quiet line under the tabs. */
+@Composable
+private fun ActiveGroupCaption(group: ProxyGroup?, count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+    ) {
+        Text(
+            text = group?.name ?: stringResource(R.string.profiles_tab_all),
+            style = StarveilType.headline.copy(fontSize = 12.sp),
+            color = StarveilColors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (group != null) {
+            Text(
+                text = "·",
+                style = StarveilType.tech.copy(fontSize = 9.5.sp),
+                color = StarveilColors.ink3,
+                maxLines = 1,
+            )
+            Text(
+                text = stringResource(group.mode.labelRes()).uppercase(),
+                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.6.sp),
+                color = StarveilColors.ink3,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = "·",
+            style = StarveilType.tech.copy(fontSize = 9.5.sp),
+            color = StarveilColors.ink3,
+            maxLines = 1,
+        )
+        Text(
+            text = count.toString(),
+            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            color = StarveilColors.ink3,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * Automatic selection, as a block rather than a row above the list.
+ *
+ * It is pinned under the tabs so the default is always one tap away: a manual
+ * pick must never become a one-way door. The check is the same symbol the
+ * current node wears on its card.
+ */
+@Composable
+private fun AutoCard(
+    mode: NodeSelectionMode,
+    currentLabel: String?,
+    currentMs: Long?,
+    onClick: () -> Unit,
+) {
+    val auto = mode == NodeSelectionMode.AUTO
+    val sub = when {
+        !auto -> stringResource(R.string.profiles_auto_manual)
+        currentLabel == null -> stringResource(R.string.profiles_auto_current_none)
+        currentMs != null -> stringResource(R.string.profiles_auto_current, currentLabel, currentMs)
+        else -> stringResource(R.string.profiles_auto_current_plain, currentLabel)
+    }
+    StarveilCard(
+        onClick = onClick,
+        shape = StarveilShapes.block,
+        face = if (auto) StarveilColors.accentSoft else StarveilColors.card,
+        border = if (auto) {
+            StarveilColors.accent.copy(alpha = 0.22f)
+        } else {
+            StarveilColors.glassBorder
+        },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(70.dp)
+                .padding(horizontal = StarveilSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(StarveilColors.card),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = StarveilIcons.Bolt,
+                    contentDescription = null,
+                    tint = StarveilColors.accent,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm + 2.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.profiles_auto_title),
+                    style = StarveilType.headline.copy(fontSize = 13.5.sp),
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                )
+                Text(
+                    text = sub,
+                    style = StarveilType.label.copy(fontSize = 10.sp),
+                    color = StarveilColors.ink3,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (auto) {
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                StarveilSelectedBadge(size = 22.dp)
+            }
+        }
+    }
+}
+
+/** A group's name, mode and count, over its half of the grid. */
+@Composable
+private fun GroupSectionHeader(
+    section: NodeSection,
+    onTest: (NodeSection) -> Unit,
+    onMenu: (ProxyGroup) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = StarveilSpacing.xs, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+    ) {
+        Text(
+            text = section.group?.name ?: stringResource(R.string.profiles_group_none),
+            style = StarveilType.headline.copy(fontSize = 13.sp),
+            color = StarveilColors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (section.group != null) {
+            Text(
+                text = stringResource(section.group.mode.labelRes()).uppercase(),
+                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.6.sp),
+                color = StarveilColors.ink3,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = "·",
+            style = StarveilType.tech.copy(fontSize = 9.5.sp),
+            color = StarveilColors.ink3,
+            maxLines = 1,
+        )
+        Text(
+            text = section.nodes.size.toString(),
+            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            color = StarveilColors.ink3,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        SmallAction(
+            icon = StarveilIcons.Bolt,
+            contentDescription = stringResource(R.string.profiles_group_test),
+            onClick = { onTest(section) },
+            tint = StarveilColors.accent,
+            size = 30.dp,
+        )
+        if (section.group != null) {
+            SmallAction(
+                icon = StarveilIcons.More,
+                contentDescription = stringResource(R.string.profiles_group_actions),
+                onClick = { onMenu(section.group) },
+                size = 30.dp,
+            )
+        }
+    }
+}
+
+/**
+ * One node, as a block in a two-column grid.
+ *
+ * The card is one target; the star, the ⋮ and the latency pill are the three
+ * smaller targets inside it. The ⋮ is why the page no longer needs a
+ * "long-press a node" hint: edit, share, move and delete all live behind a
+ * control the reader can see.
+ */
+@Composable
+private fun NodeCard(
+    profile: Profile,
+    health: NodeHealth?,
+    selected: Boolean,
+    highlighted: Boolean,
+    onSelect: () -> Unit,
+    onMenu: () -> Unit,
+    onTest: () -> Unit,
+    onFavorite: () -> Unit,
+) {
+    val reading = latencyReading(profile, health)
+    StarveilCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onSelect,
+        shape = StarveilShapes.block,
+        face = when {
+            highlighted -> StarveilColors.selBg
+            selected -> StarveilColors.selBg.copy(alpha = 0.55f)
+            else -> StarveilColors.card
+        },
+        border = if (selected) StarveilColors.accent else StarveilColors.glassBorder,
+        borderWidth = if (selected) 1.5.dp else 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                CountryFlags.flag(profile.country)?.let { flag ->
+                    Text(
+                        text = flag,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 1,
+                    )
+                }
+                MetaBadge(
+                    label = profile.type.shortName(),
+                    bed = profile.type.protocolTone().bg,
+                    ink = profile.type.protocolTextColor(),
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                if (profile.favorite) {
+                    CardIconButton(
+                        icon = StarveilIcons.Star,
+                        contentDescription = stringResource(R.string.profiles_favorite_remove),
+                        onClick = onFavorite,
+                        tint = StarveilColors.hubSettings.ink,
+                    )
+                }
+                CardIconButton(
+                    icon = StarveilIcons.More,
+                    contentDescription = stringResource(R.string.profiles_node_actions),
+                    onClick = onMenu,
+                    tint = StarveilColors.ink2,
+                )
+            }
+            Spacer(modifier = Modifier.height(5.dp))
+            Text(
+                text = profile.name,
+                style = StarveilType.body.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = StarveilColors.ink,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
+                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.2.sp),
+                color = StarveilColors.ink3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LatencyPill(reading = reading, onClick = onTest)
+                Spacer(modifier = Modifier.weight(1f))
+                if (selected) {
+                    StarveilSelectedBadge(size = 18.dp)
+                } else {
+                    Spacer(modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: androidx.compose.ui.graphics.Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(15.dp),
+        )
+    }
+}
+
+/** The latency as one pill: a tinted bed whose colour is the verdict. */
+@Composable
+private fun LatencyPill(reading: LatencyReading, onClick: () -> Unit) {
+    val (bed, ink) = when (reading) {
+        is LatencyReading.Value -> when {
+            reading.ms <= 90 -> StarveilColors.ok.copy(alpha = 0.12f) to StarveilColors.ok
+            reading.ms <= 180 -> StarveilColors.warn.copy(alpha = 0.13f) to StarveilColors.warn
+            else -> StarveilColors.err.copy(alpha = 0.12f) to StarveilColors.err
+        }
+        LatencyReading.Timeout ->
+            StarveilColors.err.copy(alpha = 0.12f) to StarveilColors.err
+        LatencyReading.Untested ->
+            StarveilColors.sunken.copy(alpha = 0.7f) to StarveilColors.ink2
+    }
+    val text = when (reading) {
+        is LatencyReading.Value -> "${reading.ms} ms"
+        LatencyReading.Timeout -> stringResource(R.string.profiles_latency_timeout)
+        LatencyReading.Untested -> stringResource(R.string.profiles_latency_untested)
+    }
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(bed)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 7.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = StarveilType.tech.copy(fontSize = 10.sp, letterSpacing = 0.2.sp),
+            color = ink,
+            maxLines = 1,
+        )
+    }
+}
+
+/** A 34dp circular action for the tabs row and a section header. */
+@Composable
+private fun SmallAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: androidx.compose.ui.graphics.Color = StarveilColors.ink2,
+    size: Dp = 34.dp,
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(StarveilColors.card)
+            .border(1.dp, StarveilColors.glassBorder, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(size * 0.47f),
+        )
+    }
+}
+
 @Composable
 private fun NodeRow(
     profile: Profile,
@@ -2284,11 +2781,9 @@ private fun GroupCard(
 @Composable
 private fun FilterSheet(
     filter: NodeFilter,
-    groups: List<ProxyGroup>,
     countries: List<String>,
     onFavorites: (Boolean) -> Unit,
     onCountry: (String?) -> Unit,
-    onGroup: (Long?) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -2370,26 +2865,6 @@ private fun FilterSheet(
                             label = CountryFlags.flag(iso)?.let { "$it $iso" } ?: iso,
                             selected = selected,
                             onClick = { onCountry(if (selected) null else iso) },
-                            surface = ChipSurface.Dialog,
-                        )
-                    }
-                }
-            }
-            if (groups.isNotEmpty()) {
-                FilterSection(stringResource(R.string.profiles_filter_groups))
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = StarveilSpacing.pageMargin),
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                ) {
-                    groups.forEach { group ->
-                        val selected = filter == NodeFilter.Group(group.id)
-                        StarveilChip(
-                            label = group.name,
-                            selected = selected,
-                            onClick = { onGroup(if (selected) null else group.id) },
                             surface = ChipSurface.Dialog,
                         )
                     }

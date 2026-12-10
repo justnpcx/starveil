@@ -1,13 +1,21 @@
 package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -45,5 +53,33 @@ fun StarveilBadge(
                 ),
             )
         }
+    }
+}
+
+/**
+ * The one "this is the current one" mark: a filled accent disc with a check.
+ *
+ * Home's node row and a selected node card use the same symbol at 17–18dp, so
+ * "current" is a mark rather than a word in two places that mean the same
+ * thing.
+ */
+@Composable
+fun StarveilSelectedBadge(
+    modifier: Modifier = Modifier,
+    size: Dp = 18.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(StarveilColors.accent),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = StarveilIcons.Check,
+            contentDescription = null,
+            tint = StarveilColors.onAccent,
+            modifier = Modifier.size(size * 0.62f),
+        )
     }
 }
