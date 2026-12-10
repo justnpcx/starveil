@@ -1,7 +1,10 @@
 package com.justnpcx.starveil.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,10 +22,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,6 +44,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.HubTone
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.writeClipboard
@@ -170,15 +176,33 @@ private fun HubRow(
     subtitle: String,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val bedScale by animateFloatAsState(
+        targetValue = if (pressed) 0.9f else 1f,
+        animationSpec = StarveilMotion.springSnappy,
+        label = "hub-bed",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBed(tone = tone.bg) {
+        IconBed(
+            tone = tone.bg,
+            modifier = Modifier.graphicsLayer {
+                scaleX = bedScale
+                scaleY = bedScale
+            },
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -231,15 +255,33 @@ private fun HubAboutRow(
     subtitle: String,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val bedScale by animateFloatAsState(
+        targetValue = if (pressed) 0.9f else 1f,
+        animationSpec = StarveilMotion.springSnappy,
+        label = "hub-about-bed",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBed(tone = StarveilColors.hubAboutBed) {
+        IconBed(
+            tone = StarveilColors.hubAboutBed,
+            modifier = Modifier.graphicsLayer {
+                scaleX = bedScale
+                scaleY = bedScale
+            },
+        ) {
             // The star as a stroke, like every other row on this page. The
             // composite mark is a brand tile, not a list icon: at 20dp the
             // gradient square was the loudest pixel on the screen and its
@@ -283,13 +325,17 @@ private fun HubAboutRow(
     }
 }
 
-/** The 38dp bed every row's glyph sits on. */
+/** The 40dp bed every row's glyph sits on. */
 @Composable
-private fun IconBed(tone: Color, content: @Composable () -> Unit) {
+private fun IconBed(
+    tone: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     Box(
-        modifier = Modifier
-            .size(38.dp)
-            .clip(RoundedCornerShape(12.dp))
+        modifier = modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(tone),
         contentAlignment = Alignment.Center,
     ) {

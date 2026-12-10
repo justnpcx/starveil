@@ -49,6 +49,12 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.bg
     val card: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.card
+    /** A block inside a card. */
+    val raised: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.raised
+    /** A well inside a card. */
+    val sunken: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.sunken
     val ink: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ink
     val ink2: Color
@@ -59,6 +65,15 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.chipB
     val accent: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accent
+    /**
+     * The ink that sits on a solid [accent] fill.
+     *
+     * White in the day, the deep navy the scheme already uses in the night:
+     * every preset's accent is light in the dark table, so a dark ink is the
+     * only one that can carry it.
+     */
+    val onAccent: Color
+        @Composable @ReadOnlyComposable get() = if (isDark) Color(0xFF00325B) else Color.White
     val selBg: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.selBg
     val selInk: Color
@@ -284,27 +299,33 @@ fun rememberDynamicAccentTone(dark: Boolean): AccentTone? {
  */
 object StarveilShapes {
 
-    /** A card. */
-    val card = RoundedCornerShape(22.dp)
+    /** A card. Large and continuous-feeling, so a card reads as a slab, not a box. */
+    val card = RoundedCornerShape(28.dp)
 
     /** A dialog. */
-    val dialog = RoundedCornerShape(28.dp)
+    val dialog = RoundedCornerShape(34.dp)
 
     /** A sheet: rounded at the top, square where it meets the screen edge. */
-    val sheet = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
     /** A dialog's text input. */
-    val field = RoundedCornerShape(12.dp)
+    val field = RoundedCornerShape(14.dp)
 
     /** The search field: a capsule. */
     val search = RoundedCornerShape(percent = 50)
 
-    /** The FAB: 56dp square with 16dp corners. */
-    val fab = RoundedCornerShape(16.dp)
+    /** A chip: a capsule. */
+    val chip = RoundedCornerShape(percent = 50)
+
+    /** A block inside a card. */
+    val block = RoundedCornerShape(20.dp)
+
+    /** The FAB: 56dp square with 18dp corners. */
+    val fab = RoundedCornerShape(18.dp)
 
     /** Material's slots, so a stock component lands on the same corners. */
     val material = androidx.compose.material3.Shapes(
-        extraSmall = RoundedCornerShape(8.dp),
+        extraSmall = RoundedCornerShape(10.dp),
         small = field,
         medium = card,
         large = card,

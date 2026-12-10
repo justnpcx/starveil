@@ -8,6 +8,30 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed
+
+- **A warmer, softer interface.** The page is porcelain rather than cool
+  grey, cards are 28dp slabs with a two-layer shadow and a one-pixel top
+  highlight, and dialogs and sheets follow the larger corner scale. The
+  palette gained `raised`/`sunken` surface steps so a card can hold a block
+  without drawing a second edge.
+- **The connection hero is alive.** The ring is drawn as a shallow eight-lobe
+  curve with two translucent halo layers turning behind it, a star on a lit
+  plate, and a verdict badge on the lower-right rim. A connect blooms outward
+  once, the core gives under a press on a spring, and the state word
+  cross-fades. All of it stops under the system's reduced-motion setting.
+- **The navigation bar floats.** A 66dp capsule sits 14dp in from each edge
+  with a selection pill that slides on a spring; the page shows around it.
+  Tab semantics, equal slots and the no-press-indicator rule are unchanged.
+- **Segmented controls slide.** One solid accent pill travels between slots
+  instead of two fills swapping, and the labels cross-fade their colour.
+- **Nodes read at a glance.** The current row gets a rounded selected wash
+  and edge, latency is a tinted pill graded green/neutral/amber/red, a healthy
+  status dot carries a soft halo, and the group chevron rotates. The first
+  read shows skeleton rows instead of "No nodes yet".
+- **The hub's icon tiles give under a press**, and page changes cross-fade
+  instead of cutting.
+
 ## [0.9.40] — 2026-12-08
 
 ### Fixed

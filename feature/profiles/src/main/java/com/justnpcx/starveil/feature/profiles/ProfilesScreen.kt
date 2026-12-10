@@ -2,6 +2,7 @@ package com.justnpcx.starveil.feature.profiles
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -576,7 +577,12 @@ fun ProfilesScreen(
                 UsageBanner(info = usage)
             }
 
-            if (!state.hasProfiles) {
+            if (!state.hasProfiles && state.loading) {
+                // The first read is not the same as an empty library. Showing
+                // "No nodes yet" while the database is still opening made a
+                // library with a node look wiped for a frame.
+                NodesLoadingState()
+            } else if (!state.hasProfiles) {
                 // A list with nothing in it says what it is and offers the two
                 // ways in, in the middle of the page. "No nodes yet" above an
                 // empty white card and a button in the corner is a page that
@@ -1561,6 +1567,48 @@ private fun NodeRow(
     val accent = StarveilColors.accent
     val line = StarveilColors.divider
     val status = health?.status ?: NodeStatus.UNTESTED
+    val rowFace by animateColorAsState(
+        targetValue = when {
+            highlighted -> StarveilColors.selBg
+            selected -> StarveilColors.selBg.copy(alpha = 0.55f)
+            else -> Color.Transparent
+        },
+        animationSpec = StarveilMotion.stateTransition(),
+        label = "node-face",
+    )
+    val rowEdge by animateColorAsState(
+        targetValue = if (selected) accent else Color.Transparent,
+        animationSpec = StarveilMotion.stateTransition(),
+        label = "node-edge",
+    )
+    // The latency reads as one pill: a tinted bed whose colour is the verdict.
+    // Green is "quick", amber is "usable but slow", red is "did not answer".
+    val latencyInk by animateColorAsState(
+        targetValue = when (reading) {
+            is LatencyReading.Value -> when {
+                reading.ms <= 90 -> StarveilColors.ok
+                reading.ms <= 220 -> StarveilColors.ink2
+                else -> StarveilColors.warn
+            }
+            LatencyReading.Timeout -> StarveilColors.err
+            LatencyReading.Untested -> StarveilColors.ink2
+        },
+        animationSpec = StarveilMotion.stateTransition(),
+        label = "latency-ink",
+    )
+    val latencyBed by animateColorAsState(
+        targetValue = when (reading) {
+            is LatencyReading.Value -> when {
+                reading.ms <= 90 -> StarveilColors.ok.copy(alpha = 0.12f)
+                reading.ms <= 220 -> StarveilColors.sunken
+                else -> StarveilColors.warn.copy(alpha = 0.13f)
+            }
+            LatencyReading.Timeout -> StarveilColors.err.copy(alpha = 0.12f)
+            LatencyReading.Untested -> Color.Transparent
+        },
+        animationSpec = StarveilMotion.stateTransition(),
+        label = "latency-bed",
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1574,7 +1622,6 @@ private fun NodeRow(
                     )
                 }
             }
-            .background(if (highlighted) StarveilColors.selBg else Color.Transparent)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -1583,13 +1630,9 @@ private fun NodeRow(
             )
             .heightIn(min = NODE_ROW_MIN_HEIGHT)
             .padding(horizontal = 6.dp, vertical = 2.dp)
-            .then(
-                if (selected) {
-                    Modifier.border(1.dp, accent, RoundedCornerShape(12.dp))
-                } else {
-                    Modifier
-                },
-            )
+            .clip(RoundedCornerShape(16.dp))
+            .background(rowFace)
+            .border(1.dp, rowEdge, RoundedCornerShape(16.dp))
             .padding(
                 start = 10.dp,
                 top = 12.dp,
@@ -1639,8 +1682,9 @@ private fun NodeRow(
                     modifier = Modifier
                         .width(LATENCY_COLUMN_WIDTH)
                         .clip(RoundedCornerShape(LATENCY_TOUCH_CORNER))
+                        .background(latencyBed, RoundedCornerShape(LATENCY_TOUCH_CORNER))
                         .clickable(role = Role.Button, onClick = onTestClick)
-                        .padding(horizontal = StarveilSpacing.xs),
+                        .padding(horizontal = StarveilSpacing.sm, vertical = 4.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1649,26 +1693,26 @@ private fun NodeRow(
                             Text(
                                 text = reading.ms.toString(),
                                 style = StarveilType.numInline,
-                                color = StarveilColors.ink,
+                                color = latencyInk,
                                 maxLines = 1,
                             )
                             Text(
                                 text = " ms",
                                 style = StarveilType.tech,
-                                color = StarveilColors.ink2,
+                                color = latencyInk.copy(alpha = 0.72f),
                                 maxLines = 1,
                             )
                         }
                         LatencyReading.Timeout -> Text(
                             text = stringResource(R.string.profiles_latency_timeout),
                             style = StarveilType.tech,
-                            color = StarveilColors.err,
+                            color = latencyInk,
                             maxLines = 1,
                         )
                         LatencyReading.Untested -> Text(
                             text = stringResource(R.string.profiles_latency_untested),
                             style = StarveilType.tech,
-                            color = StarveilColors.ink2,
+                            color = latencyInk,
                             maxLines = 1,
                         )
                     }
@@ -1906,13 +1950,28 @@ private fun StatusDot(status: NodeStatus, modifier: Modifier = Modifier) {
         )
         return
     }
+    val face by animateColorAsState(
+        targetValue = if (status == NodeStatus.UP) StarveilColors.accent else StarveilColors.err,
+        animationSpec = StarveilMotion.stateTransition(),
+        label = "status-dot",
+    )
+    // A 3dp halo around the dot, at the dot's own colour: it makes a healthy
+    // node look lit rather than printed, and it costs one more circle.
     Box(
         modifier = modifier
-            .size(STATUS_DOT_SIZE)
+            .size(STATUS_DOT_SIZE + 6.dp)
             .clip(CircleShape)
-            .background(if (status == NodeStatus.UP) StarveilColors.accent else StarveilColors.err)
+            .background(face.copy(alpha = 0.16f))
             .semantics { contentDescription = description },
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(STATUS_DOT_SIZE)
+                .clip(CircleShape)
+                .background(face),
+        )
+    }
 }
 
 /** What the card's latency number says, and whether it is a real reading. */
@@ -2168,8 +2227,13 @@ private fun GroupCard(
                     modifier = Modifier.size(16.dp),
                 )
             }
+            val chevron by animateFloatAsState(
+                targetValue = if (collapsed) 0f else 180f,
+                animationSpec = StarveilMotion.springSoft,
+                label = "group-chevron",
+            )
             Icon(
-                imageVector = if (collapsed) StarveilIcons.Down else StarveilIcons.Up,
+                imageVector = StarveilIcons.Down,
                 contentDescription = stringResource(
                     if (collapsed) {
                         R.string.profiles_group_expand
@@ -2178,7 +2242,9 @@ private fun GroupCard(
                     },
                 ),
                 tint = StarveilColors.ink2,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer { rotationZ = chevron },
             )
         }
         if (!collapsed) {
@@ -2768,4 +2834,22 @@ internal fun ProfileType.shortName(): String = when (this) {
     ProfileType.TUIC -> "TUIC"
     ProfileType.WIREGUARD -> "WG"
     ProfileType.OTHER -> "?"
+}
+
+
+/** The list's first read, as rows rather than a verdict. */
+@Composable
+private fun NodesLoadingState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = StarveilSpacing.pageMargin),
+    ) {
+        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+        StarveilCard {
+            repeat(SKELETON_ROWS) { index ->
+                StarveilSkeletonRow(showDivider = index != SKELETON_ROWS - 1)
+            }
+        }
+    }
 }

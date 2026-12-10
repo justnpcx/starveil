@@ -32,6 +32,16 @@ data class StarveilPalette(
     val bg: Color,
     /** A card, a dialog, a menu, a sheet. Opaque by design. */
     val card: Color,
+    /**
+     * A block inside a card: the tinted well a gauge or a stat sits in.
+     *
+     * One step away from [card] in the direction the mode reads as "raised" —
+     * lighter in the day, warmer-dark at night. It exists so a card can hold a
+     * smaller object without drawing a second edge.
+     */
+    val raised: Color,
+    /** A well inside a card: the quiet recess a chart or an input sits in. */
+    val sunken: Color,
     /** Primary text. */
     val ink: Color,
     /** Secondary text, icons, labels. */
@@ -156,65 +166,69 @@ data class StarveilPalette(
     val bgBottom: Color get() = bg
 }
 
-/** The light table, exactly as the task book lists it. */
+/** The light table: warm porcelain rather than cool grey, so a white card reads as paper. */
 val LightPalette = StarveilPalette(
     dark = false,
-    bg = Color(0xFFEDF0F4),
-    card = Color(0xFFFFFFFF),
+    bg = Color(0xFFF4F1EC),
+    card = Color(0xFFFFFDFA),
+    raised = Color(0xFFFBF8F3),
+    sunken = Color(0xFFEFEAE2),
     ink = Color(0xFF1F1F1F),
     ink2 = Color(0xFF444746),
-    line = Color(0xFFDCE1E8),
-    chipB = Color(0xFFC4C7C5),
+    line = Color(0xFFE3DED6),
+    chipB = Color(0xFFB8B2A8),
     accent = Color(0xFF0B57D0),
-    selBg = Color(0xFFD3E3FD),
+    selBg = Color(0xFFDCE7FB),
     selInk = Color(0xFF0B57D0),
-    segBg = Color(0xFFE4EAF1),
+    segBg = Color(0xFFECE7E0),
     err = Color(0xFFB3261E),
     ok = Color(0xFF137333),
     warn = Color(0xFFAC4D00),
     standby = Color(0xFFC46A04),
     ringOff = Color(0xFFC4C7C5),
-    accentSoft = Color(0xFFE8F0FE),
+    accentSoft = Color(0xFFE9F0FE),
     floatDisc = Color(0xFFFFFFFF),
-    swOff = Color(0xFFE9EAEC),
-    swOut = Color(0xFF747775),
+    swOff = Color(0xFFE9E5DE),
+    swOut = Color(0xFF74716B),
     swOnTh = Color(0xFFFFFFFF),
     swChk = Color(0xFF0B57D0),
-    hubScenes = HubTone(bg = Color(0xFFEFEBFB), ink = Color(0xFF6C4BD8)),
-    hubLogs = HubTone(bg = Color(0xFFE8F0FE), ink = Color(0xFF0B57D0)),
+    hubScenes = HubTone(bg = Color(0xFFF0EBFA), ink = Color(0xFF6C4BD8)),
+    hubLogs = HubTone(bg = Color(0xFFE9F0FE), ink = Color(0xFF0B57D0)),
     hubDiagnostics = HubTone(bg = Color(0xFFE4F3EC), ink = Color(0xFF137333)),
     hubSettings = HubTone(bg = Color(0xFFFDEEE2), ink = Color(0xFFD96C00)),
     hubAboutBed = Color(0xFFF1EFFD),
     hubAboutInk = Color(0xFF6C4BD8),
-    washPink = Color(0x14E85D9E),
-    washBlue = Color(0x144285F4),
+    washPink = Color(0x16E85D9E),
+    washBlue = Color(0x124285F4),
     washPurple = Color(0x107C6CF0),
-    shadowTint = Color(0xFF1F2687),
+    shadowTint = Color(0xFF2B241C),
 )
 
-/** The dark table. Not pure black: the page is #131314, the card #1E1F20. */
+/** The dark table. Not pure black: the page is #121211, the card #1D1C1A. */
 val DarkPalette = StarveilPalette(
     dark = true,
-    bg = Color(0xFF131314),
-    card = Color(0xFF1E1F20),
-    ink = Color(0xFFE3E3E3),
-    ink2 = Color(0xFFC4C7C5),
-    line = Color(0xFF3F4446),
-    chipB = Color(0xFF5F6368),
+    bg = Color(0xFF121211),
+    card = Color(0xFF1D1C1A),
+    raised = Color(0xFF232220),
+    sunken = Color(0xFF2A2825),
+    ink = Color(0xFFE6E3DE),
+    ink2 = Color(0xFFC7C3BC),
+    line = Color(0xFF3B3833),
+    chipB = Color(0xFF6B665E),
     accent = Color(0xFFA8C7FA),
-    selBg = Color(0xFF004A77),
+    selBg = Color(0xFF14324F),
     selInk = Color(0xFFC2E7FF),
-    segBg = Color(0xFF28292A),
+    segBg = Color(0xFF262421),
     err = Color(0xFFF2B8B5),
     ok = Color(0xFF81C995),
     // Measured 10.92:1 on bg / 9.71:1 on card, so the candidate stands.
     warn = Color(0xFFFFB59E),
     standby = Color(0xFFF2B544),
     ringOff = Color(0xFF5F6368),
-    accentSoft = Color(0xFF26303F),
-    floatDisc = Color(0xFF232426),
-    swOff = Color(0xFF36373B),
-    swOut = Color(0xFF8E918F),
+    accentSoft = Color(0xFF262E3A),
+    floatDisc = Color(0xFF232220),
+    swOff = Color(0xFF35322E),
+    swOut = Color(0xFF8E8A83),
     swOnTh = Color(0xFF0B57D0),
     swChk = Color(0xFFD3E3FD),
     hubScenes = HubTone(bg = Color(0xFF2C2440), ink = Color(0xFFB79CFF)),
