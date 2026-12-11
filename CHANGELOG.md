@@ -60,6 +60,9 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   — which matches Nodes and lets the list end at the bar instead of above a
   disc's worth of empty space. The "Rules in force" line no longer repeats the
   empty card's "no rules of your own".
+- **Scenes follows the same rule.** Its floating disc moved to the top bar as
+  well. The empty state keeps its own "Create the first scene" button, so a
+  blank page still has one obvious way forward rather than a corner.
 
 ## [0.9.40] — 2026-12-08
 

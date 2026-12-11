@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
@@ -45,8 +44,8 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,9 +71,10 @@ import com.justnpcx.starveil.core.model.SceneTrigger
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.AddActionRow
-import com.justnpcx.starveil.core.ui.components.StarveilPlusDisc
 import com.justnpcx.starveil.core.ui.components.StarveilButton
+import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -130,7 +130,22 @@ fun ScenesScreen(
         ssidReadable = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // "New scene" is a page action, like "New rule" on the Rules tab and the
+    // add door on Nodes: the bar already names the page, so the one way to add
+    // to it belongs there. The empty state keeps its own button — a blank page
+    // should not send the eye to a corner.
+    val topBar = LocalTopBarActions.current
+    DisposableEffect(topBar) {
+        topBar?.content = {
+            StarveilIconAction(
+                icon = StarveilIcons.Add,
+                contentDescription = stringResource(R.string.scenes_new),
+                onClick = { nameDialog = true },
+            )
+        }
+        onDispose { topBar?.content = null }
+    }
+
     Scaffold(
         // Transparent: the shell paints the page behind every screen.
         containerColor = Color.Transparent,
@@ -186,13 +201,12 @@ fun ScenesScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    // The disc floats 12dp above the bar, so the last card
-                    // stops above it rather than behind it.
+                    // No disc on this page: the list only has to clear the bar.
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
                         start = StarveilSpacing.lg,
                         top = StarveilSpacing.lg,
                         end = StarveilSpacing.lg,
-                        bottom = StarveilSpacing.plusClearance,
+                        bottom = StarveilSpacing.navContentInset,
                     ),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                 ) {
@@ -211,18 +225,6 @@ fun ScenesScreen(
                 }
             }
         }
-    }
-
-        StarveilPlusDisc(
-            contentDescription = stringResource(R.string.scenes_new),
-            onClick = { nameDialog = true },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(
-                    end = StarveilSpacing.plusMarginEnd,
-                    bottom = StarveilSpacing.plusMarginBottom,
-                ),
-        )
     }
 
     if (nameDialog) {
