@@ -58,7 +58,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
-import com.justnpcx.starveil.core.model.AccentPreset
 import com.justnpcx.starveil.core.model.FontScale
 import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.core.ui.components.StarveilBackground
@@ -139,8 +138,6 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val themeMode by preferences.themeMode
                 .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
-            val accentPreset by preferences.accentPreset
-                .collectAsStateWithLifecycle(initialValue = AccentPreset.STAR_BLUE)
             val fontScale by preferences.fontScale
                 .collectAsStateWithLifecycle(initialValue = FontScale.STANDARD)
             val systemDark = isSystemInDarkTheme()
@@ -176,7 +173,7 @@ class MainActivity : AppCompatActivity() {
             val navController = rememberNavController()
             val snackbarHostState = remember { SnackbarHostState() }
             key(fontScale) {
-                StarveilTheme(darkTheme = dark, accent = accentPreset, fontScale = fontScale) {
+                StarveilTheme(darkTheme = dark, fontScale = fontScale) {
                     StarveilShell(
                         navController = navController,
                         darkTheme = dark,

@@ -17,10 +17,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.semantics.selected
-import com.justnpcx.starveil.core.model.AccentPreset
 import com.justnpcx.starveil.core.model.FontScale
-import com.justnpcx.starveil.core.ui.theme.accentToneFor
-import com.justnpcx.starveil.core.ui.theme.rememberDynamicAccentTone
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -339,56 +336,6 @@ fun SettingsScreen(
                             )
                         },
                     )
-                }
-                StarveilDivider(startInset = StarveilSpacing.lg)
-                // The accent family: five swatches, one of them ticked. A row
-                // of dots rather than a dropdown because the whole point of a
-                // preset list this short is that you can see all of them.
-                Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                    Text(
-                        text = stringResource(R.string.appearance_accent_title),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                    )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                    // The system's own colour is resolved here, once, and
-                    // handed to every swatch: the row has to draw the same
-                    // colour the theme is about to use.
-                    val dynamicTone = rememberDynamicAccentTone(StarveilColors.isDark)
-                    val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                    ) {
-                        // TEAL is retired (0.9.25): it sat next to PINE in hue
-                        // and made the row read as two greens. The enum value
-                        // stays for storage compatibility; the row does not
-                        // show it, and a stored TEAL resolves to STAR_BLUE.
-                        AccentPreset.entries
-                            .filter { it != AccentPreset.TEAL }
-                            .forEach { preset ->
-                            AccentSwatch(
-                                preset = preset,
-                                selected = preset == state.accentPreset,
-                                enabled = preset != AccentPreset.SYSTEM_DYNAMIC || dynamicSupported,
-                                dynamicTone = dynamicTone,
-                                onClick = { viewModel.setAccentPreset(preset) },
-                            )
-                        }
-                    }
-                    // Said, not hidden: on an older phone the row is greyed and
-                    // this line explains why, so nobody reports the missing
-                    // feature as a bug.
-                    if (!dynamicSupported) {
-                        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                        Text(
-                            text = stringResource(R.string.accent_system) + " · " +
-                                stringResource(R.string.accent_system_needs_android12),
-                            style = StarveilType.label,
-                            color = StarveilColors.ink3,
-                        )
-                    }
                 }
                 StarveilDivider(startInset = StarveilSpacing.lg)
                 Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
@@ -1198,92 +1145,5 @@ private fun CardHeader(title: String, description: String) {
     ) {
         Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
         Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
-    }
-}
-
-
-/**
- * One accent swatch.
- *
- * The dot is the preset's own accent colour, and the tick is drawn in whatever
- * reads on it — white on a dark accent, the page colour on a light one — so the
- * mark never disappears into the swatch it is marking.
- */
-@Composable
-private fun AccentSwatch(
-    preset: AccentPreset,
-    selected: Boolean,
-    enabled: Boolean,
-    /** Resolved once by the caller; null when the platform has none. */
-    dynamicTone: com.justnpcx.starveil.core.ui.theme.AccentTone?,
-    onClick: () -> Unit,
-) {
-    val dark = StarveilColors.isDark
-    val tone = accentToneFor(dark, preset, dynamicTone)
-    val checkTint = if (dark) StarveilColors.bg else Color.White
-    // No dynamic colour to show: half blue, half teal, which is a swatch that
-    // says "from the system" without pretending to know which colour.
-    val halfAndHalf = preset == AccentPreset.SYSTEM_DYNAMIC && dynamicTone == null
-    val label = stringResource(
-        when (preset) {
-            AccentPreset.SYSTEM_DYNAMIC -> R.string.accent_system
-            AccentPreset.STAR_BLUE -> R.string.accent_star_blue
-            AccentPreset.VIOLET -> R.string.accent_violet
-            AccentPreset.TEAL -> R.string.accent_teal
-            AccentPreset.PINE -> R.string.accent_pine
-            AccentPreset.AMBER -> R.string.accent_amber
-        },
-    )
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.38f)
-            .semantics {
-                contentDescription = label
-                this.selected = selected
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .border(2.dp, tone.accent, CircleShape),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(if (halfAndHalf) Color.Transparent else tone.accent),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (halfAndHalf) {
-                Row(modifier = Modifier.matchParentSize()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .background(Color(0xFF0B57D0)),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .background(Color(0xFF00707E)),
-                    )
-                }
-            }
-            if (selected) {
-                Icon(
-                    imageVector = StarveilIcons.Check,
-                    contentDescription = null,
-                    tint = checkTint,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
     }
 }

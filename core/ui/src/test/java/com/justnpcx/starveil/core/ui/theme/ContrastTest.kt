@@ -66,8 +66,7 @@ class ContrastTest {
     }
 
     /**
-     * The 0.9.3 additions: the hub's four semantic tones, the switch's parts,
-     * and the plus disc's face.
+     * The 0.9.3 additions: the hub's four semantic tones and the switch's parts.
      *
      * Every pair here is a mark rather than running text — a glyph on its bed,
      * a thumb on its track — so the bar is the graphic threshold, 3:1.
@@ -87,6 +86,21 @@ class ContrastTest {
             assertAtLeast(3.0, p.swOut, p.swOff, name + ": switch thumb off on track off")
             assertAtLeast(3.0, p.swChk, p.swOnTh, name + ": switch check on thumb on")
             assertAtLeast(3.0, p.accent, p.accentSoft, name + ": accent glyph on accentSoft")
+        }
+    }
+
+    /**
+     * The divider is a hairline, not a mark: holding it to 3:1 would demand a
+     * grey so dark it stops being a hairline and becomes a rule. It still has
+     * to be visible on both surfaces it separates, so the bar is 1.3:1 — the
+     * lightest value that reads as a line rather than as a gap. #D8D2C8 is
+     * 1.48:1 on the card and 1.33:1 on the page; one step lighter failed.
+     */
+    @Test
+    fun `the divider is visible on both surfaces`() {
+        for ((name, p) in palettes) {
+            assertAtLeast(1.3, p.line, p.card, name + ": line on card")
+            assertAtLeast(1.3, p.line, p.bg, name + ": line on bg")
         }
     }
 
@@ -112,60 +126,12 @@ class ContrastTest {
                 "switch thumb off on track off" to (p.swOut to p.swOff),
                 "switch check on thumb on" to (p.swChk to p.swOnTh),
                 "accent on accentSoft" to (p.accent to p.accentSoft),
+                "line on card" to (p.line to p.card),
+                "line on bg" to (p.line to p.bg),
             )
             for ((what, colors) in pairs) {
                 val key = "CONTRAST_" + name.uppercase() + "_" + what.replace(' ', '_')
                 println(key + "=" + "%.2f".format(contrast(colors.first, colors.second)))
-            }
-        }
-    }
-
-    /**
-     * Every accent preset, in both modes, on every surface it is drawn on.
-     *
-     * A preset that cannot carry text on the page is a preset that has to be
-     * adjusted, not shipped — the whole point of a short measured list is that
-     * all five are usable. This is the guard for that: change a value in the
-     * preset table and the failure names the preset, the mode and the surface.
-     *
-     * Text is held to 4.5:1. The two tinted surfaces below carry the accent as
-     * a mark rather than as running text — the icon inside a selected chip, the
-     * funnel at the end of the search field — so they are held to the graphic
-     * bar, 3:1. PINE's light accent is the tightest pair at 4.42:1 on the
-     * selected fill, which is why it is a mark and not a label.
-     */
-    @Test
-    fun everyAccentPresetClearsItsThresholds() {
-        // TEAL is retired and no longer in the table; its stored value falls
-        // back to STAR_BLUE, which the loop already covers.
-        for (preset in com.justnpcx.starveil.core.model.AccentPreset.entries.filter {
-            it != com.justnpcx.starveil.core.model.AccentPreset.TEAL
-        }) {
-            for (dark in listOf(false, true)) {
-                val p = paletteFor(dark, preset)
-                val where = preset.name + (if (dark) " dark" else " light")
-                assertAtLeast(4.5, p.accent, p.bg, where + ": accent on bg")
-                assertAtLeast(4.5, p.accent, p.card, where + ": accent on card")
-                assertAtLeast(4.5, p.selInk, p.selBg, where + ": selInk on selBg")
-                assertAtLeast(3.0, p.accent, p.selBg, where + ": accent mark on selBg")
-                assertAtLeast(3.0, p.accent, p.segBg, where + ": accent mark on segBg")
-            }
-        }
-    }
-
-    @Test
-    fun reportEveryAccentPreset() {
-        for (preset in com.justnpcx.starveil.core.model.AccentPreset.entries.filter {
-            it != com.justnpcx.starveil.core.model.AccentPreset.TEAL
-        }) {
-            for (dark in listOf(false, true)) {
-                val p = paletteFor(dark, preset)
-                val where = "PRESET_" + preset.name + (if (dark) "_DARK" else "_LIGHT")
-                println(where + "_accent_on_bg=" + "%.2f".format(contrast(p.accent, p.bg)))
-                println(where + "_accent_on_card=" + "%.2f".format(contrast(p.accent, p.card)))
-                println(where + "_selInk_on_selBg=" + "%.2f".format(contrast(p.selInk, p.selBg)))
-                println(where + "_accent_on_selBg=" + "%.2f".format(contrast(p.accent, p.selBg)))
-                println(where + "_accent_on_segBg=" + "%.2f".format(contrast(p.accent, p.segBg)))
             }
         }
     }

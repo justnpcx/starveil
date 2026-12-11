@@ -1,7 +1,6 @@
 package com.justnpcx.starveil.core.ui.theme
 
 import androidx.compose.runtime.Immutable
-import com.justnpcx.starveil.core.model.AccentPreset
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -164,6 +163,15 @@ data class StarveilPalette(
     val bgBottom: Color get() = bg
 }
 
+/**
+ * The only colour a shadow or a scrim may use.
+ *
+ * Pure black under a warm porcelain page reads as a hole rather than as depth:
+ * the shadow has to be the page's own hue, darker. One constant, so no call site
+ * can quietly reintroduce #000000.
+ */
+val WarmShadow = Color(0xFF201D19)
+
 /** The light table: warm porcelain rather than cool grey, so a white card reads as paper. */
 val LightPalette = StarveilPalette(
     dark = false,
@@ -173,7 +181,7 @@ val LightPalette = StarveilPalette(
     sunken = Color(0xFFEFEAE2),
     ink = Color(0xFF1F1F1F),
     ink2 = Color(0xFF444746),
-    line = Color(0xFFE3DED6),
+    line = Color(0xFFD8D2C8),
     chipB = Color(0xFFB8B2A8),
     accent = Color(0xFF0B57D0),
     selBg = Color(0xFFDCE7FB),
@@ -198,7 +206,7 @@ val LightPalette = StarveilPalette(
     washPink = Color(0x16E85D9E),
     washBlue = Color(0x124285F4),
     washPurple = Color(0x107C6CF0),
-    shadowTint = Color(0xFF2B241C),
+    shadowTint = WarmShadow,
 )
 
 /** The dark table. Not pure black: the page is #121211, the card #1D1C1A. */
@@ -236,91 +244,8 @@ val DarkPalette = StarveilPalette(
     washPink = Color(0x18E85D9E),
     washBlue = Color(0x184285F4),
     washPurple = Color(0x1C7C6CF0),
-    shadowTint = Color(0xFF000000),
+    shadowTint = WarmShadow,
 )
 
 /** The default palette. The theme always provides one explicitly. */
 val GlassPalette = LightPalette
-
-/**
- * The three colours a preset remaps, and nothing else.
- *
- * Everything a preset is allowed to touch lives in this one value, which is
- * what keeps the promise that the brand gradient, the icon and the semantic
- * colours do not follow the setting.
- */
-@Immutable
-data class AccentTone(
-    val accent: Color,
-    val selBg: Color,
-    val selInk: Color,
-)
-
-/** Light and dark tones, per preset. Values from the task book's TOK-1 table. */
-private val PRESET_TONES: Map<AccentPreset, Pair<AccentTone, AccentTone>> = mapOf(
-    AccentPreset.STAR_BLUE to (
-        AccentTone(Color(0xFF0B57D0), Color(0xFFD3E3FD), Color(0xFF0B57D0)) to
-            AccentTone(Color(0xFFA8C7FA), Color(0xFF004A77), Color(0xFFC2E7FF))
-        ),
-    AccentPreset.VIOLET to (
-        AccentTone(Color(0xFF6C4BD8), Color(0xFFE9E2FF), Color(0xFF4A2FA0)) to
-            AccentTone(Color(0xFFCDBDFF), Color(0xFF3A2A6E), Color(0xFFE4DAFF))
-        ),
-    AccentPreset.PINE to (
-        AccentTone(Color(0xFF1E7A3C), Color(0xFFD3F0DB), Color(0xFF14532A)) to
-            AccentTone(Color(0xFF8FD6A4), Color(0xFF0E3D22), Color(0xFFC9F2D6))
-        ),
-    AccentPreset.AMBER to (
-        AccentTone(Color(0xFFA64B00), Color(0xFFFFE3C2), Color(0xFF8F4200)) to
-            AccentTone(Color(0xFFFFB77A), Color(0xFF4A2A08), Color(0xFFFFDDBD))
-        ),
-)
-
-/**
- * The palette for a mode and a preset: the base table with its accent family
- * swapped.
- *
- * [dynamicTone] is the resolved Material dynamic colour, when the platform
- * offers one. It only matters for [AccentPreset.SYSTEM_DYNAMIC]; every other
- * preset ignores it, which is what keeps this a pure function of its arguments
- * — the caller does the platform lookup, this decides what to do with it. A
- * null dynamic tone on SYSTEM_DYNAMIC falls back to the default preset rather
- * than to a half-themed palette.
- */
-fun paletteFor(
-    dark: Boolean,
-    preset: AccentPreset,
-    dynamicTone: AccentTone? = null,
-): StarveilPalette {
-    val base = if (dark) DarkPalette else LightPalette
-    val tone = toneFor(dark, preset, dynamicTone)
-    return base.copy(accent = tone.accent, selBg = tone.selBg, selInk = tone.selInk)
-}
-
-/** The tone a preset uses in a mode, for the settings page's swatches. */
-fun accentToneFor(
-    dark: Boolean,
-    preset: AccentPreset,
-    dynamicTone: AccentTone? = null,
-): AccentTone = toneFor(dark, preset, dynamicTone)
-
-/**
- * The three colours a preset remaps.
- *
- * SYSTEM_DYNAMIC is the one preset whose tone is not in the table: it comes
- * from the wallpaper, and when the platform cannot supply one the default
- * preset stands in.
- */
-private fun toneFor(dark: Boolean, preset: AccentPreset, dynamicTone: AccentTone?): AccentTone {
-    if (preset == AccentPreset.SYSTEM_DYNAMIC) {
-        return dynamicTone ?: fallbackTone(dark)
-    }
-    // A preset the table no longer carries — TEAL, retired in 0.9.25 — must
-    // not throw: a stored value, or a stray reference, falls back to the
-    // default exactly as fromStorage does.
-    val tones = PRESET_TONES[preset] ?: return fallbackTone(dark)
-    return if (dark) tones.second else tones.first
-}
-
-private fun fallbackTone(dark: Boolean): AccentTone =
-    PRESET_TONES.getValue(AccentPreset.STAR_BLUE).let { if (dark) it.second else it.first }

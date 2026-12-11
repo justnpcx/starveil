@@ -15,7 +15,6 @@ import com.justnpcx.starveil.core.data.update.UpdateFailure
 import com.justnpcx.starveil.core.data.update.UpdateInfo
 import com.justnpcx.starveil.core.kernel.KernelBridge
 import com.justnpcx.starveil.core.model.KillSwitchMode
-import com.justnpcx.starveil.core.model.AccentPreset
 import com.justnpcx.starveil.core.model.FontScale
 import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.core.data.update.UpdateDownloadPort
@@ -41,8 +40,6 @@ data class SettingsUiState(
     val interruptOnNodeSwitch: Boolean = false,
     /** Light, dark, or follow the system. */
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    /** Which accent family the app is wearing. */
-    val accentPreset: AccentPreset = AccentPreset.STAR_BLUE,
     /** The text-size multiplier. */
     val fontScale: FontScale = FontScale.STANDARD,
     /**
@@ -115,10 +112,6 @@ class SettingsViewModel @Inject constructor(
     /** Persist the appearance choice. The whole app re-themes above this. */
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { preferences.setThemeMode(mode) }
-    }
-
-    fun setAccentPreset(preset: AccentPreset) {
-        viewModelScope.launch { preferences.setAccentPreset(preset) }
     }
 
     fun setFontScale(scale: FontScale) {
@@ -230,9 +223,8 @@ class SettingsViewModel @Inject constructor(
 
     private val appearanceState = combine(
         preferences.themeMode,
-        preferences.accentPreset,
         preferences.fontScale,
-    ) { theme, accent, scale -> Triple(theme, accent, scale) }
+    ) { theme, scale -> theme to scale }
 
     private val preferencesState = combine(
         preferences.killSwitchMode,
@@ -248,8 +240,7 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState(
             killSwitchMode = mode,
             themeMode = appearance.first,
-            accentPreset = appearance.second,
-            fontScale = appearance.third,
+            fontScale = appearance.second,
             autoReconnect = reconnect.first,
             autoSwitchOnDrop = reconnect.second,
             interruptOnNodeSwitch = reconnect.third,
