@@ -392,7 +392,13 @@ private fun SceneEmptyState(onCreate: () -> Unit) {
     ) {
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.padding(StarveilSpacing.lg),
+                // fillMaxWidth, or the column shrinks to its widest child and
+                // sits at the card's left: on a phone the body wraps and fills
+                // the width so the centring looks right, on a television the
+                // body is one line and the whole block drifts left.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(StarveilSpacing.lg),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(

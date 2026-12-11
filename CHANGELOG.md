@@ -62,7 +62,10 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   empty card's "no rules of your own".
 - **Scenes follows the same rule.** Its floating disc moved to the top bar as
   well. The empty state keeps its own "Create the first scene" button, so a
-  blank page still has one obvious way forward rather than a corner.
+  blank page still has one obvious way forward rather than a corner. That
+  empty state is now centred on a wide screen too: its column shrank to the
+  body's single line and sat at the card's left, which only showed on a
+  television.
 
 ## [0.9.40] — 2026-12-08
 
