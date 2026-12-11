@@ -27,11 +27,18 @@ object StarveilMotion {
     /** 260ms, ease-out: decisive without a snap. */
     private val STATE_EASING = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
-    /** A state transition, for whatever is being animated. */
-    fun <T> stateTransition(): TweenSpec<T> = tween(durationMillis = 260, easing = STATE_EASING)
+    /**
+     * A state transition, for whatever is being animated.
+     *
+     * [enabled] is the system's answer, not the component's: when the user has
+     * asked for no motion, the duration is zero and the change lands as a cut.
+     */
+    fun <T> stateTransition(enabled: Boolean = true): TweenSpec<T> =
+        if (enabled) tween(durationMillis = 260, easing = STATE_EASING) else tween(0)
 
     /** Press feedback: fast, and no spring. */
-    fun <T> press(): TweenSpec<T> = tween(durationMillis = 120, easing = STATE_EASING)
+    fun <T> press(enabled: Boolean = true): TweenSpec<T> =
+        if (enabled) tween(durationMillis = 120, easing = STATE_EASING) else tween(0)
 
     /**
      * A small, local settle: the dock's selection pill, a segment, a badge.

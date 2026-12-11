@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.ui
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,6 +48,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.util.writeClipboard
 import com.justnpcx.starveil.feature.settings.DiagnosticExportViewModel
 import com.justnpcx.starveil.feature.settings.DiagnosticPreviewDialog
@@ -178,9 +180,10 @@ private fun HubRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val animations = LocalAnimationsEnabled.current
     val bedScale by animateFloatAsState(
-        targetValue = if (pressed) 0.9f else 1f,
-        animationSpec = StarveilMotion.springSnappy,
+        targetValue = if (animations && pressed) StarveilMotion.CORE_PRESSED_SCALE else 1f,
+        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "hub-bed",
     )
     Row(
@@ -257,9 +260,10 @@ private fun HubAboutRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val animations = LocalAnimationsEnabled.current
     val bedScale by animateFloatAsState(
-        targetValue = if (pressed) 0.9f else 1f,
-        animationSpec = StarveilMotion.springSnappy,
+        targetValue = if (animations && pressed) StarveilMotion.CORE_PRESSED_SCALE else 1f,
+        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "hub-about-bed",
     )
     Row(

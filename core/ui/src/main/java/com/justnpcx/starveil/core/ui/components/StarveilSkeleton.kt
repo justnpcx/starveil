@@ -28,7 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
-import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /**
  * A row-shaped placeholder, for a list that is still reading its data.
@@ -50,7 +50,7 @@ fun StarveilSkeletonRow(
 ) {
     val line = StarveilColors.divider
     val block = StarveilColors.segBg
-    val animations = rememberAnimationsEnabled()
+    val animations = LocalAnimationsEnabled.current
     val alpha = if (animations) {
         val transition = rememberInfiniteTransition(label = "skeleton")
         val value by transition.animateFloat(

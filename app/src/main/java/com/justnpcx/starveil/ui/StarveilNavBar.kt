@@ -41,6 +41,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /**
  * The four places the bar can reach.
@@ -161,7 +162,7 @@ private fun RowScope.NavItem(
     )
     val tint by animateColorAsState(
         targetValue = if (selected) StarveilColors.selInk else StarveilColors.ink2,
-        animationSpec = StarveilMotion.stateTransition(),
+        animationSpec = StarveilMotion.stateTransition(LocalAnimationsEnabled.current),
         label = "dock-tint",
     )
     Column(

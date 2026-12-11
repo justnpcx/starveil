@@ -3,6 +3,7 @@ package com.justnpcx.starveil.core.ui.components
 import android.content.res.Configuration
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
@@ -81,9 +83,16 @@ fun StarveilCard(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val touch = LocalConfiguration.current.touchscreen == Configuration.TOUCHSCREEN_FINGER
+    val animations = LocalAnimationsEnabled.current
+    // One pressed scale in the whole app: 0.97. A card that gives 2% and a hero
+    // that gives 3% are two different languages for the same gesture.
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && pressed && touch) 0.982f else 1f,
-        animationSpec = StarveilMotion.springSnappy,
+        targetValue = if (animations && onClick != null && pressed && touch) {
+            StarveilMotion.CORE_PRESSED_SCALE
+        } else {
+            1f
+        },
+        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "card-press",
     )
     Column(

@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.FontScale
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
 
 /** The palette in force, as a CompositionLocal. */
 val LocalStarveilPalette = staticCompositionLocalOf { LightPalette }
@@ -239,7 +241,9 @@ fun StarveilTheme(
     // resolved rather than by rewriting every token: one multiplier here moves
     // every label, heading and number in the app by the same factor.
     val density = LocalDensity.current
+    val animations = rememberAnimationsEnabled()
     CompositionLocalProvider(
+        LocalAnimationsEnabled provides animations,
         LocalStarveilPalette provides palette,
         LocalDensity provides Density(
             density = density.density,

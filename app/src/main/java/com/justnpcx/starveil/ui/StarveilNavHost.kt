@@ -4,6 +4,8 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import com.justnpcx.starveil.BuildConfig
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.kernel.vpn.starveilVpnConsent
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.launch
 import com.justnpcx.starveil.feature.dashboard.DashboardScreen
@@ -178,17 +181,18 @@ fun StarveilNavHost(
         }
     }
 
+    // A short cross-fade rather than a slide: a full-screen slide is the one
+    // transition a Fire TV's fill rate cannot afford, and a tab change is a
+    // change of place, not a journey. With motion off it is a cut.
+    val animations = LocalAnimationsEnabled.current
     NavHost(
         navController = navController,
         startDestination = "home",
         modifier = modifier,
-        // A short cross-fade rather than a slide: a full-screen slide is the
-        // one transition a Fire TV's fill rate cannot afford, and a tab change
-        // is a change of place, not a journey.
-        enterTransition = { fadeIn(tween(200)) },
-        exitTransition = { fadeOut(tween(150)) },
-        popEnterTransition = { fadeIn(tween(200)) },
-        popExitTransition = { fadeOut(tween(150)) },
+        enterTransition = { if (animations) fadeIn(tween(200)) else EnterTransition.None },
+        exitTransition = { if (animations) fadeOut(tween(150)) else ExitTransition.None },
+        popEnterTransition = { if (animations) fadeIn(tween(200)) else EnterTransition.None },
+        popExitTransition = { if (animations) fadeOut(tween(150)) else ExitTransition.None },
     ) {
         navigation(startDestination = Destination.DASHBOARD.route, route = "home") {
         composable(Destination.DASHBOARD.route) {
