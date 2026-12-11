@@ -175,6 +175,14 @@ private fun PickerContent(
         }
     }
 
+    // A node that is already in the recent shelf is not repeated under its
+    // folder: the picker is a list of choices, not a list of mentions, and the
+    // check mark would appear twice for the same node.
+    val listed = remember(nodes, recent) {
+        val seen = recent.map { it.profile.id }.toSet()
+        nodes.filterNot { it.profile.id in seen }
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.dashboard_picker_title),
@@ -251,7 +259,7 @@ private fun PickerContent(
                     }
                 }
                 groups.forEach { group ->
-                    val members = nodes.filter { it.profile.groupId == group.id }
+                    val members = listed.filter { it.profile.groupId == group.id }
                     if (members.isNotEmpty()) {
                         item(key = "g-" + group.id) {
                             PickerSection(title = group.name, count = members.size)
@@ -265,7 +273,7 @@ private fun PickerContent(
                         }
                     }
                 }
-                val ungrouped = nodes.filter { node ->
+                val ungrouped = listed.filter { node ->
                     groups.none { it.id == node.profile.groupId }
                 }
                 if (ungrouped.isNotEmpty()) {
@@ -354,7 +362,7 @@ private fun PickerSearch(
             if (query.isEmpty()) {
                 Text(
                     text = stringResource(R.string.dashboard_picker_search),
-                    style = StarveilType.body.copy(fontSize = 12.sp),
+                    style = StarveilType.label,
                     color = StarveilColors.ink3,
                     maxLines = 1,
                 )
@@ -437,7 +445,7 @@ private fun AutoRow(
             )
             Text(
                 text = sub,
-                style = StarveilType.label.copy(fontSize = 10.sp),
+                style = StarveilType.labelSmall,
                 color = StarveilColors.ink3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -466,7 +474,7 @@ private fun PickerSection(title: String, count: Int) {
     ) {
         Text(
             text = title.uppercase(),
-            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 1.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 1.sp),
             color = StarveilColors.ink3,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -474,7 +482,7 @@ private fun PickerSection(title: String, count: Int) {
         )
         Text(
             text = count.toString(),
-            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink3,
             maxLines = 1,
         )
@@ -557,7 +565,7 @@ private fun LatencyPill(node: PickerNodeUi) {
     }
     Text(
         text = text,
-        style = StarveilType.tech.copy(fontSize = 10.sp, letterSpacing = 0.2.sp),
+        style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
         color = ink,
         maxLines = 1,
         modifier = Modifier

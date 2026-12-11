@@ -38,9 +38,11 @@ import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.NodeStatus
 import com.justnpcx.starveil.core.ui.components.LatencySparkline
 import com.justnpcx.starveil.core.ui.components.NodeHealthChart
+import com.justnpcx.starveil.core.ui.components.CardTone
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
-import com.justnpcx.starveil.core.ui.components.StarveilSkeletonRow
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
@@ -1655,7 +1657,7 @@ private fun GroupTab(
         )
         Text(
             text = count.toString(),
-            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
             color = if (selected) {
                 StarveilColors.onAccent.copy(alpha = 0.72f)
             } else {
@@ -1678,7 +1680,7 @@ private fun ActiveGroupCaption(group: ProxyGroup?, count: Int) {
     ) {
         Text(
             text = group?.name ?: stringResource(R.string.profiles_tab_all),
-            style = StarveilType.headline.copy(fontSize = 12.sp),
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1687,26 +1689,26 @@ private fun ActiveGroupCaption(group: ProxyGroup?, count: Int) {
         if (group != null) {
             Text(
                 text = "·",
-                style = StarveilType.tech.copy(fontSize = 9.5.sp),
+                style = StarveilType.techSmall,
                 color = StarveilColors.ink3,
                 maxLines = 1,
             )
             Text(
                 text = stringResource(group.mode.labelRes()).uppercase(),
-                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.6.sp),
+                style = StarveilType.techSmall.copy(letterSpacing = 0.6.sp),
                 color = StarveilColors.ink3,
                 maxLines = 1,
             )
         }
         Text(
             text = "·",
-            style = StarveilType.tech.copy(fontSize = 9.5.sp),
+            style = StarveilType.techSmall,
             color = StarveilColors.ink3,
             maxLines = 1,
         )
         Text(
             text = count.toString(),
-            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink3,
             maxLines = 1,
         )
@@ -1736,8 +1738,8 @@ private fun AutoCard(
     }
     StarveilCard(
         onClick = onClick,
-        shape = StarveilShapes.block,
-        face = if (auto) StarveilColors.accentSoft else StarveilColors.card,
+        block = true,
+        tone = if (auto) CardTone.ACCENT else CardTone.BASE,
         border = if (auto) {
             StarveilColors.accent.copy(alpha = 0.22f)
         } else {
@@ -1769,13 +1771,13 @@ private fun AutoCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.profiles_auto_title),
-                    style = StarveilType.headline.copy(fontSize = 13.5.sp),
+                    style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                     maxLines = 1,
                 )
                 Text(
                     text = sub,
-                    style = StarveilType.label.copy(fontSize = 10.sp),
+                    style = StarveilType.labelSmall,
                     color = StarveilColors.ink3,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1805,7 +1807,7 @@ private fun GroupSectionHeader(
     ) {
         Text(
             text = section.group?.name ?: stringResource(R.string.profiles_group_none),
-            style = StarveilType.headline.copy(fontSize = 13.sp),
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1814,20 +1816,20 @@ private fun GroupSectionHeader(
         if (section.group != null) {
             Text(
                 text = stringResource(section.group.mode.labelRes()).uppercase(),
-                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.6.sp),
+                style = StarveilType.techSmall.copy(letterSpacing = 0.6.sp),
                 color = StarveilColors.ink3,
                 maxLines = 1,
             )
         }
         Text(
             text = "·",
-            style = StarveilType.tech.copy(fontSize = 9.5.sp),
+            style = StarveilType.techSmall,
             color = StarveilColors.ink3,
             maxLines = 1,
         )
         Text(
             text = section.nodes.size.toString(),
-            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink3,
             maxLines = 1,
         )
@@ -1873,11 +1875,11 @@ private fun NodeCard(
     StarveilCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onSelect,
-        shape = StarveilShapes.block,
-        face = when {
-            highlighted -> StarveilColors.selBg
-            selected -> StarveilColors.selBg.copy(alpha = 0.55f)
-            else -> StarveilColors.card
+        block = true,
+        tone = when {
+            highlighted -> CardTone.HIGHLIGHT
+            selected -> CardTone.SELECTED
+            else -> CardTone.BASE
         },
         border = if (selected) StarveilColors.accent else StarveilColors.glassBorder,
         borderWidth = if (selected) 1.5.dp else 1.dp,
@@ -1931,7 +1933,7 @@ private fun NodeCard(
             )
             Text(
                 text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
-                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.2.sp),
+                style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
                 color = StarveilColors.ink3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2013,7 +2015,7 @@ private fun LatencyPill(reading: LatencyReading, onClick: () -> Unit) {
     ) {
         Text(
             text = text,
-            style = StarveilType.tech.copy(fontSize = 10.sp, letterSpacing = 0.2.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
             color = ink,
             maxLines = 1,
         )
@@ -2136,7 +2138,7 @@ private fun ProtocolAvatar(label: String, tone: HubTone) {
     ) {
         Text(
             text = label,
-            style = StarveilType.headline.copy(fontSize = 15.sp),
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             maxLines = 1,
         )
@@ -2148,7 +2150,7 @@ private fun ProtocolAvatar(label: String, tone: HubTone) {
 private fun MetaBadge(label: String, bed: Color, ink: Color) {
     Text(
         text = label,
-        style = StarveilType.tech.copy(fontSize = 10.sp, letterSpacing = 0.4.sp),
+        style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
         color = ink,
         maxLines = 1,
         modifier = Modifier
@@ -2959,18 +2961,68 @@ internal fun ProfileType.shortName(): String = when (this) {
 }
 
 
-/** The list's first read, as rows rather than a verdict. */
+/**
+ * The list's first read, in the shape the list will take.
+ *
+ * Tabs, then the Auto block, then one column of node cards — the same three
+ * things the page draws once the read lands, at the same heights. A skeleton
+ * of rows inside one card was a different page: the first frame jumped when
+ * the real cards replaced it.
+ */
 @Composable
 private fun NodesLoadingState() {
+    val alpha = rememberSkeletonAlpha()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = StarveilSpacing.pageMargin),
     ) {
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
-        StarveilCard {
-            repeat(SKELETON_ROWS) { index ->
-                StarveilSkeletonRow(showDivider = index != SKELETON_ROWS - 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + 2.dp)) {
+            repeat(3) { index ->
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier
+                        .width(if (index == 0) 58.dp else 76.dp)
+                        .height(34.dp),
+                    corner = 17.dp,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        StarveilCard(block = true) {
+            Column(modifier = Modifier.padding(StarveilSpacing.md)) {
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier.fillMaxWidth(0.42f).height(14.dp),
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier.fillMaxWidth(0.66f).height(11.dp),
+                )
+            }
+        }
+        repeat(SKELETON_ROWS) {
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            StarveilCard(block = true) {
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
+                    StarveilSkeletonBlock(
+                        alpha = alpha,
+                        modifier = Modifier.width(96.dp).height(16.dp),
+                        corner = 8.dp,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    StarveilSkeletonBlock(
+                        alpha = alpha,
+                        modifier = Modifier.fillMaxWidth(0.55f).height(13.dp),
+                    )
+                    Spacer(modifier = Modifier.height(5.dp))
+                    StarveilSkeletonBlock(
+                        alpha = alpha,
+                        modifier = Modifier.fillMaxWidth(0.38f).height(9.dp),
+                    )
+                }
             }
         }
     }

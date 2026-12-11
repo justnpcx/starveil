@@ -605,14 +605,14 @@ private fun ExitZone(
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = stringResource(R.string.dashboard_exit_last_session).uppercase(),
-                    style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 1.sp),
+                    style = StarveilType.techSmall.copy(letterSpacing = 1.sp),
                     color = StarveilColors.ink3,
                     maxLines = 1,
                 )
             } else {
                 Text(
                     text = stringResource(R.string.dashboard_exit_address).uppercase(),
-                    style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 1.05.sp),
+                    style = StarveilType.techSmall.copy(letterSpacing = 1.05.sp),
                     color = StarveilColors.ink3,
                     maxLines = 1,
                 )
@@ -623,7 +623,7 @@ private fun ExitZone(
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = address ?: "—",
-            style = StarveilType.numInline.copy(fontSize = 26.sp, lineHeight = 30.sp),
+            style = StarveilType.numHero,
             color = if (mode == ExitCardMode.LAST) StarveilColors.ink2 else StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -632,7 +632,7 @@ private fun ExitZone(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = meta,
-                style = StarveilType.label.copy(fontSize = 11.sp),
+                style = StarveilType.labelSmall,
                 color = StarveilColors.ink3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -664,7 +664,7 @@ private fun LiveChip() {
         }
         Text(
             text = stringResource(R.string.dashboard_bento_live),
-            style = StarveilType.tech.copy(fontSize = 9.sp, letterSpacing = 0.8.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.8.sp),
             color = StarveilColors.ok,
             maxLines = 1,
         )
@@ -932,7 +932,7 @@ private fun SpeedColumn(
             )
             Text(
                 text = parts.unit,
-                style = StarveilType.tech.copy(fontSize = 13.sp),
+                style = StarveilType.log,
                 color = StarveilColors.ink2,
                 // "B/s" was breaking after the slash on a narrow column: the
                 // unit is one token, not a word the layout may split.
@@ -1129,7 +1129,7 @@ private fun NodeZone(
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = stringResource(R.string.dashboard_switch),
-                style = StarveilType.label.copy(fontSize = 11.sp),
+                style = StarveilType.labelSmall,
                 color = StarveilColors.ink2,
                 maxLines = 1,
             )
