@@ -3,7 +3,6 @@ package com.justnpcx.starveil.core.ui.components
 import android.content.res.Configuration
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -32,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
@@ -39,45 +42,48 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
  * A card: the app's only grouping device.
  *
  * An opaque face — the palette's card colour, the same one every card on every
- * page uses — a 1dp edge, 22dp corners, and a shadow so the surface reads as
- * lifted rather than drawn on. The edge and the shadow only separate it from
- * the page; the face carries no tint of its own, so two cards side by side are
- * two instances of one material rather than two kinds of card.
+ * page uses — a hairline edge, a large corner and a soft two-layer shadow. The
+ * corner is 28dp and the shadow is deliberately wide and weak: the card should
+ * look like a slab of paper resting on the page, not a rectangle with a drop
+ * shadow.
  *
  * Cards do not nest. A card inside a card is two edges for one grouping, and
- * the inner one always looks like a mistake.
+ * the inner one always looks like a mistake. A smaller object inside a card is
+ * a [StarveilInnerCard] or a tinted block, not a second card.
  */
 @Composable
 fun StarveilCard(
     modifier: Modifier = Modifier,
     /**
      * Makes the whole card one target. The click lives here rather than in the
-     * caller's modifier because the card's 22dp corners are only in this chain:
-     * a caller's `.clickable` runs before the clip, so its ripple fills the
+     * caller's modifier because the card's corners are only in this chain: a
+     * caller's `.clickable` runs before the clip, so its ripple fills the
      * bounding rectangle and the corners leak.
      */
     onClick: (() -> Unit)? = null,
+    /** The face. Defaults to the palette's card; a tinted card is still a card. */
+    face: Color = StarveilColors.card,
+    shape: Shape = StarveilShapes.card,
+    /** The hairline. A selected card passes its accent here. */
+    border: Color = StarveilColors.glassBorder,
+    /** The hairline's weight; a selected card may sit a little heavier. */
+    borderWidth: Dp = 1.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // Two shadows in the day, one at night.
-    //
-    // A white card on #EDF0F4 is one step of value and a hairline; that reads
-    // flat, and the fix is depth, not a heavier border. The day therefore gets
-    // the pair a light interface usually uses — a tight 1dp contact shadow and
-    // a wide 6dp one — while the dark card keeps exactly the shadow it had:
-    // on a #131314 page the card is already separated by value, and a shadow
-    // there is invisible anyway.
+    // The day gets a contact shadow and a wide, weak one; the night gets one
+    // deeper shadow, because a #1D1C1A card on #121211 is already separated by
+    // value and a second shadow would only muddy the corner.
     val day = !StarveilColors.isDark
-    // A press is a movement, not a shape: the card gives 2% and comes back.
-    // Only on a touch screen — a Fire TV has no finger to press with, and a
-    // D-pad focus moving the card under the cursor is the same defect the
+    // A press is a movement, not a shape: the card gives 2% and comes back on a
+    // spring. Only on a touch screen — a Fire TV has no finger to press with,
+    // and a D-pad focus moving the card under the cursor is the same defect the
     // navigation bar spent two rounds removing.
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val touch = LocalConfiguration.current.touchscreen == Configuration.TOUCHSCREEN_FINGER
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && pressed && touch) 0.98f else 1f,
-        animationSpec = tween(durationMillis = 120),
+        targetValue = if (onClick != null && pressed && touch) 0.982f else 1f,
+        animationSpec = StarveilMotion.springSnappy,
         label = "card-press",
     )
     Column(
@@ -88,26 +94,41 @@ fun StarveilCard(
                 scaleY = scale
             }
             .shadow(
-                elevation = if (day) 1.dp else 4.dp,
-                shape = StarveilShapes.card,
-                ambientColor = StarveilColors.shadowTint.copy(alpha = if (day) 0.05f else 0.07f),
-                spotColor = StarveilColors.shadowTint.copy(alpha = if (day) 0.05f else 0.07f),
+                elevation = if (day) 2.dp else 6.dp,
+                shape = shape,
+                ambientColor = StarveilColors.shadowTint.copy(alpha = if (day) 0.06f else 0.10f),
+                spotColor = StarveilColors.shadowTint.copy(alpha = if (day) 0.06f else 0.10f),
             )
             .then(
                 if (day) {
                     Modifier.shadow(
-                        elevation = 6.dp,
-                        shape = StarveilShapes.card,
-                        ambientColor = StarveilColors.shadowTint.copy(alpha = 0.055f),
-                        spotColor = StarveilColors.shadowTint.copy(alpha = 0.055f),
+                        elevation = 10.dp,
+                        shape = shape,
+                        ambientColor = StarveilColors.shadowTint.copy(alpha = 0.05f),
+                        spotColor = StarveilColors.shadowTint.copy(alpha = 0.05f),
                     )
                 } else {
                     Modifier
                 },
             )
-            .clip(StarveilShapes.card)
-            .background(StarveilColors.surfaceGlass)
-            .border(1.dp, StarveilColors.glassBorder, StarveilShapes.card)
+            .clip(shape)
+            .background(face)
+            // A one-pixel highlight along the top edge is what makes the face
+            // read as a lit surface rather than a flat fill, and it costs one
+            // line instead of a gradient.
+            .drawWithContent {
+                drawContent()
+                if (!day) {
+                    val inset = 18.dp.toPx()
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.055f),
+                        start = Offset(inset, 0.5.dp.toPx()),
+                        end = Offset(size.width - inset, 0.5.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
+            }
+            .border(borderWidth, border, shape)
             .then(
                 if (onClick == null) {
                     Modifier
@@ -120,6 +141,29 @@ fun StarveilCard(
                     )
                 },
             ),
+        content = content,
+    )
+}
+
+/**
+ * A block inside a card: a tinted well with no edge and no shadow.
+ *
+ * Use it for a gauge, a stat, a chart or a settings group that belongs to the
+ * card above it. It is not a card: it has no hairline, so the eye reads one
+ * surface with a recess rather than two stacked surfaces.
+ */
+@Composable
+fun StarveilInnerCard(
+    modifier: Modifier = Modifier,
+    face: Color = StarveilColors.sunken,
+    shape: Shape = StarveilShapes.block,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(face),
         content = content,
     )
 }

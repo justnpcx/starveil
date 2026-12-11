@@ -8,6 +8,68 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed
+
+- **A warmer, softer interface.** The page is porcelain rather than cool
+  grey, cards are 28dp slabs with a two-layer shadow and a one-pixel top
+  highlight, and dialogs and sheets follow the larger corner scale. The
+  palette gained `raised`/`sunken` surface steps so a card can hold a block
+  without drawing a second edge.
+- **The connection hero is alive.** The ring is drawn as a shallow eight-lobe
+  curve with two translucent halo layers turning behind it, a star on a lit
+  plate, and a verdict badge on the lower-right rim. A connect blooms outward
+  once, the core gives under a press on a spring, and the state word
+  cross-fades. All of it stops under the system's reduced-motion setting.
+- **The navigation bar floats.** A 66dp capsule sits 14dp in from each edge
+  with a selection pill that slides on a spring; the page shows around it.
+  Tab semantics, equal slots and the no-press-indicator rule are unchanged.
+- **Segmented controls slide.** One solid accent pill travels between slots
+  instead of two fills swapping, and the labels cross-fade their colour.
+- **Nodes read at a glance.** The current row gets a rounded selected wash
+  and edge, latency is a tinted pill graded green/neutral/amber/red, a healthy
+  status dot carries a soft halo, and the group chevron rotates. The first
+  read shows skeleton rows instead of "No nodes yet".
+- **The hub's icon tiles give under a press**, and page changes cross-fade
+  instead of cutting.
+- **Nodes is a block grid.** The search box is the first row; the Auto row
+  and the long-press hint above it are gone. Groups are tabs with counts, Auto
+  is a pinned block that stays on the first screen, and nodes are two-column
+  cards with a visible overflow menu, a graded latency pill, a favourite star
+  and the same current-node check the home card uses. Under All, empty folders
+  are hidden; under their own tab they say why they are empty. The filter
+  sheet keeps favourites and countries; the group filter moved to the tabs.
+- **Home's extra Connect row is gone.** The bento card ends after its three
+  blocks; connecting is the ring's job. The current node wears a check badge
+  instead of the word "Current".
+- **The node row opens a picker instead of leaving the page.** Switching is a
+  light decision made often, so it happens in a sheet over Home: search,
+  Auto pinned at the top, recent nodes, then every folder. A television gets
+  the same content as a centred dialog. "Manage nodes" at the bottom is the
+  only route to the Nodes tab, which keeps search, testing and editing.
+- **The exit is one figure, not three tiles.** The address takes the size it
+  deserves, with the tunnel's round trip and the session age on one line under
+  it. The node row no longer repeats a second, differently-measured latency;
+  probe latency lives in the picker, where it is being compared. A stopped
+  tunnel shows the last session as one muted line under a clock — never the
+  live block's grammar — and an install with no history says so plainly.
+- **Rules reads as one page, not a stack of cards.** "Rule sets" is a small
+  uppercase caption instead of a fourth routing choice; its action is the same
+  label-sized accent text a rule row uses, so the date sits directly under the
+  caption rather than below a 40dp button. "New rule" moved from a floating
+  disc to the top bar — the disc covered the rule-set action and the ad switch
+  — which matches Nodes and lets the list end at the bar instead of above a
+  disc's worth of empty space. The "Rules in force" line no longer repeats the
+  empty card's "no rules of your own".
+- **Scenes follows the same rule.** Its floating disc moved to the top bar as
+  well. The empty state keeps its own "Create the first scene" button, so a
+  blank page still has one obvious way forward rather than a corner. That
+  empty state is now centred on a wide screen too: its column shrank to the
+  body's single line and sat at the card's left, which only showed on a
+  television.
+- **Rule market's sentence is whole again.** The subscription count moved onto
+  the title line, so the description gets the row's full width instead of being
+  squeezed into a narrow column and cut to "hash-chec…" beside the count.
+
 ## [0.9.40] — 2026-12-08
 
 ### Fixed

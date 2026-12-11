@@ -260,6 +260,24 @@ object StarveilIcons {
         }
     }
 
+    /** Swap: two arrows pointing opposite ways — change the node in place. */
+    val Swap: ImageVector by lazy {
+        strokeIcon("Line.Swap") {
+            iconPath {
+                moveTo(4f, 8f)
+                lineTo(17f, 8f)
+                moveTo(14f, 5f)
+                lineTo(17f, 8f)
+                lineTo(14f, 11f)
+                moveTo(20f, 16f)
+                lineTo(7f, 16f)
+                moveTo(10f, 13f)
+                lineTo(7f, 16f)
+                lineTo(10f, 19f)
+            }
+        }
+    }
+
     /** More: three dots. */
     val More: ImageVector by lazy {
         strokeIcon("Line.More") {

@@ -76,5 +76,18 @@
     <string name="dashboard_exit_last_empty">暂无上次会话</string>
     <string name="dashboard_exit_last_today_value">今天 %1$s</string>
     <string name="dashboard_exit_last_date_value">%1$s</string>
-    <string name="dashboard_current">当前</string>
+    <string name="dashboard_bento_live">实时</string>
+    <string name="dashboard_bento_minutes">%1$d 分钟</string>
+    <string name="dashboard_bento_hours">%1$d 小时 %2$02d 分</string>
+
+    <string name="dashboard_switch">切换</string>
+    <string name="dashboard_picker_title">切换节点</string>
+    <string name="dashboard_picker_search">搜索名称或地址</string>
+    <string name="dashboard_picker_auto">自动 — 最快</string>
+    <string name="dashboard_picker_manual">手动选择</string>
+    <string name="dashboard_picker_recent">最近</string>
+    <string name="dashboard_picker_manage">管理节点</string>
+    <string name="dashboard_picker_no_match">没有匹配「%1$s」的节点</string>
+    <string name="dashboard_picker_group_none">未分组</string>
+    <string name="dashboard_exit_no_measurement">还没有出口测量</string>
 </resources>

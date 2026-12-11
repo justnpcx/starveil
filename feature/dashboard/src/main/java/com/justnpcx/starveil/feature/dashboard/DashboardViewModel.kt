@@ -16,6 +16,7 @@ import com.justnpcx.starveil.core.kernel.KernelState
 import com.justnpcx.starveil.core.kernel.TrafficStats
 import com.justnpcx.starveil.core.model.NodeHealth
 import com.justnpcx.starveil.core.model.Profile
+import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.STICKINESS_MARGIN
 import com.justnpcx.starveil.core.model.pickerPolicySummary
@@ -50,6 +51,9 @@ data class TrafficSample(val downlink: Long, val uplink: Long)
 
 /** A recently used node, with the health the compact row draws. */
 data class RecentNodeUi(val profile: Profile, val health: NodeHealth?)
+
+/** One node in the dashboard's picker: the profile and the reading its row shows. */
+data class PickerNodeUi(val profile: Profile, val health: NodeHealth?)
 
 /** Single source of truth for the Dashboard screen. */
 data class DashboardUiState(
@@ -112,6 +116,27 @@ data class DashboardUiState(
 
     /** Up to three recently used nodes, newest first, current excluded. */
     val recentNodes: List<RecentNodeUi> = emptyList(),
+
+    /**
+     * Every node the picker offers, in list order.
+     *
+     * The dashboard keeps its own copy rather than borrowing the Nodes page's
+     * state: the picker needs names, folders and readings, and nothing that
+     * page's filters or search would otherwise drag along.
+     */
+    val pickerNodes: List<PickerNodeUi> = emptyList(),
+
+    /**
+     * The folders the picker groups [pickerNodes] by.
+     *
+     * Region groups are omitted: they are a view over nodes that already sit
+     * under their subscription, and a picker that lists the same node twice
+     * makes the check mark ambiguous.
+     */
+    val pickerGroups: List<ProxyGroup> = emptyList(),
+
+    /** The node in force, for the picker's check mark. Null for a group target. */
+    val selectedNodeId: Long? = null,
 
     /**
      * False only on an install that has never had a tunnel up. The ring's
@@ -416,7 +441,12 @@ class DashboardViewModel @Inject constructor(
             // user action, because both keys change in the same edit, so the
             // target is compared by identity and duplicates are dropped.
             preferences.connectionTarget.collect { target ->
-                _uiState.update { it.copy(selectedNodeName = targetLabel(target)) }
+                _uiState.update {
+                    it.copy(
+                        selectedNodeName = targetLabel(target),
+                        selectedNodeId = (target as? ConnectionTarget.Node)?.id,
+                    )
+                }
 
                 val key = target.key()
                 if (key == lastTargetKey) return@collect
@@ -573,6 +603,23 @@ class DashboardViewModel @Inject constructor(
                 _uiState.update { it.copy(recentNodes = recent) }
             }
         }
+
+        // The picker's list. Same three sources as the recent shelf, without
+        // the "used recently" filter: this one has to hold everything, because
+        // it is the only way to switch without leaving the page.
+        scope.launch {
+            combine(
+                profiles.observeAll(),
+                groups.observeAll(),
+                nodeHealth.observeAll(),
+            ) { nodes, allGroups, byNode ->
+                nodes.map { node ->
+                    PickerNodeUi(node, nodeHealthOf(byNode[node.id].orEmpty()))
+                } to allGroups.filter { it.region == null }
+            }.collect { (nodes, folders) ->
+                _uiState.update { it.copy(pickerNodes = nodes, pickerGroups = folders) }
+            }
+        }
     }
 
     /**
@@ -712,12 +759,13 @@ class DashboardViewModel @Inject constructor(
     }
 
     /**
-     * A recent row's tap: the same two writes the Nodes page makes.
+     * A node row's tap, from the recent shelf or the picker: the same two
+     * writes the Nodes page makes.
      *
      * A hand pick is what "manual" means, and the target collector is what
      * reconnects a running tunnel. This must not grow a second switch path.
      */
-    fun selectRecentNode(id: Long) {
+    fun selectNode(id: Long) {
         scope.launch {
             preferences.setNodeSelectionMode(NodeSelectionMode.MANUAL)
             preferences.setSelectedProfileId(id)

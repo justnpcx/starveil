@@ -3,6 +3,9 @@ package com.justnpcx.starveil.ui
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -179,6 +182,13 @@ fun StarveilNavHost(
         navController = navController,
         startDestination = "home",
         modifier = modifier,
+        // A short cross-fade rather than a slide: a full-screen slide is the
+        // one transition a Fire TV's fill rate cannot afford, and a tab change
+        // is a change of place, not a journey.
+        enterTransition = { fadeIn(tween(200)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popEnterTransition = { fadeIn(tween(200)) },
+        popExitTransition = { fadeOut(tween(150)) },
     ) {
         navigation(startDestination = Destination.DASHBOARD.route, route = "home") {
         composable(Destination.DASHBOARD.route) {

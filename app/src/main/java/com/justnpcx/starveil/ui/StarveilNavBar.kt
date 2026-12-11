@@ -1,32 +1,43 @@
 package com.justnpcx.starveil.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
-import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 
 /**
  * The four places the bar can reach.
@@ -63,17 +74,31 @@ fun navSectionFor(route: String?): NavSection = when {
     else -> NavSection.MORE
 }
 
+/** The dock's own height, above the system gesture inset. */
+private val DOCK_HEIGHT = 66.dp
+
+/** Air around the dock, so the page shows through and it reads as floating. */
+private val DOCK_SIDE = 14.dp
+private val DOCK_BOTTOM = 10.dp
+private val DOCK_TOP = 6.dp
+
+/** The pill's own inset from the dock's edge. */
+private val PILL_INSET = 6.dp
+
+private val DockShape = RoundedCornerShape(30.dp)
+private val PillShape = RoundedCornerShape(24.dp)
+
 /**
- * The navigation bar: full width, 80dp, flush to the bottom.
+ * The navigation bar: a floating capsule, not a full-width slab.
  *
- * Material's own [NavigationBar] rather than a drawn one: it brings the tab
- * semantics, the equal-width slots and the touch target, and the 80dp height
- * and label layout the design asks for are a matter of sizing it. The item
- * inside it is drawn here (see [NavItem]) because Material's ripple is a shape
- * this bar does not show. The one thing the container does not bring is a
- * height that ignores the gesture inset, so the inset is applied outside the
- * 80dp rather than inside it: the container's colour runs to the screen edge,
- * and the bar itself stays 80.
+ * The dock sits 14dp in from each side and 10dp above the gesture inset, with
+ * the page visible around it. Inside, the four destinations share equal width
+ * and one pill marks the current one. The pill slides on a soft spring; the
+ * icon and label only change colour, so a press never puts a shape on screen.
+ *
+ * Material's own NavigationBar is gone because its indicator is tied to the
+ * item's press state. The tab semantics, equal slots and touch targets are
+ * kept here by hand.
  */
 @Composable
 fun StarveilNavBar(
@@ -84,59 +109,84 @@ fun StarveilNavBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(StarveilColors.card)
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .padding(start = DOCK_SIDE, end = DOCK_SIDE, top = DOCK_TOP, bottom = DOCK_BOTTOM),
     ) {
-        NavigationBar(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.navBarHeight),
-            containerColor = StarveilColors.card,
-            contentColor = StarveilColors.ink2,
-            tonalElevation = 0.dp,
-            windowInsets = WindowInsets(0, 0, 0, 0),
+                .height(DOCK_HEIGHT)
+                .shadow(
+                    elevation = 18.dp,
+                    shape = DockShape,
+                    ambientColor = StarveilColors.shadowTint.copy(alpha = 0.14f),
+                    spotColor = StarveilColors.shadowTint.copy(alpha = 0.14f),
+                )
+                .clip(DockShape)
+                .background(StarveilColors.card)
+                .border(1.dp, StarveilColors.line.copy(alpha = 0.7f), DockShape),
         ) {
-            NavItem(
-                icon = StarveilIcons.Home,
-                label = stringResource(R.string.nav_home),
-                selected = section == NavSection.HOME,
-                onClick = { onSelect(NavSection.HOME) },
+            val slot = (maxWidth - PILL_INSET * 2) / 4
+            val index = section.ordinal
+            val pillX by animateDpAsState(
+                targetValue = PILL_INSET + slot * index,
+                animationSpec = StarveilMotion.springSoftDp,
+                label = "dock-pill-x",
             )
-            NavItem(
-                icon = StarveilIcons.Nodes,
-                label = stringResource(R.string.nav_nodes),
-                selected = section == NavSection.NODES,
-                onClick = { onSelect(NavSection.NODES) },
+            // A soft wash under the selected pill, so the marker has a face
+            // rather than being a flat cut-out.
+            Box(
+                modifier = Modifier
+                    .offset(x = pillX, y = PILL_INSET)
+                    .width(slot)
+                    .height(DOCK_HEIGHT - PILL_INSET * 2)
+                    .clip(PillShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                StarveilColors.selBg,
+                                StarveilColors.selBg.copy(alpha = 0.78f),
+                            ),
+                        ),
+                    ),
             )
-            NavItem(
-                icon = StarveilIcons.Route,
-                label = stringResource(R.string.nav_rules),
-                selected = section == NavSection.RULES,
-                onClick = { onSelect(NavSection.RULES) },
-            )
-            NavItem(
-                icon = StarveilIcons.Grid,
-                label = stringResource(R.string.nav_more),
-                selected = section == NavSection.MORE,
-                onClick = { onSelect(NavSection.MORE) },
-            )
+            Row(modifier = Modifier.fillMaxWidth().height(DOCK_HEIGHT)) {
+                NavItem(
+                    icon = StarveilIcons.Home,
+                    label = stringResource(R.string.nav_home),
+                    selected = section == NavSection.HOME,
+                    onClick = { onSelect(NavSection.HOME) },
+                )
+                NavItem(
+                    icon = StarveilIcons.Nodes,
+                    label = stringResource(R.string.nav_nodes),
+                    selected = section == NavSection.NODES,
+                    onClick = { onSelect(NavSection.NODES) },
+                )
+                NavItem(
+                    icon = StarveilIcons.Route,
+                    label = stringResource(R.string.nav_rules),
+                    selected = section == NavSection.RULES,
+                    onClick = { onSelect(NavSection.RULES) },
+                )
+                NavItem(
+                    icon = StarveilIcons.Grid,
+                    label = stringResource(R.string.nav_more),
+                    selected = section == NavSection.MORE,
+                    onClick = { onSelect(NavSection.MORE) },
+                )
+            }
         }
     }
 }
 
 /**
- * One destination, drawn here rather than by Material's NavigationBarItem.
+ * One destination.
  *
- * Material's item clips its press ripple to the 64x32 indicator pill, and this
- * bar has spent two rounds removing shapes from a press: the pill first, then
- * the slot-sized ripple that replaced it. So the item is a plain equal-width
- * slot with no press feedback of any kind — no ripple, no highlight, nothing
- * that appears for the duration of a touch.
- *
- * Selection is the accent colour plus a heavier label, and that is the only
- * thing that ever changes: there is no background at rest or under a finger.
- * Do not add an indication back; a shape flashing on tap is the exact defect
- * this bar was changed twice to remove.
+ * No press indication: a ripple, a slot-sized highlight or a pill flashing
+ * under the finger is the exact defect this bar was changed twice to remove.
+ * The only moving part is the selection pill, and it moves when the selection
+ * changes, not when a finger lands.
  */
 @Composable
 private fun RowScope.NavItem(
@@ -148,18 +198,22 @@ private fun RowScope.NavItem(
     val state = stringResource(
         if (selected) R.string.nav_item_selected else R.string.nav_item_unselected,
     )
-    val tint = if (selected) StarveilColors.accent else StarveilColors.ink2
+    val tint by animateColorAsState(
+        targetValue = if (selected) StarveilColors.selInk else StarveilColors.ink2,
+        animationSpec = StarveilMotion.stateTransition(),
+        label = "dock-tint",
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 1f,
+        animationSpec = StarveilMotion.springSnappy,
+        label = "dock-icon",
+    )
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                // No press feedback at all, the way the phone's own tab bar
-                // works: the only thing that changes when a tab is tapped is
-                // the colour. A ripple, a slot-sized highlight or a pill all
-                // put a shape on screen for a moment, and the shape is the
-                // thing this bar was changed twice to stop drawing.
                 indication = null,
                 role = Role.Tab,
                 onClick = onClick,
@@ -175,12 +229,18 @@ private fun RowScope.NavItem(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier
+                .size(23.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                },
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = tint,
             maxLines = 1,

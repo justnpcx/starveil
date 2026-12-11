@@ -74,7 +74,7 @@
     <string name="rules_block_ads_title">Block ads</string>
     <string name="rules_block_ads_desc">Reject advertising domains. Stacks with any preset above.</string>
     <string name="rules_effective_count">%1$d rules in force (%2$d system, %3$d of yours)</string>
-    <string name="rules_effective_count_system">No rules of your own; %1$d system rules in force</string>
+    <string name="rules_effective_count_system">%1$d system rules in force</string>
     <string name="rules_effective_expand">Show</string>
     <string name="rules_effective_collapse">Hide</string>
     <string name="rules_effective_ads">Advertising domains → block</string>

@@ -37,6 +37,7 @@ import com.justnpcx.starveil.core.ui.components.AddTile
 import com.justnpcx.starveil.core.ui.components.AddTileRow
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.StarveilStar
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -454,12 +455,7 @@ internal fun NodesEmptyState(onAdd: () -> Unit, onImport: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = StarveilIcons.StarOutline,
-            contentDescription = null,
-            tint = StarveilColors.accent.copy(alpha = 0.55f),
-            modifier = Modifier.size(64.dp),
-        )
+        StarveilStar(size = 56.dp)
         Spacer(modifier = Modifier.height(StarveilSpacing.lg))
         Text(
             text = stringResource(R.string.profiles_empty_title),
@@ -473,7 +469,11 @@ internal fun NodesEmptyState(onAdd: () -> Unit, onImport: () -> Unit) {
             color = StarveilColors.ink2,
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.xl))
-        StarveilButton(text = stringResource(R.string.add_panel_title_node), onClick = onAdd)
+        StarveilButton(
+            text = stringResource(R.string.add_panel_title_node),
+            confirm = true,
+            onClick = onAdd,
+        )
         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
         StarveilButton(
             text = stringResource(R.string.add_row_subscription),

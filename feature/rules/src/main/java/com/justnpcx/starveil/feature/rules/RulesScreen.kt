@@ -37,6 +37,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
@@ -91,9 +92,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import com.justnpcx.starveil.core.ui.components.StarveilPlusDisc
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilPageHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
@@ -142,6 +143,21 @@ fun RulesScreen(
     // not replay its entrance.
     val appeared = rememberAppearance()
 
+    // "New rule" is a page action, not a floating disc. The disc sat over the
+    // rule-set action and the ad switch at the top of the list, and the Nodes
+    // tab already puts its one add door in this bar; one grammar for both.
+    val topBar = LocalTopBarActions.current
+    DisposableEffect(topBar) {
+        topBar?.content = {
+            StarveilIconAction(
+                icon = StarveilIcons.Add,
+                contentDescription = stringResource(R.string.rules_new),
+                onClick = { onOpenRuleEditor(0L) },
+            )
+        }
+        onDispose { topBar?.content = null }
+    }
+
     // A rule set that failed its hash check leaves the preset out of the
     // config, which otherwise looks like the switch doing nothing. Said once,
     // when it happens, and left in the Logs screen afterwards.
@@ -166,17 +182,13 @@ fun RulesScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                // Room for the FAB: without it the last line of the empty state
-                // sat under the button, which is how "全部走代理）" got covered.
-                // The bottom clears the gesture bar and then some: a list that
-                // ends flush against it loses its last row to the system.
-                // The disc floats 12dp above the bar, so the last row stops
-                // above it rather than behind it.
+                // No disc on this page any more, so the list only has to clear
+                // the bar itself: the same 12dp every other tab keeps.
                 contentPadding = PaddingValues(
                     start = StarveilSpacing.pageMargin,
                     top = StarveilSpacing.xs,
                     end = StarveilSpacing.pageMargin,
-                    bottom = StarveilSpacing.plusClearance,
+                    bottom = StarveilSpacing.navContentInset,
                 ),
                 verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
             ) {
@@ -274,20 +286,6 @@ fun RulesScreen(
         StarveilSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter),
-        )
-
-        // The same disc as the nodes and scenes pages. On this page it opens
-        // the rule editor directly: a rule is four fields, and a sheet whose
-        // only content was a second button for those fields was a step.
-        StarveilPlusDisc(
-            contentDescription = stringResource(R.string.rules_new),
-            onClick = { onOpenRuleEditor(0L) },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(
-                    end = StarveilSpacing.plusMarginEnd,
-                    bottom = StarveilSpacing.plusMarginBottom,
-                ),
         )
     }
 
@@ -657,7 +655,9 @@ private fun FlowSection(
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
+                    // The plus disc floats over this corner: the copy stops
+                    // before it instead of running under it.
+                    end = 72.dp,
                     bottom = StarveilSpacing.lg,
                 ),
             )
@@ -1105,9 +1105,6 @@ private fun RoutePresetCard(
         EntryRow(
             title = stringResource(R.string.rules_market_title),
             description = stringResource(R.string.rules_market_desc),
-            // One line: Chinese wraps between any two characters, so a column
-            // narrower than the sentence split it mid-word ("哈 / 希").
-            descriptionMaxLines = 1,
             value = stringResource(R.string.rules_market_subscribed, subscribedPacks.size),
             onClick = onOpenMarket,
         )
@@ -1203,12 +1200,19 @@ private fun RoutePresetCard(
     }
 }
 
-/** A row that opens something, with its value and a chevron on the right. */
+/**
+ * A row that opens something, with its value and a chevron on the right.
+ *
+ * The value rides the title line rather than sitting centred against the whole
+ * row. Centred, it took its width out of the description too, which left the
+ * sentence a narrow column and forced it to truncate or break mid-word. On the
+ * title line it costs the description nothing: the sentence runs the width of
+ * the row and the count still reads as a property of the title.
+ */
 @Composable
 private fun EntryRow(
     title: String,
     description: String? = null,
-    descriptionMaxLines: Int = 2,
     value: String? = null,
     onClick: () -> Unit,
 ) {
@@ -1225,21 +1229,29 @@ private fun EntryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                    modifier = Modifier.weight(1f),
+                )
+                if (value != null) {
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    Text(text = value, style = StarveilType.label, color = StarveilColors.accent)
+                }
+            }
             if (description != null) {
                 Text(
                     text = description,
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
-                    maxLines = descriptionMaxLines,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        if (value != null) {
-            Text(text = value, style = StarveilType.label, color = StarveilColors.accent)
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        }
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Icon(
             imageVector = StarveilIcons.Chevron,
             contentDescription = null,
@@ -1353,6 +1365,14 @@ private const val HIGHLIGHT_MS = 1200L
  *
  * The date is the upstream commit's, not the install's: what matters is when
  * the rules were published, and a commit hash answers a different question.
+ *
+ * This is a caption inside the card, not another row. "Rule sets" was set in
+ * the same 17sp semibold as the three presets above it, so it read as a fourth
+ * choice; the label is now the uppercase mono the hub already uses between
+ * groups. The action is the label-sized accent text a rule row uses for Edit,
+ * not a Material button: the button's 40dp height opened a hole between the
+ * label and the date, and its 14sp medium weight made one secondary action the
+ * loudest thing on the page.
  */
 @Composable
 private fun RuleSetVersionRow(
@@ -1384,7 +1404,9 @@ private fun RuleSetVersionRow(
             .fillMaxWidth()
             .padding(
                 start = StarveilSpacing.lg,
-                end = StarveilSpacing.md,
+                // 8dp here plus the action's own 4dp puts the label's right
+                // edge on the switches' 12dp, so the card has one right edge.
+                end = StarveilSpacing.sm,
                 top = StarveilSpacing.md,
                 bottom = StarveilSpacing.md,
             ),
@@ -1394,18 +1416,22 @@ private fun RuleSetVersionRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.rules_version_title),
-                style = StarveilType.headline,
-                color = StarveilColors.ink,
+                text = stringResource(R.string.rules_version_title).uppercase(),
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onCheck, enabled = !checking) {
-                Text(
-                    text = stringResource(
-                        if (checking) R.string.rules_version_checking else R.string.rules_version_check,
-                    ),
-                )
-            }
+            Text(
+                text = stringResource(
+                    if (checking) R.string.rules_version_checking else R.string.rules_version_check,
+                ),
+                style = StarveilType.label,
+                color = if (checking) StarveilColors.ink3 else StarveilColors.accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(StarveilSpacing.xs))
+                    .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
+                    .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
+            )
         }
         Row(
             modifier = Modifier.padding(top = StarveilSpacing.xs),
