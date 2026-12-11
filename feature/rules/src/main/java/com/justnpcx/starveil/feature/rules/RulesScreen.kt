@@ -655,9 +655,7 @@ private fun FlowSection(
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.lg,
-                    // The plus disc floats over this corner: the copy stops
-                    // before it instead of running under it.
-                    end = 72.dp,
+                    end = StarveilSpacing.lg,
                     bottom = StarveilSpacing.lg,
                 ),
             )
