@@ -84,8 +84,6 @@ data class StarveilPalette(
     val ringOff: Color,
     /** A brand mark's bed: the pale accent a link icon sits on. */
     val accentSoft: Color,
-    /** The plus disc's face. The ring around it is the brand gradient. */
-    val floatDisc: Color,
     /** A switch, off: the trough. */
     val swOff: Color,
     /** A switch, off: the outline and the thumb. */
@@ -187,7 +185,6 @@ val LightPalette = StarveilPalette(
     standby = Color(0xFFC46A04),
     ringOff = Color(0xFFC4C7C5),
     accentSoft = Color(0xFFE9F0FE),
-    floatDisc = Color(0xFFFFFFFF),
     swOff = Color(0xFFE9E5DE),
     swOut = Color(0xFF74716B),
     swOnTh = Color(0xFFFFFFFF),
@@ -226,7 +223,6 @@ val DarkPalette = StarveilPalette(
     standby = Color(0xFFF2B544),
     ringOff = Color(0xFF5F6368),
     accentSoft = Color(0xFF262E3A),
-    floatDisc = Color(0xFF232220),
     swOff = Color(0xFF35322E),
     swOut = Color(0xFF8E8A83),
     swOnTh = Color(0xFF0B57D0),

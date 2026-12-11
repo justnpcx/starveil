@@ -92,8 +92,6 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringOff
     val accentSoft: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accentSoft
-    val floatDisc: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.floatDisc
     val swOff: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOff
     val swOut: Color

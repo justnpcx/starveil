@@ -87,9 +87,6 @@ class ContrastTest {
             assertAtLeast(3.0, p.swOut, p.swOff, name + ": switch thumb off on track off")
             assertAtLeast(3.0, p.swChk, p.swOnTh, name + ": switch check on thumb on")
             assertAtLeast(3.0, p.accent, p.accentSoft, name + ": accent glyph on accentSoft")
-            // The disc's ring and glyph are drawn in the brand gradient; the
-            // lightest stop is the one that has to hold up against the face.
-            assertAtLeast(3.0, StarveilBrand.blue, p.floatDisc, name + ": gradient on disc face")
         }
     }
 
@@ -115,8 +112,6 @@ class ContrastTest {
                 "switch thumb off on track off" to (p.swOut to p.swOff),
                 "switch check on thumb on" to (p.swChk to p.swOnTh),
                 "accent on accentSoft" to (p.accent to p.accentSoft),
-                "gradient blue on floatDisc" to (StarveilBrand.blue to p.floatDisc),
-                "gradient pink on floatDisc" to (StarveilBrand.pink to p.floatDisc),
             )
             for ((what, colors) in pairs) {
                 val key = "CONTRAST_" + name.uppercase() + "_" + what.replace(' ', '_')
