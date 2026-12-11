@@ -82,8 +82,6 @@ import com.justnpcx.starveil.core.model.LocalApi
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.justnpcx.starveil.core.data.update.UpdateFailure
-import com.justnpcx.starveil.core.data.update.UpdateInstaller
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.R as UiR
@@ -126,7 +124,6 @@ fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val backupMessage by viewModel.backupMessage.collectAsStateWithLifecycle()
-    val updateState by viewModel.update.collectAsStateWithLifecycle()
 
     // The version a beta user should quote in a bug report. Read from the
     // installed package rather than duplicated in a string, which is the same
@@ -261,14 +258,6 @@ fun SettingsScreen(
     val nothingMatches = q.isNotBlank() &&
         !showGeneral && !showAppearance && !showConnection && !showRouting &&
         !showBackup && !showAdvanced
-
-    LaunchedEffect(updateState) {
-        val ready = updateState as? UpdateUiState.Ready ?: return@LaunchedEffect
-        if (UpdateInstaller.canInstall(context)) {
-            context.startActivity(UpdateInstaller.intent(context, ready.file))
-            viewModel.clearUpdate()
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -634,15 +623,6 @@ fun SettingsScreen(
             )
         }
 
-        UpdateDialog(
-            state = updateState,
-            onDismiss = viewModel::clearUpdate,
-            onDownload = viewModel::downloadUpdate,
-            onOpenInstallSettings = {
-                context.startActivity(UpdateInstaller.permissionSettings(context))
-            },
-        )
-
         if (confirmingTokenReset) {
             AlertDialog(
                 onDismissRequest = { confirmingTokenReset = false },
@@ -666,137 +646,6 @@ fun SettingsScreen(
             )
         }
     }
-
-/**
- * The failure, in the user's language.
- *
- * The data layer returns a closed set of reasons precisely so this can be a
- * `when` the compiler checks: a new reason without a sentence here is a build
- * error, not a dialog showing an internal string to someone who cannot act on
- * it. The sentence follows "Could not check for updates:" — a fragment, no
- * capital, no full stop.
- */
-@Composable
-private fun UpdateFailure.describe(): String = when (this) {
-    UpdateFailure.NoRelease -> stringResource(R.string.update_error_no_release)
-    UpdateFailure.RateLimited -> stringResource(R.string.update_error_rate_limited)
-    is UpdateFailure.Http -> stringResource(R.string.update_error_http, code)
-    UpdateFailure.Network -> stringResource(R.string.update_error_network)
-    UpdateFailure.Unreadable -> stringResource(R.string.update_error_unreadable)
-    is UpdateFailure.NoApkForDevice -> {
-        // Local, because a public property from another module does not smart
-        // cast.
-        val deviceAbi = abi
-        if (deviceAbi == null) {
-            stringResource(R.string.update_error_no_apk)
-        } else {
-            stringResource(R.string.update_error_no_apk_for, deviceAbi)
-        }
-    }
-    UpdateFailure.NoDownloadUrl -> stringResource(R.string.update_error_no_url)
-    UpdateFailure.SizeMismatch -> stringResource(R.string.update_error_size)
-    UpdateFailure.ChecksumMismatch -> stringResource(R.string.update_error_checksum)
-    UpdateFailure.SignatureMismatch -> stringResource(R.string.update_error_signature)
-}
-
-/**
- * One dialog for every step of the update flow.
- *
- * The alternative — a dialog per state — puts the wording for "checking" and
- * "downloading" in two places and lets them drift. The state decides the
- * buttons as well as the text: nothing to confirm while it is working, and
- * "install" only once the file has been verified.
- */
-@Composable
-private fun UpdateDialog(
-    state: UpdateUiState,
-    onDismiss: () -> Unit,
-    onDownload: (com.justnpcx.starveil.core.data.update.UpdateInfo) -> Unit,
-    onOpenInstallSettings: () -> Unit,
-) {
-    val context = LocalContext.current
-    when (state) {
-        UpdateUiState.Idle -> Unit
-
-        UpdateUiState.Checking -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_check)) },
-            text = { Text(stringResource(R.string.update_checking)) },
-            confirmButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.per_app_close)) }
-            },
-        )
-
-        is UpdateUiState.Available -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_available_title, state.info.version)) },
-            text = {
-                Text(
-                    text = state.info.notes.ifBlank { stringResource(R.string.update_notes_empty) },
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { onDownload(state.info) }) {
-                    Text(stringResource(R.string.update_download))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_later)) }
-            },
-        )
-
-        UpdateUiState.UpToDate -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_check)) },
-            text = { Text(stringResource(R.string.update_up_to_date)) },
-            confirmButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.per_app_close)) }
-            },
-        )
-
-        is UpdateUiState.Failed -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_check)) },
-            text = { Text(stringResource(R.string.update_failed, state.reason.describe())) },
-            confirmButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.per_app_close)) }
-            },
-        )
-
-        is UpdateUiState.DownloadFailed -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_check)) },
-            text = { Text(stringResource(R.string.update_download_failed, state.reason.describe())) },
-            confirmButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.per_app_close)) }
-            },
-        )
-
-        UpdateUiState.Downloading -> AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.update_downloading)) },
-            text = { CircularProgressIndicator() },
-            confirmButton = {},
-        )
-
-        is UpdateUiState.Ready -> if (!UpdateInstaller.canInstall(context)) {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.update_check)) },
-                text = { Text(stringResource(R.string.update_needs_permission)) },
-                confirmButton = {
-                    TextButton(onClick = onOpenInstallSettings) {
-                        Text(stringResource(R.string.update_open_settings))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_later)) }
-                },
-            )
-        }
-    }
-}
 
 /**
  * The passphrase prompt, shared by export and restore.

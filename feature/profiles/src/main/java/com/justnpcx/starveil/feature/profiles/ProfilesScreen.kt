@@ -282,10 +282,9 @@ fun ProfilesScreen(
     // its instant delete + undo, because a swipe cannot be a stray tap.
     var nodeToDelete by remember { mutableStateOf<Profile?>(null) }
     // One entry point, one panel. The same button opens the same sheet on the
-    // rules and scenes pages; only the sheet's content differs. The old
-    // speed-dial of pills was the wrong model: a FAB that fans out is for
-    // creating siblings, and importing a node is several channels into one
-    // destination.
+    // rules and scenes pages; only the sheet's content differs. A menu that
+    // fans out is for creating siblings, and importing a node is several
+    // channels into one destination.
     var addPanel by remember { mutableStateOf(false) }
     // Set by the empty state's "import a subscription": the panel opens with
     // that row already unfolded.
@@ -488,9 +487,9 @@ fun ProfilesScreen(
                     expanded = showGroupMenu,
                     onDismissRequest = { showGroupMenu = false },
                 ) {
-                    // The plus disc is gone; its one door moves here. The panel
-                    // it opens is unchanged — scan, clipboard, manual, share
-                    // link and subscription are still the five ways in.
+                    // The one door to the add panel. The panel it opens is
+                    // unchanged — scan, clipboard, manual, share link and
+                    // subscription are still the five ways in.
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.profiles_add_or_import)) },
                         onClick = {

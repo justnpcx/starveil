@@ -192,8 +192,8 @@ fun ScenesScreen(
             if (state.isEmpty) {
                 // A definition is not an example. The card shows the shape of a
                 // scene with a real preset, and the button is where the eye
-                // already is — the FAB alone left the middle of the screen
-                // saying nothing and the only way forward in a corner.
+                // already is — a corner control alone would leave the middle of
+                // the screen saying nothing.
                 SceneEmptyState(
                     onCreate = {
                         editing = null
