@@ -83,13 +83,18 @@
     <string name="dashboard_exit_last_empty">No previous session</string>
     <string name="dashboard_exit_last_today_value">today %1$s</string>
     <string name="dashboard_exit_last_date_value">%1$s</string>
-
-    <string name="dashboard_bento_session">Session</string>
     <string name="dashboard_bento_live">LIVE</string>
-    <string name="dashboard_bento_via">via %1$s</string>
-    <string name="dashboard_bento_last_measured">last measured %1$s</string>
-    <string name="dashboard_bento_started">started %1$s</string>
-    <string name="dashboard_bento_last_probe">last probe</string>
     <string name="dashboard_bento_minutes">%1$d min</string>
     <string name="dashboard_bento_hours">%1$d h %2$02d m</string>
+
+    <string name="dashboard_switch">Switch</string>
+    <string name="dashboard_picker_title">Switch node</string>
+    <string name="dashboard_picker_search">Search name or address</string>
+    <string name="dashboard_picker_auto">Auto — fastest</string>
+    <string name="dashboard_picker_manual">By hand</string>
+    <string name="dashboard_picker_recent">Recent</string>
+    <string name="dashboard_picker_manage">Manage nodes</string>
+    <string name="dashboard_picker_no_match">No node matches \"%1$s\"</string>
+    <string name="dashboard_picker_group_none">No group</string>
+    <string name="dashboard_exit_no_measurement">No exit measured yet</string>
 </resources>

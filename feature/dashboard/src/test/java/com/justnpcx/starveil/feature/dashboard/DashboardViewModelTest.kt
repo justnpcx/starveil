@@ -855,7 +855,7 @@ class DashboardViewModelTest {
         val viewModel = viewModel(preferences, RecordingKernel(), nodes = listOf(a, b, c))
         yield()
 
-        viewModel.selectRecentNode(TWO)
+        viewModel.selectNode(TWO)
         yield()
 
         assertEquals(TWO, preferences.selectedProfileId.first())

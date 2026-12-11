@@ -41,6 +41,17 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **Home's extra Connect row is gone.** The bento card ends after its three
   blocks; connecting is the ring's job. The current node wears a check badge
   instead of the word "Current".
+- **The node row opens a picker instead of leaving the page.** Switching is a
+  light decision made often, so it happens in a sheet over Home: search,
+  Auto pinned at the top, recent nodes, then every folder. A television gets
+  the same content as a centred dialog. "Manage nodes" at the bottom is the
+  only route to the Nodes tab, which keeps search, testing and editing.
+- **The exit is one figure, not three tiles.** The address takes the size it
+  deserves, with the tunnel's round trip and the session age on one line under
+  it. The node row no longer repeats a second, differently-measured latency;
+  probe latency lives in the picker, where it is being compared. A stopped
+  tunnel shows the last session as one muted line under a clock — never the
+  live block's grammar — and an install with no history says so plainly.
 
 ## [0.9.40] — 2026-12-08
 

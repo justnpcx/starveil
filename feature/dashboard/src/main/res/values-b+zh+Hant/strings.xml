@@ -76,13 +76,18 @@
     <string name="dashboard_exit_last_empty">暫無上次會話</string>
     <string name="dashboard_exit_last_today_value">今天 %1$s</string>
     <string name="dashboard_exit_last_date_value">%1$s</string>
-
-    <string name="dashboard_bento_session">工作階段</string>
     <string name="dashboard_bento_live">即時</string>
-    <string name="dashboard_bento_via">經由 %1$s</string>
-    <string name="dashboard_bento_last_measured">上次測量 %1$s</string>
-    <string name="dashboard_bento_started">開始於 %1$s</string>
-    <string name="dashboard_bento_last_probe">上次探測</string>
     <string name="dashboard_bento_minutes">%1$d 分鐘</string>
     <string name="dashboard_bento_hours">%1$d 小時 %2$02d 分</string>
+
+    <string name="dashboard_switch">切換</string>
+    <string name="dashboard_picker_title">切換節點</string>
+    <string name="dashboard_picker_search">搜尋名稱或位址</string>
+    <string name="dashboard_picker_auto">自動 — 最快</string>
+    <string name="dashboard_picker_manual">手動選擇</string>
+    <string name="dashboard_picker_recent">最近</string>
+    <string name="dashboard_picker_manage">管理節點</string>
+    <string name="dashboard_picker_no_match">沒有符合「%1$s」的節點</string>
+    <string name="dashboard_picker_group_none">未分組</string>
+    <string name="dashboard_exit_no_measurement">還沒有出口測量</string>
 </resources>
