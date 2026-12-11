@@ -97,4 +97,14 @@
     <string name="dashboard_picker_no_match">No node matches \"%1$s\"</string>
     <string name="dashboard_picker_group_none">No group</string>
     <string name="dashboard_exit_no_measurement">No exit measured yet</string>
+
+    <string name="dashboard_bento_verified">Verified</string>
+    <string name="dashboard_action_connect">Connect</string>
+    <string name="dashboard_action_disconnect">Disconnect</string>
+    <string name="dashboard_action_retry">Retry</string>
+    <string name="dashboard_action_nodes">Choose a node</string>
+    <string name="dashboard_action_diagnostics">Diagnostics</string>
+    <string name="dashboard_action_vpn_settings">VPN settings</string>
+    <string name="dashboard_action_settings">Settings</string>
+    <string name="dashboard_action_wait">Waiting</string>
 </resources>

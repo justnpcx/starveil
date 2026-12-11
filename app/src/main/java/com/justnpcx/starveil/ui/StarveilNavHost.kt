@@ -205,6 +205,8 @@ fun StarveilNavHost(
                         restoreState = true
                     }
                 },
+                onOpenDiagnostics = { navController.navigate("diagnostics") },
+                onOpenSettings = { navController.navigate("settings_tab") },
             )
         }
         }

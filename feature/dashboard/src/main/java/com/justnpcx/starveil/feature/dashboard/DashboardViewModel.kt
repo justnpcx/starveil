@@ -803,6 +803,25 @@ class DashboardViewModel @Inject constructor(
     }
 
     /**
+     * The ring's "retry": bring the tunnel back from wherever it is.
+     *
+     * The heal ladder's first rung is "reset the connections", which here is a
+     * clean disconnect followed by a connect: the kernel rebuilds its outbounds
+     * and the tunnel comes up fresh. The deeper rungs need kernel hooks the app
+     * does not expose yet, so the ladder is data until they exist.
+     */
+    fun retry() {
+        if (_uiState.value.isBusy) return
+        scope.launch {
+            val current = _uiState.value.connectionState
+            if (current == ConnectionState.CONNECTED || current == ConnectionState.WARNING) {
+                disconnect()
+            }
+            connect(userInitiated = true)
+        }
+    }
+
+    /**
      * @param userInitiated true when the user (or a node switch) asked for
      *   this, which re-arms the single automatic reconnect.
      * @param notice what to tell the user while this attempt runs. A plain

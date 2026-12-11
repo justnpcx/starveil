@@ -2,6 +2,13 @@ package com.justnpcx.starveil.feature.dashboard
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
+import android.net.VpnService
+import android.provider.Settings
+import com.justnpcx.starveil.feature.dashboard.power.PowerAction
+import com.justnpcx.starveil.feature.dashboard.power.PowerFace
+import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
+import com.justnpcx.starveil.feature.dashboard.power.resolvePowerFace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -77,6 +84,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.rememberNetworkAvailable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -105,8 +113,28 @@ fun DashboardScreen(
     requestVpnConsent: (onGranted: () -> Unit) -> Unit = { it() },
     /** The node card opens the list the node is chosen from. */
     onOpenNodes: () -> Unit = {},
+    /** The doctor, for a face whose fix is "look at the diagnosis". */
+    onOpenDiagnostics: () -> Unit = {},
+    /** The settings page, for clock and routing fixes. */
+    onOpenSettings: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val networkAvailable = rememberNetworkAvailable()
+    val vpnGranted = remember(context) { VpnService.prepare(context) == null }
+    val face = resolvePowerFace(
+        PowerInputs(
+            connection = state.coreState,
+            busy = state.isBusy,
+            hasTarget = state.selectedNodeName != null,
+            hasAnyNode = state.pickerNodes.isNotEmpty(),
+            vpnPermissionGranted = vpnGranted,
+            networkAvailable = networkAvailable,
+            notice = state.notice,
+            exitMeasured = state.exit != null,
+            exitProbeFailed = state.exitProbeFailed,
+        ),
+    )
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -162,6 +190,28 @@ fun DashboardScreen(
     // that can be dragged invites the reader to look for something below the
     // fold that is not there. The tiers below give the stack three sizes so a
     // short window loses padding, not content.
+    // Every tap on the ring and every repair pill goes through here, so the
+    // face and the action cannot drift apart: the label the reader sees and
+    // the thing that happens are one value.
+    fun runAction(action: PowerAction) {
+        when (action) {
+            PowerAction.CONNECT, PowerAction.RETRY -> requestVpnConsent {
+                if (action == PowerAction.RETRY) viewModel.retry() else viewModel.onCoreClick()
+            }
+            PowerAction.DISCONNECT -> viewModel.onCoreClick()
+            PowerAction.OPEN_NODES -> onOpenNodes()
+            PowerAction.OPEN_DIAGNOSTICS -> onOpenDiagnostics()
+            PowerAction.OPEN_SETTINGS -> onOpenSettings()
+            PowerAction.OPEN_VPN_SETTINGS -> runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_VPN_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            PowerAction.WAIT -> Unit
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // How much of the fixed stack this window can hold. The ring never
@@ -211,7 +261,7 @@ fun DashboardScreen(
                         ConnectionState.WARNING -> R.string.dashboard_state_warning
                     },
                 ),
-                onClick = { requestVpnConsent { viewModel.onCoreClick() } },
+                onClick = { runAction(face.primary) },
                 // The core is the screen's primary control, so its description
                 // carries both the state and what tapping does (§6.1).
                 contentDescription = stringResource(
@@ -268,6 +318,8 @@ fun DashboardScreen(
             // the card grammar twice on one screen.
             ConnectionCard(
                 state = state,
+                face = face,
+                onAction = ::runAction,
                 onOpenPicker = { pickerOpen = true },
                 onOpenDetails = { exitOpen = true },
                 onRetry = viewModel::retryExitProbe,
@@ -521,6 +573,7 @@ internal fun exitCardMode(
 private fun ExitZone(
     state: DashboardUiState,
     mode: ExitCardMode,
+    verified: Boolean,
     padding: Dp,
 ) {
     val live = state.exit
@@ -617,7 +670,7 @@ private fun ExitZone(
                     maxLines = 1,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                if (mode == ExitCardMode.LIVE) LiveChip()
+                if (mode == ExitCardMode.LIVE) LiveChip(verified = verified)
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -643,7 +696,7 @@ private fun ExitZone(
 
 /** The live marker on the IP block: a lit dot and the word. */
 @Composable
-private fun LiveChip() {
+private fun LiveChip(verified: Boolean) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -663,7 +716,9 @@ private fun LiveChip() {
             )
         }
         Text(
-            text = stringResource(R.string.dashboard_bento_live),
+            text = stringResource(
+                if (verified) R.string.dashboard_bento_verified else R.string.dashboard_bento_live,
+            ),
             style = StarveilType.techSmall.copy(letterSpacing = 0.8.sp),
             color = StarveilColors.ok,
             maxLines = 1,
@@ -994,6 +1049,8 @@ private fun formatScaledParts(value: Double, units: List<String>): RateParts {
 @Composable
 private fun ConnectionCard(
     state: DashboardUiState,
+    face: PowerFace,
+    onAction: (PowerAction) -> Unit,
     onOpenPicker: () -> Unit,
     onOpenDetails: () -> Unit,
     onRetry: () -> Unit,
@@ -1040,10 +1097,68 @@ private fun ConnectionCard(
             ExitZone(
                 state = state,
                 mode = mode,
+                verified = face.verified,
                 padding = padding,
             )
         }
+        face.repair?.let { repair ->
+            StarveilDivider(startInset = StarveilSpacing.lg)
+            RepairRow(
+                action = repair,
+                padding = padding,
+                rowPadding = rowPadding,
+                onClick = { onAction(repair) },
+            )
+        }
     }
+}
+
+/**
+ * The one fix a broken connection offers, as a row rather than a button.
+ *
+ * A pill inside the card would be a second button grammar on a page whose only
+ * button is the ring; a row with the accent colour and a chevron is the card's
+ * own way of saying "this leads somewhere".
+ */
+@Composable
+private fun RepairRow(
+    action: PowerAction,
+    padding: Dp,
+    rowPadding: Dp,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = padding, vertical = rowPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(action.labelRes()),
+            style = StarveilType.label,
+            color = StarveilColors.accent,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        Icon(
+            imageVector = StarveilIcons.Chevron,
+            contentDescription = null,
+            tint = StarveilColors.ink3,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+private fun PowerAction.labelRes(): Int = when (this) {
+    PowerAction.CONNECT -> R.string.dashboard_action_connect
+    PowerAction.DISCONNECT -> R.string.dashboard_action_disconnect
+    PowerAction.RETRY -> R.string.dashboard_action_retry
+    PowerAction.OPEN_NODES -> R.string.dashboard_action_nodes
+    PowerAction.OPEN_DIAGNOSTICS -> R.string.dashboard_action_diagnostics
+    PowerAction.OPEN_VPN_SETTINGS -> R.string.dashboard_action_vpn_settings
+    PowerAction.OPEN_SETTINGS -> R.string.dashboard_action_settings
+    PowerAction.WAIT -> R.string.dashboard_action_wait
 }
 
 /**
