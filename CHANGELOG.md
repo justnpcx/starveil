@@ -21,23 +21,26 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   once, the core gives under a press on a spring, and the state word
   cross-fades. All of it stops under the system's reduced-motion setting.
 - **The navigation bar floats.** A 66dp capsule sits 14dp in from each edge
-  with a selection pill that slides on a spring; the page shows around it.
-  Tab semantics, equal slots and the no-press-indicator rule are unchanged.
-- **Segmented controls slide.** One solid accent pill travels between slots
-  instead of two fills swapping, and the labels cross-fade their colour.
+  and the page shows around it. The selected tab is told by colour alone: no
+  pill, no icon scale, no weight change. Tab semantics, equal slots and the
+  no-press-indicator rule are unchanged.
+- **Segmented controls fill; they do not slide.** The selected slot is a flat
+  `selBg` pill with `selInk` text. Width and offset no longer animate: both are
+  layout properties, so every frame of the travel re-measured the row.
 - **Nodes read at a glance.** The current row gets a rounded selected wash
-  and edge, latency is a tinted pill graded green/neutral/amber/red, a healthy
+  and edge, latency is a tinted pill in three grades (green ≤90ms, amber ≤180ms, red above), a healthy
   status dot carries a soft halo, and the group chevron rotates. The first
   read shows skeleton rows instead of "No nodes yet".
 - **The hub's icon tiles give under a press**, and page changes cross-fade
   instead of cutting.
-- **Nodes is a block grid.** The search box is the first row; the Auto row
-  and the long-press hint above it are gone. Groups are tabs with counts, Auto
-  is a pinned block that stays on the first screen, and nodes are two-column
-  cards with a visible overflow menu, a graded latency pill, a favourite star
-  and the same current-node check the home card uses. Under All, empty folders
-  are hidden; under their own tab they say why they are empty. The filter
-  sheet keeps favourites and countries; the group filter moved to the tabs.
+- **Nodes is one column.** The search box is the first row; the Auto row and
+  the long-press hint above it are gone. Groups are tabs with counts, Auto is a
+  pinned block that stays on the first screen, and nodes are full-width cards
+  with a visible ⋮ (48dp target), a graded latency pill, a favourite star and
+  the same current-node check the home card uses. A tap selects; the ⋮ opens
+  the menu. Under All, empty folders are hidden; under their own tab they say
+  why they are empty. The filter sheet keeps favourites and countries; the
+  group filter moved to the tabs.
 - **Home's extra Connect row is gone.** The bento card ends after its three
   blocks; connecting is the ring's job. The current node wears a check badge
   instead of the word "Current".
@@ -69,6 +72,44 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **Rule market's sentence is whole again.** The subscription count moved onto
   the title line, so the description gets the row's full width instead of being
   squeezed into a narrow column and cut to "hash-chec…" beside the count.
+- **One accent.** The five colour presets and Material You are gone; the app
+  wears star blue. A stored VIOLET / PINE / AMBER / SYSTEM_DYNAMIC / TEAL value
+  is no longer read, which is the answer an unknown value always got. This also
+  fixes a quiet drift: the palette used to swap its accent family, so the
+  shipping selected fill and ink were the preset table's, not the design's.
+- **Every shadow and scrim is warm black.** `#201D19`, never `#000000`: pure
+  black under a porcelain page reads as a hole rather than as depth. The light
+  divider deepened to `#D8D2C8` and `ContrastTest` now guards it at 1.3:1.
+- **The first screen is the page.** Home no longer scrolls; the stack is sized
+  to the window and the status slot keeps its height, so a notice appearing
+  does not push the two cards down. All five exit states are the same height,
+  including "not connected", which now uses the same block instead of a
+  separate two-line layout.
+- **Motion has an off switch.** The system's animation scales are read and
+  observed, not cached: with "remove animations" on, the dock's tint, the
+  segment's tint, card press, page transitions, the first-show stagger, the
+  skeleton shimmer and the core's halo, breath and bloom are all cuts. Press
+  feedback is one scale everywhere: 0.97.
+- **The type scale is the only scale.** The sizes that repeated became tokens
+  (`numHero`, `techSmall`, `labelSmall`, `rowTitle`) and the rest snapped to the
+  nearest one; `copy(fontSize = …)` no longer appears in the UI. A card's face
+  is one of four named tones and its corner is `block` or not, so no caller can
+  pass an arbitrary colour or radius.
+- **The scene editor's target list scrolls.** It was a column with a max
+  height: every target past the first few was clipped and could not be picked.
+  The empty state is centred, and its three lines are centred with it.
+- **The nodes skeleton is the page it loads** — tabs, an Auto block, one column
+  of cards — and the picker no longer lists a node twice when it is already in
+  the recent shelf.
+- **Both editors explain a refusal.** The rule editor's Save is always live and
+  names the problem (required, not a domain, not an IP/CIDR). The node editor
+  checks flow, VMess security, the Shadowsocks method, SNI, transport host and
+  path, WireGuard allowed IPs and REALITY's short id, and a Hysteria2 obfs type
+  without a password is an error instead of a block dropped at build time.
+- **Dead code left with the controls it served**: the settings page's update
+  dialog (nothing there could start a check), three unused `profiles_fab_*`
+  strings, and the imports, token and comments that still described a floating
+  button.
 
 ## [0.9.40] — 2026-12-08
 
