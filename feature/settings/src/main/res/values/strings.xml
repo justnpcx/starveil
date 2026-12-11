@@ -284,4 +284,10 @@
     <!-- CD-2: interrupt open connections when the target changes. -->
     <string name="settings_interrupt_title">End connections on node switch</string>
     <string name="settings_interrupt_desc">Close open connections when the node or group changes, instead of letting them finish on the old one.</string>
+
+    <string name="doctor_title">Doctor</string>
+    <string name="doctor_body">Checks the clock and the network for problems that break a tunnel.</string>
+    <string name="doctor_run">Run check</string>
+    <string name="doctor_running">Checking…</string>
+    <string name="doctor_clean">No problem found.</string>
 </resources>

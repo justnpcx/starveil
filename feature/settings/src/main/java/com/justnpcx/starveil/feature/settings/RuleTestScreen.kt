@@ -55,6 +55,7 @@ import com.justnpcx.starveil.core.model.NodeStatus
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.nodeHealthOf
 import com.justnpcx.starveil.core.model.ruleset.Srs
+import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
@@ -182,10 +183,42 @@ class RuleTestViewModel @Inject constructor(
     private val nodeHealth: NodeHealthRepository,
     private val exitProbe: com.justnpcx.starveil.core.data.network.ExitProbe,
     private val ruleHits: com.justnpcx.starveil.core.data.repository.RuleHitRepository,
+    private val clockProbe: com.justnpcx.starveil.core.data.diagnostics.probes.ClockProbe,
+    private val portalProbe: com.justnpcx.starveil.core.data.diagnostics.probes.PortalProbe,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<RuleTestUiState>(RuleTestUiState.Loading)
     val state = _state.asStateFlow()
+
+    /**
+     * The doctor's two environment probes.
+     *
+     * The path check is not here: it only means anything while a tunnel is up,
+     * and the page cannot tell. It belongs to the supervisor that owns the
+     * connection (T2d), not to a button on a settings page.
+     */
+    data class DoctorUi(
+        val running: Boolean = false,
+        val ran: Boolean = false,
+        val findings: List<com.justnpcx.starveil.core.data.diagnostics.doctor.Finding> = emptyList(),
+    )
+
+    private val _doctor = MutableStateFlow(DoctorUi())
+    val doctor: StateFlow<DoctorUi> = _doctor.asStateFlow()
+
+    fun runDoctor() {
+        if (_doctor.value.running) return
+        _doctor.value = _doctor.value.copy(running = true)
+        viewModelScope.launch {
+            val clock = clockProbe.probe()
+            val portal = portalProbe.probe()
+            val findings = listOfNotNull(
+                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
+                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
+            )
+            _doctor.value = DoctorUi(running = false, ran = true, findings = findings)
+        }
+    }
 
     private val dnsStats = MutableStateFlow(DnsSnapshot.EMPTY)
 
@@ -347,6 +380,7 @@ fun RuleTestScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
+    val doctor by viewModel.doctor.collectAsStateWithLifecycle()
     val chain by viewModel.chain.collectAsStateWithLifecycle()
     val hits by viewModel.ruleHitsState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
@@ -371,6 +405,70 @@ fun RuleTestScreen(
                 bottom = StarveilSpacing.navContentInset,
             ),
     ) {
+        // ---- Doctor --------------------------------------------------------
+        StarveilCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                Text(
+                    text = stringResource(R.string.doctor_title),
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.doctor_body),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilButton(
+                    text = stringResource(
+                        if (doctor.running) R.string.doctor_running else R.string.doctor_run,
+                    ),
+                    enabled = !doctor.running,
+                    onClick = viewModel::runDoctor,
+                )
+                if (doctor.ran && !doctor.running) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                    if (doctor.findings.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.doctor_clean),
+                            style = StarveilType.label,
+                            color = StarveilColors.ok,
+                        )
+                    } else {
+                        for (finding in doctor.findings) {
+                            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = finding.severity.name,
+                                    style = StarveilType.techSmall,
+                                    color = when (finding.severity) {
+                                        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.CRITICAL ->
+                                            StarveilColors.err
+                                        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.WARNING ->
+                                            StarveilColors.warn
+                                        else -> StarveilColors.ink3
+                                    },
+                                )
+                                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                                Text(
+                                    text = finding.title,
+                                    style = StarveilType.headline,
+                                    color = StarveilColors.ink,
+                                )
+                            }
+                            Text(
+                                text = finding.cause,
+                                style = StarveilType.label,
+                                color = StarveilColors.ink2,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
         // ---- Self-check ----------------------------------------------------
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
