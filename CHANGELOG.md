@@ -66,6 +66,9 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   empty state is now centred on a wide screen too: its column shrank to the
   body's single line and sat at the card's left, which only showed on a
   television.
+- **Rule market's sentence is whole again.** The subscription count moved onto
+  the title line, so the description gets the row's full width instead of being
+  squeezed into a narrow column and cut to "hash-chec…" beside the count.
 
 ## [0.9.40] — 2026-12-08
 

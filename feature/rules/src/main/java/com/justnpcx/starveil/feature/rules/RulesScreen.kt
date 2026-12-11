@@ -1105,9 +1105,6 @@ private fun RoutePresetCard(
         EntryRow(
             title = stringResource(R.string.rules_market_title),
             description = stringResource(R.string.rules_market_desc),
-            // One line: Chinese wraps between any two characters, so a column
-            // narrower than the sentence split it mid-word ("哈 / 希").
-            descriptionMaxLines = 1,
             value = stringResource(R.string.rules_market_subscribed, subscribedPacks.size),
             onClick = onOpenMarket,
         )
@@ -1203,12 +1200,19 @@ private fun RoutePresetCard(
     }
 }
 
-/** A row that opens something, with its value and a chevron on the right. */
+/**
+ * A row that opens something, with its value and a chevron on the right.
+ *
+ * The value rides the title line rather than sitting centred against the whole
+ * row. Centred, it took its width out of the description too, which left the
+ * sentence a narrow column and forced it to truncate or break mid-word. On the
+ * title line it costs the description nothing: the sentence runs the width of
+ * the row and the count still reads as a property of the title.
+ */
 @Composable
 private fun EntryRow(
     title: String,
     description: String? = null,
-    descriptionMaxLines: Int = 2,
     value: String? = null,
     onClick: () -> Unit,
 ) {
@@ -1225,21 +1229,29 @@ private fun EntryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                    modifier = Modifier.weight(1f),
+                )
+                if (value != null) {
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    Text(text = value, style = StarveilType.label, color = StarveilColors.accent)
+                }
+            }
             if (description != null) {
                 Text(
                     text = description,
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
-                    maxLines = descriptionMaxLines,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        if (value != null) {
-            Text(text = value, style = StarveilType.label, color = StarveilColors.accent)
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        }
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Icon(
             imageVector = StarveilIcons.Chevron,
             contentDescription = null,
