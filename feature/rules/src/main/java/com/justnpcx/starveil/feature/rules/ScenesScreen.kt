@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -383,12 +385,16 @@ private fun RoutePreset.labelRes(): Int = when (this) {
  * scene will do.
  */
 @Composable
-private fun SceneEmptyState(onCreate: () -> Unit) {
+private fun ColumnScope.SceneEmptyState(onCreate: () -> Unit) {
+    // Weight, not fillMaxSize: the permission card above may be showing, and
+    // the empty state centres in what is left rather than pushing past it.
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .weight(1f)
             .padding(StarveilSpacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -405,18 +411,21 @@ private fun SceneEmptyState(onCreate: () -> Unit) {
                     text = stringResource(R.string.scenes_empty_title),
                     style = StarveilType.headline,
                     color = StarveilColors.ink,
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                 Text(
                     text = stringResource(R.string.scenes_empty_body),
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 Text(
                     text = stringResource(R.string.scenes_empty_example),
                     style = StarveilType.tech,
                     color = StarveilColors.accentText,
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.lg))
                 StarveilButton(
@@ -589,20 +598,31 @@ private fun SceneSheet(
                     style = StarveilType.label,
                     color = StarveilColors.ink,
                 )
-                Column(modifier = Modifier.heightIn(max = 220.dp)) {
-                    RadioRow(
-                        label = stringResource(R.string.scenes_target_keep),
-                        selected = target == null,
-                        onClick = { target = null },
-                    )
-                    groups.forEach { group ->
+                // A fixed height and its own scroll: the form scrolls, so a
+                // Column with a max height would simply clip every target past
+                // the first few — the last node was unreachable and unclickable.
+                // The inner list takes the drag when the finger is on it; the
+                // sheet takes it everywhere else.
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                ) {
+                    item(key = "keep") {
+                        RadioRow(
+                            label = stringResource(R.string.scenes_target_keep),
+                            selected = target == null,
+                            onClick = { target = null },
+                        )
+                    }
+                    items(groups, key = { "g-" + it.id }) { group ->
                         RadioRow(
                             label = group.name,
                             selected = target == SceneTarget.Group(group.id),
                             onClick = { target = SceneTarget.Group(group.id) },
                         )
                     }
-                    profiles.forEach { profile ->
+                    items(profiles, key = { "n-" + it.id }) { profile ->
                         RadioRow(
                             label = profile.displayName(),
                             selected = target == SceneTarget.Node(profile.id),
