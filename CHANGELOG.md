@@ -52,6 +52,14 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   probe latency lives in the picker, where it is being compared. A stopped
   tunnel shows the last session as one muted line under a clock — never the
   live block's grammar — and an install with no history says so plainly.
+- **Rules reads as one page, not a stack of cards.** "Rule sets" is a small
+  uppercase caption instead of a fourth routing choice; its action is the same
+  label-sized accent text a rule row uses, so the date sits directly under the
+  caption rather than below a 40dp button. "New rule" moved from a floating
+  disc to the top bar — the disc covered the rule-set action and the ad switch
+  — which matches Nodes and lets the list end at the bar instead of above a
+  disc's worth of empty space. The "Rules in force" line no longer repeats the
+  empty card's "no rules of your own".
 
 ## [0.9.40] — 2026-12-08
 

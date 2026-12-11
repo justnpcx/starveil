@@ -69,7 +69,7 @@
     <string name="rules_block_ads_title">去广告</string>
     <string name="rules_block_ads_desc">拦截广告域名，可与上面的任一预设叠加。</string>
     <string name="rules_effective_count">当前生效 %1$d 条规则（%2$d 条系统 + %3$d 条自建）</string>
-    <string name="rules_effective_count_system">暂无自建规则，当前生效 %1$d 条系统规则</string>
+    <string name="rules_effective_count_system">当前生效 %1$d 条系统规则</string>
     <string name="rules_effective_expand">展开</string>
     <string name="rules_effective_collapse">收起</string>
     <string name="rules_effective_ads">广告域名 → 阻断</string>
