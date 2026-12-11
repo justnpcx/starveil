@@ -99,7 +99,7 @@ fun StarveilCard(
     // that gives 3% are two different languages for the same gesture.
     val scale by animateFloatAsState(
         targetValue = if (animations && onClick != null && pressed && touch) {
-            StarveilMotion.CORE_PRESSED_SCALE
+            StarveilMotion.PRESSED_SCALE
         } else {
             1f
         },

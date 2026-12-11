@@ -182,7 +182,7 @@ private fun HubRow(
     val pressed by interaction.collectIsPressedAsState()
     val animations = LocalAnimationsEnabled.current
     val bedScale by animateFloatAsState(
-        targetValue = if (animations && pressed) StarveilMotion.CORE_PRESSED_SCALE else 1f,
+        targetValue = if (animations && pressed) StarveilMotion.PRESSED_SCALE else 1f,
         animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "hub-bed",
     )
@@ -262,7 +262,7 @@ private fun HubAboutRow(
     val pressed by interaction.collectIsPressedAsState()
     val animations = LocalAnimationsEnabled.current
     val bedScale by animateFloatAsState(
-        targetValue = if (animations && pressed) StarveilMotion.CORE_PRESSED_SCALE else 1f,
+        targetValue = if (animations && pressed) StarveilMotion.PRESSED_SCALE else 1f,
         animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "hub-about-bed",
     )

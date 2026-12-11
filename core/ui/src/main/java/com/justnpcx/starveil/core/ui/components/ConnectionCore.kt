@@ -249,7 +249,7 @@ fun ConnectionCore(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (animations && pressed && !busy) StarveilMotion.CORE_PRESSED_SCALE else 1f,
+        targetValue = if (animations && pressed && !busy) StarveilMotion.PRESSED_SCALE else 1f,
         animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "core-press",
     )

@@ -5,7 +5,6 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.unit.Dp
 
 /**
  * Motion spec — one source of truth for animation feel.
@@ -57,12 +56,6 @@ object StarveilMotion {
         stiffness = 560f,
     )
 
-    /** [springSoft] for a size in dp: the dock's pill, a segment's fill. */
-    val springSoftDp: SpringSpec<Dp> = spring(
-        dampingRatio = 0.78f,
-        stiffness = 320f,
-    )
-
     /** Connecting rotation period (ms). */
     const val SPIN_PERIOD_MS = 1400
 
@@ -78,9 +71,6 @@ object StarveilMotion {
     /** The ring's one-shot bloom after a successful connect. */
     const val BURST_MS = 900
 
-    /** Scale while a control is pressed. */
-    const val PRESSED_SCALE = 0.98f
-
-    /** Scale the hero settles to under a finger. */
-    const val CORE_PRESSED_SCALE = 0.97f
+    /** The one pressed scale: cards, hub beds and the hero all give 3%. */
+    const val PRESSED_SCALE = 0.97f
 }
