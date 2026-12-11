@@ -54,9 +54,10 @@ private fun ownsWindow(route: String?): Boolean =
 /**
  * The app's frame: a top bar, the page, and the navigation bar.
  *
- * One navigation system. The floating capsule and the drawer are gone; the bar
- * is the platform's, full width, with the four destinations that carry the
- * app's own pages, and a hub for everything else.
+ * One navigation system: a floating dock that sits inside the page rather than
+ * across its bottom edge, with the four destinations that carry the app's own
+ * pages and a hub for everything else. The page shows around it on all three
+ * sides, which is what makes it read as floating rather than as a slab.
  */
 @Composable
 fun StarveilShell(
