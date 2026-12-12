@@ -36,6 +36,32 @@ class SiteLockRulesTest {
     }
 
     @Test
+    fun `address ranges become their own ip_cidr rule`() {
+        val rules = SiteLockRules.emit(
+            listOf(
+                SiteLockRule(
+                    listOf("claude.ai", "160.79.104.0/23", "2606:4700::/32"),
+                    "node-tokyo",
+                ),
+            ),
+        )
+        assertEquals(2, rules.size)
+        assertEquals(listOf("claude.ai"), rules[0]["domain_suffix"])
+        assertEquals(listOf("160.79.104.0/23", "2606:4700::/32"), rules[1]["ip_cidr"])
+        assertEquals("route", rules[1]["action"])
+        assertEquals("node-tokyo", rules[1]["outbound"])
+    }
+
+    @Test
+    fun `an unresolved range lock still rejects`() {
+        val rule = SiteLockRules.emit(
+            listOf(SiteLockRule(listOf("160.79.104.0/23"), null)),
+        ).single()
+        assertEquals(listOf("160.79.104.0/23"), rule["ip_cidr"])
+        assertEquals("reject", rule["action"])
+    }
+
+    @Test
     fun `locks keep their order and drop duplicate domains`() {
         val rules = SiteLockRules.emit(
             listOf(

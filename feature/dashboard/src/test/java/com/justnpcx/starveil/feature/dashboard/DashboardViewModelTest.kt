@@ -947,6 +947,18 @@ class DashboardViewModelTest {
             ),
             sceneApply = SceneApplyState(),
             exitProbe = exitProbe,
+            clockProbe = object : com.justnpcx.starveil.core.data.diagnostics.probes.ClockProbe() {
+                override suspend fun probe() =
+                    com.justnpcx.starveil.core.data.diagnostics.probes.ClockResult(
+                        com.justnpcx.starveil.core.data.diagnostics.probes.ClockVerdict.UNKNOWN,
+                    )
+            },
+            portalProbe = object : com.justnpcx.starveil.core.data.diagnostics.probes.PortalProbe() {
+                override suspend fun probe() =
+                    com.justnpcx.starveil.core.data.diagnostics.probes.PortalResult(
+                        com.justnpcx.starveil.core.data.diagnostics.probes.PortalVerdict.FAILED,
+                    )
+            },
         )
     }
 

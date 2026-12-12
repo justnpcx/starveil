@@ -6,6 +6,7 @@ import com.justnpcx.starveil.core.kernel.registry.ProtocolRegistry
 import com.justnpcx.starveil.core.model.MainlandRuleSets
 import com.justnpcx.starveil.core.model.InstalledRulePack
 import com.justnpcx.starveil.core.model.LocalApiConfig
+import com.justnpcx.starveil.core.model.LoopbackPorts
 import com.justnpcx.starveil.core.model.MatcherKind
 import com.justnpcx.starveil.core.model.PerAppOutbound
 import com.justnpcx.starveil.core.model.GroupMode
@@ -47,6 +48,15 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         /** Site locks; a lock naming another node fails closed (see [SiteLockResolver]). */
         locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
         /**
+         * The nodes locked sites must use, resolved by the caller.
+         *
+         * Emitted as extra outbounds even when they are not the selected node:
+         * a lock that only worked while its node happened to be current would
+         * stop protecting the site the moment the user switched. Tags are
+         * `lock-<n>` and cannot collide with the built-in tags.
+         */
+        lockNodes: List<Profile> = emptyList(),
+        /**
          * The node this one dials through, already resolved by the caller.
          *
          * Null means a single hop — the same config as before chain proxying
@@ -77,6 +87,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         // the outbound manager resolves an endpoint tag too.
         val isEndpoint = placementOf(profile) == ConfigPlacement.ENDPOINT
         val perAppEmission = emitPerApp(perApp)
+        val candidates = listOf(LockCandidate(profile.name, profile.server, profile.port, PROXY_TAG))
+        val lockEmission = emitLockNodes(lockNodes, candidates)
         return render(
             outbounds = buildList {
                 if (!isEndpoint) add(proxy)
@@ -87,6 +99,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                     add(fragment(it, FRONT_TAG))
                 }
                 addAll(perAppEmission.outbounds)
+                addAll(lockEmission.outbounds)
                 add(directOutbound())
                 add(blockOutbound())
             },
@@ -94,7 +107,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 (chainFront?.takeIf { placementOf(it) == ConfigPlacement.ENDPOINT }?.let {
                     listOf(fragment(it, FRONT_TAG))
                 } ?: emptyList()) +
-                perAppEmission.endpoints,
+                perAppEmission.endpoints +
+                lockEmission.endpoints,
             // "Direct everything" still builds the proxy outbound: the node is
             // what the user configured, and switching the policy back must not
             // require reconnecting to something else.
@@ -112,9 +126,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             ipv6 = ipv6,
             siteLocks = SiteLockResolver.resolve(
                 locks,
-                listOf(
-                    LockCandidate(profile.name, profile.server, profile.port, PROXY_TAG),
-                ),
+                candidates + lockEmission.candidates,
             ),
         )
     }
@@ -147,6 +159,13 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         subscriptionProxyPort: Int? = null,
         /** Site locks; a lock whose node is not in [profiles] fails closed. */
         locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
+        /**
+         * The nodes locked sites must use, resolved by the caller.
+         *
+         * A locked node may be outside the group: it is still emitted, so the
+         * lock does not depend on which members the group happens to hold.
+         */
+        lockNodes: List<Profile> = emptyList(),
         /**
          * The front of a member, resolved by the caller.
          *
@@ -185,6 +204,10 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             frontFragments.filterKeys { placementOf(fronts[it]!!) == ConfigPlacement.ENDPOINT }
                 .values
         val perAppEmission = emitPerApp(perApp)
+        val candidates = profiles.mapIndexed { index, node ->
+            LockCandidate(node.name, node.server, node.port, "proxy-" + index)
+        }
+        val lockEmission = emitLockNodes(lockNodes, candidates)
 
         val outbounds = buildList {
             profiles.indices
@@ -194,6 +217,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 if (placementOf(fronts[index]!!) == ConfigPlacement.OUTBOUND) add(block)
             }
             addAll(perAppEmission.outbounds)
+            addAll(lockEmission.outbounds)
             add(
                 when (mode) {
                     GroupMode.URL_TEST -> linkedMapOf<String, Any?>(
@@ -225,7 +249,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         }
         return render(
             outbounds = outbounds,
-            endpoints = endpoints + perAppEmission.endpoints,
+            endpoints = endpoints + perAppEmission.endpoints + lockEmission.endpoints,
             finalTag = if (preset == RoutePreset.GLOBAL_DIRECT) DIRECT_TAG else AUTO_TAG,
             rules = rules,
             mainland = mainland,
@@ -240,9 +264,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             ipv6 = ipv6,
             siteLocks = SiteLockResolver.resolve(
                 locks,
-                profiles.mapIndexed { index, node ->
-                    LockCandidate(node.name, node.server, node.port, "proxy-" + index)
-                },
+                candidates + lockEmission.candidates,
             ),
         )
     }
@@ -277,6 +299,11 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             // independent of the final: a future allow-rule in this config
             // cannot open a locked site by accident.
             siteLocks = locks.map { SiteLockRule(it.domains, null) },
+            // The DNS path must not resolve a locked name either. A hijacked
+            // query would otherwise reach the local resolver and put the name
+            // on the wire — the leak the lock exists to prevent, one layer
+            // below the route rules.
+            rejectDnsDomains = locks.flatMap { it.domainSuffixes }.distinct(),
         )
 
     /**
@@ -556,6 +583,45 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
     )
 
     /**
+     * Extra outbounds for nodes a lock names, plus the candidates that point
+     * at them.
+     *
+     * A locked node that is already in the config is skipped: emitting it
+     * twice would put two candidates on one endpoint and make the resolver
+     * see an ambiguity it should not. The comparison is the full definition,
+     * so two genuinely different nodes sharing an endpoint (a different SNI)
+     * are both emitted and the stored name decides between them.
+     */
+    private fun emitLockNodes(
+        lockNodes: List<Profile>,
+        existing: List<LockCandidate>,
+    ): LockEmission {
+        if (lockNodes.isEmpty()) return LockEmission()
+        val seen = existing.map { Triple(it.name, it.server, it.port) }.toMutableSet()
+        val outbounds = mutableListOf<Map<String, Any?>>()
+        val endpoints = mutableListOf<Map<String, Any?>>()
+        val candidates = mutableListOf<LockCandidate>()
+        for (node in lockNodes) {
+            if (!seen.add(Triple(node.name, node.server, node.port))) continue
+            val tag = LOCK_TAG_PREFIX + candidates.size
+            val block = fragment(node, tag)
+            if (placementOf(node) == ConfigPlacement.ENDPOINT) {
+                endpoints += block
+            } else {
+                outbounds += block
+            }
+            candidates += LockCandidate(node.name, node.server, node.port, tag)
+        }
+        return LockEmission(outbounds, endpoints, candidates)
+    }
+
+    private class LockEmission(
+        val outbounds: List<Map<String, Any?>> = emptyList(),
+        val endpoints: List<Map<String, Any?>> = emptyList(),
+        val candidates: List<LockCandidate> = emptyList(),
+    )
+
+    /**
      * The rule sets the preset routes by, as **files**.
      *
      * Not `type: "remote"`: sing-box fetches a remote rule set inside `start()`
@@ -630,6 +696,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         proxyTag: String,
         rules: List<Rule>,
         ipv6: Boolean,
+        /** Names that must not be resolved at all; the blocking config's locks. */
+        rejectDnsDomains: List<String> = emptyList(),
     ): Map<String, Any?> {
         // A direct rule is a routing decision, but an IPv6-only host is
         // unreachable long before routing runs: the resolver has to be allowed
@@ -655,7 +723,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                     ),
                 ),
             ).apply {
-                val allRules = directDomains + aaaaGuard
+                val allRules = rejectDnsRule(rejectDnsDomains) + directDomains + aaaaGuard
                 if (allRules.isNotEmpty()) put("rules", allRules)
             }
         }
@@ -701,6 +769,10 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 ),
             ),
             "rules" to buildList {
+                // A locked name is refused before any resolver sees it. In the
+                // blocking config there is no tunnel to carry the query, so a
+                // local answer would both leak the name and be useless.
+                addAll(rejectDnsRule(rejectDnsDomains))
                 // A name only the LAN can answer must not be sent anywhere.
                 // This matches the *name*, before anything is resolved, which
                 // is the only way to know a question is about the LAN without
@@ -815,6 +887,24 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         "rcode" to "NOERROR",
     )
 
+    /**
+     * "Do not resolve these names", as a DNS rule.
+     *
+     * `reject` is a DNS rule action in sing-box 1.14: the query is answered
+     * REFUSED locally and never reaches a resolver. Used by the blocking
+     * config so a locked site's name does not go out even though the route
+     * would drop the connection anyway.
+     */
+    private fun rejectDnsRule(domains: List<String>): List<Map<String, Any?>> {
+        if (domains.isEmpty()) return emptyList()
+        return listOf(
+            linkedMapOf<String, Any?>(
+                "domain_suffix" to domains,
+                "action" to "reject",
+            ),
+        )
+    }
+
     /** Where this profile's fragment belongs; unknown types default to outbound. */
     private fun placementOf(profile: Profile): ConfigPlacement =
         registry.get(profile.type)?.placement ?: ConfigPlacement.OUTBOUND
@@ -897,12 +987,27 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         subscriptionProxyPort: Int? = null,
         ipv6: Boolean = false,
         siteLocks: List<SiteLockRule> = emptyList(),
+        rejectDnsDomains: List<String> = emptyList(),
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
-            "dns" to dnsBlock(mainland, finalTag, rules, ipv6),
+            "dns" to dnsBlock(mainland, finalTag, rules, ipv6, rejectDnsDomains),
             "inbounds" to buildList {
                 add(tunInbound(ipv6))
+                // The doctor's service check dials this one. It has to exist
+                // whenever the tunnel does: the check must measure the current
+                // exit, and this app's own sockets are outside its own tun, so
+                // without a loopback listener the only possible dial is the
+                // physical network — the exact leak the check used to have.
+                // Loopback only, like the subscription proxy below.
+                add(
+                    linkedMapOf<String, Any?>(
+                        "type" to "socks",
+                        "tag" to DIAGNOSTIC_IN_TAG,
+                        "listen" to "127.0.0.1",
+                        "listen_port" to LoopbackPorts.DIAGNOSTIC_PROXY,
+                    ),
+                )
                 // Loopback only, and only when the user asked for subscription
                 // fetches to leave through the tunnel: Android keeps this app's
                 // own sockets out of its own tun, so the only way to reach the
@@ -1059,6 +1164,9 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         /** The loopback inbound a subscription fetch dials, when it is on. */
         const val SUBSCRIPTION_IN_TAG = "subscription-in"
 
+        /** The loopback inbound the doctor's service check dials. Always present. */
+        const val DIAGNOSTIC_IN_TAG = "doctor-in"
+
         /** Where that inbound listens. Loopback only. */
         const val SUBSCRIPTION_PROXY_PORT = 2080
         const val LOCAL_DNS_TAG = "local"
@@ -1104,6 +1212,9 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
 
         /** Tag prefix for an outbound that exists only because an app names it. */
         const val PER_APP_TAG_PREFIX = "per-app-"
+
+        /** Tag prefix for a node emitted only because a site lock names it. */
+        const val LOCK_TAG_PREFIX = "lock-"
 
         /** AliDNS over HTTPS: reachable from the mainland without a proxy. */
         const val DNS_CN_SERVER = "223.5.5.5"

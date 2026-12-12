@@ -36,7 +36,7 @@ data class PortalResult(
  * network is invisible; the probe is meaningful when the tunnel is down.
  */
 @Singleton
-class PortalProbe @Inject constructor() {
+open class PortalProbe @Inject constructor() {
 
     open suspend fun probe(): PortalResult = withContext(Dispatchers.IO) {
         try {

@@ -68,6 +68,15 @@ class SubscriptionUpdater @Inject constructor(
     private val fetcher: SubscriptionFetcher,
     private val clock: Clock,
     /**
+     * Where the quota header is kept.
+     *
+     * Recorded here rather than by each caller: the worker, the importer and
+     * the manual refresh all come through this method, and a header that only
+     * one of them stored made the usage forecast depend on which button the
+     * user happened to press.
+     */
+    private val usage: SubscriptionUsageSink,
+    /**
      * Where the diagnostic lines go.
      *
      * A subscription that fails to import used to be indistinguishable from one
@@ -128,6 +137,9 @@ class SubscriptionUpdater @Inject constructor(
             val stored = profiles.observeByGroup(groupId).first().size
             log.line("saved " + unique.size + " to group " + groupId + ", group now has " + stored)
             health.recordSuccess(clock.nowMs())
+            // A refresh without a header says nothing about the quota; keeping
+            // the previous reading is more honest than erasing it.
+            userInfo?.let { usage.record(groupId, it) }
             SubscriptionUpdateOutcome.Success(unique.size, dropped = parsed.dropped, userInfo = userInfo)
         } catch (e: Exception) {
             fail(SubscriptionFailure.SaveFailed)

@@ -924,6 +924,9 @@ class ProfilesViewModelTest {
             health = FakeHealth(),
             fetcher = fetcher,
             clock = Clock { 0L },
+            usage = object : com.justnpcx.starveil.core.subscription.SubscriptionUsageSink {
+                override suspend fun record(groupId: Long, info: com.justnpcx.starveil.core.model.SubscriptionUserInfo) = Unit
+            },
         )
         return ProfilesViewModel(
             profiles = profiles,

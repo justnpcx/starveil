@@ -3,6 +3,7 @@ package com.justnpcx.starveil.feature.rules
 import androidx.compose.material3.OutlinedTextField
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1509,6 +1510,18 @@ private fun SiteLocksCard(
                     .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
             )
         }
+        if (ui.applying) {
+            Text(
+                text = stringResource(R.string.site_lock_applying),
+                style = StarveilType.tech,
+                color = StarveilColors.accent,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.lg,
+                    bottom = StarveilSpacing.sm,
+                ),
+            )
+        }
         if (ui.rows.isEmpty()) {
             Text(
                 text = stringResource(R.string.site_lock_empty),
@@ -1535,7 +1548,20 @@ private fun SiteLocksCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = row.lock.domains.joinToString(", "),
+                            text = buildString {
+                                append(
+                                    row.lock.domainSuffixes.joinToString(", ").ifEmpty {
+                                        row.lock.addressRanges.firstOrNull().orEmpty()
+                                    },
+                                )
+                                val ranges = row.lock.addressRanges.size
+                                if (ranges > 0 && row.lock.domainSuffixes.isNotEmpty()) {
+                                    append("  ")
+                                    append(
+                                        stringResource(R.string.site_lock_ranges, ranges),
+                                    )
+                                }
+                            },
                             style = StarveilType.headline,
                             color = StarveilColors.ink,
                             modifier = Modifier.weight(1f),
@@ -1593,6 +1619,35 @@ private fun NewSiteLockDialog(
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
                 )
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                // One tap fills in a service's whole set: its name suffixes
+                // and the address ranges published for it. The text field
+                // stays editable, so a preset is a starting point rather than
+                // a closed list.
+                Text(
+                    text = stringResource(R.string.site_lock_presets),
+                    style = StarveilType.tech,
+                    color = StarveilColors.ink3,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(vertical = StarveilSpacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                ) {
+                    com.justnpcx.starveil.core.model.SiteLockPresets.ALL.forEach { preset ->
+                        StarveilChip(
+                            label = preset.label,
+                            selected = false,
+                            onClick = {
+                                domains = (parsed + preset.targets)
+                                    .distinct()
+                                    .joinToString(", ")
+                            },
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                 OutlinedTextField(
                     value = domains,

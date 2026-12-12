@@ -161,6 +161,21 @@ data class DashboardUiState(
      * connected. See [TrafficWatch].
      */
     val tunnelSilent: Boolean = false,
+
+    /** The routing preset is "everything direct"; the tunnel is not the point. */
+    val presetDirect: Boolean = false,
+
+    /** A captive portal was seen by the environment probe. */
+    val portalSuspected: Boolean = false,
+
+    /** The device clock is far enough off to break TLS. */
+    val clockSkewed: Boolean = false,
+
+    /** The selected subscription's expiry date has passed. */
+    val subscriptionExpired: Boolean = false,
+
+    /** The selected subscription's traffic allowance is spent. */
+    val quotaExhausted: Boolean = false,
 ) {
     /**
      * What the core draws.
@@ -196,6 +211,15 @@ data class DashboardUiState(
 sealed interface DashboardNotice {
     /** The Kill Switch is blocking every connection, on purpose. */
     data object KillSwitchBlocking : DashboardNotice
+
+    /**
+     * Disconnected, but site locks keep the tunnel up and forwarding nothing.
+     *
+     * The Kill Switch is off here; the block exists only so a locked site
+     * cannot leave directly while there is no tunnel. Saying "Kill Switch" in
+     * this case would name a policy the user turned off.
+     */
+    data object SiteLocksBlocking : DashboardNotice
 
     /**
      * The block was asked for but the kernel would not start. Said out loud:
@@ -248,6 +272,8 @@ class DashboardViewModel @Inject constructor(
     private val exitProbe: com.justnpcx.starveil.core.data.network.ExitProbe,
     private val recovery: DropRecovery,
     private val sceneApply: SceneApplyState,
+    private val clockProbe: com.justnpcx.starveil.core.data.diagnostics.probes.ClockProbe,
+    private val portalProbe: com.justnpcx.starveil.core.data.diagnostics.probes.PortalProbe,
 ) : ViewModel() {
 
     // Structured concurrency: one SupervisorJob per ViewModel, cancelled in
@@ -277,6 +303,7 @@ class DashboardViewModel @Inject constructor(
     private val trafficWatch = TrafficWatch()
     private var trafficWatchJob: Job? = null
     private var exitProbeJob: Job? = null
+    private var environmentJob: Job? = null
 
     @Volatile
     private var screenVisible = true
@@ -292,6 +319,7 @@ class DashboardViewModel @Inject constructor(
             startStatsLoop()
             startExitProbeLoop()
         }
+        startEnvironmentLoop()
     }
 
     fun onScreenHidden() {
@@ -301,6 +329,40 @@ class DashboardViewModel @Inject constructor(
         statsJob = null
         exitProbeJob?.cancel()
         exitProbeJob = null
+        environmentJob?.cancel()
+        environmentJob = null
+    }
+
+    /**
+     * Portal and clock, while there is no tunnel to hide behind.
+     *
+     * Both probes are only meaningful on the physical network: with the
+     * tunnel up a portal is invisible and the clock comparison runs through
+     * the node. They therefore run when disconnected, at a cadence chosen for
+     * "notice it eventually" rather than "watch it live" — the ring is not a
+     * dashboard for a captive portal, it just must not call the state OFF when
+     * a sign-in page is the reason nothing loads.
+     */
+    private fun startEnvironmentLoop() {
+        if (environmentJob?.isActive == true) return
+        environmentJob = scope.launch {
+            while (isActive && screenVisible) {
+                val state = _uiState.value.connectionState
+                if (state != ConnectionState.CONNECTED && state != ConnectionState.WARNING) {
+                    val portal = portalProbe.probe()
+                    val clock = clockProbe.probe()
+                    _uiState.update {
+                        it.copy(
+                            portalSuspected = portal.verdict ==
+                                com.justnpcx.starveil.core.data.diagnostics.probes.PortalVerdict.PORTAL,
+                            clockSkewed = clock.verdict ==
+                                com.justnpcx.starveil.core.data.diagnostics.probes.ClockVerdict.SKEWED,
+                        )
+                    }
+                }
+                delay(ENVIRONMENT_INTERVAL_MS)
+            }
+        }
     }
 
     private fun startExitProbeLoop() {
@@ -403,6 +465,50 @@ class DashboardViewModel @Inject constructor(
         // The exit is a fact about the outside world, asked on a slow loop while
         // connected and foregrounded — paused during backgrounding.
         startExitProbeLoop()
+        // Portal and clock only while the physical network is what the user
+        // sees; see [startEnvironmentLoop].
+        startEnvironmentLoop()
+
+        // The routing preset is one of the face's inputs: under "everything
+        // direct" a running tunnel is not the point, and the ring says so.
+        scope.launch {
+            preferences.routePreset.collect { preset ->
+                _uiState.update {
+                    it.copy(presetDirect = preset == RoutePreset.GLOBAL_DIRECT)
+                }
+            }
+        }
+
+        // The subscription's own expiry and quota, for the selected target.
+        // The header only arrives with a refresh; this reads the stored copy
+        // and re-derives both flags whenever it or the selection changes.
+        scope.launch {
+            combine(
+                preferences.connectionTarget,
+                preferences.subscriptionUsage,
+                profiles.observeAll(),
+            ) { target, usage, nodes ->
+                val groupId = when (target) {
+                    is ConnectionTarget.Group -> target.id
+                    is ConnectionTarget.Node ->
+                        nodes.firstOrNull { it.id == target.id }?.groupId ?: 0L
+                    ConnectionTarget.None -> 0L
+                }
+                val info = usage[groupId]
+                val nowSeconds = System.currentTimeMillis() / 1_000L
+                val expired = info?.expireEpochSeconds?.let { it <= nowSeconds } == true
+                val exhausted = info?.let {
+                    val total = it.totalBytes
+                    val used = it.usedBytes
+                    total != null && used != null && used >= total
+                } == true
+                expired to exhausted
+            }.collect { (expired, exhausted) ->
+                _uiState.update {
+                    it.copy(subscriptionExpired = expired, quotaExhausted = exhausted)
+                }
+            }
+        }
 
         // The mode is persisted; a restart keeps the segmented control's
         // promise instead of quietly reverting to auto.
@@ -955,6 +1061,8 @@ class DashboardViewModel @Inject constructor(
         // user would not look for.
         val blocked = outcome is ConnectionOutcome.Blocked && outcome.started
         val blockFailed = outcome is ConnectionOutcome.Blocked && !outcome.started
+        val lockBlock = outcome is ConnectionOutcome.Blocked &&
+            outcome.cause == BlockCause.SITE_LOCKS
         _uiState.update {
             it.copy(
                 isBusy = false,
@@ -971,6 +1079,7 @@ class DashboardViewModel @Inject constructor(
                 exitSmoothedRttMs = null,
                 exitProbeFailed = false,
                 notice = when {
+                    blocked && lockBlock -> DashboardNotice.SiteLocksBlocking
                     blocked -> DashboardNotice.KillSwitchBlocking
                     blockFailed -> DashboardNotice.KillSwitchFailed
                     else -> null
@@ -1174,6 +1283,15 @@ private const val EXIT_REFRESH_MS = 30_000L
 
 /** How often the connected/disconnected state is looked at. No network involved. */
 private const val EXIT_IDLE_TICK_MS = 2_000L
+
+/**
+ * How often the portal and clock probes run while disconnected.
+ *
+ * Long enough that a phone on cellular is not paying for a diagnostic every
+ * few seconds, short enough that a captive portal is named before the user
+ * gives up on the page.
+ */
+private const val ENVIRONMENT_INTERVAL_MS = 90_000L
 
 /**
  * How much of a new sample the exit average takes.

@@ -1,6 +1,9 @@
 package com.justnpcx.starveil.core.data.diagnostics.services
 
+import com.justnpcx.starveil.core.model.LoopbackPorts
 import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -50,7 +53,15 @@ object ServiceClassifier {
 }
 
 /**
- * Checks the services through whatever route the device is on.
+ * Checks the services through the tunnel.
+ *
+ * Every request leaves through the kernel's loopback SOCKS inbound
+ * ([LoopbackPorts.DIAGNOSTIC_PROXY]), never through the physical network. The
+ * app's own sockets are outside its own tun, so a bare `openConnection()`
+ * measured the phone's direct route while the row claimed to describe the
+ * current exit — and, with the tunnel down, sent plaintext DNS and SNI for
+ * Google, YouTube, ChatGPT and Netflix straight out. The guard in [check]
+ * makes "not connected" a refusal rather than a silent direct dial.
  *
  * Four at a time and a per-request deadline: the check is a diagnostic, not a
  * benchmark, and a list that takes half a minute is one nobody runs twice. The
@@ -63,7 +74,13 @@ class ServiceChecker @Inject constructor() {
         services: List<ServiceDefinition> = DEFAULT_SERVICES,
         fetcher: ServiceFetcher = HttpServiceFetcher(),
         perRequestTimeoutMs: Long = PER_REQUEST_TIMEOUT_MS,
-    ): List<ServiceResult> = coroutineScope {
+        /** False makes the check a no-op: no tunnel, no dial. */
+        tunnelUp: Boolean = true,
+    ): List<ServiceResult> {
+        // Defence in depth: the screen also disables the button, but a caller
+        // that forgets must not turn a diagnostic into a direct request.
+        if (!tunnelUp) return emptyList()
+        return coroutineScope {
         val permits = Semaphore(MAX_CONCURRENT)
         services
             .map { service ->
@@ -96,6 +113,7 @@ class ServiceChecker @Inject constructor() {
             }
             .awaitAll()
             .sortedBy { services.indexOf(it.service) }
+        }
     }
 
     private fun elapsedMs(startedNanos: Long): Long =
@@ -108,18 +126,27 @@ class ServiceChecker @Inject constructor() {
 }
 
 /**
- * The real request.
+ * The real request, through the kernel's loopback SOCKS inbound.
  *
  * Redirects are not followed: the location is the answer. A service that sends
  * you to a different host is restricted, and following the redirect would hide
  * that behind a 200.
+ *
+ * [proxy] is a constructor parameter so a test can assert that the production
+ * default is the loopback SOCKS listener rather than
+ * [Proxy.Type.DIRECT] — the leak this class exists to remove was a default,
+ * not a branch.
  */
 class HttpServiceFetcher(
     private val timeoutMs: Int = 5_000,
+    internal val proxy: Proxy = Proxy(
+        Proxy.Type.SOCKS,
+        InetSocketAddress("127.0.0.1", LoopbackPorts.DIAGNOSTIC_PROXY),
+    ),
 ) : ServiceFetcher {
 
     override suspend fun fetch(url: String): ServiceResponse = withContext(Dispatchers.IO) {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(url).openConnection(proxy) as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = timeoutMs
             readTimeout = timeoutMs

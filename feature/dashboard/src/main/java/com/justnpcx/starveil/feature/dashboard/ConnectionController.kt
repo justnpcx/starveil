@@ -54,8 +54,17 @@ sealed interface ConnectionOutcome {
      * The Kill Switch is holding traffic back: either the connect was refused
      * outright (always-block) or the disconnect deliberately left the tunnel
      * standing with nothing forwarding it.
+     *
+     * [cause] separates the two reasons a disconnect can leave a blocking
+     * tunnel: the user's Kill Switch policy, or site locks that must not go
+     * direct while there is no tunnel. The screen says which, because "the
+     * Kill Switch is blocking" is false when it is off.
      */
-    data class Blocked(val started: Boolean = true, val reason: String? = null) : ConnectionOutcome
+    data class Blocked(
+        val started: Boolean = true,
+        val reason: String? = null,
+        val cause: BlockCause = BlockCause.KILL_SWITCH,
+    ) : ConnectionOutcome
 
     /** Nothing is selected to connect to. */
     data object NoTarget : ConnectionOutcome
@@ -66,6 +75,9 @@ sealed interface ConnectionOutcome {
     /** The kernel refused to start. [reason] is already redacted. */
     data class Refused(val reason: String?) : ConnectionOutcome
 }
+
+/** Why a tunnel was left standing with nothing forwarding it. */
+enum class BlockCause { KILL_SWITCH, SITE_LOCKS }
 
 /**
  * Building and starting the tunnel, in one place.
@@ -201,6 +213,11 @@ class ConnectionController @Inject constructor(
                 // while building, and this dispatcher already exists for the
                 // one blocking step.
                 val locks = siteLocks.all()
+                // The nodes those locks name, even when the selected target
+                // does not contain them: a lock must not depend on the current
+                // selection. Matching mirrors SiteLockResolver — endpoint
+                // first, name only to break a tie.
+                val lockNodes = resolveLockNodes(locks, allProfiles)
                 when (target) {
                     is Target.Node -> configBuilder.build(
                         target.profile,
@@ -216,6 +233,7 @@ class ConnectionController @Inject constructor(
                         front = front,
                         ipv6 = ipv6,
                         locks = locks,
+                        lockNodes = lockNodes,
                     )
 
                     is Target.Group -> configBuilder.build(
@@ -233,6 +251,7 @@ class ConnectionController @Inject constructor(
                         frontFor = ::frontOf,
                         ipv6 = ipv6,
                         locks = locks,
+                        lockNodes = lockNodes,
                     )
 
                     Target.None -> null
@@ -338,8 +357,27 @@ class ConnectionController @Inject constructor(
             connected = false,
         ) == TrafficPolicy.BLOCK
         if (!blocking) {
-            kernel.stop()
-            return ConnectionOutcome.Disconnected
+            // Site locks are independent of the Kill Switch. With a lock in
+            // force, a stop would take the tun down and the locked site would
+            // leave directly — the one thing a lock promises never happens.
+            // The blocking config keeps a tunnel that forwards nothing, so the
+            // lock's reject rule is still in force. No lock means the old
+            // behaviour, byte for byte.
+            val locks = siteLocks.all()
+            if (locks.isEmpty()) {
+                kernel.stop()
+                return ConnectionOutcome.Disconnected
+            }
+            var result = kernel.block(locks)
+            if (result.isFailure) {
+                delay(BLOCK_RETRY_DELAY_MS)
+                result = kernel.block(locks)
+            }
+            return ConnectionOutcome.Blocked(
+                started = result.isSuccess,
+                reason = result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() },
+                cause = BlockCause.SITE_LOCKS,
+            )
         }
         // Blackhole, not a blocking config: the tun stays up and the kernel
         // stops reading it. Starting a second kernel is what timed out on the
@@ -404,6 +442,27 @@ class ConnectionController @Inject constructor(
                 profiles.getById(selected.id)?.let { Target.Node(it) } ?: Target.None
 
             ConnectionTarget.None -> Target.None
+        }
+    }
+
+    /**
+     * The profiles the locks name, in lock order.
+     *
+     * Mirrors `SiteLockResolver.match`: one node on the endpoint is the node
+     * even after a rename; several are narrowed by the stored name; no answer
+     * stays null, and the builder then emits a rejecting rule.
+     */
+    private fun resolveLockNodes(
+        locks: List<com.justnpcx.starveil.core.model.SiteLock>,
+        nodes: List<Profile>,
+    ): List<Profile> = locks.mapNotNull { lock ->
+        val byEndpoint = nodes.filter {
+            it.server == lock.nodeServer && it.port == lock.nodePort
+        }
+        when (byEndpoint.size) {
+            0 -> null
+            1 -> byEndpoint.single()
+            else -> byEndpoint.singleOrNull { it.name == lock.nodeName }
         }
     }
 

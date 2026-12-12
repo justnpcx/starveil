@@ -27,6 +27,30 @@ class SiteLockResolverTest {
             listOf(lock.copy(nodeName = "Old name")),
             listOf(LockCandidate("Tokyo", "t.example.com", 443, "node-7")),
         )
+        assertEquals("node-7", rules.single().outboundTag)
+    }
+
+    @Test
+    fun `the stored name decides between two nodes on one endpoint`() {
+        val rules = SiteLockResolver.resolve(
+            listOf(lock),
+            listOf(
+                LockCandidate("Tokyo", "t.example.com", 443, "node-7"),
+                LockCandidate("Tokyo-alt", "t.example.com", 443, "node-8"),
+            ),
+        )
+        assertEquals("node-7", rules.single().outboundTag)
+    }
+
+    @Test
+    fun `an endpoint with no name match fails closed`() {
+        val rules = SiteLockResolver.resolve(
+            listOf(lock),
+            listOf(
+                LockCandidate("Tokyo-alt", "t.example.com", 443, "node-7"),
+                LockCandidate("Tokyo-alt2", "t.example.com", 443, "node-8"),
+            ),
+        )
         assertNull(rules.single().outboundTag)
     }
 

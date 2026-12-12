@@ -15,29 +15,29 @@
 | 4 | trafficLocked | — | 不适用 | 同上，由订阅服务器拒绝，不在客户端表达 |
 | 5 | revoked | — | 不适用 | 同上 |
 | 6 | noServers | `NO_SERVERS` | 已接线 | 有订阅但没有节点 |
-| 7 | vpnTaken | `VPN_TAKEN` | 仅模型 | 需区分"被别的 VPN 占用"与"未授权"，`VpnService.prepare` 无法可靠区分 |
+| 7 | vpnTaken | `VPN_TAKEN` | 不适用 | 需区分"被别的 VPN 占用"与"未授权"，`VpnService.prepare` 对两者都返回非空，无法可靠区分；按裁决 6 不接线 |
 | 8 | vpnLost | `VPN_LOST` | 已接线 | 内核返回 `BLOCKED` 时映射到此态 |
 | 9 | vpnDenied | `VPN_DENIED` | 已接线 | `VpnService.prepare != null` |
-| 10 | portal | `PORTAL` | 仅模型 | 需要 T2b 的 captive portal 探针 |
+| 10 | portal | `PORTAL` | 已接线 | 断开时低频跑 `PortalProbe`（90s），命中即显示 |
 | 11 | offline | `OFFLINE` | 已接线 | `ConnectivityManager` 默认网络回调 |
-| 12 | clock | `CLOCK_SKEW` | 仅模型 | 需要 T2b 的时钟偏差探针 |
-| 13 | expired | `EXPIRED` | 仅模型 | 需要 T4a 把 `subscription-userinfo` 的 `expire` 接进首页 |
-| 14 | exhausted | `QUOTA_EXHAUSTED` | 仅模型 | 同上，读 `total` 与 `upload+download` |
+| 12 | clock | `CLOCK_SKEW` | 已接线 | 断开时低频跑 `ClockProbe`（90s），偏差超阈值即显示 |
+| 13 | expired | `EXPIRED` | 已接线 | 首页读 `subscriptionUsage` 的 `expire`，与当前目标所属分组对应 |
+| 14 | exhausted | `QUOTA_EXHAUSTED` | 已接线 | 同上，`usedBytes >= totalBytes` 即显示 |
 | 15 | ending | `ENDING` | 已接线 | 断开进行中（`isBusy` 且未连接） |
 | 16 | off | `OFF` | 已接线 | 正常未连接 |
 | 17 | paused | — | 不适用 | Starveil 没有"暂停隧道"概念；断开即断开 |
 | 18 | verifying | `VERIFYING` | 已接线 | 隧道已起、出口探针未回 |
 | 19 | recovering | `RECOVERING` | 已接线 | 自动重连/换节点进行中 |
-| 20 | brokenClock | `CLOCK_SKEW` | 仅模型 | 与 #12 同态，修复入口不同（设置页） |
-| 21 | brokenPortal | `PORTAL` | 仅模型 | 与 #10 同态 |
+| 20 | brokenClock | `CLOCK_SKEW` | 已接线 | 与 #12 同态，修复入口不同（设置页） |
+| 21 | brokenPortal | `PORTAL` | 已接线 | 与 #10 同态 |
 | 22 | broken | `BROKEN` | 已接线 | `WARNING`（泄漏/静默）或出口探针全失败 |
 | 23 | brokenChain | — | 不适用 | Starveil 无链式代理 |
 | 24 | waitingNetwork | `WAITING_NETWORK` | 已接线 | 隧道在、设备无网 |
-| 25 | direct | `DIRECT` | 仅模型 | 需要首页读到路由预设（`GLOBAL_DIRECT`），本轮未接 |
+| 25 | direct | `DIRECT` | 已接线 | 首页订阅 `routePreset`，`GLOBAL_DIRECT` 即显示 |
 | 26 | grace | — | 不适用 | 提供商宽限期，同 #3 |
 | 27 | on | `ON` | 已接线 | 连接 + 出口探针通过（verified） |
 
-合计：19 个状态；已接线 12，仅模型 6（VPN_TAKEN、PORTAL、CLOCK_SKEW、EXPIRED、QUOTA_EXHAUSTED、DIRECT），不适用 8。
+合计：19 个状态；已接线 17，不适用 9（含 VPN_TAKEN，理由见 #7）。
 
 ## 2. 主动作与修复
 
@@ -47,7 +47,7 @@
 | NO_TARGET | OPEN_NODES | — | — |
 | NO_SERVERS | OPEN_NODES | — | OPEN_SETTINGS |
 | STARTING | WAIT | — | — |
-| VERIFYING | WAIT | — | — |
+| VERIFYING | DISCONNECT | — | — |
 | ON | DISCONNECT | — | — |
 | BROKEN | RETRY | RETRY | OPEN_DIAGNOSTICS |
 | RECOVERING | WAIT | — | OPEN_DIAGNOSTICS |
@@ -75,6 +75,7 @@
 
 ## 5. 未做 / 待接
 
-- 6 个"仅模型"状态的输入源：T2b（portal、clock）、T4a（expired、exhausted）、`VPN_TAKEN` 的可靠检测、`DIRECT` 的预设读取。
+- `VPN_TAKEN` 不接线：Android 没有"另一个 VPN 正在占用"的可靠信号（见 §1 #7）。
 - 自愈阶梯的第 2、3 级。
-- 27 态中 8 个不适用项的完整理由见 §1。
+- 27 态中 9 个不适用项的完整理由见 §1。
+- 探针只在断开时低频运行（90s）；连接中 portal 不可见，时钟比较会走隧道，均无意义。

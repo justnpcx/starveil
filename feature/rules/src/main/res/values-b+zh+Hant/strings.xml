@@ -163,4 +163,7 @@
     <string name="site_lock_node">節點</string>
     <string name="site_lock_delete">刪除</string>
     <string name="site_lock_invalid">%1$s 已不存在——這些站點被封鎖</string>
+    <string name="site_lock_applying">正在把鎖定套用到目前通道…</string>
+    <string name="site_lock_presets">預設</string>
+    <string name="site_lock_ranges">+%1$d 個位址段</string>
 </resources>

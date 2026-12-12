@@ -1499,4 +1499,61 @@ class ConfigBuilderTest {
         assertTrue(json.contains("\"domain_suffix\":[\"claude.ai\"],\"action\":\"reject\""))
     }
 
+    /**
+     * The route rule alone would still let a hijacked DNS query reach the
+     * local resolver and put the locked name on the wire. The blocking
+     * config's DNS block refuses it before that.
+     */
+    @Test
+    fun `the blocking config refuses to resolve a locked name`() {
+        val json = builder.buildBlocking(
+            locks = listOf(SiteLock(1L, listOf("claude.ai", "160.79.104.0/23"), "n", "s", 443)),
+        )
+        // Once in the DNS rules, once in the route rules.
+        val occurrences = Regex(Regex.escape("\"domain_suffix\":[\"claude.ai\"],\"action\":\"reject\""))
+            .findAll(json)
+            .count()
+        assertEquals(2, occurrences)
+    }
+
+    /**
+     * The locked node is not the selected one. It still has to exist in the
+     * config, or the lock would stop working the moment the user switched —
+     * the failure the audit found: locks were only resolved against the
+     * current node.
+     */
+    @Test
+    fun `a locked node outside the selection is emitted as its own outbound`() {
+        val selected = vlessProfile()
+        val locked = vlessProfile().copy(
+            id = 99L,
+            name = "Locked",
+            server = "locked.example.com",
+        )
+        val json = builder.build(
+            profile = selected,
+            locks = listOf(
+                SiteLock(1L, listOf("claude.ai"), "Locked", "locked.example.com", 443),
+            ),
+            lockNodes = listOf(locked),
+        )
+        assertTrue(json.contains("\"tag\":\"lock-0\""))
+        assertTrue(json.contains("\"outbound\":\"lock-0\""))
+    }
+
+    /** A lock on the selected node must not emit a second copy of it. */
+    @Test
+    fun `a lock on the selected node keeps pointing at the main outbound`() {
+        val selected = vlessProfile()
+        val json = builder.build(
+            profile = selected,
+            locks = listOf(
+                SiteLock(1L, listOf("claude.ai"), selected.name, selected.server, selected.port),
+            ),
+            lockNodes = listOf(selected),
+        )
+        assertFalse(json.contains("\"tag\":\"lock-0\""))
+        assertTrue(json.contains("\"outbound\":\"proxy\""))
+    }
+
 }

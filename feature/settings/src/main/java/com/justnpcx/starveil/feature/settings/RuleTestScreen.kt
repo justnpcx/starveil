@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -58,6 +60,7 @@ import com.justnpcx.starveil.core.model.LeakCheckRecord
 import com.justnpcx.starveil.core.model.NodeStatus
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.nodeHealthOf
+import com.justnpcx.starveil.core.model.secretValues
 import com.justnpcx.starveil.core.model.ruleset.Srs
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
@@ -214,6 +217,8 @@ class RuleTestViewModel @Inject constructor(
         val fixing: Boolean = false,
         /** What the last plan did, or null before one ran. */
         val fix: com.justnpcx.starveil.core.data.diagnostics.doctor.FixOutcome? = null,
+        /** The shareable report, rendered with this device's secrets removed. */
+        val report: String? = null,
     )
 
     private val _doctor = MutableStateFlow(DoctorUi())
@@ -228,11 +233,37 @@ class RuleTestViewModel @Inject constructor(
     private val _services = MutableStateFlow(ServicesUi())
     val services: StateFlow<ServicesUi> = _services.asStateFlow()
 
+    /**
+     * Whether the tunnel is up, for the services card's enabled state.
+     *
+     * Polled rather than observed because [tunnelControl] deliberately exposes
+     * a fact, not a flow: the interface is the seam to a module that must not
+     * know about this one. Two seconds is invisible to a reader and costs
+     * nothing.
+     */
+    val tunnelUp: StateFlow<Boolean> = kotlinx.coroutines.flow.flow {
+        while (true) {
+            emit(tunnelControl.isUp())
+            delay(2_000)
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = tunnelControl.isUp(),
+    )
+
     fun runServiceCheck() {
         if (_services.value.running) return
+        // The check dials the kernel's loopback inbound, so a tunnel that is
+        // down would turn every request into a direct one — the leak this
+        // screen used to have. Refuse instead of measuring the phone itself.
+        if (!tunnelControl.isUp()) {
+            _services.value = ServicesUi()
+            return
+        }
         _services.value = ServicesUi(running = true)
         viewModelScope.launch {
-            val results = serviceChecker.check()
+            val results = serviceChecker.check(tunnelUp = true)
             _services.value = ServicesUi(running = false, results = results)
         }
     }
@@ -263,8 +294,12 @@ class RuleTestViewModel @Inject constructor(
                     }
                 },
                 verify = { pathVerification.verify().verified },
+                // A probe without a tunnel measures the phone, not the fix.
+                tunnelUp = tunnelControl::isUp,
             ).run(plan)
-            _doctor.value = _doctor.value.copy(fixing = false, fix = outcome)
+            // Re-scan so the list matches the state the fix left behind; a
+            // stale finding invites a second tap at a problem already gone.
+            _doctor.value = scan().copy(fixing = false, fix = outcome)
         }
     }
 
@@ -272,28 +307,53 @@ class RuleTestViewModel @Inject constructor(
         if (_doctor.value.running) return
         _doctor.value = _doctor.value.copy(running = true)
         viewModelScope.launch {
-            val clock = clockProbe.probe()
-            val portal = portalProbe.probe()
-            // The path probe only means anything while a tunnel is running:
-            // without one it would measure the phone's own connection and
-            // report a failure the tunnel did not cause.
-            val path = if (tunnelControl.isUp()) pathVerification.verify() else null
-            val findings = listOfNotNull(
-                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
-                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
-                path?.let { com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.path(it) },
-            ) + environment.scan()
-            val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
-                findings,
-                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
-            )
-            _doctor.value = DoctorUi(
-                running = false,
-                ran = true,
-                findings = findings,
-                autoFixes = report.autoRemedies().size,
-            )
+            _doctor.value = scan()
         }
+    }
+
+    /**
+     * Runs every probe and assembles the one state the card shows.
+     *
+     * The kernel's last failure is included here rather than at the call site:
+     * a start that failed is exactly what a doctor run is for, and without it
+     * the page could only ever describe the network around a tunnel it never
+     * built. The report is rendered with the device's own secrets because it
+     * is meant to be copied out.
+     */
+    private suspend fun scan(): DoctorUi {
+        val clock = clockProbe.probe()
+        val portal = portalProbe.probe()
+        // The path probe only means anything while a tunnel is running:
+        // without one it would measure the phone's own connection and
+        // report a failure the tunnel did not cause.
+        val path = if (tunnelControl.isUp()) pathVerification.verify() else null
+        val kernelFailure = com.justnpcx.starveil.core.kernel.KernelDiagnostics.lastFailureReason
+            ?.let { reason ->
+                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.kernel(
+                    com.justnpcx.starveil.core.data.diagnostics.probes.KernelFailure.fromReason(reason),
+                    reason,
+                )
+            }
+        val findings = listOfNotNull(
+            com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
+            com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
+            path?.let { com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.path(it) },
+            kernelFailure,
+        ) + environment.scan()
+        val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
+            findings,
+            com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
+        )
+        val secrets = profiles.observeAll().first()
+            .flatMap { it.secretValues() }
+            .distinct()
+        return DoctorUi(
+            running = false,
+            ran = true,
+            findings = findings,
+            autoFixes = report.autoRemedies().size,
+            report = report.render(secrets = secrets),
+        )
     }
 
     private val dnsStats = MutableStateFlow(DnsSnapshot.EMPTY)
@@ -458,6 +518,7 @@ fun RuleTestScreen(
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
     val doctor by viewModel.doctor.collectAsStateWithLifecycle()
     val services by viewModel.services.collectAsStateWithLifecycle()
+    val tunnelUp by viewModel.tunnelUp.collectAsStateWithLifecycle()
     val chain by viewModel.chain.collectAsStateWithLifecycle()
     val hits by viewModel.ruleHitsState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
@@ -591,6 +652,24 @@ fun RuleTestScreen(
                             color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
                         )
                     }
+                    // The report is the artefact a bug report needs. It is
+                    // rendered by the view model, already stripped of this
+                    // device's node addresses and credentials.
+                    doctor.report?.let { report ->
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Text(
+                            text = stringResource(R.string.doctor_copy_report),
+                            style = StarveilType.label,
+                            color = StarveilColors.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                .clickable(role = Role.Button) {
+                                    context.getSystemService(ClipboardManager::class.java)
+                                        ?.setPrimaryClip(ClipData.newPlainText("Starveil", report))
+                                }
+                                .padding(vertical = StarveilSpacing.xs),
+                        )
+                    }
                 }
             }
         }
@@ -610,12 +689,20 @@ fun RuleTestScreen(
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
                 )
+                if (!tunnelUp) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Text(
+                        text = stringResource(R.string.services_disconnected),
+                        style = StarveilType.label,
+                        color = StarveilColors.warn,
+                    )
+                }
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilButton(
                     text = stringResource(
                         if (services.running) R.string.services_running else R.string.services_run,
                     ),
-                    enabled = !services.running,
+                    enabled = tunnelUp && !services.running,
                     onClick = viewModel::runServiceCheck,
                 )
                 for (result in services.results) {

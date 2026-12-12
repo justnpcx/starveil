@@ -283,9 +283,11 @@
     <string name="doctor_fixing">修复中…</string>
     <string name="doctor_fixed">已执行 %1$d 项修复，隧道已验证。</string>
     <string name="doctor_fix_broken">已执行 %1$d 项修复，但流量仍不通。</string>
+    <string name="doctor_copy_report">复制报告</string>
 
     <string name="services_title">服务可用性</string>
     <string name="services_body">检查常用服务能否经当前路由访问。仅手动触发：会消耗少量流量。</string>
     <string name="services_run">检查服务</string>
     <string name="services_running">检查中…</string>
+    <string name="services_disconnected">未连接：检查需经隧道拨号，暂不可用。</string>
 </resources>
