@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.settings
 
+import android.content.Intent
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -510,6 +514,35 @@ fun RuleTestScreen(
                                 style = StarveilType.label,
                                 color = StarveilColors.ink2,
                             )
+                            // A system remedy is a link the user follows, never
+                            // something the app does for them.
+                            val remedy = finding.remedyId?.let { id ->
+                                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES
+                                    .firstOrNull { it.id == id }
+                            }
+                            val intent = remedy?.let {
+                                if (it.kind == com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.SYSTEM) {
+                                    systemIntentFor(it.id)
+                                } else {
+                                    null
+                                }
+                            }
+                            if (remedy != null && intent != null) {
+                                Text(
+                                    text = remedy.title,
+                                    style = StarveilType.label,
+                                    color = StarveilColors.accent,
+                                    modifier = Modifier
+                                        .padding(top = StarveilSpacing.xs)
+                                        .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                        .clickable {
+                                            context.startActivity(
+                                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
+                                        .padding(vertical = StarveilSpacing.xs),
+                                )
+                            }
                         }
                     }
                     if (doctor.autoFixes > 0) {
@@ -1112,3 +1145,13 @@ private const val DNS_TARGET_MS = 30L
 
 /** Slow tick for the DNS card: the ring only moves when a name is resolved. */
 private const val DNS_STATS_REFRESH_MS = 2_000L
+
+/** The system screen a remedy opens, or null when it has none. */
+private fun systemIntentFor(remedyId: String): Intent? = when (remedyId) {
+    "open-date-settings" -> Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
+    "open-vpn-settings" -> Intent(android.provider.Settings.ACTION_VPN_SETTINGS)
+    "open-network-settings" -> Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)
+    "open-battery-settings" ->
+        Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+    else -> null
+}
