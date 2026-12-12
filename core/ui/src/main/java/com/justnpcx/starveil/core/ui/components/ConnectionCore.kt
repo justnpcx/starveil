@@ -232,15 +232,16 @@ fun ConnectionCore(
     val idleRing = StarveilColors.standby
     val connected = state == ConnectionState.CONNECTED || state == ConnectionState.WARNING
 
-    // How far the ring leaves the circle. Small enough to stay a ring, large
-    // enough that the edge is visibly alive.
+    // D5: the ring is a circle. The eight-lobe curve it used to carry was
+    // decoration on a readout; the state is told by colour and brightness,
+    // and a static edge is what makes the number the thing that moves.
     val amplitude by animateFloatAsState(
         targetValue = if (!animations) 0f else when (state) {
-            ConnectionState.DISCONNECTED -> 0.006f
-            ConnectionState.CONNECTING -> 0.009f
-            ConnectionState.CONNECTED -> 0.014f
-            ConnectionState.WARNING -> 0.010f
-            ConnectionState.BLOCKED -> 0.008f
+            ConnectionState.DISCONNECTED -> 0f
+            ConnectionState.CONNECTING -> 0f
+            ConnectionState.CONNECTED -> 0f
+            ConnectionState.WARNING -> 0f
+            ConnectionState.BLOCKED -> 0f
         },
         animationSpec = if (animations) StarveilMotion.springSoft else tween(0),
         label = "core-lobes",
