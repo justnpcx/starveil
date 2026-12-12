@@ -549,28 +549,6 @@ fun ProfilesScreen(
                     )
                 }
             }
-            // The quota the provider published, when it published one.
-            // Filtered to a group: that group's number or nothing. Showing
-            // another subscription's quota here would be worse than showing
-            // none, because the number looks like it belongs to what is on
-            // screen. Unfiltered, the node in force is the one being described.
-            val filterGroupId = (state.filter as? NodeFilter.Group)?.id
-            val usageGroupId = filterGroupId ?: state.selectedGroupId
-            val usage = if (filterGroupId != null) {
-                state.usage[filterGroupId]
-            } else {
-                state.usage[state.selectedGroupId]
-            }
-            // The forecast is read once per group and quota, not per frame.
-            var forecast by remember(usageGroupId, usage) {
-                mutableStateOf<com.justnpcx.starveil.core.model.TrafficForecast?>(null)
-            }
-            LaunchedEffect(usageGroupId, usage) {
-                forecast = usageGroupId
-                    .takeIf { it != 0L }
-                    ?.let { viewModel.forecastFor(it) }
-            }
-
             if (!state.hasProfiles && state.loading) {
                 // The first read is not the same as an empty library. Showing
                 // "No nodes yet" while the database is still opening made a
@@ -656,9 +634,6 @@ fun ProfilesScreen(
                             onDismiss = viewModel::dismissClipboardSuggestion,
                         )
                     }
-                }
-                if (usage != null) {
-                    UsageBanner(info = usage, forecast = forecast)
                 }
                 LazyColumn(
                     state = listState,
@@ -1755,13 +1730,13 @@ private fun AutoCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(70.dp)
+                .height(56.dp)
                 .padding(horizontal = StarveilSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .background(StarveilColors.card),
                 contentAlignment = Alignment.Center,
@@ -1770,7 +1745,7 @@ private fun AutoCard(
                     imageVector = StarveilIcons.Bolt,
                     contentDescription = null,
                     tint = StarveilColors.accent,
-                    modifier = Modifier.size(19.dp),
+                    modifier = Modifier.size(17.dp),
                 )
             }
             Spacer(modifier = Modifier.width(StarveilSpacing.sm + 2.dp))
@@ -1890,8 +1865,14 @@ private fun NodeCard(
         border = if (selected) StarveilColors.accent else StarveilColors.glassBorder,
         borderWidth = if (selected) 1.5.dp else 1.dp,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
+        // Two lines, 72dp: the name and its actions above, the endpoint and
+        // the reading below. The caption line this replaces was the server
+        // repeated in a quieter face, and it cost a third of the card.
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
@@ -1908,7 +1889,15 @@ private fun NodeCard(
                     bed = profile.type.protocolTone().bg,
                     ink = profile.type.protocolTextColor(),
                 )
-                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = profile.name,
+                    style = StarveilType.rowTitle,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (selected) StarveilSelectedBadge(size = 16.dp)
                 if (profile.favorite) {
                     CardIconButton(
                         icon = StarveilIcons.Star,
@@ -1924,31 +1913,22 @@ private fun NodeCard(
                     tint = StarveilColors.ink2,
                 )
             }
-            Spacer(modifier = Modifier.height(5.dp))
-            Text(
-                text = profile.name,
-                style = StarveilType.rowTitle,
-                color = StarveilColors.ink,
-                minLines = 1,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
-                style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
-                color = StarveilColors.ink3,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
+                    style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
+                    color = StarveilColors.ink3,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 LatencyPill(reading = reading, onClick = onTest)
-                Spacer(modifier = Modifier.weight(1f))
-                if (selected) {
-                    StarveilSelectedBadge(size = 18.dp)
-                } else {
-                    Spacer(modifier = Modifier.size(18.dp))
-                }
             }
         }
     }
@@ -1961,10 +1941,8 @@ private fun CardIconButton(
     onClick: () -> Unit,
     tint: androidx.compose.ui.graphics.Color,
 ) {
-    // 48dp of touch target around a 24dp visual: a ⋮ you have to hit with a
-    // remote, or with a thumb at the top of a card, is the one control on the
-    // row that cannot afford to be 24dp. The circle is the hit area's shape,
-    // not the glyph's.
+    // 48dp of touch target around a 24dp visual: the one control on a row
+    // that cannot afford a thumb-sized miss.
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -1993,8 +1971,12 @@ private fun CardIconButton(
 private fun LatencyPill(reading: LatencyReading, onClick: () -> Unit) {
     val (bed, ink) = when (reading) {
         is LatencyReading.Value -> when {
-            reading.ms <= 90 -> StarveilColors.ok.copy(alpha = 0.12f) to StarveilColors.ok
-            reading.ms <= 180 -> StarveilColors.warn.copy(alpha = 0.13f) to StarveilColors.warn
+            // Fast but unreliable is not green: a node that answers quickly
+            // and drops the rest of the window is not a healthy node.
+            reading.ms <= 90 && reading.reliable ->
+                StarveilColors.ok.copy(alpha = 0.12f) to StarveilColors.ok
+            reading.ms <= 180 || !reading.reliable ->
+                StarveilColors.warn.copy(alpha = 0.13f) to StarveilColors.warn
             else -> StarveilColors.err.copy(alpha = 0.12f) to StarveilColors.err
         }
         LatencyReading.Timeout ->
@@ -2243,7 +2225,8 @@ private fun StatusDot(status: NodeStatus, modifier: Modifier = Modifier) {
 
 /** What the card's latency number says, and whether it is a real reading. */
 internal sealed interface LatencyReading {
-    data class Value(val ms: Long) : LatencyReading
+    /** [reliable] is false when the window's availability is poor. */
+    data class Value(val ms: Long, val reliable: Boolean = true) : LatencyReading
 
     /** The last probe did not come back. */
     data object Timeout : LatencyReading
@@ -2271,7 +2254,10 @@ internal fun latencyReading(profile: Profile, health: NodeHealth?): LatencyReadi
     val ema = health?.emaMs
     return when {
         health?.latest?.reachable == false -> LatencyReading.Timeout
-        ema != null -> LatencyReading.Value(ema)
+        ema != null -> LatencyReading.Value(
+            ema,
+            reliable = health.band != com.justnpcx.starveil.core.model.AvailabilityBand.POOR,
+        )
         profile.latencyMs >= 0 -> LatencyReading.Value(profile.latencyMs)
         else -> LatencyReading.Untested
     }
@@ -3066,7 +3052,7 @@ private fun NodesLoadingState() {
         StarveilCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(70.dp),
+                .height(56.dp),
             block = true,
         ) {
             Column(modifier = Modifier.padding(StarveilSpacing.md)) {
@@ -3086,7 +3072,7 @@ private fun NodesLoadingState() {
             StarveilCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(126.dp),
+                    .height(72.dp),
                 block = true,
             ) {
                 Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
