@@ -65,6 +65,17 @@ private class FakeProfiles(private val failOnReplace: Boolean = false) : Profile
     }
 }
 
+private class RecordingUsage : SubscriptionUsageSink {
+    val calls = mutableListOf<Pair<Long, com.justnpcx.starveil.core.model.SubscriptionUserInfo>>()
+
+    override suspend fun record(
+        groupId: Long,
+        info: com.justnpcx.starveil.core.model.SubscriptionUserInfo,
+    ) {
+        calls += groupId to info
+    }
+}
+
 private class FakeHealth : SubscriptionHealthSink {
     var lastSuccessAt: Long? = null
     var lastFailureAt: Long? = null
@@ -91,6 +102,12 @@ class SubscriptionUpdaterTest {
         profiles: FakeProfiles = FakeProfiles(),
         health: FakeHealth = FakeHealth(),
         now: Long = 1_700_000_000_000L,
+        usage: SubscriptionUsageSink = object : SubscriptionUsageSink {
+            override suspend fun record(
+                groupId: Long,
+                info: com.justnpcx.starveil.core.model.SubscriptionUserInfo,
+            ) = Unit
+        },
     ): Triple<SubscriptionUpdater, FakeProfiles, FakeHealth> {
         val registry = SubscriptionFormatRegistry.default { link ->
             if (link.startsWith("vless://")) {
@@ -113,6 +130,7 @@ class SubscriptionUpdaterTest {
             health = health,
             fetcher = FakeFetcher(body, error, userInfo),
             clock = { now },
+            usage = usage,
         )
         return Triple(updater, profiles, health)
     }
@@ -249,6 +267,40 @@ class SubscriptionUpdaterTest {
         // Two links, one server: one node stored, nothing dropped.
         assertEquals(SubscriptionUpdateOutcome.Success(1, dropped = 0), outcome)
         assertEquals(1, profiles.stored.size)
+    }
+
+    /**
+     * Every successful refresh records the header, not just the manual one.
+     * The worker and the import path go through this method, so the forecast
+     * no longer depends on the user opening the page and pulling.
+     */
+    @Test
+    fun `a successful refresh records the quota without the caller doing it`() = runBlocking {
+        val usage = RecordingUsage()
+        val body = base64Links("vless://u1@h1:443#node1")
+        val (updater, _, _) = updater(
+            body = body,
+            userInfo = "upload=10; download=20; total=100",
+            usage = usage,
+        )
+
+        updater.update(groupId = 4L, url = "https://s.example/sub")
+
+        assertEquals(1, usage.calls.size)
+        assertEquals(4L, usage.calls.single().first)
+        assertEquals(30L, usage.calls.single().second.usedBytes)
+        assertEquals(100L, usage.calls.single().second.totalBytes)
+    }
+
+    @Test
+    fun `a refresh without a header does not erase the stored quota`() = runBlocking {
+        val usage = RecordingUsage()
+        val body = base64Links("vless://u1@h1:443#node1")
+        val (updater, _, _) = updater(body = body, usage = usage)
+
+        updater.update(groupId = 4L, url = "https://s.example/sub")
+
+        assertTrue(usage.calls.isEmpty())
     }
 }
 

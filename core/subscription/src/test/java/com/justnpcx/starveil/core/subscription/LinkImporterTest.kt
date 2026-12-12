@@ -128,6 +128,9 @@ class LinkImporterTest {
             health = ImpHealth(),
             fetcher = fetcher,
             clock = { 1L },
+            usage = object : SubscriptionUsageSink {
+                override suspend fun record(groupId: Long, info: com.justnpcx.starveil.core.model.SubscriptionUserInfo) = Unit
+            },
         )
         return Triple(LinkImporter(resolver, profiles, groups, updater, scheduler), profiles, groups)
     }
