@@ -336,6 +336,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         adsPath: String?,
         rulePacks: List<InstalledRulePack>,
         localSubnets: List<String>,
+        siteLocks: List<SiteLockRule> = emptyList(),
     ): List<Map<String, Any?>> {
         // Sniffing first, and this is not a preference: every domain rule in
         // this config is unreachable without it. A connection arriving at the
@@ -361,6 +362,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 "sniffer" to listOf("tls", "http", "quic"),
             ),
         )
+        // Site locks come first, and only after sniffing: a lock matches a
+        // domain, and without the sniffer there is no name to match. Before
+        // everything else because the first rule wins — a lock that a pack or
+        // the preset could overrule would not be a lock. An unresolved lock is
+        // emitted as reject (see [SiteLockRules]), never dropped.
+        val siteLock = SiteLockRules.emit(siteLocks)
         // Per-app next, and that is a deliberate precedence: someone who says
         // "this app goes this way" means it more specifically than any domain
         // rule, and a bank app that reaches a rule-matched domain must still
@@ -441,7 +448,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         // out: a missing rule set means the preset silently degrades, and the
         // rules must degrade with it.
         if (preset != RoutePreset.BYPASS_MAINLAND || mainland == null) {
-            return sniff + ads + perApp + packs + lan + userRules
+            return sniff + siteLock + ads + perApp + packs + lan + userRules
         }
         // After the user's own rules and before `final`: the user's intent wins
         // over the preset, which is the only order that lets someone carve an
@@ -462,7 +469,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 ),
             )
         }.orEmpty()
-        return sniff + ads + perApp + packs + lan + userRules + googleException + listOf(
+        return sniff + siteLock + ads + perApp + packs + lan + userRules + googleException + listOf(
             linkedMapOf<String, Any?>(
                 "rule_set" to GEOSITE_CN_TAG,
                 "action" to "route",
