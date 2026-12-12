@@ -154,4 +154,13 @@
     <string name="rules_field_required">不能為空</string>
     <string name="rules_field_invalid_domain">網域格式不正確</string>
     <string name="rules_field_invalid_cidr">IP 或 CIDR 格式不正確</string>
+
+    <string name="site_lock_title">站點鎖定</string>
+    <string name="site_lock_add">新增鎖定</string>
+    <string name="site_lock_empty">還沒有鎖定。鎖定會讓站點固定走某個節點，即使處於直連模式。</string>
+    <string name="site_lock_domains">網域</string>
+    <string name="site_lock_domains_hint">每行一個，或用逗號分隔</string>
+    <string name="site_lock_node">節點</string>
+    <string name="site_lock_delete">刪除</string>
+    <string name="site_lock_invalid">%1$s 已不存在——這些站點被封鎖</string>
 </resources>
