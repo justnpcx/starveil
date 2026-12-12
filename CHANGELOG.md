@@ -15,11 +15,12 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   highlight, and dialogs and sheets follow the larger corner scale. The
   palette gained `raised`/`sunken` surface steps so a card can hold a block
   without drawing a second edge.
-- **The connection hero is alive.** The ring is drawn as a shallow eight-lobe
-  curve with two translucent halo layers turning behind it, a star on a lit
-  plate, and a verdict badge on the lower-right rim. A connect blooms outward
-  once, the core gives under a press on a spring, and the state word
-  cross-fades. All of it stops under the system's reduced-motion setting.
+- **The ring is a static instrument.** A plain 204dp circle with the brand
+  gradient, a star on its plate, the state word and one line under it. The
+  lobes, the two halo layers, the connect bloom, the rim badge and the plate's
+  breathing are gone: a state change moves exactly one thing, the colour. The
+  arc that turns while connecting stays, because it is progress rather than
+  decoration, and the core still gives 3% under a press.
 - **The navigation bar floats.** A 66dp capsule sits 14dp in from each edge
   and the page shows around it. The selected tab is told by colour alone: no
   pill, no icon scale, no weight change. Tab semantics, equal slots and the
