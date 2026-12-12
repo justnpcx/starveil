@@ -1437,4 +1437,52 @@ class ConfigBuilderTest {
         const val WARMUP_RUNS = 5
         const val MEASURED_RUNS = 5
     }
+    /**
+     * A lock is the first routing rule, right after sniffing, whatever the
+     * preset says. Under "global direct" the final is `direct`, so a lock that
+     * were merely appended would be undone by the very policy it exists to
+     * override.
+     */
+    @Test
+    fun `a site lock is the first routing rule under global direct`() {
+        val rules = builder.routeRules(
+            rules = emptyList(),
+            finalTag = "direct",
+            proxyTag = "proxy",
+            mainland = null,
+            perAppRules = emptyList(),
+            preset = RoutePreset.GLOBAL_DIRECT,
+            adsPath = null,
+            rulePacks = emptyList(),
+            localSubnets = emptyList(),
+            siteLocks = listOf(SiteLockRule(listOf("claude.ai"), "proxy")),
+        )
+
+        // Index 0 is the sniffer; the lock is the first rule that decides.
+        assertEquals("sniff", rules[0]["action"])
+        assertEquals(listOf("claude.ai"), rules[1]["domain_suffix"])
+        assertEquals("route", rules[1]["action"])
+        assertEquals("proxy", rules[1]["outbound"])
+    }
+
+    /** An unresolved lock blocks, so the site cannot leave by the final. */
+    @Test
+    fun `an unresolved lock rejects before everything else`() {
+        val rules = builder.routeRules(
+            rules = emptyList(),
+            finalTag = "direct",
+            proxyTag = "proxy",
+            mainland = null,
+            perAppRules = emptyList(),
+            preset = RoutePreset.GLOBAL_DIRECT,
+            adsPath = null,
+            rulePacks = emptyList(),
+            localSubnets = emptyList(),
+            siteLocks = listOf(SiteLockRule(listOf("chatgpt.com"), null)),
+        )
+
+        assertEquals("reject", rules[1]["action"])
+        assertEquals(null, rules[1]["outbound"])
+    }
+
 }
