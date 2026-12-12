@@ -222,6 +222,14 @@ sealed interface DashboardNotice {
     data object SiteLocksBlocking : DashboardNotice
 
     /**
+     * The lock-aware block was asked for and the kernel refused it.
+     *
+     * Said out loud rather than as the Kill Switch: the switch is off in
+     * this path, and the thing that failed is the promise the lock made.
+     */
+    data object SiteLocksBlockFailed : DashboardNotice
+
+    /**
      * The block was asked for but the kernel would not start. Said out loud:
      * the alternative is a screen that claims to be blocking while traffic
      * goes out directly.
@@ -1081,6 +1089,7 @@ class DashboardViewModel @Inject constructor(
                 notice = when {
                     blocked && lockBlock -> DashboardNotice.SiteLocksBlocking
                     blocked -> DashboardNotice.KillSwitchBlocking
+                    blockFailed && lockBlock -> DashboardNotice.SiteLocksBlockFailed
                     blockFailed -> DashboardNotice.KillSwitchFailed
                     else -> null
                 },

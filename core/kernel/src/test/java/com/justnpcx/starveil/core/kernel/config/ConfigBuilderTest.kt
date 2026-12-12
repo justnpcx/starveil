@@ -1504,6 +1504,21 @@ class ConfigBuilderTest {
      * local resolver and put the locked name on the wire. The blocking
      * config's DNS block refuses it before that.
      */
+    /**
+     * The blocking config has no `direct` outbound: a rule naming one is a
+     * config the kernel refuses outright (`outbound not found: direct`), and
+     * the block then fails to start at all. Found on device when the
+     * lock-aware disconnect first asked for this config.
+     */
+    @Test
+    fun `the blocking config names no outbound it does not define`() {
+        val json = builder.buildBlocking(
+            locks = listOf(SiteLock(1L, listOf("claude.ai", "160.79.104.0/23"), "n", "s", 443)),
+        )
+        assertFalse(json.contains("\"outbound\":\"direct\""))
+        assertTrue(json.contains("\"outbound\":\"block\""))
+    }
+
     @Test
     fun `the blocking config refuses to resolve a locked name`() {
         val json = builder.buildBlocking(
