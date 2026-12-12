@@ -133,4 +133,7 @@
     <string name="dashboard_exit_last_short">last session</string>
     <string name="dashboard_ip_copied">IP copied</string>
     <string name="dashboard_chip_untested">—</string>
+    <string name="dashboard_picker_manual_sub">Manual pick now; tap to go back to auto</string>
+    <string name="dashboard_picker_auto_sub">Picked by latency automatically</string>
+    <string name="dashboard_picker_auto_sub_named">Picked by latency — %1$s · %2$d ms</string>
 </resources>

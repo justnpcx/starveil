@@ -393,11 +393,14 @@ private fun AutoRow(
     var focused by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val accent = StarveilColors.accent
+    // The title says "Auto — fastest"; the line under it must say which of
+    // the two the app is actually doing. "By hand" under an auto title was
+    // the contradiction this replaced.
     val sub = when {
-        !auto -> stringResource(R.string.dashboard_picker_manual)
+        !auto -> stringResource(R.string.dashboard_picker_manual_sub)
         label == null -> stringResource(R.string.dashboard_no_node)
-        ms != null -> "$label · $ms ms"
-        else -> label
+        ms != null -> stringResource(R.string.dashboard_picker_auto_sub_named, label, ms)
+        else -> stringResource(R.string.dashboard_picker_auto_sub)
     }
     Row(
         modifier = Modifier

@@ -189,11 +189,14 @@ fun SettingsScreen(
     // app-language page changes the same value, and the row has to agree with
     // it. An empty list is "follow the system".
     val appLocales = AppCompatDelegate.getApplicationLocales()
-    val languageValue = when {
-        appLocales.isEmpty -> stringResource(R.string.language_system)
-        appLocales.get(0)?.language?.startsWith("zh") == true ->
-            stringResource(R.string.language_chinese)
-        else -> stringResource(R.string.language_english)
+    // The same table the language page ticks with: any "zh" is not
+    // simplified, and a traditional user read "简体中文" here for as long as
+    // this row guessed by language code.
+    val languageValue = when (selectedLanguage(appLocales.get(0)?.toLanguageTag())) {
+        AppLanguage.SYSTEM, null -> stringResource(R.string.language_system)
+        AppLanguage.CHINESE -> stringResource(R.string.language_chinese)
+        AppLanguage.TRADITIONAL -> stringResource(R.string.language_traditional)
+        AppLanguage.ENGLISH -> stringResource(R.string.language_english)
     }
     val showAppearance = matches(
         listOf(

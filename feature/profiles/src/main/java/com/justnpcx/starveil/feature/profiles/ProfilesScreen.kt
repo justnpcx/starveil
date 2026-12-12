@@ -1025,10 +1025,7 @@ fun ProfilesScreen(
                         ?: stringResource(R.string.profiles_group_none),
                     health = state.health[profile.id],
                 )
-                NodeMenuGroupSeparator()
-
-                // Operations, management, then the one destructive action.
-                // Bands separate the groups; individual rows stay text-only.
+                NodeMenuSectionTitle(stringResource(R.string.profiles_menu_operations))
                 NodeMenuRow(stringResource(R.string.profiles_row_edit)) {
                     rowMenu = null
                     onEditNode(profile.type, profile.id)
@@ -1037,7 +1034,7 @@ fun ProfilesScreen(
                     rowMenu = null
                     probeViewModel.run(profile)
                 }
-                NodeMenuGroupSeparator()
+                NodeMenuSectionTitle(stringResource(R.string.profiles_menu_manage))
                 NodeMenuRow(
                     stringResource(
                         if (profile.favorite) R.string.profiles_favorite_remove else R.string.profiles_favorite_add,
@@ -1069,7 +1066,7 @@ fun ProfilesScreen(
                     rowMenu = null
                     movingProfile = profile
                 }
-                NodeMenuGroupSeparator()
+                NodeMenuSectionTitle(stringResource(R.string.profiles_menu_manage))
                 NodeMenuRow(
                     text = stringResource(R.string.profiles_delete, profile.name),
                     destructive = true,
@@ -2697,6 +2694,21 @@ private fun NodeMenuRow(
         showDivider = false,
         trailing = trailing,
         onClick = onClick,
+    )
+}
+
+@Composable
+private fun NodeMenuSectionTitle(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = StarveilType.tech,
+        color = StarveilColors.ink3,
+        modifier = Modifier.padding(
+            start = StarveilSpacing.pageMargin,
+            end = StarveilSpacing.pageMargin,
+            top = StarveilSpacing.md,
+            bottom = StarveilSpacing.xs,
+        ),
     )
 }
 

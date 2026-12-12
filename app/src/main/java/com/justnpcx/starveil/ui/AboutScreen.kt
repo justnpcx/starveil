@@ -170,7 +170,14 @@ fun AboutScreen(
                     }
                 },
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+        }
+
+        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
+        // Two cards: the version and what is under it, then the links a
+        // version raises. One card made a checklist of six rows where the
+        // page has two questions.
+        StarveilCard {
             AboutRow(
                 icon = StarveilIcons.Star,
                 tone = StarveilColors.hubScenes,
@@ -179,7 +186,7 @@ fun AboutScreen(
             )
             StarveilDivider(startInset = StarveilSpacing.lg)
             AboutRow(
-                icon = StarveilIcons.List,
+                icon = StarveilIcons.Link,
                 tone = StarveilColors.hubDiagnostics,
                 title = stringResource(R.string.about_privacy_title),
                 onClick = onOpenPrivacy,

@@ -126,4 +126,7 @@
     <string name="dashboard_exit_last_short">上次会话</string>
     <string name="dashboard_ip_copied">已复制 IP</string>
     <string name="dashboard_chip_untested">—</string>
+    <string name="dashboard_picker_manual_sub">当前手动选择，点按切回自动</string>
+    <string name="dashboard_picker_auto_sub">已按延迟自动选择</string>
+    <string name="dashboard_picker_auto_sub_named">已按延迟自动选择 — %1$s · %2$d ms</string>
 </resources>

@@ -62,8 +62,6 @@ private fun ownsWindow(route: String?): Boolean =
 @Composable
 fun StarveilShell(
     navController: NavHostController,
-    darkTheme: Boolean,
-    onToggleTheme: () -> Unit,
     snackbarHost: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -102,11 +100,8 @@ fun StarveilShell(
                 if (!fullWindow) {
                     StarveilTopBar(
                         title = title,
-                        darkTheme = darkTheme,
                         showBack = secondary,
                         onBack = { navController.popBackStack() },
-                        showThemeToggle = !secondary,
-                        onToggleTheme = onToggleTheme,
                         actions = actions.content,
                     )
                 }
@@ -141,11 +136,8 @@ fun StarveilShell(
 @Composable
 private fun StarveilTopBar(
     title: String,
-    darkTheme: Boolean,
     showBack: Boolean,
     onBack: () -> Unit,
-    showThemeToggle: Boolean,
-    onToggleTheme: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)?,
 ) {
     Row(
@@ -179,16 +171,6 @@ private fun StarveilTopBar(
             )
         }
         actions?.invoke(this)
-        if (showThemeToggle) {
-            StarveilIconAction(
-                icon = if (darkTheme) StarveilIcons.Sun else StarveilIcons.Moon,
-                contentDescription = stringResource(
-                    if (darkTheme) R.string.theme_to_light else R.string.theme_to_dark,
-                ),
-                onClick = onToggleTheme,
-                tint = StarveilColors.ink,
-            )
-        }
     }
 }
 

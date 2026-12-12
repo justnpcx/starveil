@@ -176,14 +176,6 @@ class MainActivity : AppCompatActivity() {
                 StarveilTheme(darkTheme = dark, fontScale = fontScale) {
                     StarveilShell(
                         navController = navController,
-                        darkTheme = dark,
-                        onToggleTheme = {
-                            // From "follow system", the button pins the
-                            // opposite of what is on screen. From a pin, it
-                            // flips the pin.
-                            val next = if (dark) ThemeMode.LIGHT else ThemeMode.DARK
-                            lifecycleScope.launch { preferences.setThemeMode(next) }
-                        },
                         snackbarHost = {
                             UndoSnackbarHost(
                                 requests = undoBus,
