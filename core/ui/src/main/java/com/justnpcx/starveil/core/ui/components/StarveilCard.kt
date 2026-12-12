@@ -171,28 +171,6 @@ fun StarveilCard(
     )
 }
 
-/**
- * A block inside a card: a tinted well with no edge and no shadow.
- *
- * Use it for a gauge, a stat, a chart or a settings group that belongs to the
- * card above it. It is not a card: it has no hairline, so the eye reads one
- * surface with a recess rather than two stacked surfaces.
- */
-@Composable
-fun StarveilInnerCard(
-    modifier: Modifier = Modifier,
-    face: Color = StarveilColors.sunken,
-    shape: Shape = StarveilShapes.block,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(face),
-        content = content,
-    )
-}
 
 /**
  * A hairline inside a card, inset to the text column.

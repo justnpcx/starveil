@@ -299,7 +299,6 @@ fun ProfilesScreen(
     var showGroupMenu by remember { mutableStateOf(false) }
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
     // not replay its entrance.
-    val appeared = rememberAppearance()
     // Resolved once per group list rather than per row: a subscription can hold
     // hundreds of nodes, and a linear scan per row would be hundreds of scans
     // per recomposition.
