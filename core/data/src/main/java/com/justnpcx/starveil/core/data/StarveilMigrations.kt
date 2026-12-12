@@ -118,6 +118,29 @@ object StarveilMigrations {
      * row is stamped with the migration's own time, which is the honest
      * answer: nothing was counted before this version existed.
      */
+    /**
+     * The daily usage snapshots the traffic forecast reads.
+     *
+     * Nothing is back-filled: the provider's counter is a single reading and
+     * the app never saw the days before this version, so the table starts
+     * empty and the forecast says "gathering" until it has a week.
+     */
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `usage_snapshot` (
+                    `groupId` INTEGER NOT NULL,
+                    `epochDay` INTEGER NOT NULL,
+                    `usedBytes` INTEGER NOT NULL,
+                    `recordedAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`groupId`, `epochDay`)
+                )
+                """.trimIndent(),
+            )
+        }
+    }
+
     val MIGRATION_7_8 = object : Migration(7, 8) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -151,5 +174,6 @@ object StarveilMigrations {
         arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
         MIGRATION_7_8,
+        MIGRATION_8_9,
     )
 }

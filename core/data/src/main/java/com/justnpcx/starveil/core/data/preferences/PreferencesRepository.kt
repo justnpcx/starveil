@@ -29,6 +29,9 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
 
+/** How many days of usage readings are kept: the forecast reads a week, the table keeps two months. */
+const val USAGE_HISTORY_DAYS = 60
+
 /**
  * The one thing the tunnel points at.
  *
@@ -168,6 +171,17 @@ interface PreferencesRepository {
         groupId: Long,
         info: com.justnpcx.starveil.core.model.SubscriptionUserInfo?,
     ) = Unit
+
+    /**
+     * The daily usage readings for one subscription, oldest first.
+     *
+     * The default is empty so a fake that never fetches does not have to
+     * model a history it would never produce.
+     */
+    suspend fun usageHistory(
+        groupId: Long,
+        days: Int = USAGE_HISTORY_DAYS,
+    ): List<com.justnpcx.starveil.core.data.entity.UsageSnapshotEntity> = emptyList()
 
     /**
      * Whether the local Clash-compatible API is served.
@@ -403,6 +417,7 @@ interface PreferencesRepository {
 
 class DataStorePreferencesRepository @Inject constructor(
     @ApplicationContext context: Context,
+    private val usageSnapshots: com.justnpcx.starveil.core.data.dao.UsageSnapshotDao,
 ) : PreferencesRepository {
 
     private val dataStore = context.starveilDataStore
@@ -643,6 +658,14 @@ class DataStorePreferencesRepository @Inject constructor(
             .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
             .map { prefs -> parseUsage(prefs[Keys.SUB_USAGE]) }
 
+    override suspend fun usageHistory(
+        groupId: Long,
+        days: Int,
+    ): List<com.justnpcx.starveil.core.data.entity.UsageSnapshotEntity> {
+        val from = java.time.LocalDate.now().toEpochDay() - days
+        return usageSnapshots.since(groupId, from)
+    }
+
     override suspend fun setSubscriptionUsage(
         groupId: Long,
         info: com.justnpcx.starveil.core.model.SubscriptionUserInfo?,
@@ -651,6 +674,20 @@ class DataStorePreferencesRepository @Inject constructor(
             val current = parseUsage(prefs[Keys.SUB_USAGE]).toMutableMap()
             if (info == null) current.remove(groupId) else current[groupId] = info
             prefs[Keys.SUB_USAGE] = encodeUsage(current)
+        }
+        // A reading with no used bytes says nothing about traffic; one with
+        // them is the day's counter, and the forecast reads the differences.
+        info?.usedBytes?.let { used ->
+            val today = java.time.LocalDate.now().toEpochDay()
+            usageSnapshots.upsert(
+                com.justnpcx.starveil.core.data.entity.UsageSnapshotEntity(
+                    groupId = groupId,
+                    epochDay = today,
+                    usedBytes = used,
+                    recordedAt = System.currentTimeMillis(),
+                ),
+            )
+            usageSnapshots.prune(today - USAGE_HISTORY_DAYS)
         }
     }
 
