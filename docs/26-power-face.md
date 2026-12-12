@@ -33,7 +33,7 @@
 | 22 | broken | `BROKEN` | 已接线 | `WARNING`（泄漏/静默）或出口探针全失败 |
 | 23 | brokenChain | — | 不适用 | Starveil 无链式代理 |
 | 24 | waitingNetwork | `WAITING_NETWORK` | 已接线 | 隧道在、设备无网 |
-| 25 | direct | `DIRECT` | 已接线 | 首页订阅 `routePreset`，`GLOBAL_DIRECT` 即显示 |
+| 25 | direct | `DIRECT` | 已接线 | 首页订阅 `routePreset`；仅在隧道已起时显示——断开就是 OFF |
 | 26 | grace | — | 不适用 | 提供商宽限期，同 #3 |
 | 27 | on | `ON` | 已接线 | 连接 + 出口探针通过（verified） |
 

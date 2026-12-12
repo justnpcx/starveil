@@ -71,8 +71,11 @@ class PowerFaceTest {
         )
         assertEquals(PowerState.DIRECT, connected.state)
 
+        // A stopped tunnel is stopped, whatever the preset says: DIRECT is
+        // the state of a tunnel that is up and forwarding nothing.
         val stopped = resolvePowerFace(base.copy(presetDirect = true))
-        assertEquals(PowerState.DIRECT, stopped.state)
+        assertEquals(PowerState.OFF, stopped.state)
+        assertEquals(PowerAction.CONNECT, stopped.primary)
     }
 
     @Test

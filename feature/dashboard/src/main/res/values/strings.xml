@@ -28,6 +28,7 @@
 
     <string name="dashboard_notice_kill_switch">Kill Switch is blocking all traffic</string>
     <string name="dashboard_notice_site_locks">Site locks keep the tunnel up; locked sites stay blocked</string>
+    <string name="dashboard_notice_site_locks_failed">Could not keep locked sites blocked — traffic is not blocked</string>
     <string name="dashboard_notice_kill_switch_failed">Kill Switch could not start — traffic is not blocked.</string>
     <string name="dashboard_notice_tunnel_dropped">Tunnel dropped</string>
     <string name="dashboard_notice_tunnel_reconnecting">Tunnel dropped; reconnecting…</string>

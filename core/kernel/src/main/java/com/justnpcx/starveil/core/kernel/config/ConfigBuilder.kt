@@ -299,6 +299,9 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             // independent of the final: a future allow-rule in this config
             // cannot open a locked site by accident.
             siteLocks = locks.map { SiteLockRule(it.domains, null) },
+            // Same-link traffic must not escape through a `direct` outbound
+            // this config does not have; it is blocked like everything else.
+            lanOutbound = BLOCK_TAG,
             // The DNS path must not resolve a locked name either. A hijacked
             // query would otherwise reach the local resolver and put the name
             // on the wire — the leak the lock exists to prevent, one layer
@@ -390,6 +393,16 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         rulePacks: List<InstalledRulePack>,
         localSubnets: List<String>,
         siteLocks: List<SiteLockRule> = emptyList(),
+        /**
+         * Where same-link traffic goes.
+         *
+         * `direct` for a real tunnel: a NAS one hop away must stay reachable.
+         * The blocking config has no direct outbound at all — a rule naming
+         * one is a config the kernel refuses (`outbound not found: direct`) —
+         * so it passes the block tag and keeps the promise that nothing
+         * forwards.
+         */
+        lanOutbound: String = DIRECT_TAG,
     ): List<Map<String, Any?>> {
         // Sniffing first, and this is not a preference: every domain rule in
         // this config is unreachable without it. A connection arriving at the
@@ -494,7 +507,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             linkedMapOf<String, Any?>(
                 "ip_cidr" to (ALWAYS_DIRECT_CIDRS + localSubnets).distinct(),
                 "action" to "route",
-                "outbound" to DIRECT_TAG,
+                "outbound" to lanOutbound,
             ),
         )
         // The preset, not the files, decides whether domestic traffic is split
@@ -988,6 +1001,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         ipv6: Boolean = false,
         siteLocks: List<SiteLockRule> = emptyList(),
         rejectDnsDomains: List<String> = emptyList(),
+        lanOutbound: String = DIRECT_TAG,
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
@@ -1045,6 +1059,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 rulePacks,
                 localSubnets,
                 siteLocks,
+                lanOutbound,
             ),
             "final" to finalTag,
             // On: this is the platform path, and it is the one we want.

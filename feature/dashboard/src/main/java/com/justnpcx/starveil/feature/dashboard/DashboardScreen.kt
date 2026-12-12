@@ -879,6 +879,8 @@ private fun DetailLine(label: String, value: String) {
 private fun DashboardNotice.text(): String = when (this) {
     DashboardNotice.KillSwitchBlocking -> stringResource(R.string.dashboard_notice_kill_switch)
     DashboardNotice.SiteLocksBlocking -> stringResource(R.string.dashboard_notice_site_locks)
+    DashboardNotice.SiteLocksBlockFailed ->
+        stringResource(R.string.dashboard_notice_site_locks_failed)
     DashboardNotice.KillSwitchFailed -> stringResource(R.string.dashboard_notice_kill_switch_failed)
     DashboardNotice.TunnelDropped -> stringResource(R.string.dashboard_notice_tunnel_dropped)
     DashboardNotice.TunnelReconnecting -> stringResource(R.string.dashboard_notice_tunnel_reconnecting)
@@ -1473,6 +1475,7 @@ private fun DashboardNotice.isPersistent(): Boolean = when (this) {
     // the kernel's own words appear.
     DashboardNotice.KillSwitchBlocking,
     DashboardNotice.SiteLocksBlocking,
+    DashboardNotice.SiteLocksBlockFailed,
     DashboardNotice.KillSwitchFailed,
     DashboardNotice.NoTarget,
     DashboardNotice.ConfigUnbuildable,
