@@ -137,6 +137,8 @@
     <string name="scenes_preset">路由预设</string>
     <string name="scenes_target">节点</string>
     <string name="scenes_target_keep">保持当前节点不变</string>
+    <string name="scenes_target_search">搜索节点</string>
+    <string name="scenes_target_empty">没有匹配的节点。</string>
     <string name="scenes_save">保存</string>
     <string name="scenes_permission_title">读取 Wi-Fi 名称需要位置权限</string>
     <string name="scenes_permission_body">仅用于识别你当前连接的 Wi-Fi 名称，供场景匹配。不记录、不上传，也不采集位置轨迹。拒绝后场景仍可按移动数据或「任意 Wi-Fi」触发。</string>

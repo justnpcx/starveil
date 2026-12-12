@@ -105,6 +105,10 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **The scene editor's target list scrolls.** It was a column with a max
   height: every target past the first few was clipped and could not be picked.
   The empty state is centred, and its three lines are centred with it.
+- **Every "which node?" is one list.** The home picker, site locks, per-app
+  rules and the scene editor share a searchable list. The scene editor keeps
+  "keep the current node" and its groups pinned above the filter, so typing
+  narrows the nodes without hiding the answer already chosen.
 - **The nodes skeleton is the page it loads** — tabs, an Auto block, one column
   of cards — and the picker no longer lists a node twice when it is already in
   the recent shelf.

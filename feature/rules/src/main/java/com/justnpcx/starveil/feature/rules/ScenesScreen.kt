@@ -76,6 +76,7 @@ import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.AddActionRow
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilChip
@@ -621,38 +622,43 @@ private fun SceneSheet(
                     style = StarveilType.tech,
                     color = StarveilColors.ink3,
                 )
-                // A fixed height and its own scroll: the form scrolls, so a
-                // Column with a max height would simply clip every target past
-                // the first few — the last node was unreachable and unclickable.
-                // The inner list takes the drag when the finger is on it; the
-                // sheet takes it everywhere else.
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp),
-                ) {
-                    item(key = "keep") {
-                        RadioRow(
-                            label = stringResource(R.string.scenes_target_keep),
-                            selected = target == null,
-                            onClick = { target = null },
-                        )
-                    }
-                    items(groups, key = { "g-" + it.id }) { group ->
-                        RadioRow(
-                            label = group.name,
-                            selected = target == SceneTarget.Group(group.id),
-                            onClick = { target = SceneTarget.Group(group.id) },
-                        )
-                    }
-                    items(profiles, key = { "n-" + it.id }) { profile ->
-                        RadioRow(
-                            label = profile.displayName(),
+                // One searchable list for every "which node?" in the app. The
+                // targets that are not nodes — keeping the current one, and
+                // the groups — ride in the pinned header, so a search filters
+                // nodes without hiding the answer the user may already have.
+                NodeChoiceList(
+                    profiles = profiles,
+                    isSelected = { target == SceneTarget.Node(it.id) },
+                    onSelect = { target = SceneTarget.Node(it.id) },
+                    searchLabel = stringResource(R.string.scenes_target_search),
+                    emptyText = stringResource(R.string.scenes_target_empty),
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 220.dp,
+                    header = {
+                        Column {
+                            RadioRow(
+                                label = stringResource(R.string.scenes_target_keep),
+                                selected = target == null,
+                                onClick = { target = null },
+                            )
+                            groups.forEach { group ->
+                                RadioRow(
+                                    label = group.name,
+                                    selected = target == SceneTarget.Group(group.id),
+                                    onClick = { target = SceneTarget.Group(group.id) },
+                                )
+                            }
+                        }
+                    },
+                    // A radio on the left, like the preset rows directly
+                    // above: one form should not mix two selection idioms.
+                    leading = { profile ->
+                        TargetRadio(
                             selected = target == SceneTarget.Node(profile.id),
                             onClick = { target = SceneTarget.Node(profile.id) },
                         )
-                    }
-                }
+                    },
+                )
             }
             // Outside the scroll area and above the keyboard: the one control
             // the form exists for is never the thing that has to be scrolled to.
@@ -726,16 +732,24 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Bound to the tokens rather than left to Material's default: the two
-        // must not be able to disagree after a library bump.
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = StarveilColors.accent,
-                unselectedColor = StarveilColors.ink2,
-            ),
-        )
+        TargetRadio(selected = selected, onClick = onClick)
         Text(text = label, style = StarveilType.label, color = StarveilColors.ink)
     }
+}
+
+/**
+ * The one radio used by every target row: "keep", the groups, and — through
+ * the list's trailing slot — the nodes. Bound to the tokens rather than left
+ * to Material's default, so the two cannot disagree after a library bump.
+ */
+@Composable
+private fun TargetRadio(selected: Boolean, onClick: () -> Unit) {
+    RadioButton(
+        selected = selected,
+        onClick = onClick,
+        colors = RadioButtonDefaults.colors(
+            selectedColor = StarveilColors.accent,
+            unselectedColor = StarveilColors.ink2,
+        ),
+    )
 }

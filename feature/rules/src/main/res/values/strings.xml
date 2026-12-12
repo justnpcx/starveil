@@ -143,6 +143,8 @@
     <string name="scenes_preset">Routing preset</string>
     <string name="scenes_target">Node</string>
     <string name="scenes_target_keep">Keep the current node</string>
+    <string name="scenes_target_search">Search nodes</string>
+    <string name="scenes_target_empty">No node matches.</string>
     <string name="scenes_save">Save</string>
     <string name="scenes_permission_title">Wi-Fi names need location permission</string>
     <string name="scenes_permission_body">Used only to read the name of the network you are on, so a scene can match it. Nothing is recorded, and nothing leaves the phone. Without it, scenes can still match mobile data or any Wi-Fi.</string>

@@ -10,17 +10,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -41,7 +37,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -173,37 +168,37 @@ private fun PickerContent(
         nodes.filterNot { it.profile.id in seen }
     }
     Column(modifier = modifier.fillMaxWidth()) {
-    NodeChoiceList(
-        profiles = nodes.map { it.profile },
-        isSelected = { it.id == selectedId },
-        onSelect = { onSelect(it.id) },
-        searchLabel = stringResource(R.string.dashboard_picker_search),
-        emptyText = stringResource(R.string.dashboard_picker_no_match_plain),
-        modifier = Modifier.weight(1f),
-        height = null,
-        auto = {
-            AutoRow(
-                auto = auto,
-                label = autoLabel,
-                ms = autoMs,
-                onClick = onAuto,
-            )
-        },
-        recent = recent.map { it.profile },
-        recentLabel = stringResource(R.string.dashboard_picker_recent),
-        sections = groups.map { group ->
-            NodeChoiceSection(
-                title = group.name,
-                profiles = listed.filter { it.profile.groupId == group.id }.map { it.profile },
-            )
-        } + NodeChoiceSection(
-            title = stringResource(R.string.dashboard_picker_group_none),
-            profiles = listed
-                .filter { node -> groups.none { it.id == node.profile.groupId } }
-                .map { it.profile },
-        ),
-        trailing = { profile -> byId[profile.id]?.let { LatencyPill(it) } },
-    )
+        NodeChoiceList(
+            profiles = nodes.map { it.profile },
+            isSelected = { it.id == selectedId },
+            onSelect = { onSelect(it.id) },
+            searchLabel = stringResource(R.string.dashboard_picker_search),
+            emptyText = stringResource(R.string.dashboard_picker_no_match_plain),
+            modifier = Modifier.weight(1f),
+            height = null,
+            auto = {
+                AutoRow(
+                    auto = auto,
+                    label = autoLabel,
+                    ms = autoMs,
+                    onClick = onAuto,
+                )
+            },
+            recent = recent.map { it.profile },
+            recentLabel = stringResource(R.string.dashboard_picker_recent),
+            sections = groups.map { group ->
+                NodeChoiceSection(
+                    title = group.name,
+                    profiles = listed.filter { it.profile.groupId == group.id }.map { it.profile },
+                )
+            } + NodeChoiceSection(
+                title = stringResource(R.string.dashboard_picker_group_none),
+                profiles = listed
+                    .filter { node -> groups.none { it.id == node.profile.groupId } }
+                    .map { it.profile },
+            ),
+            trailing = { profile -> byId[profile.id]?.let { LatencyPill(it) } },
+        )
 
         StarveilDivider(
             startInset = StarveilSpacing.pageMargin,
@@ -241,50 +236,6 @@ private fun PickerContent(
                 contentDescription = null,
                 tint = StarveilColors.accentText,
                 modifier = Modifier.size(16.dp),
-            )
-        }
-    }
-}
-
-/** A rounded search field: the page's own grammar, not an outlined form field. */
-@Composable
-private fun PickerSearch(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clip(CircleShape)
-            .background(StarveilColors.sunken)
-            .padding(horizontal = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = StarveilIcons.Search,
-            contentDescription = null,
-            tint = StarveilColors.ink3,
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.dashboard_picker_search),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink3,
-                    maxLines = 1,
-                )
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = StarveilType.label.copy(color = StarveilColors.ink),
-                cursorBrush = SolidColor(StarveilColors.accent),
-                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

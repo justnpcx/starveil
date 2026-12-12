@@ -35,9 +35,11 @@ data class NodeChoiceSection(val title: String, val profiles: List<Profile>)
  * One searchable node list, for every place that asks "which node?".
  *
  * The lock dialog and the per-app dialog use the plain form. The home picker
- * adds an Auto row, a recent band, folder bands and a trailing reading; those
- * are optional slots rather than a second component, so a fix to the row or
- * the filter reaches every caller.
+ * adds an Auto row, a recent band, folder bands and a trailing reading; the
+ * scene sheet pins options that are not nodes — "keep the current node" and
+ * the groups — above the list and puts a radio in the leading slot. Those are
+ * optional slots rather than a second component, so a fix to the row or the
+ * filter reaches every caller.
  */
 @Composable
 fun NodeChoiceList(
@@ -48,10 +50,12 @@ fun NodeChoiceList(
     emptyText: String,
     modifier: Modifier = Modifier,
     height: Dp? = 260.dp,
+    header: (@Composable () -> Unit)? = null,
     auto: (@Composable () -> Unit)? = null,
     recent: List<Profile> = emptyList(),
     recentLabel: String? = null,
     sections: List<NodeChoiceSection> = emptyList(),
+    leading: (@Composable (Profile) -> Unit)? = null,
     trailing: (@Composable (Profile) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
@@ -74,7 +78,7 @@ fun NodeChoiceList(
             label = searchLabel,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (searching && matches.isEmpty()) {
+        if (searching && matches.isEmpty() && header == null) {
             Text(
                 text = emptyText,
                 style = StarveilType.label,
@@ -89,9 +93,23 @@ fun NodeChoiceList(
             Modifier.fillMaxWidth().fillMaxSize()
         }
         LazyColumn(modifier = listModifier) {
+            // Pinned options are not nodes, so a node search must not hide
+            // them: "keep the current node" stays reachable while filtering.
+            if (header != null) item(key = "header") { header() }
             if (searching) {
-                items(matches, key = { it.id }) { profile ->
-                    NodeChoiceRow(profile, isSelected(profile), onSelect, trailing)
+                if (matches.isEmpty()) {
+                    item(key = "empty") {
+                        Text(
+                            text = emptyText,
+                            style = StarveilType.label,
+                            color = StarveilColors.ink2,
+                            modifier = Modifier.padding(vertical = StarveilSpacing.sm),
+                        )
+                    }
+                } else {
+                    items(matches, key = { it.id }) { profile ->
+                        NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing)
+                    }
                 }
                 return@LazyColumn
             }
@@ -99,7 +117,7 @@ fun NodeChoiceList(
             if (recent.isNotEmpty() && recentLabel != null) {
                 item(key = "recent-cap") { SectionLabel(recentLabel, recent.size) }
                 items(recent, key = { "r-" + it.id }) { profile ->
-                    NodeChoiceRow(profile, isSelected(profile), onSelect, trailing)
+                    NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing)
                 }
             }
             val shown = mutableSetOf<Long>()
@@ -108,7 +126,7 @@ fun NodeChoiceList(
                 if (members.isNotEmpty()) {
                     item(key = "s-" + section.title) { SectionLabel(section.title, members.size) }
                     items(members, key = { "m-" + it.id }) { profile ->
-                        NodeChoiceRow(profile, isSelected(profile), onSelect, trailing)
+                        NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing)
                     }
                 }
             }
@@ -119,7 +137,7 @@ fun NodeChoiceList(
             if (rest.isNotEmpty()) {
                 item(key = "rest-cap") { SectionLabel(null, rest.size) }
                 items(rest, key = { "u-" + it.id }) { profile ->
-                    NodeChoiceRow(profile, isSelected(profile), onSelect, trailing)
+                    NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing)
                 }
             }
         }
@@ -153,6 +171,7 @@ private fun NodeChoiceRow(
     profile: Profile,
     selected: Boolean,
     onSelect: (Profile) -> Unit,
+    leading: (@Composable (Profile) -> Unit)?,
     trailing: (@Composable (Profile) -> Unit)?,
 ) {
     Row(
@@ -162,6 +181,11 @@ private fun NodeChoiceRow(
             .padding(vertical = StarveilSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The caller's own indicator, when it has one: the scene sheet uses a
+        // radio on the left to match the preset rows above its target list.
+        if (leading != null) {
+            leading(profile)
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = profile.displayName(),
@@ -180,7 +204,7 @@ private fun NodeChoiceRow(
         }
         if (trailing != null) {
             trailing(profile)
-        } else if (selected) {
+        } else if (selected && leading == null) {
             StarveilSelectedBadge(size = 18.dp)
         }
     }
