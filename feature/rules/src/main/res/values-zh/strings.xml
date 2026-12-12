@@ -68,6 +68,7 @@
     <string name="rules_preset_direct_desc">全部直连；隧道仍在，但不转发任何流量。</string>
     <string name="rules_block_ads_title">去广告</string>
     <string name="rules_block_ads_desc">拦截广告域名，可与上面的任一预设叠加。</string>
+    <string name="rules_lan_footnote">局域网直连在以上每个模式下都生效。</string>
     <string name="rules_effective_count">当前生效 %1$d 条规则（%2$d 条系统 + %3$d 条自建）</string>
     <string name="rules_effective_count_system">当前生效 %1$d 条系统规则</string>
     <string name="rules_effective_expand">展开</string>
