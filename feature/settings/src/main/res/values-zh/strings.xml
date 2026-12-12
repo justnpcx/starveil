@@ -293,6 +293,10 @@
     <string name="doctor_fixed">已执行 %1$d 项修复，隧道已验证。</string>
     <string name="doctor_fix_broken">已执行 %1$d 项修复，但流量仍不通。</string>
     <string name="doctor_copy_report">复制报告</string>
+    <string name="doctor_findings_more">显示全部 %1$d 项</string>
+    <string name="doctor_findings_fewer">收起</string>
+    <string name="diagnostics_hits_more">从未命中 / 未映射（%1$d）</string>
+    <string name="diagnostics_hits_less">收起未命中与未映射</string>
 
     <string name="services_title">服务可用性</string>
     <string name="services_body">检查常用服务能否经当前路由访问。仅手动触发：会消耗少量流量。</string>

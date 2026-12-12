@@ -305,6 +305,10 @@
     <string name="doctor_fixed">Applied %1$d fix(es); the tunnel verifies.</string>
     <string name="doctor_fix_broken">Applied %1$d fix(es); traffic still does not pass.</string>
     <string name="doctor_copy_report">Copy report</string>
+    <string name="doctor_findings_more">Show all %1$d findings</string>
+    <string name="doctor_findings_fewer">Show fewer</string>
+    <string name="diagnostics_hits_more">Never matched or unmapped (%1$d)</string>
+    <string name="diagnostics_hits_less">Hide never matched and unmapped</string>
 
     <string name="services_title">Services</string>
     <string name="services_body">Checks whether common services answer through the current route. Manual only: it spends a little traffic.</string>

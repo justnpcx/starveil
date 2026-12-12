@@ -294,6 +294,10 @@
     <string name="doctor_fixed">已執行 %1$d 項修復，隧道已驗證。</string>
     <string name="doctor_fix_broken">已執行 %1$d 項修復，但流量仍不通。</string>
     <string name="doctor_copy_report">複製報告</string>
+    <string name="doctor_findings_more">顯示全部 %1$d 項</string>
+    <string name="doctor_findings_fewer">收合</string>
+    <string name="diagnostics_hits_more">從未命中 / 未對應（%1$d）</string>
+    <string name="diagnostics_hits_less">收合未命中與未對應</string>
 
     <string name="services_title">服務可用性</string>
     <string name="services_body">檢查常用服務能否經目前路由存取。僅手動觸發：會消耗少量流量。</string>

@@ -524,6 +524,7 @@ fun RuleTestScreen(
     val chain by viewModel.chain.collectAsStateWithLifecycle()
     val hits by viewModel.ruleHitsState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
+    var findingsExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     // A doctor that has to be asked is a doctor nobody runs. One check when
@@ -553,215 +554,9 @@ fun RuleTestScreen(
                 bottom = StarveilSpacing.navContentInset,
             ),
     ) {
-        // ---- Doctor --------------------------------------------------------
-        StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.doctor_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                Text(
-                    text = stringResource(R.string.doctor_body),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                StarveilButton(
-                    text = stringResource(
-                        if (doctor.running) R.string.doctor_running else R.string.doctor_run,
-                    ),
-                    enabled = !doctor.running,
-                    onClick = viewModel::runDoctor,
-                )
-                if (doctor.ran && !doctor.running) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                    if (doctor.findings.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.doctor_clean),
-                            style = StarveilType.label,
-                            color = StarveilColors.ok,
-                        )
-                    } else {
-                        for (finding in doctor.findings) {
-                            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = finding.severity.name,
-                                    style = StarveilType.techSmall,
-                                    color = when (finding.severity) {
-                                        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.CRITICAL ->
-                                            StarveilColors.err
-                                        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.WARNING ->
-                                            StarveilColors.warn
-                                        else -> StarveilColors.ink3
-                                    },
-                                )
-                                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                                Text(
-                                    text = finding.title,
-                                    style = StarveilType.headline,
-                                    color = StarveilColors.ink,
-                                )
-                            }
-                            Text(
-                                text = finding.cause,
-                                style = StarveilType.label,
-                                color = StarveilColors.ink2,
-                            )
-                            // A system remedy is a link the user follows, never
-                            // something the app does for them.
-                            val remedy = finding.remedyId?.let { id ->
-                                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES
-                                    .firstOrNull { it.id == id }
-                            }
-                            val intent = remedy?.let {
-                                if (it.kind == com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.SYSTEM) {
-                                    systemIntentFor(it.id)
-                                } else {
-                                    null
-                                }
-                            }
-                            if (remedy != null && intent != null) {
-                                Text(
-                                    text = remedy.title,
-                                    style = StarveilType.label,
-                                    color = StarveilColors.accent,
-                                    modifier = Modifier
-                                        .padding(top = StarveilSpacing.xs)
-                                        .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                        .clickable {
-                                            context.startActivity(
-                                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                            )
-                                        }
-                                        .padding(vertical = StarveilSpacing.xs),
-                                )
-                            } else if (
-                                remedy != null &&
-                                remedy.kind ==
-                                com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.MANUAL
-                            ) {
-                                // Advice is not a link, but it is still the
-                                // answer: hiding it left a finding with no way
-                                // out at all.
-                                Text(
-                                    text = remedy.title,
-                                    style = StarveilType.label,
-                                    color = StarveilColors.ink2,
-                                    modifier = Modifier.padding(top = StarveilSpacing.xs),
-                                )
-                            }
-                        }
-                    }
-                    if (doctor.autoFixes > 0) {
-                        Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                        StarveilButton(
-                            text = stringResource(
-                                if (doctor.fixing) R.string.doctor_fixing else R.string.doctor_fix,
-                            ),
-                            enabled = !doctor.fixing,
-                            onClick = viewModel::fixEverything,
-                        )
-                    }
-                    doctor.fix?.let { outcome ->
-                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                        Text(
-                            text = stringResource(
-                                if (outcome.verified) R.string.doctor_fixed else R.string.doctor_fix_broken,
-                                outcome.applied,
-                            ),
-                            style = StarveilType.label,
-                            color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
-                        )
-                    }
-                    // The report is the artefact a bug report needs. It is
-                    // rendered by the view model, already stripped of this
-                    // device's node addresses and credentials.
-                    doctor.report?.let { report ->
-                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                        Text(
-                            text = stringResource(R.string.doctor_copy_report),
-                            style = StarveilType.label,
-                            color = StarveilColors.accent,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable(role = Role.Button) {
-                                    context.getSystemService(ClipboardManager::class.java)
-                                        ?.setPrimaryClip(ClipData.newPlainText("Starveil", report))
-                                }
-                                .padding(vertical = StarveilSpacing.xs),
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(StarveilSpacing.md))
-
-        // ---- Services ------------------------------------------------------
-        StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.services_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                Text(
-                    text = stringResource(R.string.services_body),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-                if (!tunnelUp) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                    Text(
-                        text = stringResource(R.string.services_disconnected),
-                        style = StarveilType.label,
-                        color = StarveilColors.warn,
-                    )
-                }
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                StarveilButton(
-                    text = stringResource(
-                        if (services.running) R.string.services_running else R.string.services_run,
-                    ),
-                    enabled = tunnelUp && !services.running,
-                    onClick = viewModel::runServiceCheck,
-                )
-                for (result in services.results) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = result.service.label,
-                            style = StarveilType.headline,
-                            color = StarveilColors.ink,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = result.status.name,
-                            style = StarveilType.techSmall,
-                            color = when (result.status) {
-                                com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.AVAILABLE ->
-                                    StarveilColors.ok
-                                com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.RESTRICTED ->
-                                    StarveilColors.warn
-                                else -> StarveilColors.err
-                            },
-                        )
-                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                        Text(
-                            text = result.latencyMs.toString() + " ms",
-                            style = StarveilType.techSmall,
-                            color = StarveilColors.ink3,
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(StarveilSpacing.md))
-
-        // ---- Self-check ----------------------------------------------------
+        // ---- Rule test -----------------------------------------------------
+        // First card on the page, and the input is the first thing in it: this
+        // is what the page is for, and it used to sit third behind two cards.
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
                 Text(
@@ -850,9 +645,182 @@ fun RuleTestScreen(
                     .heightIn(min = 148.dp)
                     .padding(StarveilSpacing.lg),
             )
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
+        // ---- Doctor --------------------------------------------------------
+        StarveilCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                Text(
+                    text = stringResource(R.string.doctor_title),
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.doctor_body),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilButton(
+                    text = stringResource(
+                        if (doctor.running) R.string.doctor_running else R.string.doctor_run,
+                    ),
+                    enabled = !doctor.running,
+                    onClick = viewModel::runDoctor,
+                )
+                if (doctor.ran && !doctor.running) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                    if (doctor.findings.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.doctor_clean),
+                            style = StarveilType.label,
+                            color = StarveilColors.ok,
+                        )
+                    } else {
+                        val visibleFindings = if (findingsExpanded) {
+                            doctor.findings
+                        } else {
+                            doctor.findings.take(3)
+                        }
+                        for (finding in visibleFindings) {
+                            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = finding.severity.name,
+                                    style = StarveilType.techSmall,
+                                    color = when (finding.severity) {
+                                        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.CRITICAL ->
+                                            StarveilColors.err
+                                        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.WARNING ->
+                                            StarveilColors.warn
+                                        else -> StarveilColors.ink3
+                                    },
+                                )
+                                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                                Text(
+                                    text = finding.title,
+                                    style = StarveilType.headline,
+                                    color = StarveilColors.ink,
+                                )
+                            }
+                            Text(
+                                text = finding.cause,
+                                style = StarveilType.label,
+                                color = StarveilColors.ink2,
+                            )
+                            // A system remedy is a link the user follows, never
+                            // something the app does for them.
+                            val remedy = finding.remedyId?.let { id ->
+                                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES
+                                    .firstOrNull { it.id == id }
+                            }
+                            val intent = remedy?.let {
+                                if (it.kind == com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.SYSTEM) {
+                                    systemIntentFor(it.id)
+                                } else {
+                                    null
+                                }
+                            }
+                            if (remedy != null && intent != null) {
+                                Text(
+                                    text = remedy.title,
+                                    style = StarveilType.label,
+                                    color = StarveilColors.accent,
+                                    modifier = Modifier
+                                        .padding(top = StarveilSpacing.xs)
+                                        .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                        .clickable {
+                                            context.startActivity(
+                                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
+                                        .padding(vertical = StarveilSpacing.xs),
+                                )
+                            } else if (
+                                remedy != null &&
+                                remedy.kind ==
+                                com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.MANUAL
+                            ) {
+                                // Advice is not a link, but it is still the
+                                // answer: hiding it left a finding with no way
+                                // out at all.
+                                Text(
+                                    text = remedy.title,
+                                    style = StarveilType.label,
+                                    color = StarveilColors.ink2,
+                                    modifier = Modifier.padding(top = StarveilSpacing.xs),
+                                )
+                            }
+                        }
+                    }
+                    if (doctor.findings.size > 3) {
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Text(
+                            text = stringResource(
+                                if (findingsExpanded) {
+                                    R.string.doctor_findings_fewer
+                                } else {
+                                    R.string.doctor_findings_more
+                                },
+                                doctor.findings.size,
+                            ),
+                            style = StarveilType.label,
+                            color = StarveilColors.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                .clickable(role = Role.Button) {
+                                    findingsExpanded = !findingsExpanded
+                                }
+                                .padding(vertical = StarveilSpacing.xs),
+                        )
+                    }
+                    if (doctor.autoFixes > 0) {
+                        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                        StarveilButton(
+                            text = stringResource(
+                                if (doctor.fixing) R.string.doctor_fixing else R.string.doctor_fix,
+                            ),
+                            enabled = !doctor.fixing,
+                            onClick = viewModel::fixEverything,
+                        )
+                    }
+                    doctor.fix?.let { outcome ->
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Text(
+                            text = stringResource(
+                                if (outcome.verified) R.string.doctor_fixed else R.string.doctor_fix_broken,
+                                outcome.applied,
+                            ),
+                            style = StarveilType.label,
+                            color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
+                        )
+                    }
+                    // The report is the artefact a bug report needs. It is
+                    // rendered by the view model, already stripped of this
+                    // device's node addresses and credentials.
+                    doctor.report?.let { report ->
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Text(
+                            text = stringResource(R.string.doctor_copy_report),
+                            style = StarveilType.label,
+                            color = StarveilColors.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                .clickable(role = Role.Button) {
+                                    context.getSystemService(ClipboardManager::class.java)
+                                        ?.setPrimaryClip(ClipData.newPlainText("Starveil", report))
+                                }
+                                .padding(vertical = StarveilSpacing.xs),
+                        )
+                    }
+                }
+            }
+            // The three facts that used to live in a second "self-check"
+            // card: they answer the same question the doctor does, so they
+            // belong in the doctor's card.
             StarveilDivider(startInset = StarveilSpacing.lg)
-            // The self-check's own status line, moved here from Settings: the
-            // page that runs it is the page that should say when it last ran.
             Row(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.lg,
@@ -900,9 +868,8 @@ fun RuleTestScreen(
                     ),
                 )
             }
-            // The exit probe's own last failure. It is a log line first — the
-            // ring has it too — but this is the page someone opens when the
-            // dashboard shows a hole, so it is repeated where the question is.
+            // The exit probe's own last failure. The ring has it too, but this
+            // is the page someone opens when the dashboard shows a hole.
             diagnostics.exitProbeFailure?.let { failure ->
                 Text(
                     text = stringResource(
@@ -921,6 +888,73 @@ fun RuleTestScreen(
             }
         }
 
+        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
+        // ---- Services ------------------------------------------------------
+        StarveilCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                Text(
+                    text = stringResource(R.string.services_title),
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.services_body),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                )
+                if (!tunnelUp) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Text(
+                        text = stringResource(R.string.services_disconnected),
+                        style = StarveilType.label,
+                        color = StarveilColors.warn,
+                    )
+                }
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilButton(
+                    text = stringResource(
+                        if (services.running) R.string.services_running else R.string.services_run,
+                    ),
+                    enabled = tunnelUp && !services.running,
+                    onClick = viewModel::runServiceCheck,
+                )
+                for (result in services.results) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = result.service.label,
+                            style = StarveilType.headline,
+                            color = StarveilColors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = result.status.name,
+                            style = StarveilType.techSmall,
+                            color = when (result.status) {
+                                com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.AVAILABLE ->
+                                    StarveilColors.ok
+                                com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.RESTRICTED ->
+                                    StarveilColors.warn
+                                else -> StarveilColors.err
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                        Text(
+                            text = result.latencyMs.toString() + " ms",
+                            style = StarveilType.techSmall,
+                            color = StarveilColors.ink3,
+                        )
+                    }
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- Rule hits -----------------------------------------------------
@@ -943,29 +977,9 @@ fun RuleTestScreen(
                     color = StarveilColors.ink2,
                 )
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = StarveilSpacing.lg,
-                        end = StarveilSpacing.lg,
-                        bottom = StarveilSpacing.md,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_dns_metrics_title),
-                    style = StarveilType.body,
-                    color = StarveilColors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                StarveilSwitch(
-                    checked = diagnostics.dnsMetricsEnabled,
-                    onCheckedChange = viewModel::setDnsMetricsEnabled,
-                )
-            }
-            if (diagnostics.dnsMetricsEnabled) {
-                StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.lg)
+            // The sampling switch lives on the settings page now; this card is
+            // one row that opens the log.
                 // One line of state, not the telemetry: the numbers are one tap
                 // away, with the per-query log beside them.
                 Row(
@@ -1000,7 +1014,6 @@ fun RuleTestScreen(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-            }
         }
     }
 }
@@ -1016,6 +1029,7 @@ fun RuleTestScreen(
 @Composable
 private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
     var confirmReset by remember { mutableStateOf(false) }
+    var hitsExpanded by remember { mutableStateOf(false) }
 
     StarveilCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -1105,6 +1119,42 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
         }
 
         StarveilDivider(startInset = StarveilSpacing.lg)
+        // The long tail — rules in force that never matched, and counts whose
+        // rule is gone — is one tap away. A page that lists everything is a
+        // page nobody reads to the end.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { hitsExpanded = !hitsExpanded }
+                .padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.lg,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.md,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    if (hitsExpanded) {
+                        R.string.diagnostics_hits_less
+                    } else {
+                        R.string.diagnostics_hits_more
+                    },
+                    state.zeroHit.size + state.unmapped.size,
+                ),
+                style = StarveilType.label,
+                color = StarveilColors.ink2,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = StarveilIcons.Chevron,
+                contentDescription = null,
+                tint = StarveilColors.ink3,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        if (hitsExpanded) {
         Column(
             modifier = Modifier.padding(
                 start = StarveilSpacing.lg,
@@ -1154,6 +1204,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                     )
                 }
             }
+        }
         }
     }
 
