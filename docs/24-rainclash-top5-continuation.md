@@ -64,14 +64,35 @@
   - 建议 A：查询简单，且与现有 Room 迁移体系一致（`StarveilMigrations`）。
 - **T4b**：`TrafficForecast` 纯函数 + 六态（gathering/depleted/plenty/lasts/until/early），单测覆盖六态与"提前 N 天"。展示位置建议节点页的用量条下方（现有 `UsageBanner`）。
 
-## 剩余：T5 站点锁定
+## T5 站点锁定（已落地四层，剩 UI / Kill Switch / 配置级测试）
 
-- 入口：`core/kernel/config/ConfigBuilder`（规则生成）。先读它如何把预设、用户规则、场景拼成 sing-box route。
-- 目标：锁规则插在**模式与用户规则之前**；锁定的站点永不 DIRECT，即使 `GLOBAL_DIRECT`。
-- 出口记忆：按"同名 + 同地址端口"匹配，改名不丢锁；订阅刷新后重解析。
-- 预设七项：Claude / ChatGPT / Gemini / Grok / Perplexity / DeepSeek / Cursor，geosite/域名/地址段集中定义。
-- Kill Switch 联动：断开时被锁域名保持阻断（应用侧生成 reject 规则）。
-- **红线**：应用侧配置生成能表达就不加 fork 补丁；若必须改内核，停下并在 PR 里写明等裁决。
+**已完成**
+
+| 层 | 位置 | 说明 |
+|---|---|---|
+| 失败关闭规则 | `core/kernel/.../config/SiteLockRules.kt` | 有 tag → route；无 tag → **reject**；空域名不发射 |
+| 定义解析 | `SiteLockResolver.kt` + `core/model/SiteLock.kt` | 按 name + server + port 匹配；改名/删节点 → 未解析 |
+| 存储 | `site_lock` 表 + `SiteLockRepository` | 存定义不存 id；域名 `;` 分隔；Migration 9→10，DDL 与 schema 逐字一致 |
+| 接进配置 | `ConfigBuilder` 两个 `build` + `ConnectionController` | 锁在 `sniff` 之后、一切规则之前；tag 在构建时按 `proxy-N` 解析 |
+
+**剩余 1：锁的 UI（下一步先做，否则列表恒空）**
+
+1. `SiteLockViewModel`（feature/rules）：`observeAll` + `add(domains, profile)` + `remove(id)`。
+2. 规则页底部一张卡：每行 = 域名 · 节点名 · 状态。状态用 `SiteLockResolver.resolve(listOf(lock), candidates)` 判，tag 为 null 即"节点已不在"标红。
+3. 新建弹层：域名文本框（逗号/换行分隔，提交时走 `encodeDomains` 同款清洗）+ 节点单选（复用 Profile 列表）。
+4. 三语文案：`site_lock_title/add/domains/node/invalid/empty/delete`。
+
+**剩余 2：Kill Switch 分支**
+
+隧道不在时应用生成的是阻断配置（`ConfigBuilder` 里那条 `final` 为 `block` 的分支）。锁的域名要在那份配置里也发 `reject`——同一条 `SiteLockRules.emit`，换个调用点。
+
+**剩余 3：配置级测试**
+
+现有测试只覆盖规则生成与解析，没有断言"锁在规则第一位、Direct 预设下仍走节点"。补一个 `ConfigBuilder` 级测试：给一条锁 + `GLOBAL_DIRECT`，断言 `rules.first()` 是锁的 route 规则。
+
+**仍待裁决（已按阻断实现）**
+
+锁定节点不可用时阻断而非放行——`SiteLockRules` 已经是这个行为，UI 上表现为红色状态。
 
 ## 不做（调研已裁定）
 
