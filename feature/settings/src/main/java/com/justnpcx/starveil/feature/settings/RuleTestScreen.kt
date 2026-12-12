@@ -255,9 +255,14 @@ class RuleTestViewModel @Inject constructor(
         viewModelScope.launch {
             val clock = clockProbe.probe()
             val portal = portalProbe.probe()
+            // The path probe only means anything while a tunnel is running:
+            // without one it would measure the phone's own connection and
+            // report a failure the tunnel did not cause.
+            val path = if (tunnelControl.isUp()) pathVerification.verify() else null
             val findings = listOfNotNull(
                 com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
                 com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
+                path?.let { com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.path(it) },
             ) + environment.scan()
             val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
                 findings,

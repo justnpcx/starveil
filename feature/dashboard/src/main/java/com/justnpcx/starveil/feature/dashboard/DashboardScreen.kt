@@ -11,6 +11,8 @@ import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
 import com.justnpcx.starveil.feature.dashboard.power.resolvePowerFace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -183,13 +185,6 @@ fun DashboardScreen(
         }
     }
 
-    // The first screen is the whole page.
-    //
-    // The dashboard is a fixed stack — ring, rates, context line, two cards —
-    // and it is sized to fit the window rather than to scroll in it. A page
-    // that can be dragged invites the reader to look for something below the
-    // fold that is not there. The tiers below give the stack three sizes so a
-    // short window loses padding, not content.
     // Every tap on the ring and every repair pill goes through here, so the
     // face and the action cannot drift apart: the label the reader sees and
     // the thing that happens are one value.
@@ -214,11 +209,20 @@ fun DashboardScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // How much of the fixed stack this window can hold. The ring never
-        // changes size — everything else gives a little, in three steps, so a
-        // 700dp phone shows the whole page without a scroll while an 872dp one
-        // keeps the 0.9.4 composition pixel for pixel.
+        // The first screen is the whole page — on a phone.
+        //
+        // The stack is ring, rates, context line, two cards, and the tiers
+        // below give it three sizes so a short window loses padding rather
+        // than content. But a television's content area is shorter than any
+        // phone's (540dp against a phone's ~650), and no tier can make a
+        // 204dp ring plus two cards fit in that: without a scroll the exit
+        // card is simply cut off by the dock. So the scroll exists, and is
+        // only attached when the window is too short for the largest tier —
+        // on a phone it is not attached at all, which is what keeps the
+        // "no movement" rule true where it was measured.
         val metrics = homeMetricsFor(maxHeight)
+        val scrollState = rememberScrollState()
+        val scrollable = maxHeight < NO_SCROLL_MIN_HEIGHT
         // What the status slot says: a persistent condition, and nothing else.
         // The first-connect hint that used to live here was a second copy of
         // the ring's own "Tap to connect", 24dp below it — the ring already
@@ -231,6 +235,7 @@ fun DashboardScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier)
                 .padding(horizontal = StarveilSpacing.pageMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -1440,6 +1445,16 @@ private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
 }
 
 private val CONTEXT_SLOT_HEIGHT = 24.dp
+
+/**
+ * Below this content height the page scrolls.
+ *
+ * 620dp is the largest tier's own threshold: at or above it the full stack is
+ * meant to fit, and below it the tiers are already giving ground. A phone at
+ * 360x800 has about 650dp of content area and never reaches this branch; a
+ * 1080p television has about 540 and does.
+ */
+private val NO_SCROLL_MIN_HEIGHT = 620.dp
 
 /**
  * A condition that lasts, as opposed to a one-off confirmation.

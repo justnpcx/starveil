@@ -11,6 +11,9 @@ import kotlinx.coroutines.delay
  * honest.
  */
 interface TunnelControl {
+    /** Whether a tunnel is running right now. */
+    fun isUp(): Boolean
+
     /** Rebuild the tunnel; true when it came back up. */
     suspend fun restart(): Boolean
 }

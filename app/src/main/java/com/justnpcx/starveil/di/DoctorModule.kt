@@ -25,6 +25,8 @@ object DoctorModule {
     @Singleton
     fun tunnelControl(controller: ConnectionController): TunnelControl =
         object : TunnelControl {
+            override fun isUp(): Boolean = controller.isTunnelUp
+
             override suspend fun restart(): Boolean =
                 controller.restart() is ConnectionOutcome.Connected
         }

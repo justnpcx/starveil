@@ -270,6 +270,14 @@ class ConnectionController @Inject constructor(
      * machine and is re-armed by the caller (see `applyConfigChange`), which
      * is pinned by a test.
      */
+    /**
+     * Whether a tunnel is running, for callers that need the fact without
+     * owning the state machine — the doctor, which must not run a path probe
+     * against a tunnel that is not there.
+     */
+    val isTunnelUp: Boolean
+        get() = kernel.state.value == KernelState.Running
+
     suspend fun restart(): ConnectionOutcome {
         disconnect()
         return connect()
