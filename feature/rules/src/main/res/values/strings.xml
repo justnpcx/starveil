@@ -169,4 +169,7 @@
     <string name="site_lock_node">Node</string>
     <string name="site_lock_delete">Delete</string>
     <string name="site_lock_invalid">%1$s is gone — these sites are blocked</string>
+    <string name="site_lock_applying">Applying the lock to the running tunnel…</string>
+    <string name="site_lock_presets">Presets</string>
+    <string name="site_lock_ranges">+%1$d ranges</string>
 </resources>

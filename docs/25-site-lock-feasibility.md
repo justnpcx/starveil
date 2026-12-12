@@ -49,9 +49,17 @@ sniff
 | 一条锁覆盖多个域名后缀 | 预设七项各带一组 | 一条规则一个后缀列表，不按服务拆条 |
 | 规则数量 | 7 个预设 × 若干后缀 | 合并成一条 `domain_suffix` 列表，最多 7 条 |
 
-## 5. 预设七项
+## 5. 预设七项（已实现）
 
-Claude / ChatGPT / Gemini / Grok / Perplexity / DeepSeek / Cursor：各自一组 `domain_suffix`（如 `claude.ai`、`chatgpt.com`、`openai.com`、`gemini.google.com`、`grok.com`、`x.ai`、`perplexity.ai`、`deepseek.com`、`cursor.sh`、`cursor.com`）。名单集中在一个 Kotlin 对象里，跟随更新只改一处。
+Claude / ChatGPT / Gemini / Grok / Perplexity / DeepSeek / Cursor。集中表在
+`core/model/SiteLockPresets.kt`，每项带 `domains`（域名后缀）与 `cidrs`
+（运营商公开的地址段，能确认归属的才列）。地址段用于无 SNI 的兜底：字面 IP、
+ECH/DoH、或 sniff 超时的连接仍会被 `ip_cidr` 规则命中，不会落到 `final` 直连。
+预设按"地址段属于该服务自己"取舍，不把整个 CDN 段算进去。
+
+新增锁时点预设 chip 即把该项的域名与地址段填进输入框，再选节点保存；锁的
+`domains` 列同时承载两类目标，由 `SiteLockRules` 按形状拆成 `domain_suffix`
+与 `ip_cidr` 两条规则，不需要新表或迁移。
 
 ## 6. 结论
 
@@ -59,6 +67,8 @@ Claude / ChatGPT / Gemini / Grok / Perplexity / DeepSeek / Cursor：各自一组
 - 工作量集中在：锁模型 + 解析 + 规则头部插入 + Kill Switch 分支 + UI（列表、增删、状态）。
 - 建议实现顺序：模型与规则生成（可单测）→ Kill Switch 分支 → UI。
 
-## 7. 仍需你裁决的一点
+## 7. 已定案
 
-**锁定节点不可用时，是阻断（reject）还是放行（direct）？** 我建议阻断——"锁"的语义就是宁可不通，也不从别处出去；但这是产品决定，不是技术决定。
+锁定节点不可用时**阻断（reject）**。实现还补了两点：改名后按 server+port
+重新匹配（name 只用于同端点消歧，仍歧义则 fail closed）；被锁节点作为额外
+outbound 发进配置，不依赖当前选中节点，换节点不会解除锁。
