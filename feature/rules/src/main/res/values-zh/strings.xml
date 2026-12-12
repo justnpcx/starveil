@@ -150,4 +150,8 @@
     <string name="rules_move_bottom">置底</string>
     <!-- 内核连接事件流统计的命中数（RC）。 -->
     <string name="rules_hits_suffix">· %1$d 次</string>
+
+    <string name="rules_field_required">不能为空</string>
+    <string name="rules_field_invalid_domain">域名格式不正确</string>
+    <string name="rules_field_invalid_cidr">IP 或 CIDR 格式不正确</string>
 </resources>

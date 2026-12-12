@@ -386,8 +386,8 @@ private fun LinkPreview.describe(): String {
 /**
  * The in-page clipboard bar.
  *
- * A bar in the page, not a snackbar: the snackbar is where the FAB and the
- * gesture area live, so a suggestion there is both transient and in the way.
+ * A bar in the page, not a snackbar: a snackbar sits over the dock and the
+ * gesture area, so a suggestion there is both transient and in the way.
  * The bar is dismissed by ×, and by itself once the import succeeds.
  */
 @Composable

@@ -68,4 +68,6 @@
     <string name="editor_obfs_none">无</string>
 
     <string name="editor_hint_wireguard">WireGuard 是 endpoint 而不是 outbound——内核从顶层 endpoints 段加载它。</string>
+
+    <string name="editor_error_format">格式不正确</string>
 </resources>

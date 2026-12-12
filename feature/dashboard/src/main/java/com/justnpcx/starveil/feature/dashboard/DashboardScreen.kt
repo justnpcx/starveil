@@ -25,10 +25,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
@@ -157,13 +155,13 @@ fun DashboardScreen(
         }
     }
 
-    // Every page scrolls, in every orientation.
+    // The first screen is the whole page.
     //
-    // "Portrait never scrolls" was the rule that made a short phone's health
-    // card unreachable: the column overflowed, the overflow was clipped, and
-    // there was no gesture that could bring it back. A tall screen pays
-    // nothing for this — the column is shorter than the window, so the scroll
-    // never engages and the first screen is the same pixels it always was.
+    // The dashboard is a fixed stack — ring, rates, context line, two cards —
+    // and it is sized to fit the window rather than to scroll in it. A page
+    // that can be dragged invites the reader to look for something below the
+    // fold that is not there. The tiers below give the stack three sizes so a
+    // short window loses padding, not content.
     Box(modifier = Modifier.fillMaxSize()) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // How much of the fixed stack this window can hold. The ring never
@@ -176,12 +174,13 @@ fun DashboardScreen(
         // the ring's own "Tap to connect", 24dp below it — the ring already
         // carries the instruction, so the slot now costs nothing until there
         // is something to report.
-        val slotHasContent = persistent && noticeText != null
-        val slotHeight = if (metrics.collapseEmptySlot && !slotHasContent) 0.dp else metrics.contextSlot
+        // Fixed, not collapsed: a notice that appears must not push the two
+        // cards below it down. The slot is empty most of the time, and that
+        // is the price of a page that never moves under the reader.
+        val slotHeight = metrics.contextSlot
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = StarveilSpacing.pageMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -530,34 +529,6 @@ private fun ExitZone(
         mode == ExitCardMode.NOT_MEASURED ||
         mode == ExitCardMode.FAILED
 
-    if (mode == ExitCardMode.NONE) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = padding,
-                    top = StarveilSpacing.md,
-                    end = padding,
-                    bottom = padding,
-                ),
-        ) {
-            Text(
-                text = stringResource(R.string.dashboard_state_disconnected),
-                style = StarveilType.body.copy(fontWeight = FontWeight.SemiBold),
-                color = StarveilColors.ink2,
-                maxLines = 1,
-            )
-            Text(
-                text = stringResource(R.string.dashboard_exit_no_measurement),
-                style = StarveilType.label,
-                color = StarveilColors.ink3,
-                maxLines = 1,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        return
-    }
-
     val address = when (mode) {
         ExitCardMode.LIVE -> live?.address
         ExitCardMode.LAST -> last?.address
@@ -634,14 +605,14 @@ private fun ExitZone(
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = stringResource(R.string.dashboard_exit_last_session).uppercase(),
-                    style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 1.sp),
+                    style = StarveilType.techSmall.copy(letterSpacing = 1.sp),
                     color = StarveilColors.ink3,
                     maxLines = 1,
                 )
             } else {
                 Text(
                     text = stringResource(R.string.dashboard_exit_address).uppercase(),
-                    style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 1.05.sp),
+                    style = StarveilType.techSmall.copy(letterSpacing = 1.05.sp),
                     color = StarveilColors.ink3,
                     maxLines = 1,
                 )
@@ -652,7 +623,7 @@ private fun ExitZone(
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = address ?: "—",
-            style = StarveilType.numInline.copy(fontSize = 26.sp, lineHeight = 30.sp),
+            style = StarveilType.numHero,
             color = if (mode == ExitCardMode.LAST) StarveilColors.ink2 else StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -661,7 +632,7 @@ private fun ExitZone(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = meta,
-                style = StarveilType.label.copy(fontSize = 11.sp),
+                style = StarveilType.labelSmall,
                 color = StarveilColors.ink3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -693,7 +664,7 @@ private fun LiveChip() {
         }
         Text(
             text = stringResource(R.string.dashboard_bento_live),
-            style = StarveilType.tech.copy(fontSize = 9.sp, letterSpacing = 0.8.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.8.sp),
             color = StarveilColors.ok,
             maxLines = 1,
         )
@@ -961,7 +932,7 @@ private fun SpeedColumn(
             )
             Text(
                 text = parts.unit,
-                style = StarveilType.tech.copy(fontSize = 13.sp),
+                style = StarveilType.log,
                 color = StarveilColors.ink2,
                 // "B/s" was breaking after the slash on a narrow column: the
                 // unit is one token, not a word the layout may split.
@@ -1158,7 +1129,7 @@ private fun NodeZone(
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = stringResource(R.string.dashboard_switch),
-                style = StarveilType.label.copy(fontSize = 11.sp),
+                style = StarveilType.labelSmall,
                 color = StarveilColors.ink2,
                 maxLines = 1,
             )
@@ -1315,7 +1286,6 @@ private data class HomeMetrics(
      * the ring, and on a screen short of height a 24dp hole with nothing in it
      * is height spent on nothing.
      */
-    val collapseEmptySlot: Boolean,
 )
 
 private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
@@ -1329,7 +1299,6 @@ private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
         bottomGap = StarveilSpacing.md,
         rowPadding = 10.dp,
         recentRowMin = 40.dp,
-        collapseEmptySlot = true,
     )
     contentHeight >= 560.dp -> HomeMetrics(
         topGap = StarveilSpacing.sm,
@@ -1341,7 +1310,6 @@ private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
         bottomGap = StarveilSpacing.sm,
         rowPadding = StarveilSpacing.sm,
         recentRowMin = 36.dp,
-        collapseEmptySlot = true,
     )
     else -> HomeMetrics(
         topGap = StarveilSpacing.xs,
@@ -1353,7 +1321,6 @@ private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
         bottomGap = StarveilSpacing.xs,
         rowPadding = 6.dp,
         recentRowMin = 34.dp,
-        collapseEmptySlot = true,
     )
 }
 

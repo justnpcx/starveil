@@ -38,9 +38,11 @@ import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.NodeStatus
 import com.justnpcx.starveil.core.ui.components.LatencySparkline
 import com.justnpcx.starveil.core.ui.components.NodeHealthChart
+import com.justnpcx.starveil.core.ui.components.CardTone
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
-import com.justnpcx.starveil.core.ui.components.StarveilSkeletonRow
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
@@ -87,11 +89,10 @@ import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -229,7 +230,7 @@ fun ProfilesScreen(
     val clipboardSuggestion by viewModel.clipboardSuggestion.collectAsStateWithLifecycle()
     val subscriptionImport by viewModel.lastSubscriptionImport.collectAsStateWithLifecycle()
     val highlightedNode by viewModel.highlightedNode.collectAsStateWithLifecycle()
-    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
     val context = LocalContext.current
     // The second of the two moments the clipboard is read: the page coming back
     // to the foreground. Nothing polls, and Android's own "pasted from" notice
@@ -260,9 +261,9 @@ fun ProfilesScreen(
         viewModel.importMany(scannedLinks.joinToString("\n"))
         onScannedHandled()
     }
-    // Group management sits behind a long-press on a chip, because a tap has to
-    // stay the filter. Three stages, like the node delete: menu, then the
-    // rename or the confirmation.
+    // Group management sits behind the ⋮ that appears beside the tabs once a
+    // group is selected; a tap on a chip stays the filter. Three stages, like
+    // the node delete: menu, then the rename or the confirmation.
     var groupMenu by remember { mutableStateOf<ProxyGroup?>(null) }
     var groupToRename by remember { mutableStateOf<ProxyGroup?>(null) }
     var groupToDelete by remember { mutableStateOf<ProxyGroup?>(null) }
@@ -270,8 +271,8 @@ fun ProfilesScreen(
     // The node whose group is being changed.
     var movingProfile by remember { mutableStateOf<Profile?>(null) }
     var chainingProfile by remember { mutableStateOf<Profile?>(null) }
-    // Long-press a node for its actions. A tap has to stay "select", because
-    // that is what the dashboard connects to.
+    // A node's actions live behind its ⋮. A tap on the card stays "select",
+    // because that is what the dashboard connects to.
     var rowMenu by remember { mutableStateOf<Profile?>(null) }
     // Whether the timed-out nodes are back in the list. Remembered for the
     // visit, not persisted: the point of folding them is that the next visit is
@@ -281,10 +282,9 @@ fun ProfilesScreen(
     // its instant delete + undo, because a swipe cannot be a stray tap.
     var nodeToDelete by remember { mutableStateOf<Profile?>(null) }
     // One entry point, one panel. The same button opens the same sheet on the
-    // rules and scenes pages; only the sheet's content differs. The old
-    // speed-dial of pills was the wrong model: a FAB that fans out is for
-    // creating siblings, and importing a node is several channels into one
-    // destination.
+    // rules and scenes pages; only the sheet's content differs. A menu that
+    // fans out is for creating siblings, and importing a node is several
+    // channels into one destination.
     var addPanel by remember { mutableStateOf(false) }
     // Set by the empty state's "import a subscription": the panel opens with
     // that row already unfolded.
@@ -419,7 +419,7 @@ fun ProfilesScreen(
         val index = gridEntries.indexOfFirst {
             it is NodeGridEntry.Card && it.profile.id == id
         }
-        if (index >= 0) gridState.animateScrollToItem(index)
+        if (index >= 0) listState.animateScrollToItem(index)
         delay(HIGHLIGHT_MS)
         viewModel.clearHighlight()
     }
@@ -487,9 +487,9 @@ fun ProfilesScreen(
                     expanded = showGroupMenu,
                     onDismissRequest = { showGroupMenu = false },
                 ) {
-                    // The plus disc is gone; its one door moves here. The panel
-                    // it opens is unchanged — scan, clipboard, manual, share
-                    // link and subscription are still the five ways in.
+                    // The one door to the add panel. The panel it opens is
+                    // unchanged — scan, clipboard, manual, share link and
+                    // subscription are still the five ways in.
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.profiles_add_or_import)) },
                         onClick = {
@@ -649,9 +649,8 @@ fun ProfilesScreen(
                 if (usage != null) {
                     UsageBanner(info = usage)
                 }
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    state = gridState,
+                LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -661,11 +660,10 @@ fun ProfilesScreen(
                         top = StarveilSpacing.xs,
                         bottom = StarveilSpacing.lg,
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                 ) {
                     if (sections.isEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
+                        item {
                             // Two ways to end up with nothing, and they need
                             // different sentences: a search that matched
                             // nothing, and a filter that did.
@@ -692,13 +690,6 @@ fun ProfilesScreen(
                                 is NodeGridEntry.Empty ->
                                     "e-" + (entry.section.group?.id ?: 0L)
                                 NodeGridEntry.TimedOut -> "timed-out"
-                            }
-                        },
-                        span = { entry ->
-                            if (entry is NodeGridEntry.Card) {
-                                GridItemSpan(1)
-                            } else {
-                                GridItemSpan(maxLineSpan)
                             }
                         },
                     ) { entry ->
@@ -1665,7 +1656,7 @@ private fun GroupTab(
         )
         Text(
             text = count.toString(),
-            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
             color = if (selected) {
                 StarveilColors.onAccent.copy(alpha = 0.72f)
             } else {
@@ -1688,7 +1679,7 @@ private fun ActiveGroupCaption(group: ProxyGroup?, count: Int) {
     ) {
         Text(
             text = group?.name ?: stringResource(R.string.profiles_tab_all),
-            style = StarveilType.headline.copy(fontSize = 12.sp),
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1697,26 +1688,26 @@ private fun ActiveGroupCaption(group: ProxyGroup?, count: Int) {
         if (group != null) {
             Text(
                 text = "·",
-                style = StarveilType.tech.copy(fontSize = 9.5.sp),
+                style = StarveilType.techSmall,
                 color = StarveilColors.ink3,
                 maxLines = 1,
             )
             Text(
                 text = stringResource(group.mode.labelRes()).uppercase(),
-                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.6.sp),
+                style = StarveilType.techSmall.copy(letterSpacing = 0.6.sp),
                 color = StarveilColors.ink3,
                 maxLines = 1,
             )
         }
         Text(
             text = "·",
-            style = StarveilType.tech.copy(fontSize = 9.5.sp),
+            style = StarveilType.techSmall,
             color = StarveilColors.ink3,
             maxLines = 1,
         )
         Text(
             text = count.toString(),
-            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink3,
             maxLines = 1,
         )
@@ -1746,8 +1737,8 @@ private fun AutoCard(
     }
     StarveilCard(
         onClick = onClick,
-        shape = StarveilShapes.block,
-        face = if (auto) StarveilColors.accentSoft else StarveilColors.card,
+        block = true,
+        tone = if (auto) CardTone.ACCENT else CardTone.BASE,
         border = if (auto) {
             StarveilColors.accent.copy(alpha = 0.22f)
         } else {
@@ -1779,13 +1770,13 @@ private fun AutoCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.profiles_auto_title),
-                    style = StarveilType.headline.copy(fontSize = 13.5.sp),
+                    style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                     maxLines = 1,
                 )
                 Text(
                     text = sub,
-                    style = StarveilType.label.copy(fontSize = 10.sp),
+                    style = StarveilType.labelSmall,
                     color = StarveilColors.ink3,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1815,7 +1806,7 @@ private fun GroupSectionHeader(
     ) {
         Text(
             text = section.group?.name ?: stringResource(R.string.profiles_group_none),
-            style = StarveilType.headline.copy(fontSize = 13.sp),
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1824,20 +1815,20 @@ private fun GroupSectionHeader(
         if (section.group != null) {
             Text(
                 text = stringResource(section.group.mode.labelRes()).uppercase(),
-                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.6.sp),
+                style = StarveilType.techSmall.copy(letterSpacing = 0.6.sp),
                 color = StarveilColors.ink3,
                 maxLines = 1,
             )
         }
         Text(
             text = "·",
-            style = StarveilType.tech.copy(fontSize = 9.5.sp),
+            style = StarveilType.techSmall,
             color = StarveilColors.ink3,
             maxLines = 1,
         )
         Text(
             text = section.nodes.size.toString(),
-            style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.4.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink3,
             maxLines = 1,
         )
@@ -1883,11 +1874,11 @@ private fun NodeCard(
     StarveilCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onSelect,
-        shape = StarveilShapes.block,
-        face = when {
-            highlighted -> StarveilColors.selBg
-            selected -> StarveilColors.selBg.copy(alpha = 0.55f)
-            else -> StarveilColors.card
+        block = true,
+        tone = when {
+            highlighted -> CardTone.HIGHLIGHT
+            selected -> CardTone.SELECTED
+            else -> CardTone.BASE
         },
         border = if (selected) StarveilColors.accent else StarveilColors.glassBorder,
         borderWidth = if (selected) 1.5.dp else 1.dp,
@@ -1935,13 +1926,13 @@ private fun NodeCard(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = StarveilColors.ink,
-                minLines = 2,
+                minLines = 1,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
-                style = StarveilType.tech.copy(fontSize = 9.5.sp, letterSpacing = 0.2.sp),
+                style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
                 color = StarveilColors.ink3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1967,19 +1958,30 @@ private fun CardIconButton(
     onClick: () -> Unit,
     tint: androidx.compose.ui.graphics.Color,
 ) {
+    // 48dp of touch target around a 24dp visual: a ⋮ you have to hit with a
+    // remote, or with a thumb at the top of a card, is the one control on the
+    // row that cannot afford to be 24dp. The circle is the hit area's shape,
+    // not the glyph's.
     Box(
         modifier = Modifier
-            .size(24.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(15.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(15.dp),
+            )
+        }
     }
 }
 
@@ -2012,7 +2014,7 @@ private fun LatencyPill(reading: LatencyReading, onClick: () -> Unit) {
     ) {
         Text(
             text = text,
-            style = StarveilType.tech.copy(fontSize = 10.sp, letterSpacing = 0.2.sp),
+            style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
             color = ink,
             maxLines = 1,
         )
@@ -2046,243 +2048,6 @@ private fun SmallAction(
     }
 }
 
-@Composable
-private fun NodeRow(
-    profile: Profile,
-    health: NodeHealth?,
-    /** Non-null only when another row shows the same name. */
-    disambiguator: String?,
-    selected: Boolean,
-    /** True for the row an import just created or found. */
-    highlighted: Boolean = false,
-    showDivider: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onTestClick: () -> Unit,
-) {
-    val reading = latencyReading(profile, health)
-    val accent = StarveilColors.accent
-    val line = StarveilColors.divider
-    val status = health?.status ?: NodeStatus.UNTESTED
-    val rowFace by animateColorAsState(
-        targetValue = when {
-            highlighted -> StarveilColors.selBg
-            selected -> StarveilColors.selBg.copy(alpha = 0.55f)
-            else -> Color.Transparent
-        },
-        animationSpec = StarveilMotion.stateTransition(),
-        label = "node-face",
-    )
-    val rowEdge by animateColorAsState(
-        targetValue = if (selected) accent else Color.Transparent,
-        animationSpec = StarveilMotion.stateTransition(),
-        label = "node-edge",
-    )
-    // The latency reads as one pill: a tinted bed whose colour is the verdict.
-    // Green is "quick", amber is "usable but slow", red is "did not answer".
-    val latencyInk by animateColorAsState(
-        targetValue = when (reading) {
-            is LatencyReading.Value -> when {
-                reading.ms <= 90 -> StarveilColors.ok
-                reading.ms <= 220 -> StarveilColors.ink2
-                else -> StarveilColors.warn
-            }
-            LatencyReading.Timeout -> StarveilColors.err
-            LatencyReading.Untested -> StarveilColors.ink2
-        },
-        animationSpec = StarveilMotion.stateTransition(),
-        label = "latency-ink",
-    )
-    val latencyBed by animateColorAsState(
-        targetValue = when (reading) {
-            is LatencyReading.Value -> when {
-                reading.ms <= 90 -> StarveilColors.ok.copy(alpha = 0.12f)
-                reading.ms <= 220 -> StarveilColors.sunken
-                else -> StarveilColors.warn.copy(alpha = 0.13f)
-            }
-            LatencyReading.Timeout -> StarveilColors.err.copy(alpha = 0.12f)
-            LatencyReading.Untested -> Color.Transparent
-        },
-        animationSpec = StarveilMotion.stateTransition(),
-        label = "latency-bed",
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                if (showDivider) {
-                    drawLine(
-                        color = line,
-                        start = Offset(StarveilSpacing.lg.toPx(), size.height),
-                        end = Offset(size.width, size.height),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                }
-            }
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-                role = Role.Button,
-                onLongClickLabel = stringResource(R.string.profiles_node_long_press),
-            )
-            .heightIn(min = NODE_ROW_MIN_HEIGHT)
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(rowFace)
-            .border(1.dp, rowEdge, RoundedCornerShape(16.dp))
-            .padding(
-                start = 10.dp,
-                top = 12.dp,
-                end = 10.dp,
-                bottom = 12.dp,
-            ),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // The dot always says how the node is doing; being the current
-                // node is a different fact, and it is said at the other end of
-                // the row by a check. One mark, one meaning, one place.
-                StatusDot(status = status)
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                Text(
-                    text = profile.displayName(),
-                    // Regular weight: the name is an identifier in a list of
-                    // identifiers, not a heading. The card's header is the
-                    // heading, and the rows under it are its contents.
-                    style = StarveilType.body,
-                    color = StarveilColors.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                // The protocol, on the first line, for every row: two nodes
-                // that share a name are told apart by what they speak as much
-                // as by their port, and a reader should not have to open a row
-                // to find out which is which.
-                MetaBadge(
-                    label = profile.type.shortName(),
-                    bed = profile.type.protocolTone().bg,
-                    ink = profile.type.protocolTextColor(),
-                )
-                if (disambiguator != null) {
-                    Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                    Text(
-                        text = disambiguator,
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                    )
-                }
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                Row(
-                    modifier = Modifier
-                        .width(LATENCY_COLUMN_WIDTH)
-                        .clip(RoundedCornerShape(LATENCY_TOUCH_CORNER))
-                        .background(latencyBed, RoundedCornerShape(LATENCY_TOUCH_CORNER))
-                        .clickable(role = Role.Button, onClick = onTestClick)
-                        .padding(horizontal = StarveilSpacing.sm, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    when (reading) {
-                        is LatencyReading.Value -> {
-                            Text(
-                                text = reading.ms.toString(),
-                                style = StarveilType.numInline,
-                                color = latencyInk,
-                                maxLines = 1,
-                            )
-                            Text(
-                                text = " ms",
-                                style = StarveilType.tech,
-                                color = latencyInk.copy(alpha = 0.72f),
-                                maxLines = 1,
-                            )
-                        }
-                        LatencyReading.Timeout -> Text(
-                            text = stringResource(R.string.profiles_latency_timeout),
-                            style = StarveilType.tech,
-                            color = latencyInk,
-                            maxLines = 1,
-                        )
-                        LatencyReading.Untested -> Text(
-                            text = stringResource(R.string.profiles_latency_untested),
-                            style = StarveilType.tech,
-                            color = latencyInk,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                // The slot is always there, so the numbers stay in one column
-                // whether a row is current or not.
-                Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                    if (selected) {
-                        Icon(
-                            imageVector = StarveilIcons.Check,
-                            contentDescription = stringResource(R.string.profiles_node_current),
-                            tint = accent,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-            // The second line is the address, and nothing else. The group is
-            // the card's header, the protocol is the badge on the first line,
-            // and the chain is in the long-press menu — three facts that used
-            // to be repeated here in one run of grey text. The host is elided
-            // in the middle and the port is its own Text so it can never be the
-            // part that gets cut: "which port" is what tells two nodes on one
-            // host apart.
-            val address = middleEllipsis(profile.server, HOST_CHARS)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (profile.favorite) {
-                    Icon(
-                        imageVector = StarveilIcons.StarOutline,
-                        contentDescription = stringResource(R.string.profiles_favorites),
-                        tint = StarveilColors.ink2,
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                }
-                Text(
-                    text = address,
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Text(
-                    text = ":" + profile.port,
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-/**
- * The status dot (§6.3): green, grey, red.
- *
- * Carries a description because colour alone is not a signal for anyone using a
- * screen reader — the dot is the only place the window's verdict appears.
- */
-/**
- * The top of a node's sheet: who it is, what it speaks, and how it has been.
- *
- * The row can only carry a name, a protocol tag and a number; the sheet is
- * where the same node gets a face. The avatar is the protocol's family colour,
- * the same one the row's badge uses, so the sheet is recognisably the row
- * expanded rather than a second object.
- */
 @Composable
 private fun NodeDetailHeader(
     profile: Profile,
@@ -2372,7 +2137,7 @@ private fun ProtocolAvatar(label: String, tone: HubTone) {
     ) {
         Text(
             text = label,
-            style = StarveilType.headline.copy(fontSize = 15.sp),
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             maxLines = 1,
         )
@@ -2384,7 +2149,7 @@ private fun ProtocolAvatar(label: String, tone: HubTone) {
 private fun MetaBadge(label: String, bed: Color, ink: Color) {
     Text(
         text = label,
-        style = StarveilType.tech.copy(fontSize = 10.sp, letterSpacing = 0.4.sp),
+        style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
         color = ink,
         maxLines = 1,
         modifier = Modifier
@@ -2645,123 +2410,6 @@ private fun SearchFilterBar(
             }
         },
     )
-}
-
-/**
- * One group, as a card: a header, then its rows.
- *
- * The header is the group's identity and its facts in one line — name, mode,
- * count — plus the two things you can do without opening the menu: fold it, or
- * measure its nodes. The mode is a label, not a control: changing it stays in
- * the long-press menu, where it has always been, and the two shapes cannot be
- * mistaken for each other.
- */
-@Composable
-private fun GroupCard(
-    title: String,
-    modeLabel: String?,
-    count: Int,
-    collapsed: Boolean,
-    onToggle: () -> Unit,
-    onTest: () -> Unit,
-    onLongPress: (() -> Unit)?,
-    emptyText: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    StarveilCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .combinedClickable(
-                    onClick = onToggle,
-                    onLongClick = onLongPress,
-                    role = Role.Button,
-                )
-                .padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.sm,
-                    top = StarveilSpacing.xs,
-                    bottom = StarveilSpacing.xs,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = StarveilType.headline,
-                color = StarveilColors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (modeLabel != null) {
-                Text(
-                    text = modeLabel.uppercase(),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                )
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            }
-            Text(
-                text = count.toString(),
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button, onClick = onTest),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = StarveilIcons.Bolt,
-                    contentDescription = stringResource(R.string.profiles_group_test),
-                    tint = StarveilColors.accent,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            val chevron by animateFloatAsState(
-                targetValue = if (collapsed) 0f else 180f,
-                animationSpec = StarveilMotion.springSoft,
-                label = "group-chevron",
-            )
-            Icon(
-                imageVector = StarveilIcons.Down,
-                contentDescription = stringResource(
-                    if (collapsed) {
-                        R.string.profiles_group_expand
-                    } else {
-                        R.string.profiles_group_collapse
-                    },
-                ),
-                tint = StarveilColors.ink2,
-                modifier = Modifier
-                    .size(18.dp)
-                    .graphicsLayer { rotationZ = chevron },
-            )
-        }
-        if (!collapsed) {
-            StarveilDivider(startInset = StarveilSpacing.lg)
-            if (count == 0) {
-                Text(
-                    text = emptyText,
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = StarveilSpacing.lg,
-                            vertical = StarveilSpacing.md,
-                        ),
-                )
-            }
-            content()
-        }
-    }
 }
 
 /**
@@ -3312,18 +2960,68 @@ internal fun ProfileType.shortName(): String = when (this) {
 }
 
 
-/** The list's first read, as rows rather than a verdict. */
+/**
+ * The list's first read, in the shape the list will take.
+ *
+ * Tabs, then the Auto block, then one column of node cards — the same three
+ * things the page draws once the read lands, at the same heights. A skeleton
+ * of rows inside one card was a different page: the first frame jumped when
+ * the real cards replaced it.
+ */
 @Composable
 private fun NodesLoadingState() {
+    val alpha = rememberSkeletonAlpha()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = StarveilSpacing.pageMargin),
     ) {
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
-        StarveilCard {
-            repeat(SKELETON_ROWS) { index ->
-                StarveilSkeletonRow(showDivider = index != SKELETON_ROWS - 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + 2.dp)) {
+            repeat(3) { index ->
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier
+                        .width(if (index == 0) 58.dp else 76.dp)
+                        .height(34.dp),
+                    corner = 17.dp,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        StarveilCard(block = true) {
+            Column(modifier = Modifier.padding(StarveilSpacing.md)) {
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier.fillMaxWidth(0.42f).height(14.dp),
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier.fillMaxWidth(0.66f).height(11.dp),
+                )
+            }
+        }
+        repeat(SKELETON_ROWS) {
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            StarveilCard(block = true) {
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
+                    StarveilSkeletonBlock(
+                        alpha = alpha,
+                        modifier = Modifier.width(96.dp).height(16.dp),
+                        corner = 8.dp,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    StarveilSkeletonBlock(
+                        alpha = alpha,
+                        modifier = Modifier.fillMaxWidth(0.55f).height(13.dp),
+                    )
+                    Spacer(modifier = Modifier.height(5.dp))
+                    StarveilSkeletonBlock(
+                        alpha = alpha,
+                        modifier = Modifier.fillMaxWidth(0.38f).height(9.dp),
+                    )
+                }
             }
         }
     }

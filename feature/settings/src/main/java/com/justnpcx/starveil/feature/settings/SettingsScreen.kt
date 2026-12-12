@@ -17,10 +17,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.semantics.selected
-import com.justnpcx.starveil.core.model.AccentPreset
 import com.justnpcx.starveil.core.model.FontScale
-import com.justnpcx.starveil.core.ui.theme.accentToneFor
-import com.justnpcx.starveil.core.ui.theme.rememberDynamicAccentTone
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -85,8 +82,6 @@ import com.justnpcx.starveil.core.model.LocalApi
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.justnpcx.starveil.core.data.update.UpdateFailure
-import com.justnpcx.starveil.core.data.update.UpdateInstaller
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.R as UiR
@@ -129,7 +124,6 @@ fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val backupMessage by viewModel.backupMessage.collectAsStateWithLifecycle()
-    val updateState by viewModel.update.collectAsStateWithLifecycle()
 
     // The version a beta user should quote in a bug report. Read from the
     // installed package rather than duplicated in a string, which is the same
@@ -265,14 +259,6 @@ fun SettingsScreen(
         !showGeneral && !showAppearance && !showConnection && !showRouting &&
         !showBackup && !showAdvanced
 
-    LaunchedEffect(updateState) {
-        val ready = updateState as? UpdateUiState.Ready ?: return@LaunchedEffect
-        if (UpdateInstaller.canInstall(context)) {
-            context.startActivity(UpdateInstaller.intent(context, ready.file))
-            viewModel.clearUpdate()
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -339,56 +325,6 @@ fun SettingsScreen(
                             )
                         },
                     )
-                }
-                StarveilDivider(startInset = StarveilSpacing.lg)
-                // The accent family: five swatches, one of them ticked. A row
-                // of dots rather than a dropdown because the whole point of a
-                // preset list this short is that you can see all of them.
-                Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                    Text(
-                        text = stringResource(R.string.appearance_accent_title),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                    )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                    // The system's own colour is resolved here, once, and
-                    // handed to every swatch: the row has to draw the same
-                    // colour the theme is about to use.
-                    val dynamicTone = rememberDynamicAccentTone(StarveilColors.isDark)
-                    val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                    ) {
-                        // TEAL is retired (0.9.25): it sat next to PINE in hue
-                        // and made the row read as two greens. The enum value
-                        // stays for storage compatibility; the row does not
-                        // show it, and a stored TEAL resolves to STAR_BLUE.
-                        AccentPreset.entries
-                            .filter { it != AccentPreset.TEAL }
-                            .forEach { preset ->
-                            AccentSwatch(
-                                preset = preset,
-                                selected = preset == state.accentPreset,
-                                enabled = preset != AccentPreset.SYSTEM_DYNAMIC || dynamicSupported,
-                                dynamicTone = dynamicTone,
-                                onClick = { viewModel.setAccentPreset(preset) },
-                            )
-                        }
-                    }
-                    // Said, not hidden: on an older phone the row is greyed and
-                    // this line explains why, so nobody reports the missing
-                    // feature as a bug.
-                    if (!dynamicSupported) {
-                        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                        Text(
-                            text = stringResource(R.string.accent_system) + " · " +
-                                stringResource(R.string.accent_system_needs_android12),
-                            style = StarveilType.label,
-                            color = StarveilColors.ink3,
-                        )
-                    }
                 }
                 StarveilDivider(startInset = StarveilSpacing.lg)
                 Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
@@ -687,15 +623,6 @@ fun SettingsScreen(
             )
         }
 
-        UpdateDialog(
-            state = updateState,
-            onDismiss = viewModel::clearUpdate,
-            onDownload = viewModel::downloadUpdate,
-            onOpenInstallSettings = {
-                context.startActivity(UpdateInstaller.permissionSettings(context))
-            },
-        )
-
         if (confirmingTokenReset) {
             AlertDialog(
                 onDismissRequest = { confirmingTokenReset = false },
@@ -719,137 +646,6 @@ fun SettingsScreen(
             )
         }
     }
-
-/**
- * The failure, in the user's language.
- *
- * The data layer returns a closed set of reasons precisely so this can be a
- * `when` the compiler checks: a new reason without a sentence here is a build
- * error, not a dialog showing an internal string to someone who cannot act on
- * it. The sentence follows "Could not check for updates:" — a fragment, no
- * capital, no full stop.
- */
-@Composable
-private fun UpdateFailure.describe(): String = when (this) {
-    UpdateFailure.NoRelease -> stringResource(R.string.update_error_no_release)
-    UpdateFailure.RateLimited -> stringResource(R.string.update_error_rate_limited)
-    is UpdateFailure.Http -> stringResource(R.string.update_error_http, code)
-    UpdateFailure.Network -> stringResource(R.string.update_error_network)
-    UpdateFailure.Unreadable -> stringResource(R.string.update_error_unreadable)
-    is UpdateFailure.NoApkForDevice -> {
-        // Local, because a public property from another module does not smart
-        // cast.
-        val deviceAbi = abi
-        if (deviceAbi == null) {
-            stringResource(R.string.update_error_no_apk)
-        } else {
-            stringResource(R.string.update_error_no_apk_for, deviceAbi)
-        }
-    }
-    UpdateFailure.NoDownloadUrl -> stringResource(R.string.update_error_no_url)
-    UpdateFailure.SizeMismatch -> stringResource(R.string.update_error_size)
-    UpdateFailure.ChecksumMismatch -> stringResource(R.string.update_error_checksum)
-    UpdateFailure.SignatureMismatch -> stringResource(R.string.update_error_signature)
-}
-
-/**
- * One dialog for every step of the update flow.
- *
- * The alternative — a dialog per state — puts the wording for "checking" and
- * "downloading" in two places and lets them drift. The state decides the
- * buttons as well as the text: nothing to confirm while it is working, and
- * "install" only once the file has been verified.
- */
-@Composable
-private fun UpdateDialog(
-    state: UpdateUiState,
-    onDismiss: () -> Unit,
-    onDownload: (com.justnpcx.starveil.core.data.update.UpdateInfo) -> Unit,
-    onOpenInstallSettings: () -> Unit,
-) {
-    val context = LocalContext.current
-    when (state) {
-        UpdateUiState.Idle -> Unit
-
-        UpdateUiState.Checking -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_check)) },
-            text = { Text(stringResource(R.string.update_checking)) },
-            confirmButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.per_app_close)) }
-            },
-        )
-
-        is UpdateUiState.Available -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_available_title, state.info.version)) },
-            text = {
-                Text(
-                    text = state.info.notes.ifBlank { stringResource(R.string.update_notes_empty) },
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { onDownload(state.info) }) {
-                    Text(stringResource(R.string.update_download))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_later)) }
-            },
-        )
-
-        UpdateUiState.UpToDate -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_check)) },
-            text = { Text(stringResource(R.string.update_up_to_date)) },
-            confirmButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.per_app_close)) }
-            },
-        )
-
-        is UpdateUiState.Failed -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_check)) },
-            text = { Text(stringResource(R.string.update_failed, state.reason.describe())) },
-            confirmButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.per_app_close)) }
-            },
-        )
-
-        is UpdateUiState.DownloadFailed -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_check)) },
-            text = { Text(stringResource(R.string.update_download_failed, state.reason.describe())) },
-            confirmButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.per_app_close)) }
-            },
-        )
-
-        UpdateUiState.Downloading -> AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.update_downloading)) },
-            text = { CircularProgressIndicator() },
-            confirmButton = {},
-        )
-
-        is UpdateUiState.Ready -> if (!UpdateInstaller.canInstall(context)) {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.update_check)) },
-                text = { Text(stringResource(R.string.update_needs_permission)) },
-                confirmButton = {
-                    TextButton(onClick = onOpenInstallSettings) {
-                        Text(stringResource(R.string.update_open_settings))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_later)) }
-                },
-            )
-        }
-    }
-}
 
 /**
  * The passphrase prompt, shared by export and restore.
@@ -1198,92 +994,5 @@ private fun CardHeader(title: String, description: String) {
     ) {
         Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
         Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
-    }
-}
-
-
-/**
- * One accent swatch.
- *
- * The dot is the preset's own accent colour, and the tick is drawn in whatever
- * reads on it — white on a dark accent, the page colour on a light one — so the
- * mark never disappears into the swatch it is marking.
- */
-@Composable
-private fun AccentSwatch(
-    preset: AccentPreset,
-    selected: Boolean,
-    enabled: Boolean,
-    /** Resolved once by the caller; null when the platform has none. */
-    dynamicTone: com.justnpcx.starveil.core.ui.theme.AccentTone?,
-    onClick: () -> Unit,
-) {
-    val dark = StarveilColors.isDark
-    val tone = accentToneFor(dark, preset, dynamicTone)
-    val checkTint = if (dark) StarveilColors.bg else Color.White
-    // No dynamic colour to show: half blue, half teal, which is a swatch that
-    // says "from the system" without pretending to know which colour.
-    val halfAndHalf = preset == AccentPreset.SYSTEM_DYNAMIC && dynamicTone == null
-    val label = stringResource(
-        when (preset) {
-            AccentPreset.SYSTEM_DYNAMIC -> R.string.accent_system
-            AccentPreset.STAR_BLUE -> R.string.accent_star_blue
-            AccentPreset.VIOLET -> R.string.accent_violet
-            AccentPreset.TEAL -> R.string.accent_teal
-            AccentPreset.PINE -> R.string.accent_pine
-            AccentPreset.AMBER -> R.string.accent_amber
-        },
-    )
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.38f)
-            .semantics {
-                contentDescription = label
-                this.selected = selected
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .border(2.dp, tone.accent, CircleShape),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(if (halfAndHalf) Color.Transparent else tone.accent),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (halfAndHalf) {
-                Row(modifier = Modifier.matchParentSize()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .background(Color(0xFF0B57D0)),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .background(Color(0xFF00707E)),
-                    )
-                }
-            }
-            if (selected) {
-                Icon(
-                    imageVector = StarveilIcons.Check,
-                    contentDescription = null,
-                    tint = checkTint,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
     }
 }

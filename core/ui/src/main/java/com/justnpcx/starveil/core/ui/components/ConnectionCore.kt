@@ -63,6 +63,7 @@ import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilBrand
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
 import kotlin.math.PI
@@ -157,9 +158,10 @@ fun ConnectionCore(
     // sleeping standby ring should be still, and an animation nobody watches
     // is a battery bill. `infiniteRepeatable` rather than a while-loop so the
     // test framework's infinite-animation policy can cancel it.
+    val animations = LocalAnimationsEnabled.current
     val orbit = remember { Animatable(0f) }
-    LaunchedEffect(alive) {
-        if (!alive) {
+    LaunchedEffect(alive, animations) {
+        if (!alive || !animations) {
             orbit.snapTo(0f)
             return@LaunchedEffect
         }
@@ -178,8 +180,8 @@ fun ConnectionCore(
     // A very small scale breath, so the connected core reads as lit rather
     // than printed. It is a draw transform, never a layout size.
     val breath = remember { Animatable(0f) }
-    LaunchedEffect(live && state == ConnectionState.CONNECTED) {
-        if (!live || state != ConnectionState.CONNECTED) {
+    LaunchedEffect(live && state == ConnectionState.CONNECTED, animations) {
+        if (!live || state != ConnectionState.CONNECTED || !animations) {
             breath.snapTo(0f)
             return@LaunchedEffect
         }
@@ -202,7 +204,7 @@ fun ConnectionCore(
         val from = lastState
         lastState = state
         if (state != ConnectionState.CONNECTED || from == ConnectionState.CONNECTED) return@LaunchedEffect
-        if (!live) return@LaunchedEffect
+        if (!live || !animations) return@LaunchedEffect
         burst.snapTo(0f)
         burst.animateTo(1f, tween(durationMillis = StarveilMotion.BURST_MS, easing = FastOutSlowInEasing))
     }
@@ -233,22 +235,22 @@ fun ConnectionCore(
     // How far the ring leaves the circle. Small enough to stay a ring, large
     // enough that the edge is visibly alive.
     val amplitude by animateFloatAsState(
-        targetValue = when (state) {
+        targetValue = if (!animations) 0f else when (state) {
             ConnectionState.DISCONNECTED -> 0.006f
             ConnectionState.CONNECTING -> 0.009f
             ConnectionState.CONNECTED -> 0.014f
             ConnectionState.WARNING -> 0.010f
             ConnectionState.BLOCKED -> 0.008f
         },
-        animationSpec = StarveilMotion.springSoft,
+        animationSpec = if (animations) StarveilMotion.springSoft else tween(0),
         label = "core-lobes",
     )
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed && !busy) StarveilMotion.CORE_PRESSED_SCALE else 1f,
-        animationSpec = StarveilMotion.springSnappy,
+        targetValue = if (animations && pressed && !busy) StarveilMotion.PRESSED_SCALE else 1f,
+        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "core-press",
     )
 

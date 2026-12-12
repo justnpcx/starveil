@@ -156,4 +156,8 @@
     <string name="rules_move_bottom">Move to bottom</string>
     <!-- Hit counts from the kernel's connection stream (RC). -->
     <string name="rules_hits_suffix">· %1$d hits</string>
+
+    <string name="rules_field_required">Required</string>
+    <string name="rules_field_invalid_domain">Not a valid domain</string>
+    <string name="rules_field_invalid_cidr">Not a valid IP or CIDR</string>
 </resources>

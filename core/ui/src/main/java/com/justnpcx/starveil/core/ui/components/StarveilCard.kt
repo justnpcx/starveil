@@ -3,6 +3,7 @@ package com.justnpcx.starveil.core.ui.components
 import android.content.res.Configuration
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
@@ -51,6 +53,9 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
  * the inner one always looks like a mistake. A smaller object inside a card is
  * a [StarveilInnerCard] or a tinted block, not a second card.
  */
+/** The three faces a card may wear. A tinted card is still a card, not a new colour. */
+enum class CardTone { BASE, SELECTED, HIGHLIGHT, ACCENT }
+
 @Composable
 fun StarveilCard(
     modifier: Modifier = Modifier,
@@ -61,15 +66,23 @@ fun StarveilCard(
      * bounding rectangle and the corners leak.
      */
     onClick: (() -> Unit)? = null,
-    /** The face. Defaults to the palette's card; a tinted card is still a card. */
-    face: Color = StarveilColors.card,
-    shape: Shape = StarveilShapes.card,
+    /** Which of the three named faces this card wears. */
+    tone: CardTone = CardTone.BASE,
+    /** The tighter 20dp corner: a card that sits inside a page block. */
+    block: Boolean = false,
     /** The hairline. A selected card passes its accent here. */
     border: Color = StarveilColors.glassBorder,
     /** The hairline's weight; a selected card may sit a little heavier. */
     borderWidth: Dp = 1.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val face = when (tone) {
+        CardTone.BASE -> StarveilColors.card
+        CardTone.SELECTED -> StarveilColors.selBg.copy(alpha = 0.55f)
+        CardTone.HIGHLIGHT -> StarveilColors.selBg
+        CardTone.ACCENT -> StarveilColors.accentSoft
+    }
+    val shape = if (block) StarveilShapes.block else StarveilShapes.card
     // The day gets a contact shadow and a wide, weak one; the night gets one
     // deeper shadow, because a #1D1C1A card on #121211 is already separated by
     // value and a second shadow would only muddy the corner.
@@ -81,9 +94,16 @@ fun StarveilCard(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val touch = LocalConfiguration.current.touchscreen == Configuration.TOUCHSCREEN_FINGER
+    val animations = LocalAnimationsEnabled.current
+    // One pressed scale in the whole app: 0.97. A card that gives 2% and a hero
+    // that gives 3% are two different languages for the same gesture.
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && pressed && touch) 0.982f else 1f,
-        animationSpec = StarveilMotion.springSnappy,
+        targetValue = if (animations && onClick != null && pressed && touch) {
+            StarveilMotion.PRESSED_SCALE
+        } else {
+            1f
+        },
+        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "card-press",
     )
     Column(

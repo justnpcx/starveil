@@ -41,8 +41,8 @@ object StarveilSpacing {
     /** The page's left and right margin. Named so screens stop writing 24.dp. */
     val pageMargin = xl
 
-    /** The navigation bar's own height, above the system gesture inset. */
-    val navBarHeight = 80.dp
+    /** The floating dock's height, above the system gesture inset. */
+    val dockHeight = 66.dp
 
     /** The air a page keeps between its last row and the bar. */
     val navContentInset = 12.dp

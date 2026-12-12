@@ -218,14 +218,15 @@ class EditorFormTest {
     }
 
     @Test
-    fun `a half-filled obfs block is dropped rather than sent broken`() {
-        // Both obfs types require a password; emitting the type without it
-        // fails at connect, which is worse than not emitting it.
-        val settings = validForm(ProfileType.HYSTERIA2)
+    fun `a half-filled obfs block is an error, not a silent drop`() {
+        // Both obfs types require a password. The form used to drop the block
+        // and build a profile anyway, which read as "the setting did nothing";
+        // it is a field error now, so the form cannot save it at all.
+        val form = validForm(ProfileType.HYSTERIA2)
             .copy(obfsType = "salamander", obfsPassword = "")
-            .toProfile()!!.settings as com.justnpcx.starveil.core.model.Hysteria2Settings
 
-        assertNull(settings.obfs)
+        assertEquals(EditorError.REQUIRED, form.validate()[EditorField.OBFS_PASSWORD])
+        assertNull(form.toProfile())
     }
 
     @Test

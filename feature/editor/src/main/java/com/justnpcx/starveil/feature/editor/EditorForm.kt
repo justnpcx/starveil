@@ -39,6 +39,15 @@ enum class EditorField {
     WG_PEER_ENDPOINT,
     WG_PEER_PORT,
     WG_MTU,
+    FLOW,
+    VMESS_SECURITY,
+    SNI,
+    FINGERPRINT,
+    TRANSPORT_PATH,
+    TRANSPORT_HOST,
+    WG_ALLOWED_IPS,
+    OBFS_PASSWORD,
+    REALITY_SHORT_ID,
 }
 
 /** Why a field was rejected. The UI turns these into strings; the logic stays pure. */
@@ -48,6 +57,9 @@ enum class EditorError {
 
     /** Not a number, or outside the allowed range. */
     INVALID_NUMBER,
+
+    /** A value the protocol cannot carry: an unknown method, a malformed host. */
+    INVALID_FORMAT,
 }
 
 /**
@@ -185,6 +197,43 @@ data class EditorForm(
         // error rather than a failure much later at connect time.
         if (security == SecurityMode.REALITY && realityPublicKey.isBlank()) {
             errors[EditorField.REALITY_PUBLIC_KEY] = EditorError.REQUIRED
+        }
+
+        // Values with a closed set, or a shape the kernel would reject. Blank is
+        // still "use the default" for every one of them.
+        if (flow.isNotBlank() && flow.trim() !in VLESS_FLOWS) {
+            errors[EditorField.FLOW] = EditorError.INVALID_FORMAT
+        }
+        if (vmessSecurity.isNotBlank() && vmessSecurity.trim() !in VMESS_SECURITIES) {
+            errors[EditorField.VMESS_SECURITY] = EditorError.INVALID_FORMAT
+        }
+        if (ssMethod.isNotBlank() && ssMethod.trim() !in SS_METHODS) {
+            errors[EditorField.METHOD] = EditorError.INVALID_FORMAT
+        }
+        if (sni.isNotBlank() && !validHostName(sni.trim())) {
+            errors[EditorField.SNI] = EditorError.INVALID_FORMAT
+        }
+        if (fingerprint.isNotBlank() && fingerprint.trim() !in FINGERPRINTS) {
+            errors[EditorField.FINGERPRINT] = EditorError.INVALID_FORMAT
+        }
+        if (transportPath.isNotBlank() && !transportPath.trim().startsWith("/")) {
+            errors[EditorField.TRANSPORT_PATH] = EditorError.INVALID_FORMAT
+        }
+        if (transportHost.isNotBlank() && !validHostName(transportHost.trim())) {
+            errors[EditorField.TRANSPORT_HOST] = EditorError.INVALID_FORMAT
+        }
+        if (wgAllowedIps.isNotBlank() &&
+            wgAllowedIps.split(',').any { !validCidr(it.trim()) }
+        ) {
+            errors[EditorField.WG_ALLOWED_IPS] = EditorError.INVALID_FORMAT
+        }
+        // Obfs is a pair: a type without a password used to be dropped whole at
+        // build time, which read as "the setting did nothing".
+        if (obfsType.isNotBlank() && obfsPassword.isBlank()) {
+            errors[EditorField.OBFS_PASSWORD] = EditorError.REQUIRED
+        }
+        if (realityShortId.isNotBlank() && !validShortId(realityShortId.trim())) {
+            errors[EditorField.REALITY_SHORT_ID] = EditorError.INVALID_FORMAT
         }
 
         // Optional numbers: blank is fine, garbage is not.
@@ -421,3 +470,56 @@ data class EditorForm(
             type == ProfileType.HYSTERIA2 || type == ProfileType.TUIC
     }
 }
+
+private val VLESS_FLOWS = setOf("xtls-rprx-vision", "xtls-rprx-vision-udp443")
+
+private val VMESS_SECURITIES = setOf("auto", "none", "zero", "aes-128-gcm", "chacha20-poly1305")
+
+private val SS_METHODS = setOf(
+    "aes-128-gcm",
+    "aes-192-gcm",
+    "aes-256-gcm",
+    "chacha20-ietf-poly1305",
+    "chacha20-poly1305",
+    "xchacha20-ietf-poly1305",
+    "2022-blake3-aes-128-gcm",
+    "2022-blake3-aes-256-gcm",
+    "2022-blake3-chacha20-poly1305",
+    "none",
+    "plain",
+)
+
+private val FINGERPRINTS = setOf(
+    "chrome", "firefox", "safari", "ios", "android", "edge", "360", "qq", "random",
+)
+
+/** A host name or an address literal: no scheme, no port, no spaces. */
+private val HOST_NAME = Regex("^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$")
+
+private fun validHostName(value: String): Boolean =
+    value.length <= 253 && HOST_NAME.matches(value) && !value.contains("..")
+
+private val IPV4 = Regex("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})(/(\\d{1,2}))?$")
+
+private fun validCidr(value: String): Boolean {
+    if (value.isEmpty()) return false
+    val address = value.substringBefore('/')
+    val prefixText = value.substringAfter('/', "")
+    val prefix = prefixText.ifEmpty { null }?.toIntOrNull()
+    if (prefixText.isNotEmpty() && prefix == null) return false
+
+    IPV4.matchEntire(value)?.let { match ->
+        val octets = (1..4).map { match.groupValues[it].toInt() }
+        if (octets.any { it > 255 }) return false
+        return (prefix ?: 32) in 0..32
+    }
+    if (!address.contains(':')) return false
+    return runCatching {
+        java.net.InetAddress.getByName(address) is java.net.Inet6Address &&
+            (prefix ?: 128) in 0..128
+    }.getOrDefault(false)
+}
+
+/** REALITY's short id: up to 16 hex digits, in pairs. */
+private fun validShortId(value: String): Boolean =
+    value.length <= 16 && value.length % 2 == 0 && value.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }

@@ -116,6 +116,53 @@ object StarveilType {
         letterSpacing = 0.88.sp, // 0.08em at 11sp
     )
 
+    /**
+     * The exit address on the dashboard: the one number that proves the tunnel
+     * leaves where it should, so it is the one number allowed to be this large.
+     */
+    val numHero = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 26.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.6).sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /**
+     * A row's name inside a dense card: the headline's weight at the size the
+     * node cards and group headers use. Separate from [headline] because a
+     * 17sp name inside a 13sp row wins the hierarchy the row is meant to keep.
+     */
+    val rowTitle = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+    )
+
+    /**
+     * The technical annotation at its smallest: badge labels, counts inside a
+     * chip, the port under a node name. Same face and tracking family as [tech],
+     * one step down, because these sit inside a 13sp row and [tech] would win
+     * the hierarchy it is supposed to lose.
+     */
+    val techSmall = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 9.5.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.76.sp,
+    )
+
+    /** [label] one step down: the quiet caption under a 13sp title. */
+    val labelSmall = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+    )
+
     /** A number inside a list: latency, counts. */
     val numInline = TextStyle(
         fontFamily = MonoFamily,

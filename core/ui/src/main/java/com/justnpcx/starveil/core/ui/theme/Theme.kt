@@ -18,8 +18,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.justnpcx.starveil.core.model.AccentPreset
 import com.justnpcx.starveil.core.model.FontScale
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
 
 /** The palette in force, as a CompositionLocal. */
 val LocalStarveilPalette = staticCompositionLocalOf { LightPalette }
@@ -193,7 +194,8 @@ private fun StarveilPalette.scheme(base: ColorScheme): ColorScheme {
         onError = if (dark) Color(0xFF3B0907) else Color.White,
         errorContainer = card,
         onErrorContainer = err,
-        scrim = Color.Black,
+        // Warm black, like every shadow: pure black is banned on this page.
+        scrim = WarmShadow,
         inverseSurface = ink,
         inverseOnSurface = card,
         inversePrimary = accent,
@@ -228,31 +230,20 @@ internal val DarkScheme = DarkPalette.scheme(darkColorScheme())
 @Composable
 fun StarveilTheme(
     darkTheme: Boolean = false,
-    accent: AccentPreset = AccentPreset.STAR_BLUE,
     fontScale: FontScale = FontScale.STANDARD,
     content: @Composable () -> Unit,
 ) {
-    // The one preset whose colour is not ours: resolved here, at the theme
-    // entry, because this is the first place with a Context. Reading it in the
-    // composition (rather than caching it in a ViewModel) is what makes a
-    // wallpaper change reach the app: the system reports a configuration
-    // change, the composition re-runs, and the palette is rebuilt.
-    val dynamicTone = if (accent == AccentPreset.SYSTEM_DYNAMIC) {
-        rememberDynamicAccentTone(darkTheme)
-    } else {
-        null
-    }
-    val palette = remember(darkTheme, accent, dynamicTone) {
-        paletteFor(darkTheme, accent, dynamicTone)
-    }
-    val scheme = remember(darkTheme, accent, dynamicTone) {
-        palette.scheme(if (darkTheme) darkColorScheme() else lightColorScheme())
-    }
+    // One accent: the star blue. The five presets (and Material You) are gone,
+    // so the palette is a constant of the mode and needs no memoisation.
+    val palette = if (darkTheme) DarkPalette else LightPalette
+    val scheme = if (darkTheme) DarkScheme else LightScheme
     // The type scale is fixed in sp, so the size setting is applied where sp is
     // resolved rather than by rewriting every token: one multiplier here moves
     // every label, heading and number in the app by the same factor.
     val density = LocalDensity.current
+    val animations = rememberAnimationsEnabled()
     CompositionLocalProvider(
+        LocalAnimationsEnabled provides animations,
         LocalStarveilPalette provides palette,
         LocalDensity provides Density(
             density = density.density,
@@ -266,30 +257,6 @@ fun StarveilTheme(
             content = content,
         )
     }
-}
-
-/**
- * The wallpaper's accent, or null where the platform has none.
- *
- * API 31 is where Material You arrived; below it there is no dynamic palette
- * and the caller falls back. The pair is deliberately the Material roles that
- * are designed to work together — primary on primaryContainer with
- * onPrimaryContainer on top — so no contrast correction is invented here.
- */
-@Composable
-fun rememberDynamicAccentTone(dark: Boolean): AccentTone? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
-    val context = LocalContext.current
-    val scheme = if (dark) {
-        dynamicDarkColorScheme(context)
-    } else {
-        dynamicLightColorScheme(context)
-    }
-    return AccentTone(
-        accent = scheme.primary,
-        selBg = scheme.primaryContainer,
-        selInk = scheme.onPrimaryContainer,
-    )
 }
 
 /**
@@ -317,9 +284,6 @@ object StarveilShapes {
 
     /** A block inside a card. */
     val block = RoundedCornerShape(20.dp)
-
-    /** The FAB: 56dp square with 18dp corners. */
-    val fab = RoundedCornerShape(18.dp)
 
     /** Material's slots, so a stock component lands on the same corners. */
     val material = androidx.compose.material3.Shapes(

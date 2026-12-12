@@ -1,26 +1,62 @@
 package com.justnpcx.starveil.core.ui.util
 
+import android.content.ContentResolver
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Whether the platform's animator scale is on.
+ * Whether the app may animate, for every component that would.
  *
- * A loading shimmer is decoration; a user who has turned animations off has
- * said they do not want it. Read once per composition: the setting changes by
- * leaving the app, and a second read on every frame would be a binder call in
- * a draw loop.
+ * One value, provided once by the theme, so a component does not each open its
+ * own content observer. The default is "yes": a preview or a test that has no
+ * theme still draws its final state.
+ */
+val LocalAnimationsEnabled = staticCompositionLocalOf { true }
+
+/**
+ * Whether the platform asks for motion.
+ *
+ * Read from the system's animation scales, which is what the accessibility
+ * "remove animations" switch and the developer option both write: either one
+ * at zero means the user asked for no motion, and the accessibility switch
+ * zeroes all three. It is observed rather than read once — the setting can
+ * change while the app is alive, and a value cached at first composition would
+ * keep animating after the user turned it off.
  */
 @Composable
 fun rememberAnimationsEnabled(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        ) != 0f
-    }
+    val resolver = LocalContext.current.contentResolver
+    return produceState(initialValue = animationsEnabled(resolver), resolver) {
+        val uris = listOf(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            Settings.Global.getUriFor(Settings.Global.TRANSITION_ANIMATION_SCALE),
+        )
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                value = animationsEnabled(resolver)
+            }
+        }
+        uris.forEach { resolver.registerContentObserver(it, false, observer) }
+        awaitDispose { resolver.unregisterContentObserver(observer) }
+    }.value
+}
+
+private fun animationsEnabled(resolver: ContentResolver): Boolean {
+    val animator = Settings.Global.getFloat(
+        resolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    )
+    val transition = Settings.Global.getFloat(
+        resolver,
+        Settings.Global.TRANSITION_ANIMATION_SCALE,
+        1f,
+    )
+    return animator != 0f && transition != 0f
 }

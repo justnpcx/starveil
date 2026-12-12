@@ -1,7 +1,6 @@
 package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /**
  * A two-or-more segment control: a trough, and one selected pill.
@@ -64,37 +63,25 @@ fun StarveilSegmented(
             .background(StarveilColors.segBg)
             .padding(4.dp),
     ) {
-        val pillWidth by animateDpAsState(
-            targetValue = maxWidth * (weights.getOrElse(index) { 1f } / total),
-            animationSpec = StarveilMotion.springSoftDp,
-            label = "segment-width",
-        )
-        val pillX by animateDpAsState(
-            targetValue = maxWidth * (weights.take(index).sum() / total),
-            animationSpec = StarveilMotion.springSoftDp,
-            label = "segment-x",
-        )
+        // No width or offset animation: both are layout properties, so every
+        // frame of the travel re-measures the row and re-lays-out every label
+        // in it. The fill is the selection, and a selection may land instantly.
+        val pillWidth = maxWidth * (weights.getOrElse(index) { 1f } / total)
+        val pillX = maxWidth * (weights.take(index).sum() / total)
         Box(
             modifier = Modifier
                 .offset(x = pillX)
                 .width(pillWidth)
                 .fillMaxHeight()
                 .clip(CircleShape)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            StarveilColors.accent,
-                            StarveilColors.accent.copy(alpha = 0.92f),
-                        ),
-                    ),
-                ),
+                .background(StarveilColors.selBg),
         )
         Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { i, label ->
                 val selected = i == index
                 val tint by animateColorAsState(
-                    targetValue = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
-                    animationSpec = StarveilMotion.stateTransition(),
+                    targetValue = if (selected) StarveilColors.selInk else StarveilColors.ink2,
+                    animationSpec = StarveilMotion.stateTransition(LocalAnimationsEnabled.current),
                     label = "segment-tint",
                 )
                 Box(

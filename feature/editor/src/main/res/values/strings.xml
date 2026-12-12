@@ -69,4 +69,6 @@
     <string name="editor_obfs_none">None</string>
 
     <string name="editor_hint_wireguard">WireGuard is an endpoint, not an outbound — the kernel loads it from the top-level endpoints section.</string>
+
+    <string name="editor_error_format">Invalid format</string>
 </resources>

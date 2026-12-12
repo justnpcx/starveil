@@ -1,6 +1,5 @@
 package com.justnpcx.starveil.feature.rules
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.clickable
@@ -77,7 +75,6 @@ import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RulePack
 import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
-import com.justnpcx.starveil.core.ui.components.rememberAppearance
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
@@ -141,11 +138,9 @@ fun RulesScreen(
     var flowExpanded by remember { mutableStateOf(false) }
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
     // not replay its entrance.
-    val appeared = rememberAppearance()
 
-    // "New rule" is a page action, not a floating disc. The disc sat over the
-    // rule-set action and the ad switch at the top of the list, and the Nodes
-    // tab already puts its one add door in this bar; one grammar for both.
+    // "New rule" is a page action: the bar already names the page, so the one
+    // way to add to it belongs there, as it does on Nodes and Scenes.
     val topBar = LocalTopBarActions.current
     DisposableEffect(topBar) {
         topBar?.content = {
@@ -560,8 +555,6 @@ private fun RuleRow(
 private val ORDER_COLUMN_WIDTH = 34.dp
 
 /** How wide the "there is more" fade is at the end of a scrolling row. */
-private val MATCHER_FADE = 32.dp
-
 /**
  * The last thing evaluated: traffic no rule matched.
  *
@@ -655,9 +648,7 @@ private fun FlowSection(
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.lg,
-                    // The plus disc floats over this corner: the copy stops
-                    // before it instead of running under it.
-                    end = 72.dp,
+                    end = StarveilSpacing.lg,
                     bottom = StarveilSpacing.lg,
                 ),
             )

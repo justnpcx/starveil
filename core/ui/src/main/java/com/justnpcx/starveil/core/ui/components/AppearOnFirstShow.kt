@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import kotlinx.coroutines.delay
 
 /** §5.2: how far an appearing row travels. */
@@ -63,9 +65,12 @@ fun AppearOnFirstShow(
     val isNew = remember(key) { seen.add(key) }
     var shown by remember(key) { mutableStateOf(!isNew) }
 
-    LaunchedEffect(key) {
+    val animations = LocalAnimationsEnabled.current
+    LaunchedEffect(key, animations) {
         if (isNew) {
-            delay(index.coerceAtMost(APPEAR_MAX_STAGGER_STEPS) * APPEAR_STAGGER_MS)
+            if (animations) {
+                delay(index.coerceAtMost(APPEAR_MAX_STAGGER_STEPS) * APPEAR_STAGGER_MS)
+            }
             shown = true
         }
     }
@@ -74,11 +79,15 @@ fun AppearOnFirstShow(
 
     AnimatedVisibility(
         visible = shown,
-        enter = fadeIn(animationSpec = StarveilMotion.stateTransition()) +
-            slideInVertically(
-                animationSpec = StarveilMotion.stateTransition(),
-                initialOffsetY = { travelPx },
-            ),
+        enter = if (animations) {
+            fadeIn(animationSpec = StarveilMotion.stateTransition()) +
+                slideInVertically(
+                    animationSpec = StarveilMotion.stateTransition(),
+                    initialOffsetY = { travelPx },
+                )
+        } else {
+            EnterTransition.None
+        },
         modifier = modifier,
     ) {
         content()

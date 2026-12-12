@@ -25,10 +25,49 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
-import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+
+/**
+ * The shimmer's current alpha.
+ *
+ * One pulse per screen, read once and handed to every placeholder: five blocks
+ * each starting their own infinite transition is five clocks for one rhythm,
+ * and they drift apart.
+ */
+@Composable
+fun rememberSkeletonAlpha(): Float {
+    val animations = LocalAnimationsEnabled.current
+    if (!animations) return 0.6f
+    val transition = rememberInfiniteTransition(label = "skeleton")
+    val value by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "skeleton-alpha",
+    )
+    return value
+}
+
+/** A single placeholder block: a pill, a line, or a whole card's worth. */
+@Composable
+fun StarveilSkeletonBlock(
+    alpha: Float,
+    modifier: Modifier = Modifier,
+    corner: Dp = 6.dp,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(corner))
+            .background(StarveilColors.segBg.copy(alpha = alpha)),
+    )
+}
 
 /**
  * A row-shaped placeholder, for a list that is still reading its data.
@@ -50,7 +89,7 @@ fun StarveilSkeletonRow(
 ) {
     val line = StarveilColors.divider
     val block = StarveilColors.segBg
-    val animations = rememberAnimationsEnabled()
+    val animations = LocalAnimationsEnabled.current
     val alpha = if (animations) {
         val transition = rememberInfiniteTransition(label = "skeleton")
         val value by transition.animateFloat(

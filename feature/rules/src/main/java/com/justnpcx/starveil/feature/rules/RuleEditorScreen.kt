@@ -86,9 +86,30 @@ fun RuleEditorScreen(
         }
     }
 
-    fun save() {
+    // Set when Save is pressed on something the kernel cannot use. The button
+    // is always live — a disabled Save with no reason is the worst answer a
+    // form can give — and the field says what is missing.
+    var error by remember { mutableStateOf<Int?>(null) }
+
+    fun validate(): Int? {
         val trimmed = value.trim()
-        if (trimmed.isEmpty()) return
+        if (trimmed.isEmpty()) return R.string.rules_field_required
+        return when (kind) {
+            MatcherKind.DOMAIN, MatcherKind.DOMAIN_SUFFIX ->
+                if (validHost(trimmed)) null else R.string.rules_field_invalid_domain
+            MatcherKind.DOMAIN_KEYWORD -> null
+            MatcherKind.IP_CIDR ->
+                if (validCidr(trimmed)) null else R.string.rules_field_invalid_cidr
+        }
+    }
+
+    fun save() {
+        val problem = validate()
+        if (problem != null) {
+            error = problem
+            return
+        }
+        val trimmed = value.trim()
         if (existing == null) {
             viewModel.add(kind, trimmed, action)
         } else {
@@ -140,10 +161,14 @@ fun RuleEditorScreen(
 
             StarveilTextField(
                 value = value,
-                onValueChange = { value = it },
+                onValueChange = {
+                    value = it
+                    error = null
+                },
                 label = stringResource(R.string.rules_field_value),
                 placeholder = valueExample(kind),
-                supportingText = valueHint(kind),
+                isError = error != null,
+                supportingText = error?.let { stringResource(it) } ?: valueHint(kind),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -185,7 +210,6 @@ fun RuleEditorScreen(
             StarveilButton(
                 text = stringResource(R.string.rules_save),
                 confirm = true,
-                enabled = value.isNotBlank(),
                 onClick = { save() },
                 modifier = Modifier.weight(1f),
             )
@@ -281,3 +305,35 @@ private fun valueHint(kind: MatcherKind): String = stringResource(
         MatcherKind.IP_CIDR -> R.string.rules_hint_cidr
     },
 )
+
+/** A host name: letters, digits, dots and hyphens, no scheme and no port. */
+private val HOST = Regex("^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
+
+private val IPV4 = Regex("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})(/(\\d{1,2}))?$")
+
+private fun validHost(value: String): Boolean =
+    value.length <= 253 && HOST.matches(value) && !value.contains("..")
+
+/**
+ * An address or a network, not a host name.
+ *
+ * IPv4 is checked by hand; IPv6 is handed to the platform only when the string
+ * already looks like a literal, so a typo can never turn into a DNS lookup.
+ */
+private fun validCidr(value: String): Boolean {
+    val address = value.substringBefore('/')
+    val prefixText = value.substringAfter('/', "")
+    val prefix = prefixText.ifEmpty { null }?.toIntOrNull()
+    if (prefixText.isNotEmpty() && prefix == null) return false
+
+    IPV4.matchEntire(value)?.let { match ->
+        val octets = (1..4).map { match.groupValues[it].toInt() }
+        if (octets.any { it > 255 }) return false
+        return (prefix ?: 32) in 0..32
+    }
+    if (!address.contains(':')) return false
+    return runCatching {
+        java.net.InetAddress.getByName(address) is java.net.Inet6Address &&
+            (prefix ?: 128) in 0..128
+    }.getOrDefault(false)
+}

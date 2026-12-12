@@ -177,7 +177,7 @@ fun ProfileEditorScreen(
                                 }
                                 if (form.supportsTransport) {
                                     Section(stringResource(R.string.editor_section_transport))
-                                    TransportFields(form, viewModel::update)
+                                    TransportFields(form, errors, viewModel::update)
                                 }
                             }
                         }
@@ -272,11 +272,13 @@ private fun SecurityFields(
         Field(
             label = R.string.editor_field_sni,
             value = form.sni,
+            error = errors[EditorField.SNI],
             onValueChange = { onChange(form.copy(sni = it)) },
         )
         Field(
             label = R.string.editor_field_fingerprint,
             value = form.fingerprint,
+            error = errors[EditorField.FINGERPRINT],
             onValueChange = { onChange(form.copy(fingerprint = it)) },
         )
         Toggle(
@@ -296,6 +298,7 @@ private fun SecurityFields(
         Field(
             label = R.string.editor_field_reality_short_id,
             value = form.realityShortId,
+            error = errors[EditorField.REALITY_SHORT_ID],
             onValueChange = { onChange(form.copy(realityShortId = it)) },
         )
         Toggle(
@@ -307,7 +310,11 @@ private fun SecurityFields(
 }
 
 @Composable
-private fun TransportFields(form: EditorForm, onChange: (EditorForm) -> Unit) {
+private fun TransportFields(
+    form: EditorForm,
+    errors: Map<EditorField, EditorError>,
+    onChange: (EditorForm) -> Unit,
+) {
     ChipRow(
         options = TransportType.entries,
         selected = form.transport,
@@ -330,11 +337,13 @@ private fun TransportFields(form: EditorForm, onChange: (EditorForm) -> Unit) {
             Field(
                 label = R.string.editor_field_transport_path,
                 value = form.transportPath,
+                error = errors[EditorField.TRANSPORT_PATH],
                 onValueChange = { onChange(form.copy(transportPath = it)) },
             )
             Field(
                 label = R.string.editor_field_transport_host,
                 value = form.transportHost,
+                error = errors[EditorField.TRANSPORT_HOST],
                 onValueChange = { onChange(form.copy(transportHost = it)) },
             )
         }
@@ -364,6 +373,7 @@ private fun ProtocolFields(
             Field(
                 label = R.string.editor_field_flow,
                 value = form.flow,
+                error = errors[EditorField.FLOW],
                 onValueChange = { onChange(form.copy(flow = it)) },
             )
         }
@@ -379,6 +389,7 @@ private fun ProtocolFields(
             Field(
                 label = R.string.editor_field_vmess_security,
                 value = form.vmessSecurity,
+                error = errors[EditorField.VMESS_SECURITY],
                 onValueChange = { onChange(form.copy(vmessSecurity = it)) },
             )
         }
@@ -407,6 +418,7 @@ private fun ProtocolFields(
                 Field(
                     label = R.string.editor_field_obfs_password,
                     value = form.obfsPassword,
+                    error = errors[EditorField.OBFS_PASSWORD],
                     onValueChange = { onChange(form.copy(obfsPassword = it)) },
                 )
             }
@@ -498,6 +510,7 @@ private fun WireGuardFields(
     Field(
         label = R.string.editor_field_wg_allowed_ips,
         value = form.wgAllowedIps,
+        error = errors[EditorField.WG_ALLOWED_IPS],
         onValueChange = { onChange(form.copy(wgAllowedIps = it)) },
     )
     Field(
@@ -587,6 +600,15 @@ private fun fieldFor(label: Int): EditorField? = when (label) {
     R.string.editor_field_wg_peer_endpoint -> EditorField.WG_PEER_ENDPOINT
     R.string.editor_field_wg_peer_port -> EditorField.WG_PEER_PORT
     R.string.editor_field_wg_mtu -> EditorField.WG_MTU
+    R.string.editor_field_flow -> EditorField.FLOW
+    R.string.editor_field_vmess_security -> EditorField.VMESS_SECURITY
+    R.string.editor_field_sni -> EditorField.SNI
+    R.string.editor_field_fingerprint -> EditorField.FINGERPRINT
+    R.string.editor_field_transport_path -> EditorField.TRANSPORT_PATH
+    R.string.editor_field_transport_host -> EditorField.TRANSPORT_HOST
+    R.string.editor_field_wg_allowed_ips -> EditorField.WG_ALLOWED_IPS
+    R.string.editor_field_obfs_password -> EditorField.OBFS_PASSWORD
+    R.string.editor_field_reality_short_id -> EditorField.REALITY_SHORT_ID
     else -> null
 }
 
@@ -761,6 +783,15 @@ private fun EditorField.labelRes(): Int = when (this) {
     EditorField.WG_PEER_ENDPOINT -> R.string.editor_field_wg_peer_endpoint
     EditorField.WG_PEER_PORT -> R.string.editor_field_wg_peer_port
     EditorField.WG_MTU -> R.string.editor_field_wg_mtu
+    EditorField.FLOW -> R.string.editor_field_flow
+    EditorField.VMESS_SECURITY -> R.string.editor_field_vmess_security
+    EditorField.SNI -> R.string.editor_field_sni
+    EditorField.FINGERPRINT -> R.string.editor_field_fingerprint
+    EditorField.TRANSPORT_PATH -> R.string.editor_field_transport_path
+    EditorField.TRANSPORT_HOST -> R.string.editor_field_transport_host
+    EditorField.WG_ALLOWED_IPS -> R.string.editor_field_wg_allowed_ips
+    EditorField.OBFS_PASSWORD -> R.string.editor_field_obfs_password
+    EditorField.REALITY_SHORT_ID -> R.string.editor_field_reality_short_id
 }
 
 @Composable
@@ -803,6 +834,7 @@ private fun <T> ChipRow(
 private fun EditorError.messageRes(): Int = when (this) {
     EditorError.REQUIRED -> R.string.editor_error_required
     EditorError.INVALID_NUMBER -> R.string.editor_error_number
+    EditorError.INVALID_FORMAT -> R.string.editor_error_format
 }
 
 private fun SecurityMode.labelRes(): Int = when (this) {

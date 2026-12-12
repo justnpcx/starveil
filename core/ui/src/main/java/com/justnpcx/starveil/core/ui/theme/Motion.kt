@@ -5,7 +5,6 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.unit.Dp
 
 /**
  * Motion spec — one source of truth for animation feel.
@@ -27,11 +26,18 @@ object StarveilMotion {
     /** 260ms, ease-out: decisive without a snap. */
     private val STATE_EASING = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
-    /** A state transition, for whatever is being animated. */
-    fun <T> stateTransition(): TweenSpec<T> = tween(durationMillis = 260, easing = STATE_EASING)
+    /**
+     * A state transition, for whatever is being animated.
+     *
+     * [enabled] is the system's answer, not the component's: when the user has
+     * asked for no motion, the duration is zero and the change lands as a cut.
+     */
+    fun <T> stateTransition(enabled: Boolean = true): TweenSpec<T> =
+        if (enabled) tween(durationMillis = 260, easing = STATE_EASING) else tween(0)
 
     /** Press feedback: fast, and no spring. */
-    fun <T> press(): TweenSpec<T> = tween(durationMillis = 120, easing = STATE_EASING)
+    fun <T> press(enabled: Boolean = true): TweenSpec<T> =
+        if (enabled) tween(durationMillis = 120, easing = STATE_EASING) else tween(0)
 
     /**
      * A small, local settle: the dock's selection pill, a segment, a badge.
@@ -50,12 +56,6 @@ object StarveilMotion {
         stiffness = 560f,
     )
 
-    /** [springSoft] for a size in dp: the dock's pill, a segment's fill. */
-    val springSoftDp: SpringSpec<Dp> = spring(
-        dampingRatio = 0.78f,
-        stiffness = 320f,
-    )
-
     /** Connecting rotation period (ms). */
     const val SPIN_PERIOD_MS = 1400
 
@@ -71,9 +71,6 @@ object StarveilMotion {
     /** The ring's one-shot bloom after a successful connect. */
     const val BURST_MS = 900
 
-    /** Scale while a control is pressed. */
-    const val PRESSED_SCALE = 0.98f
-
-    /** Scale the hero settles to under a finger. */
-    const val CORE_PRESSED_SCALE = 0.97f
+    /** The one pressed scale: cards, hub beds and the hero all give 3%. */
+    const val PRESSED_SCALE = 0.97f
 }

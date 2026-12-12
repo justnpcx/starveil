@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilBrand
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.WarmShadow
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -312,7 +313,7 @@ fun AddResultLine(
 private const val MAX_SHEET_FRACTION = 0.6f
 
 /** Light scrim: the page dims, the top bar included. */
-private val SCRIM_LIGHT = Color.Black.copy(alpha = 0.32f)
+private val SCRIM_LIGHT = WarmShadow.copy(alpha = 0.32f)
 
 /** Dark scrim: deeper, because the page is already dark. */
-private val SCRIM_DARK = Color.Black.copy(alpha = 0.55f)
+private val SCRIM_DARK = WarmShadow.copy(alpha = 0.55f)

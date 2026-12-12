@@ -59,9 +59,6 @@
     <string name="add_row_subscription_sub">拉取該位址下的全部節點</string>
     <string name="profiles_add_scan">掃描二維碼</string>
     <string name="profiles_add_subscription">新增訂閱</string>
-    <string name="profiles_fab_add_node">新增節點</string>
-    <string name="profiles_fab_import">匯入訂閱</string>
-    <string name="profiles_fab_scene">新增場景</string>
     <string name="profiles_dialog_import_title">匯入訂閱</string>
     <string name="profiles_dialog_subscription_hint">訂閱連結</string>
     <string name="profiles_dialog_add_node_title">新增節點</string>
