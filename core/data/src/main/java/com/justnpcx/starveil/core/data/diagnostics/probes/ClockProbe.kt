@@ -40,7 +40,7 @@ data class ClockResult(
  * than enough to catch a clock that is minutes or hours wrong.
  */
 @Singleton
-class ClockProbe @Inject constructor() {
+open class ClockProbe @Inject constructor() {
 
     open suspend fun probe(): ClockResult = withContext(Dispatchers.IO) {
         for (endpoint in ENDPOINTS) {

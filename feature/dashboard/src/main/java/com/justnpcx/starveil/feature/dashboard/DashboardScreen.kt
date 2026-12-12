@@ -131,10 +131,19 @@ fun DashboardScreen(
             hasTarget = state.selectedNodeName != null,
             hasAnyNode = state.pickerNodes.isNotEmpty(),
             vpnPermissionGranted = vpnGranted,
+            // Not wired: Android has no reliable "another VPN holds the
+            // tunnel" signal — VpnService.prepare() returns non-null for both
+            // that and a missing consent. See docs/26, decision 6.
+            vpnTaken = false,
             networkAvailable = networkAvailable,
             notice = state.notice,
             exitMeasured = state.exit != null,
             exitProbeFailed = state.exitProbeFailed,
+            presetDirect = state.presetDirect,
+            portalSuspected = state.portalSuspected,
+            clockSkewed = state.clockSkewed,
+            subscriptionExpired = state.subscriptionExpired,
+            quotaExhausted = state.quotaExhausted,
         ),
     )
     val lifecycleOwner = LocalLifecycleOwner.current
