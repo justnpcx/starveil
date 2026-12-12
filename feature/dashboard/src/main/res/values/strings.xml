@@ -61,6 +61,8 @@
     <string name="dashboard_hint_disconnect">Tap to disconnect</string>
     <string name="dashboard_hint_connecting">Bringing the tunnel up</string>
     <string name="dashboard_hint_blocked">Tap to retry</string>
+    <string name="dashboard_hint_wait">Waiting</string>
+    <string name="dashboard_view_diagnostics">View diagnostics</string>
 
     <string name="dashboard_exit_details_title">Exit</string>
     <string name="dashboard_exit_address">Exit IP</string>

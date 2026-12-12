@@ -55,6 +55,8 @@
     <string name="dashboard_hint_disconnect">點按斷開</string>
     <string name="dashboard_hint_connecting">正在建立隧道</string>
     <string name="dashboard_hint_blocked">點按重試</string>
+    <string name="dashboard_hint_wait">等待中</string>
+    <string name="dashboard_view_diagnostics">查看診斷</string>
 
     <string name="dashboard_exit_details_title">出口</string>
     <string name="dashboard_exit_address">出口 IP</string>
