@@ -43,6 +43,8 @@
     <string name="per_app_entry_count">%1$d apps have their own route</string>
     <string name="per_app_manage">Manage</string>
     <string name="per_app_close">Close</string>
+    <string name="per_app_group_configured">Configured (%1$d)</string>
+    <string name="per_app_group_all">All apps</string>
     <string name="per_app_explainer">Each app can follow the tunnel, leave the device directly, or use a specific node. This is applied when the tunnel is built, so it takes effect from the next connection.</string>
     <string name="per_app_search">Search apps</string>
     <string name="per_app_empty">No apps match.</string>

@@ -42,6 +42,8 @@
     <string name="per_app_entry_count">%1$d 个应用使用独立路由</string>
     <string name="per_app_manage">管理</string>
     <string name="per_app_close">关闭</string>
+    <string name="per_app_group_configured">已配置（%1$d）</string>
+    <string name="per_app_group_all">全部应用</string>
     <string name="per_app_explainer">每个应用都可以跟随隧道、直接出设备，或使用指定节点。该设置在建隧道时应用，因此下次连接才生效。</string>
     <string name="per_app_search">搜索应用</string>
     <string name="per_app_empty">没有匹配的应用。</string>
