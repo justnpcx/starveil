@@ -33,7 +33,7 @@
     <string name="hub_group_app">功能與系統</string>
     <string name="hub_connections_title">連線明細</string>
     <string name="hub_connections_sub">誰連了哪裡、命中哪條規則、走的哪個節點</string>
-    <string name="hub_export_title">匯出診斷包</string>
+    <string name="hub_export_title">匯出完整診斷包</string>
     <string name="hub_export_sub">版本、核心、DNS 統計、洩漏自檢與最近日誌，分享前先預覽</string>
     <string name="hub_scenes_sub">自動化預設與場景切換</string>
     <string name="hub_logs_sub">連線日誌與最近流向</string>

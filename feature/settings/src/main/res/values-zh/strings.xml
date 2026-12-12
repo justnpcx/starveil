@@ -221,12 +221,11 @@
     <string name="dns_log_stats">%1$d 次 · p50 %2$d ms · p95 %3$d ms · 回退 %4$d%% · 缓存 %5$d%%</string>
     <string name="dns_log_empty">暂无样本。</string>
     <string name="dns_log_empty_body">解析节点域名时才会产生记录。先连接一次，再回来看看。</string>
-    <string name="dns_log_refresh">刷新</string>
     <string name="dns_log_clear">清除</string>
-    <string name="dns_log_export">导出</string>
+    <string name="dns_log_export">复制 DNS 日志</string>
     <string name="dns_log_copied">已复制</string>
-    <string name="dns_log_preview_title">将要复制的内容</string>
-    <string name="dns_log_copy">复制</string>
+    <string name="dns_log_preview_title">DNS 日志</string>
+    <string name="dns_log_copy">复制 DNS 日志</string>
     <string name="dns_log_cancel">取消</string>
     <string name="dns_log_literal">（地址字面量）</string>
     <string name="dns_log_duration">%1$d ms</string>
@@ -242,7 +241,7 @@
     <string name="diagnostics_export_desc">版本、内核、DNS 统计、泄漏自检与最近日志，分享前先预览</string>
     <string name="diagnostics_preview_title">诊断包预览</string>
     <string name="diagnostics_preview_note">只在本机生成。不含节点链接、密码、Token、订阅地址、节点服务器地址与本地 API Token，也不会自动上传。</string>
-    <string name="diagnostics_preview_copy">复制</string>
+    <string name="diagnostics_preview_copy">复制诊断包</string>
     <string name="diagnostics_preview_cancel">取消</string>
 <string name="settings_dns_log_title">DNS 日志</string>
     <string name="settings_dns_log_ok">p50 %1$d ms · 低于 30 ms 预算 · %2$d 次</string>
@@ -291,7 +290,7 @@
     <string name="doctor_fixing">修复中…</string>
     <string name="doctor_fixed">已执行 %1$d 项修复，隧道已验证。</string>
     <string name="doctor_fix_broken">已执行 %1$d 项修复，但流量仍不通。</string>
-    <string name="doctor_copy_report">复制报告</string>
+    <string name="doctor_copy_report">复制自检报告</string>
     <string name="doctor_findings_more">显示全部 %1$d 项</string>
     <string name="doctor_findings_fewer">收起</string>
     <string name="diagnostics_hits_more">从未命中 / 未映射（%1$d）</string>

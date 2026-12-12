@@ -233,12 +233,11 @@
     <string name="dns_log_stats">%1$d samples · p50 %2$d ms · p95 %3$d ms · fallback %4$d%% · cache %5$d%%</string>
     <string name="dns_log_empty">No samples yet.</string>
     <string name="dns_log_empty_body">A lookup happens when a node hostname is resolved. Connect once, then come back.</string>
-    <string name="dns_log_refresh">Refresh</string>
     <string name="dns_log_clear">Clear</string>
-    <string name="dns_log_export">Export</string>
+    <string name="dns_log_export">Copy DNS log</string>
     <string name="dns_log_copied">Copied</string>
-    <string name="dns_log_preview_title">What will be copied</string>
-    <string name="dns_log_copy">Copy</string>
+    <string name="dns_log_preview_title">DNS log</string>
+    <string name="dns_log_copy">Copy DNS log</string>
     <string name="dns_log_cancel">Cancel</string>
     <string name="dns_log_literal">(address literal)</string>
     <string name="dns_log_duration">%1$d ms</string>
@@ -254,7 +253,7 @@
     <string name="diagnostics_export_desc">Version, kernel, DNS stats, leak check and recent log — preview before sharing</string>
     <string name="diagnostics_preview_title">Diagnostic bundle</string>
     <string name="diagnostics_preview_note">Generated on this device. No node link, password, token, subscription URL, node address or API token is included. Nothing is uploaded.</string>
-    <string name="diagnostics_preview_copy">Copy</string>
+    <string name="diagnostics_preview_copy">Copy bundle</string>
     <string name="diagnostics_preview_cancel">Cancel</string>
 <string name="settings_dns_log_title">DNS log</string>
     <string name="settings_dns_log_ok">p50 %1$d ms · within the 30 ms budget · %2$d samples</string>
@@ -303,7 +302,7 @@
     <string name="doctor_fixing">Fixing…</string>
     <string name="doctor_fixed">Applied %1$d fix(es); the tunnel verifies.</string>
     <string name="doctor_fix_broken">Applied %1$d fix(es); traffic still does not pass.</string>
-    <string name="doctor_copy_report">Copy report</string>
+    <string name="doctor_copy_report">Copy check report</string>
     <string name="doctor_findings_more">Show all %1$d findings</string>
     <string name="doctor_findings_fewer">Show fewer</string>
     <string name="diagnostics_hits_more">Never matched or unmapped (%1$d)</string>

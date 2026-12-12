@@ -10,6 +10,6 @@
     <string name="logs_no_matches_title">沒有匹配的日誌</string>
     <string name="logs_no_matches_body">目前搜尋或級別篩選沒有匹配項。</string>
 
-    <string name="logs_copy">複製可見</string>
+    <string name="logs_copy">複製可見日誌</string>
     <string name="logs_copied">已複製</string>
 </resources>

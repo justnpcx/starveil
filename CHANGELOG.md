@@ -114,6 +114,15 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   was the exit node's, repeated on every row and explained by a note under the
   table. Latency stays on the node list and the pickers, where it describes
   one node rather than a connection.
+- **The log copy lives in the top bar.** "Copy shown logs" sits next to the
+  page title and is disabled while there is nothing to copy; the row above the
+  list is gone. The DNS log loses its Refresh button — the page already ticks
+  every two seconds — leaving Clear as its one control.
+- **The four exports say what they carry.** "Export diagnostics" becomes
+  "Export full bundle" (confirm: "Copy bundle"), the doctor's report is "Copy
+  check report", the logs action is "Copy shown logs", and the DNS export is
+  "Copy DNS log" with a "DNS log" preview. Each name now matches its scope
+  instead of three of them sounding like the same artefact.
 - **The nodes skeleton is the page it loads** — tabs, an Auto block, one column
   of cards — and the picker no longer lists a node twice when it is already in
   the recent shelf.
