@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,6 +106,7 @@ private fun CompactTraffic(
             style = StarveilType.headline.copy(fontFeatureSettings = "tnum"),
             color = if (dim) StarveilColors.ink2 else StarveilColors.ink,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             softWrap = false,
         )
         Text(
@@ -111,6 +114,7 @@ private fun CompactTraffic(
             style = StarveilType.labelSmall,
             color = StarveilColors.ink3,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             softWrap = false,
             modifier = Modifier.padding(bottom = 2.dp),
         )
@@ -120,6 +124,7 @@ private fun CompactTraffic(
             style = StarveilType.labelSmall,
             color = StarveilColors.ink3,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             softWrap = false,
             modifier = Modifier.padding(bottom = 2.dp),
         )
@@ -151,6 +156,7 @@ private fun TileLabel(text: String, color: Color = StarveilColors.ink2) {
         style = StarveilType.label,
         color = color,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -179,11 +185,15 @@ internal fun NodeTile(
                     style = StarveilType.labelSmall,
                     color = StarveilColors.ink2,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val maxChars = (maxWidth.value / 9.6f).toInt().coerceAtLeast(4)
+                // The per-character allowance is measured at scale 1.0; a
+                // larger system font needs proportionally more room each.
+                val fontScale = LocalDensity.current.fontScale
+                val maxChars = (maxWidth.value / (9.6f * fontScale)).toInt().coerceAtLeast(4)
                 Text(
                     text = middleEllipsis(name, maxChars),
                     style = StarveilType.headline,
@@ -258,6 +268,7 @@ internal fun UsageTile(
                         color = StarveilColors.ink,
                         maxLines = 1,
                         softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp),
                     )
                     Text(
                         text = " " + parts.second,
@@ -375,6 +386,9 @@ internal fun SessionTile(
                 color = if (connected) StarveilColors.ink else StarveilColors.ink3,
                 maxLines = 1,
                 softWrap = false,
+                // The clock must never clip: a large system font shrinks the
+                // number rather than cut the seconds off it.
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp),
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
@@ -385,6 +399,7 @@ internal fun SessionTile(
                 style = StarveilType.labelSmall,
                 color = StarveilColors.ink3,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -473,7 +488,9 @@ internal fun ExitTile(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val full = address ?: "—"
                 val font = ipFontSizeSp(full)
-                val charWidth = font * 0.62f
+                // Same allowance as the node name: the estimate is for scale
+                // 1.0, and the rendered text grows with the system font.
+                val charWidth = font * 0.62f * LocalDensity.current.fontScale
                 val maxChars = (maxWidth.value / charWidth).toInt().coerceAtLeast(4)
                 Text(
                     text = if (address == null) full else middleEllipsis(compressIpv6(full), maxChars),
@@ -564,7 +581,7 @@ private fun RecentChip(node: RecentNodeUi, onClick: () -> Unit, modifier: Modifi
             color = StarveilColors.ink,
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Clip,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
         Spacer(modifier = Modifier.width(6.dp))

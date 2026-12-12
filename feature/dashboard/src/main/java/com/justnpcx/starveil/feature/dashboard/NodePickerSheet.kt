@@ -168,13 +168,17 @@ private fun PickerContent(
         nodes.filterNot { it.profile.id in seen }
     }
     Column(modifier = modifier.fillMaxWidth()) {
+        // The list is inset with the rest of the page: the rows used to carry
+        // the margin themselves and the shared component does not.
         NodeChoiceList(
             profiles = nodes.map { it.profile },
             isSelected = { it.id == selectedId },
             onSelect = { onSelect(it.id) },
             searchLabel = stringResource(R.string.dashboard_picker_search),
             emptyText = stringResource(R.string.dashboard_picker_no_match_plain),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = StarveilSpacing.pageMargin),
             height = null,
             auto = {
                 AutoRow(
@@ -265,8 +269,6 @@ private fun AutoRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = StarveilSpacing.pageMargin,
-                end = StarveilSpacing.pageMargin,
                 top = StarveilSpacing.sm,
                 bottom = StarveilSpacing.xs,
             )
