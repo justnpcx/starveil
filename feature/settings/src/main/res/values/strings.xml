@@ -223,9 +223,6 @@
     <string name="connections_status_closed">closed</string>
     <string name="connections_app_unknown">Unknown app</string>
     <string name="connections_metrics">%1$s · %2$s</string>
-    <string name="connections_latency">%1$d ms</string>
-    <string name="connections_latency_unknown">—</string>
-    <string name="connections_latency_note">Latency is the exit node\'s measured latency. The kernel records no round-trip time per connection, and when the node cannot be identified the column shows —.</string>
     <string name="connections_empty_title">No connections yet</string>
     <string name="connections_empty_body">Connect, then open a site — the kernel\'s first decision appears here.</string>
     <string name="connections_no_matches_title">No connection matches</string>

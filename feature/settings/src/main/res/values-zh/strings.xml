@@ -211,9 +211,6 @@
     <string name="connections_status_closed">已结束</string>
     <string name="connections_app_unknown">未知应用</string>
     <string name="connections_metrics">%1$s · %2$s</string>
-    <string name="connections_latency">%1$d ms</string>
-    <string name="connections_latency_unknown">—</string>
-    <string name="connections_latency_note">延迟列显示出口节点的实测延迟。内核不记录单条连接的往返耗时，无法确定出口节点时显示 —。</string>
     <string name="connections_empty_title">还没有连接记录</string>
     <string name="connections_empty_body">连接后打开一个网站，内核的第一条处理记录就会出现在这里。</string>
     <string name="connections_no_matches_title">没有符合条件的连接</string>

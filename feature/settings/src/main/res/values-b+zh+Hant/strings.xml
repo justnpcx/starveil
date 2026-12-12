@@ -211,9 +211,6 @@
     <string name="connections_status_closed">已結束</string>
     <string name="connections_app_unknown">未知應用</string>
     <string name="connections_metrics">%1$s · %2$s</string>
-    <string name="connections_latency">%1$d ms</string>
-    <string name="connections_latency_unknown">—</string>
-    <string name="connections_latency_note">延遲列顯示出口節點的實測延遲。核心不記錄單條連線的往返耗時，無法確定出口節點時顯示 —。</string>
     <string name="connections_empty_title">還沒有連線記錄</string>
     <string name="connections_empty_body">連線後開啟一個網站，核心的第一條處理記錄就會出現在這裡。</string>
     <string name="connections_no_matches_title">沒有符合條件的連線</string>

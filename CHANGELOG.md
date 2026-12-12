@@ -109,6 +109,11 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   rules and the scene editor share a searchable list. The scene editor keeps
   "keep the current node" and its groups pinned above the filter, so typing
   narrows the nodes without hiding the answer already chosen.
+- **The connection table keeps only what it knows.** The latency column is
+  gone: the kernel records no round-trip time per connection, so the figure
+  was the exit node's, repeated on every row and explained by a note under the
+  table. Latency stays on the node list and the pickers, where it describes
+  one node rather than a connection.
 - **The nodes skeleton is the page it loads** — tabs, an Auto block, one column
   of cards — and the picker no longer lists a node twice when it is already in
   the recent shelf.
