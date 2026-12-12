@@ -21,7 +21,7 @@
 | G2 收尾 | 模式组加场景生效感知提示（需 RulesViewModel 接场景状态）；去广告与市场包叠加文案只改了 rules_block_ads_desc 一句；设置搜索索引随拆组拆分（G3 同） |
 | G3 收尾 | 系统字号 1.3 下三页不裁切（真机）；存量升级不崩（无迁移，只需回归） |
 | G4 收尾 | 节点菜单行补图标；保活/语言/关于真机复核 |
-| **G5 P2** | 已做 8 项：`6b31310` secondary/WAIT hint；`b3b2b6e` 脱敏（(?i) 主机名 + JSON 凭据，测试）；`G5-3` findings 排序 + MANUAL 可见 + 进页自动跑（文案资源迁移、自家隧道误报未做）；`G5-4` 删 ConnectionPhase/HEAL_LADDER；`G5-5` 锁目标规范化 + 节点搜索 + 重复拒绝（编辑入口未做）；`G5-7` 字阶旁路清零（grep 无 `fontSize = 数字`）；`G5-10` 编辑器统一 trim + obfs 反向半填报错；`G5-11` 小组件暖瓷深浅两套。**剩余：G5-6（disallowed-isp/地区/bodyPrefix）、G5-8 骨架镜像、G5-9 减动效** |
+| **G5 P2** | 已做 8 项：`6b31310` secondary/WAIT hint；`b3b2b6e` 脱敏（(?i) 主机名 + JSON 凭据，测试）；`G5-3` findings 排序 + MANUAL 可见 + 进页自动跑（文案资源迁移、自家隧道误报未做）；`G5-4` 删 ConnectionPhase/HEAL_LADDER；`G5-5` 锁目标规范化 + 节点搜索 + 重复拒绝（编辑入口未做）；`G5-7` 字阶旁路清零（grep 无 `fontSize = 数字`）；`G5-10` 编辑器统一 trim + obfs 反向半填报错；`G5-11` 小组件暖瓷深浅两套。`G5-6` 已做：新增 `DISALLOWED_ISP`，classify 接 `bodyPrefix`（代理横幅优先于地区句，含 4 例单测）；地区锁页识别落地为 body 判定。**剩余：G5-8 骨架镜像、G5-9 减动效**；服务清单可配置本轮不做（默认四站点硬编码，docs 注明） |
 | **G6 P3** | 全部 6 项未做：CHANGELOG/docs 一致性（含 docs/26 VERIFYING、docs/27 编号、docs/02）、探针超时偏差注明、状态语义三修（ENDING 可达性/VPN_LOST 不误标 KS/vpnGranted 刷新）、死代码 lint、测试补强（T5 config 全量 build + GLOBAL_DIRECT 锁优先；T3 并发/体积上限）、CI actions 升版 |
 | **G7** | 诊断页重排未做：规则测试置顶、Doctor 吸收泄漏/链式/出口失败、命中 Top5 折叠、服务行 56、页名名实相符 |
 | **G8** | 节点页降高（NodeCard 72dp/Auto 56dp/头瘦身/测速入口收敛/用量行下线/延迟 pill 纳入可用率）与编辑器五卡化未做；场景页三组/单次命名/生效标记/删除确认未做；分应用两组未做 |
