@@ -112,6 +112,44 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   strings, and the imports, token and comments that still described a floating
   button.
 
+### Fixed
+
+- **The service check measures the tunnel, not the phone.** Its requests now
+  leave through the kernel's loopback SOCKS inbound, and the button is disabled
+  while nothing is connected. Before, the app's own sockets were outside its
+  tun, so the rows described a direct connection while claiming to describe
+  the current exit — and, with the tunnel down, the check sent plaintext DNS
+  and SNI for Google, YouTube, ChatGPT and Netflix out directly.
+- **The doctor reports what actually failed.** A kernel start or crash reason
+  is kept for the next run, and the card can copy the shareable report with
+  this device's node addresses and credentials removed.
+- **"Fix everything" no longer verifies without a tunnel.** A failed restart
+  used to leave the path probe measuring the phone's own connection, which
+  succeeded and read as "tunnel verified". The findings also refresh after the
+  plan instead of inviting a second tap at a problem already gone.
+- **The ring can name all six extra states.** Portal, clock skew, subscription
+  expiry, quota exhaustion and a direct-only preset now feed the face from the
+  probes and the stored subscription header. "Another VPN holds the tunnel"
+  is marked not applicable: `VpnService.prepare` cannot tell it apart from a
+  missing consent, so the app does not guess.
+- **Site locks are seven presets, and they survive a rename and a switch.**
+  Claude, ChatGPT, Gemini, Grok, Perplexity, DeepSeek and Cursor can be added
+  in one tap, each with its name suffixes and — where the operator publishes
+  them — address ranges, so an IP-literal or ECH connection still cannot fall
+  through to a direct route. A lock now matches on address and port with the
+  name only breaking a tie, is rebuilt into the running tunnel when added or
+  removed, and emits the locked node as an extra outbound even when it is not
+  the selected one. With the Kill Switch off, disconnecting with a lock in
+  force keeps a blocking tunnel up instead of dropping the tun and letting the
+  locked site out directly.
+- **The home page has no scroll dead zone, and the exit card no longer jumps.**
+  The scroll is attached unconditionally, so content that overflows can always
+  be reached and content that fits still does not move; the empty NONE state
+  now reserves its meta line like the other four.
+- **Usage is recorded on every refresh.** The periodic worker and the import
+  path store the quota header too, so the forecast can leave "gathering"
+  without the user opening the page and pulling.
+
 ## [0.9.40] — 2026-12-08
 
 ### Fixed
