@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,13 +28,16 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
+/** One titled band of the list: a folder, or the ungrouped remainder. */
+data class NodeChoiceSection(val title: String, val profiles: List<Profile>)
+
 /**
  * One searchable node list, for every place that asks "which node?".
  *
- * The lock dialog, the per-app dialog and the scene editor all need the same
- * two things: a filter over name and address, and a row that says which one is
- * chosen. Three copies drifted — one cut the list at eight, one had no search —
- * so the list lives here now.
+ * The lock dialog and the per-app dialog use the plain form. The home picker
+ * adds an Auto row, a recent band, folder bands and a trailing reading; those
+ * are optional slots rather than a second component, so a fix to the row or
+ * the filter reaches every caller.
  */
 @Composable
 fun NodeChoiceList(
@@ -43,19 +47,26 @@ fun NodeChoiceList(
     searchLabel: String,
     emptyText: String,
     modifier: Modifier = Modifier,
-    height: Dp = 260.dp,
+    height: Dp? = 260.dp,
+    auto: (@Composable () -> Unit)? = null,
+    recent: List<Profile> = emptyList(),
+    recentLabel: String? = null,
+    sections: List<NodeChoiceSection> = emptyList(),
+    trailing: (@Composable (Profile) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
-    val filtered = remember(profiles, query) {
-        if (query.isBlank()) {
+    val searching = query.isNotBlank()
+    val matches = remember(profiles, query) {
+        if (!searching) {
             profiles
         } else {
             profiles.filter {
-                it.name.contains(query, ignoreCase = true) ||
-                    it.server.contains(query, ignoreCase = true)
+                it.name.contains(query.trim(), ignoreCase = true) ||
+                    it.server.contains(query.trim(), ignoreCase = true)
             }
         }
     }
+
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs)) {
         StarveilTextField(
             value = query,
@@ -63,43 +74,114 @@ fun NodeChoiceList(
             label = searchLabel,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (filtered.isEmpty()) {
+        if (searching && matches.isEmpty()) {
             Text(
                 text = emptyText,
                 style = StarveilType.label,
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(vertical = StarveilSpacing.sm),
             )
+            return@Column
+        }
+        val listModifier = if (height != null) {
+            Modifier.fillMaxWidth().height(height)
         } else {
-            LazyColumn(modifier = Modifier.fillMaxWidth().height(height)) {
-                items(filtered, key = { it.id }) { profile ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { onSelect(profile) }
-                            .padding(vertical = StarveilSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = profile.displayName(),
-                                style = StarveilType.body,
-                                color = StarveilColors.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = profile.server + ":" + profile.port,
-                                style = StarveilType.techSmall,
-                                color = StarveilColors.ink3,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (isSelected(profile)) StarveilSelectedBadge(size = 18.dp)
+            Modifier.fillMaxWidth().fillMaxSize()
+        }
+        LazyColumn(modifier = listModifier) {
+            if (searching) {
+                items(matches, key = { it.id }) { profile ->
+                    NodeChoiceRow(profile, isSelected(profile), onSelect, trailing)
+                }
+                return@LazyColumn
+            }
+            if (auto != null) item(key = "auto") { auto() }
+            if (recent.isNotEmpty() && recentLabel != null) {
+                item(key = "recent-cap") { SectionLabel(recentLabel, recent.size) }
+                items(recent, key = { "r-" + it.id }) { profile ->
+                    NodeChoiceRow(profile, isSelected(profile), onSelect, trailing)
+                }
+            }
+            val shown = mutableSetOf<Long>()
+            sections.forEach { section ->
+                val members = section.profiles.filter { shown.add(it.id) }
+                if (members.isNotEmpty()) {
+                    item(key = "s-" + section.title) { SectionLabel(section.title, members.size) }
+                    items(members, key = { "m-" + it.id }) { profile ->
+                        NodeChoiceRow(profile, isSelected(profile), onSelect, trailing)
                     }
                 }
             }
+            // Recent nodes were already listed above; the remainder must not
+            // repeat them under a second heading.
+            val recentIds = recent.map { it.id }.toSet()
+            val rest = matches.filter { it.id !in recentIds && shown.add(it.id) }
+            if (rest.isNotEmpty()) {
+                item(key = "rest-cap") { SectionLabel(null, rest.size) }
+                items(rest, key = { "u-" + it.id }) { profile ->
+                    NodeChoiceRow(profile, isSelected(profile), onSelect, trailing)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(title: String?, count: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = StarveilSpacing.sm, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (title != null) {
+            Text(
+                text = title,
+                style = StarveilType.tech,
+                color = StarveilColors.ink3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Row(modifier = Modifier.weight(1f)) {}
+        }
+        Text(text = count.toString(), style = StarveilType.techSmall, color = StarveilColors.ink3)
+    }
+}
+
+@Composable
+private fun NodeChoiceRow(
+    profile: Profile,
+    selected: Boolean,
+    onSelect: (Profile) -> Unit,
+    trailing: (@Composable (Profile) -> Unit)?,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { onSelect(profile) }
+            .padding(vertical = StarveilSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = profile.displayName(),
+                style = StarveilType.body,
+                color = StarveilColors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = profile.server + ":" + profile.port,
+                style = StarveilType.techSmall,
+                color = StarveilColors.ink3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (trailing != null) {
+            trailing(profile)
+        } else if (selected) {
+            StarveilSelectedBadge(size = 18.dp)
         }
     }
 }

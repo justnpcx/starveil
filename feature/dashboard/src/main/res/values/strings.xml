@@ -99,6 +99,7 @@
     <string name="dashboard_picker_recent">Recent</string>
     <string name="dashboard_picker_manage">Manage nodes</string>
     <string name="dashboard_picker_no_match">No node matches \"%1$s\"</string>
+    <string name="dashboard_picker_no_match_plain">No node matches</string>
     <string name="dashboard_picker_group_none">No group</string>
     <string name="dashboard_exit_no_measurement">No exit measured yet</string>
 

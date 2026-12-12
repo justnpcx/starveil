@@ -92,6 +92,7 @@
     <string name="dashboard_picker_recent">最近</string>
     <string name="dashboard_picker_manage">管理節點</string>
     <string name="dashboard_picker_no_match">沒有符合「%1$s」的節點</string>
+    <string name="dashboard_picker_no_match_plain">沒有符合的節點</string>
     <string name="dashboard_picker_group_none">未分組</string>
     <string name="dashboard_exit_no_measurement">還沒有出口測量</string>
 
