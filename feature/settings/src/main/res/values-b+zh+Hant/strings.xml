@@ -284,4 +284,9 @@
     <string name="doctor_fixing">修復中…</string>
     <string name="doctor_fixed">已執行 %1$d 項修復，隧道已驗證。</string>
     <string name="doctor_fix_broken">已執行 %1$d 項修復，但流量仍不通。</string>
+
+    <string name="services_title">服務可用性</string>
+    <string name="services_body">檢查常用服務能否經目前路由存取。僅手動觸發：會消耗少量流量。</string>
+    <string name="services_run">檢查服務</string>
+    <string name="services_running">檢查中…</string>
 </resources>

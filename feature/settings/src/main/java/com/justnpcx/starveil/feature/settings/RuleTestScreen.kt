@@ -192,6 +192,7 @@ class RuleTestViewModel @Inject constructor(
     private val environment: com.justnpcx.starveil.core.data.diagnostics.probes.EnvironmentScanner,
     private val tunnelControl: com.justnpcx.starveil.core.data.diagnostics.doctor.TunnelControl,
     private val pathVerification: com.justnpcx.starveil.core.data.diagnostics.probes.PathVerification,
+    private val serviceChecker: com.justnpcx.starveil.core.data.diagnostics.services.ServiceChecker,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<RuleTestUiState>(RuleTestUiState.Loading)
@@ -217,6 +218,24 @@ class RuleTestViewModel @Inject constructor(
 
     private val _doctor = MutableStateFlow(DoctorUi())
     val doctor: StateFlow<DoctorUi> = _doctor.asStateFlow()
+
+    /** The service check: manual only, because it spends traffic and time. */
+    data class ServicesUi(
+        val running: Boolean = false,
+        val results: List<com.justnpcx.starveil.core.data.diagnostics.services.ServiceResult> = emptyList(),
+    )
+
+    private val _services = MutableStateFlow(ServicesUi())
+    val services: StateFlow<ServicesUi> = _services.asStateFlow()
+
+    fun runServiceCheck() {
+        if (_services.value.running) return
+        _services.value = ServicesUi(running = true)
+        viewModelScope.launch {
+            val results = serviceChecker.check()
+            _services.value = ServicesUi(running = false, results = results)
+        }
+    }
 
     /**
      * Runs every automatic remedy the current findings offer, as one plan.
@@ -438,6 +457,7 @@ fun RuleTestScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
     val doctor by viewModel.doctor.collectAsStateWithLifecycle()
+    val services by viewModel.services.collectAsStateWithLifecycle()
     val chain by viewModel.chain.collectAsStateWithLifecycle()
     val hits by viewModel.ruleHitsState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
@@ -569,6 +589,60 @@ fun RuleTestScreen(
                             ),
                             style = StarveilType.label,
                             color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
+        // ---- Services ------------------------------------------------------
+        StarveilCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                Text(
+                    text = stringResource(R.string.services_title),
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.services_body),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilButton(
+                    text = stringResource(
+                        if (services.running) R.string.services_running else R.string.services_run,
+                    ),
+                    enabled = !services.running,
+                    onClick = viewModel::runServiceCheck,
+                )
+                for (result in services.results) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = result.service.label,
+                            style = StarveilType.headline,
+                            color = StarveilColors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = result.status.name,
+                            style = StarveilType.techSmall,
+                            color = when (result.status) {
+                                com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.AVAILABLE ->
+                                    StarveilColors.ok
+                                com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.RESTRICTED ->
+                                    StarveilColors.warn
+                                else -> StarveilColors.err
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                        Text(
+                            text = result.latencyMs.toString() + " ms",
+                            style = StarveilType.techSmall,
+                            color = StarveilColors.ink3,
                         )
                     }
                 }
