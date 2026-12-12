@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
+import androidx.glance.LocalContext
 import androidx.glance.GlanceModifier
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
@@ -81,10 +82,23 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
     // resolved values from core/ui/theme/Palette.kt — the translucent card
     // material resolved over the page, so the widget stays readable on any
     // wallpaper.
-    val surface = ColorProvider(Color(0xFFF6F8FA)) // surfaceSolid
-    val dot = ColorProvider(if (connected) Color(0xFF1D7A3A) else Color(0xFF87878A)) // ok / ink3
-    val strong = ColorProvider(Color(0xFF1D1D1F)) // ink
-    val dim = ColorProvider(Color(0xFF6A6A6D)) // ink2
+    // The widget lives outside Compose's theme, so it reads the night mode
+    // itself. The two sets are the warm porcelain tokens, not the old cool
+    // greys the widget shipped with.
+    val dark = (LocalContext.current.resources.configuration.uiMode and
+        android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+    val surface = ColorProvider(if (dark) Color(0xFF1D1C1A) else Color(0xFFFFFDFA))
+    val dot = ColorProvider(
+        when {
+            connected && dark -> Color(0xFF81C995)
+            connected -> Color(0xFF137333)
+            dark -> Color(0xFF8E8A83)
+            else -> Color(0xFF74776F)
+        },
+    )
+    val strong = ColorProvider(if (dark) Color(0xFFE6E3DE) else Color(0xFF1F1F1F))
+    val dim = ColorProvider(if (dark) Color(0xFFC7C3BC) else Color(0xFF444746))
 
     Column(
         modifier = GlanceModifier
