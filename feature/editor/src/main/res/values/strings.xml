@@ -16,6 +16,7 @@
     <string name="editor_section_basic">Basic</string>
     <string name="editor_section_security">Security</string>
     <string name="editor_section_transport">Transport</string>
+    <string name="editor_section_quick">Quick fill</string>
     <string name="editor_section_protocol">%1$s settings</string>
     <string name="editor_section_wireguard">WireGuard</string>
 

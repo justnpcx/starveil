@@ -16,6 +16,7 @@
     <string name="editor_section_basic">基本</string>
     <string name="editor_section_security">安全</string>
     <string name="editor_section_transport">傳輸</string>
+    <string name="editor_section_quick">快速填充</string>
     <string name="editor_section_protocol">%1$s 設定</string>
     <string name="editor_section_wireguard">WireGuard</string>
 

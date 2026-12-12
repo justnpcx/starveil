@@ -19,12 +19,16 @@ import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.R as CoreR
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
 import com.justnpcx.starveil.core.ui.components.StarveilButton
+import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -125,40 +129,53 @@ fun ProfileEditorScreen(
                         .padding(StarveilSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                 ) {
-                    // The protocol is a chip in a row, not a page: switching it
-                    // swaps the field set and leaves the three shared fields
-                    // alone.
-                    ProtocolChips(selected = form.type, onSelect = viewModel::setType)
+                    // One card per question, like the rest of the app: quick
+                    // fill, the shared fields, the protocol's own fields, the
+                    // chain, then security and transport behind the fold.
+                    EditorCard(stringResource(R.string.editor_section_quick)) {
+                        // The protocol is a chip in a row, not a page: switching
+                        // it swaps the field set and leaves the shared fields
+                        // alone.
+                        ProtocolChips(selected = form.type, onSelect = viewModel::setType)
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        PasteLinkRow(
+                            autofilled = state.autofilled,
+                            onPaste = viewModel::pasteLink,
+                            onUndo = viewModel::undoAutofill,
+                        )
+                    }
 
-                    PasteLinkRow(
-                        autofilled = state.autofilled,
-                        onPaste = viewModel::pasteLink,
-                        onUndo = viewModel::undoAutofill,
-                    )
+                    EditorCard(stringResource(R.string.editor_section_basic)) {
+                        BasicFields(form, state.errors, viewModel::update)
+                    }
 
-                    BasicFields(form, state.errors, viewModel::update)
                     val currentFront = state.allProfiles.firstOrNull { it.nodeKey == form.frontNodeKey }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { showChainEditor = true }
-                            .padding(vertical = StarveilSpacing.sm),
-                    ) {
-                        Column {
-                            Text(
-                                text = stringResource(CoreR.string.core_chain_field),
-                                style = StarveilType.body,
-                                color = StarveilColors.ink,
-                            )
+                    EditorCard(stringResource(CoreR.string.core_chain_field)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) { showChainEditor = true }
+                                .padding(vertical = StarveilSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
                                 text = currentFront?.name ?: stringResource(CoreR.string.core_chain_none),
-                                style = StarveilType.label,
-                                color = StarveilColors.ink2,
+                                style = StarveilType.body,
+                                color = if (currentFront == null) StarveilColors.ink2 else StarveilColors.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                imageVector = StarveilIcons.Chevron,
+                                contentDescription = null,
+                                tint = StarveilColors.ink3,
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                     }
-                    Section(stringResource(R.string.editor_section_protocol, form.type.displayName()))
-                    ProtocolFields(form, state.errors, viewModel::update)
+
+                    EditorCard(stringResource(R.string.editor_section_protocol, form.type.displayName())) {
+                        ProtocolFields(form, state.errors, viewModel::update)
+                    }
 
                     // Everything a working link already carries is behind one
                     // row: the common case is name, address, port and a
@@ -188,12 +205,14 @@ fun ProfileEditorScreen(
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
                                 if (form.supportsSecurity) {
-                                    Section(stringResource(R.string.editor_section_security))
-                                    SecurityFields(form, state.errors, viewModel::update)
+                                    EditorCard(stringResource(R.string.editor_section_security)) {
+                                        SecurityFields(form, state.errors, viewModel::update)
+                                    }
                                 }
                                 if (form.supportsTransport) {
-                                    Section(stringResource(R.string.editor_section_transport))
-                                    TransportFields(form, errors, viewModel::update)
+                                    EditorCard(stringResource(R.string.editor_section_transport)) {
+                                        TransportFields(form, errors, viewModel::update)
+                                    }
                                 }
                             }
                         }
@@ -566,6 +585,26 @@ private fun PasswordField(
 }
 
 // --- small pieces ---------------------------------------------------------
+
+/**
+ * One card per question, the same grammar as the rest of the app: a small
+ * technical title and the fields under it. The page used to be bare sections
+ * in one column, which read as a different product from every other screen.
+ */
+@Composable
+private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    StarveilCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+            Text(
+                text = title.uppercase(),
+                style = StarveilType.tech,
+                color = StarveilColors.ink3,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            content()
+        }
+    }
+}
 
 @Composable
 private fun Section(title: String) {
