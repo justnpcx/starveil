@@ -137,6 +137,7 @@ fun ConnectionCore(
     val live = resumed && animationsEnabled
     val spinning = live && (state == ConnectionState.CONNECTING || busy)
     val alive = live && (state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING || busy)
+    val animations = LocalAnimationsEnabled.current
 
     // Connecting: the bright arc that travels around the ring.
     val spin = remember { Animatable(0f) }
@@ -149,29 +150,6 @@ fun ConnectionCore(
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
                 animation = tween(durationMillis = StarveilMotion.SPIN_PERIOD_MS, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        )
-    }
-
-    // The halo's slow orbit. Only while the tunnel is doing something: a
-    // sleeping standby ring should be still, and an animation nobody watches
-    // is a battery bill. `infiniteRepeatable` rather than a while-loop so the
-    // test framework's infinite-animation policy can cancel it.
-    val animations = LocalAnimationsEnabled.current
-    val orbit = remember { Animatable(0f) }
-    LaunchedEffect(alive, animations) {
-        if (!alive || !animations) {
-            orbit.snapTo(0f)
-            return@LaunchedEffect
-        }
-        orbit.animateTo(
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = StarveilMotion.HALO_PERIOD_MS,
-                    easing = LinearEasing,
-                ),
                 repeatMode = RepeatMode.Restart,
             ),
         )
@@ -197,18 +175,6 @@ fun ConnectionCore(
         )
     }
 
-    // The one-shot bloom on a successful connect.
-    val burst = remember { Animatable(1f) }
-    var lastState by remember { mutableStateOf(state) }
-    LaunchedEffect(state) {
-        val from = lastState
-        lastState = state
-        if (state != ConnectionState.CONNECTED || from == ConnectionState.CONNECTED) return@LaunchedEffect
-        if (!live || !animations) return@LaunchedEffect
-        burst.snapTo(0f)
-        burst.animateTo(1f, tween(durationMillis = StarveilMotion.BURST_MS, easing = FastOutSlowInEasing))
-    }
-
     val haptics = LocalHapticFeedback.current
     var previous by remember { mutableStateOf(state) }
     LaunchedEffect(state) {
@@ -231,21 +197,6 @@ fun ConnectionCore(
     val errColor = StarveilColors.err
     val idleRing = StarveilColors.standby
     val connected = state == ConnectionState.CONNECTED || state == ConnectionState.WARNING
-
-    // D5: the ring is a circle. The eight-lobe curve it used to carry was
-    // decoration on a readout; the state is told by colour and brightness,
-    // and a static edge is what makes the number the thing that moves.
-    val amplitude by animateFloatAsState(
-        targetValue = if (!animations) 0f else when (state) {
-            ConnectionState.DISCONNECTED -> 0f
-            ConnectionState.CONNECTING -> 0f
-            ConnectionState.CONNECTED -> 0f
-            ConnectionState.WARNING -> 0f
-            ConnectionState.BLOCKED -> 0f
-        },
-        animationSpec = if (animations) StarveilMotion.springSoft else tween(0),
-        label = "core-lobes",
-    )
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
