@@ -14,6 +14,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # The action runtime is moving from Node 20 to Node 24. Running the
+      # JavaScript actions on 24 now is the documented opt-in; without it every
+      # run prints a deprecation warning and will break when 20 is removed.
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 17
