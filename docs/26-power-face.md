@@ -1,13 +1,13 @@
 # 23 · T1 智能电源键状态机（PowerFace）
 
-> 来源：RainClash `lib/features/power/face.dart` 的 `resolvePowerFace`（27 态）与 `doctor/supervisor/health.dart` 的 `ConnectionPhase` / `HealStep`。只移植模型，不复制 Dart 代码。
+> 来源：参考实现 `lib/features/power/face.dart` 的 `resolvePowerFace`（27 态）与 `doctor/supervisor/health.dart` 的 `ConnectionPhase` / `HealStep`。只移植模型，不复制 Dart 代码。
 > 实现：`feature/dashboard/.../power/PowerFace.kt`（纯函数 + 单测），首页 `DashboardScreen` 消费。
 
 ## 1. 27 态映射表
 
 「已接线」= 首页当前有数据源，能在真机上触发；「仅模型」= 状态已存在、输入来自 T2/T4，探针落地前恒为 false；「不适用」= 与 Starveil 的产品形态无关，逐条写明原因。
 
-| # | RainClash 态 | Starveil | 状态 | 说明 |
+| # | 参考实现 态 | Starveil | 状态 | 说明 |
 |---|---|---|---|---|
 | 1 | noProfile | `NO_TARGET` | 已接线 | 没有任何选中的节点/分组 |
 | 2 | starting | `STARTING` | 已接线 | 连接中，环点按为 WAIT |
