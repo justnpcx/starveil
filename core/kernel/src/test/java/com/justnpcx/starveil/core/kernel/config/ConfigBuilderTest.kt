@@ -19,6 +19,7 @@ import com.justnpcx.starveil.core.model.RuleMatcher
 import com.justnpcx.starveil.core.model.RulePack
 import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.model.SecurityMode
+import com.justnpcx.starveil.core.model.SiteLock
 import com.justnpcx.starveil.core.model.ShadowsocksSettings
 import com.justnpcx.starveil.core.model.TlsOptions
 import com.justnpcx.starveil.core.model.TransportOptions
@@ -1483,6 +1484,19 @@ class ConfigBuilderTest {
 
         assertEquals("reject", rules[1]["action"])
         assertEquals(null, rules[1]["outbound"])
+    }
+
+    /**
+     * The Kill Switch's config blocks everything anyway, but a locked site is
+     * rejected by name too: the promise then does not rest on `final`, and a
+     * future allow-rule in this config cannot open a locked site by accident.
+     */
+    @Test
+    fun `the blocking config rejects a locked site explicitly`() {
+        val json = builder.buildBlocking(
+            locks = listOf(SiteLock(1L, listOf("claude.ai"), "n", "s", 443)),
+        )
+        assertTrue(json.contains("\"domain_suffix\":[\"claude.ai\"],\"action\":\"reject\""))
     }
 
 }

@@ -116,7 +116,7 @@ class ConnectionController @Inject constructor(
         if (alwaysBlocked) {
             // block(), not start(buildBlocking()): the bridge owns what
             // "blocking" means, and reports it through `blocking`.
-            val result = kernel.block()
+            val result = kernel.block(siteLocks.all())
             return ConnectionOutcome.Blocked(
                 started = result.isSuccess,
                 reason = result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() },
@@ -304,7 +304,7 @@ class ConnectionController @Inject constructor(
         if (!KillSwitchController.shouldBlockOnStart(mode, kernel.state.value == KernelState.Running)) {
             return
         }
-        kernel.block()
+        kernel.block(siteLocks.all())
     }
 
     /**

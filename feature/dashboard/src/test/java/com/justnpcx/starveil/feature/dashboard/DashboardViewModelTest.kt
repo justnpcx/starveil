@@ -1246,7 +1246,9 @@ private class RecordingKernel : KernelBridge {
         return Result.success(Unit)
     }
 
-    override suspend fun block(): Result<Unit> {
+    override suspend fun block(
+        locks: List<com.justnpcx.starveil.core.model.SiteLock>,
+    ): Result<Unit> {
         blocks++
         if (blockFails) {
             _blocking.value = false

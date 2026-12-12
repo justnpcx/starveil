@@ -255,7 +255,10 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
      *
      * It carries no node, so it never touches the user's credentials.
      */
-    fun buildBlocking(): String =
+    fun buildBlocking(
+        /** Locks are rejected explicitly, so the guarantee does not rest on `final`. */
+        locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
+    ): String =
         render(
             outbounds = listOf(blockOutbound()),
             endpoints = emptyList(),
@@ -268,6 +271,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             // and fails with `initialize cache-file: timeout`. Two files, one
             // per policy, is bounded and removes the contention entirely.
             cacheFileName = "cache-block.db",
+            // Every lock is unresolved here by definition — there is no proxy
+            // outbound to route to — so each one becomes `reject`. The final
+            // is already `block`, but saying it per site keeps the promise
+            // independent of the final: a future allow-rule in this config
+            // cannot open a locked site by accident.
+            siteLocks = locks.map { SiteLockRule(it.domains, null) },
         )
 
     /**
