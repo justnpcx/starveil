@@ -3036,6 +3036,16 @@ private fun NodesLoadingState() {
             .padding(horizontal = StarveilSpacing.pageMargin),
     ) {
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
+        // The search box is the page's first row; leaving it out made the
+        // first frame jump down by its height when the read landed.
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+            corner = 22.dp,
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + 2.dp)) {
             repeat(3) { index ->
                 StarveilSkeletonBlock(
@@ -3048,7 +3058,14 @@ private fun NodesLoadingState() {
             }
         }
         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-        StarveilCard(block = true) {
+        // The Auto block's real height, so the tabs and the first card do not
+        // move when the list arrives.
+        StarveilCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(70.dp),
+            block = true,
+        ) {
             Column(modifier = Modifier.padding(StarveilSpacing.md)) {
                 StarveilSkeletonBlock(
                     alpha = alpha,
@@ -3063,7 +3080,12 @@ private fun NodesLoadingState() {
         }
         repeat(SKELETON_ROWS) {
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            StarveilCard(block = true) {
+            StarveilCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(126.dp),
+                block = true,
+            ) {
                 Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
                     StarveilSkeletonBlock(
                         alpha = alpha,
