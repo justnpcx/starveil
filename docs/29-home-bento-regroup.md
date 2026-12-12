@@ -2,6 +2,26 @@
 
 > 基线 `27468c1`。分支 `feat/home-bento-regroup`。本文件是接续书：**已落地项勿重做**，剩余项按 G 号顺序做。
 
+## 下一次会话从这里开始（G9 首页弹层）
+
+> 复制下面这段给新会话即可，不需要重读任务书。
+
+```
+仓库 /root/Starveil，分支 feat/home-bento-regroup（PR #87，基线 main 27468c1）。
+继续 G9 第 1 项：首页切换弹层接入 NodeChoiceList。
+1. 给 core/ui/components/NodeChoiceList.kt 加四个可选槽：
+   auto: (@Composable () -> Unit)?、recent: List<Profile>、
+   groups: List<ProxyGroup>、trailing: (@Composable (Profile) -> Unit)?。
+   组件内搜索、行、选中标记、空态保持现有行为。
+2. 用组件替换 feature/dashboard/.../NodePickerSheet.kt 的 PickerContent 主体
+   （Auto 行、最近段、分组段、未分组段、延迟 pill 全部保留）；
+   删除弹层自带的 PickerSearch 与 searching 分支。
+3. 场景目标列表同样接入（用 header 槽保留「保持当前」）。
+4. 编译 + :feature:dashboard/:feature:rules 单测 + checkTranslations，
+   提交信息写 G9，推分支，等 CI 绿。
+已完成项见下方「已落地」，勿重做。
+```
+
 ## 已落地
 
 | 项 | 提交 | 结果 |
