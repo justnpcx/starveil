@@ -138,8 +138,6 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val themeMode by preferences.themeMode
                 .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
-            val fontScale by preferences.fontScale
-                .collectAsStateWithLifecycle(initialValue = FontScale.STANDARD)
             val systemDark = isSystemInDarkTheme()
             val dark = when (themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -163,27 +161,11 @@ class MainActivity : AppCompatActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 
-            // Text size is a density multiplier, and a density only lands on
-            // the next measure: what is already on screen has laid its text
-            // out, and a changed local does not by itself re-measure it. Keying
-            // the tree on the choice rebuilds it, which is what the system does
-            // when its own font size changes. The nav controller and the
-            // snackbar sit above the key, so the page you were on is still the
-            // page you are on after the switch.
             val navController = rememberNavController()
             val snackbarHostState = remember { SnackbarHostState() }
-            key(fontScale) {
-                StarveilTheme(darkTheme = dark, fontScale = fontScale) {
+            StarveilTheme(darkTheme = dark) {
                     StarveilShell(
                         navController = navController,
-                        darkTheme = dark,
-                        onToggleTheme = {
-                            // From "follow system", the button pins the
-                            // opposite of what is on screen. From a pin, it
-                            // flips the pin.
-                            val next = if (dark) ThemeMode.LIGHT else ThemeMode.DARK
-                            lifecycleScope.launch { preferences.setThemeMode(next) }
-                        },
                         snackbarHost = {
                             UndoSnackbarHost(
                                 requests = undoBus,
@@ -202,7 +184,6 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                 }
-            }
         }
     }
 

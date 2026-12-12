@@ -47,6 +47,7 @@ enum class EditorField {
     TRANSPORT_HOST,
     WG_ALLOWED_IPS,
     OBFS_PASSWORD,
+    OBFS_TYPE,
     REALITY_SHORT_ID,
 }
 
@@ -232,6 +233,11 @@ data class EditorForm(
         if (obfsType.isNotBlank() && obfsPassword.isBlank()) {
             errors[EditorField.OBFS_PASSWORD] = EditorError.REQUIRED
         }
+        // The other half of the pair: a password with no type used to be
+        // dropped silently at build time, which is a setting that vanishes.
+        if (obfsPassword.isNotBlank() && obfsType.isBlank()) {
+            errors[EditorField.OBFS_TYPE] = EditorError.REQUIRED
+        }
         if (realityShortId.isNotBlank() && !validShortId(realityShortId.trim())) {
             errors[EditorField.REALITY_SHORT_ID] = EditorError.INVALID_FORMAT
         }
@@ -258,7 +264,7 @@ data class EditorForm(
         if (validate().isNotEmpty()) return null
         return Profile(
             id = id,
-            name = name.ifBlank { server },
+            name = name.trim().ifBlank { server.trim() },
             type = type,
             server = server.trim(),
             port = ProfileValidation.parsePort(port) ?: return null,
@@ -272,36 +278,36 @@ data class EditorForm(
     private fun toSettings(): ProfileSettings = when (type) {
         ProfileType.VLESS -> VlessSettings(
             uuid = uuid.trim(),
-            flow = flow.ifBlank { null },
+            flow = flow.trim().ifBlank { null },
             tls = tls(),
             transport = transport(),
         )
 
         ProfileType.VMESS -> VmessSettings(
             uuid = uuid.trim(),
-            security = vmessSecurity.ifBlank { "auto" },
+            security = vmessSecurity.trim().ifBlank { "auto" },
             alterId = alterId.trim().toIntOrNull() ?: 0,
             tls = tls(),
             transport = transport(),
         )
 
         ProfileType.TROJAN -> TrojanSettings(
-            password = password,
+            password = password.trim(),
             tls = tls(),
             transport = transport(),
         )
 
         ProfileType.SHADOWSOCKS -> ShadowsocksSettings(
             method = ssMethod.trim(),
-            password = password,
+            password = password.trim(),
         )
 
         ProfileType.HYSTERIA2 -> Hysteria2Settings(
-            password = password,
+            password = password.trim(),
             // Both obfs types require a password; a half-filled block would be
             // rejected by the server, so it is only emitted when complete.
             obfs = if (obfsType.isNotBlank() && obfsPassword.isNotBlank()) {
-                ObfsOptions(type = obfsType, password = obfsPassword)
+                ObfsOptions(type = obfsType.trim(), password = obfsPassword.trim())
             } else {
                 null
             },
@@ -312,7 +318,7 @@ data class EditorForm(
 
         ProfileType.TUIC -> TuicSettings(
             uuid = uuid.trim(),
-            password = password,
+            password = password.trim(),
             congestionControl = tuicCongestion,
             udpRelayMode = tuicUdpRelay,
             tls = tls(),

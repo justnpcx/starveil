@@ -75,6 +75,8 @@
 
     <string name="profiles_new_node_title">选择协议</string>
     <string name="profiles_row_edit">编辑</string>
+    <string name="profiles_menu_operations">操作</string>
+    <string name="profiles_menu_manage">管理</string>
     <string name="profiles_row_share">分享</string>
 
     <string name="profiles_deleted">已删除 %1$s</string>

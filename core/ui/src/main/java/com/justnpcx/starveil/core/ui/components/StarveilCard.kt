@@ -70,6 +70,8 @@ fun StarveilCard(
     tone: CardTone = CardTone.BASE,
     /** The tighter 20dp corner: a card that sits inside a page block. */
     block: Boolean = false,
+    /** The home page's 24dp bento corner. */
+    tile: Boolean = false,
     /** The hairline. A selected card passes its accent here. */
     border: Color = StarveilColors.glassBorder,
     /** The hairline's weight; a selected card may sit a little heavier. */
@@ -82,7 +84,11 @@ fun StarveilCard(
         CardTone.HIGHLIGHT -> StarveilColors.selBg
         CardTone.ACCENT -> StarveilColors.accentSoft
     }
-    val shape = if (block) StarveilShapes.block else StarveilShapes.card
+    val shape = when {
+        tile -> StarveilShapes.tile
+        block -> StarveilShapes.block
+        else -> StarveilShapes.card
+    }
     // The day gets a contact shadow and a wide, weak one; the night gets one
     // deeper shadow, because a #1D1C1A card on #121211 is already separated by
     // value and a second shadow would only muddy the corner.
@@ -165,28 +171,6 @@ fun StarveilCard(
     )
 }
 
-/**
- * A block inside a card: a tinted well with no edge and no shadow.
- *
- * Use it for a gauge, a stat, a chart or a settings group that belongs to the
- * card above it. It is not a card: it has no hairline, so the eye reads one
- * surface with a recess rather than two stacked surfaces.
- */
-@Composable
-fun StarveilInnerCard(
-    modifier: Modifier = Modifier,
-    face: Color = StarveilColors.sunken,
-    shape: Shape = StarveilShapes.block,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(face),
-        content = content,
-    )
-}
 
 /**
  * A hairline inside a card, inset to the text column.

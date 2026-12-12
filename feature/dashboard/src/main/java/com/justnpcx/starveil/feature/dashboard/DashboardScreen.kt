@@ -123,7 +123,10 @@ fun DashboardScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val networkAvailable = rememberNetworkAvailable()
-    val vpnGranted = remember(context) { VpnService.prepare(context) == null }
+    // Re-read on every return to the foreground: consent can be granted or
+    // revoked in the system's VPN settings while the app is in the background,
+    // and a value computed once at composition never saw either.
+    var vpnGranted by remember(context) { mutableStateOf(VpnService.prepare(context) == null) }
     val face = resolvePowerFace(
         PowerInputs(
             connection = state.coreState,
@@ -150,7 +153,10 @@ fun DashboardScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> viewModel.onScreenVisible()
+                Lifecycle.Event.ON_START -> {
+                    vpnGranted = VpnService.prepare(context) == null
+                    viewModel.onScreenVisible()
+                }
                 Lifecycle.Event.ON_STOP -> viewModel.onScreenHidden()
                 else -> Unit
             }
@@ -168,19 +174,14 @@ fun DashboardScreen(
     // The notice whose details are open, if any. Held here rather than in the
     // view model: it is whether a dialog is showing, not what the app knows.
     var details by remember { mutableStateOf<DashboardNotice?>(null) }
-    var exitOpen by remember { mutableStateOf(false) }
     // The node picker is a sheet over this page, not a trip to the Nodes tab:
     // switching is a light, in-place decision; managing is the tab's job.
     var pickerOpen by remember { mutableStateOf(false) }
-    val cannotProbe = stringResource(R.string.dashboard_exit_not_connected)
     // The dialog describes a live measurement. When the tunnel goes down there
     // is nothing live left to describe, so the dialog closes with it instead
     // of hanging over a card that has fallen back to the last session.
     val connected = state.connectionState == ConnectionState.CONNECTED ||
         state.connectionState == ConnectionState.WARNING
-    LaunchedEffect(exitOpen, connected, state.exit) {
-        if (exitOpen && (!connected || state.exit == null)) exitOpen = false
-    }
 
     // A persistent notice is a condition that lasts until something changes —
     // it gets the fixed slot. Everything else is a one-off confirmation and
@@ -234,6 +235,9 @@ fun DashboardScreen(
         // threshold neither fit nor scrolled, and the bottom was unreachable.
         val metrics = homeMetricsFor(maxHeight)
         val scrollState = rememberScrollState()
+        val selectedProfile = state.pickerNodes
+            .firstOrNull { it.profile.id == state.selectedNodeId }
+            ?.profile
         // What the status slot says: a persistent condition, and nothing else.
         // The first-connect hint that used to live here was a second copy of
         // the ring's own "Tap to connect", 24dp below it — the ring already
@@ -259,13 +263,19 @@ fun DashboardScreen(
                 // Fixed in every state: everything below is measured from this
                 // box, so a state change must not move any of it.
                 diameter = ConnectionCoreGeometry.diameterDp.dp,
+                // The line under the ring says what a tap will do, so it comes
+                // from the action, not from the tunnel's state word. A WAIT
+                // state has no action, and "Tap to connect" there was a promise
+                // the tap did not keep.
                 hint = stringResource(
-                    when (state.coreState) {
-                        ConnectionState.DISCONNECTED -> R.string.dashboard_hint_connect
-                        ConnectionState.CONNECTING -> R.string.dashboard_hint_connecting
-                        ConnectionState.CONNECTED -> R.string.dashboard_hint_disconnect
-                        ConnectionState.BLOCKED -> R.string.dashboard_hint_blocked
-                        ConnectionState.WARNING -> R.string.dashboard_hint_disconnect
+                    when (face.primary) {
+                        PowerAction.WAIT -> R.string.dashboard_hint_wait
+                        PowerAction.CONNECT, PowerAction.RETRY -> R.string.dashboard_hint_connect
+                        PowerAction.DISCONNECT -> R.string.dashboard_hint_disconnect
+                        PowerAction.OPEN_NODES -> R.string.dashboard_action_nodes
+                        PowerAction.OPEN_DIAGNOSTICS -> R.string.dashboard_action_diagnostics
+                        PowerAction.OPEN_SETTINGS -> R.string.dashboard_action_settings
+                        PowerAction.OPEN_VPN_SETTINGS -> R.string.dashboard_action_vpn_settings
                     },
                 ),
                 label = stringResource(
@@ -291,7 +301,10 @@ fun DashboardScreen(
                 ),
             )
 
-            SpeedSection(state = state, modifier = Modifier.heightIn(min = metrics.telemetry))
+            CompactTrafficRow(
+                state = state,
+                modifier = Modifier.padding(top = StarveilSpacing.sm),
+            )
 
             // The context line sits under the group it explains, in a fixed
             // slot, so a state change cannot move anything below it. A failure
@@ -303,6 +316,21 @@ fun DashboardScreen(
                     .height(slotHeight),
                 contentAlignment = Alignment.Center,
             ) {
+                if (!persistent && face.secondary == PowerAction.OPEN_DIAGNOSTICS) {
+                    // The face's second way out, on the page rather than in a
+                    // menu: it is the entry the doctor exists for.
+                    Text(
+                        text = stringResource(R.string.dashboard_view_diagnostics),
+                        style = StarveilType.label,
+                        color = StarveilColors.accent,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(StarveilSpacing.xs))
+                            .clickable(role = Role.Button) {
+                                runAction(PowerAction.OPEN_DIAGNOSTICS)
+                            }
+                            .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                    )
+                }
                 if (persistent && noticeText != null) {
                     val expandable = notice is DashboardNotice.KernelRefused
                     Text(
@@ -328,49 +356,71 @@ fun DashboardScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(metrics.cardGap))
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
-            // One card, two zones: the node above, the exit below. They were
-            // two cards because they were two objects; they are one object now
-            // — the connection — and a single edge says so without repeating
-            // the card grammar twice on one screen.
-            ConnectionCard(
-                state = state,
-                face = face,
-                onAction = ::runAction,
-                onOpenPicker = { pickerOpen = true },
-                onOpenDetails = { exitOpen = true },
-                onRetry = viewModel::retryExitProbe,
-                // The last-session snapshot has a Connect button of its own;
-                // it goes through the same consent path as the ring.
-                // With no tunnel there is nothing to probe through: asking
-                // would go out directly and overwrite the last session's
-                // snapshot with a measurement of the phone's own connection.
-                // Say so instead, and leave the snapshot alone.
-                onCannotProbe = {
-                    scope.launch {
-                        snackbar.showSnackbar(
-                            cannotProbe,
-                            duration = SnackbarDuration.Short,
-                        )
-                    }
-                },
-                padding = metrics.cardPadding,
-                rowPadding = metrics.rowPadding,
-            )
+            // Row one: the node (two thirds) and the quota (one third).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+            ) {
+                NodeTile(
+                    name = state.selectedNodeName ?: stringResource(R.string.dashboard_no_node),
+                    health = state.health,
+                    onClick = { pickerOpen = true },
+                    modifier = Modifier
+                        .weight(2f)
+                        .height(BENTO_TALL),
+                )
+                UsageTile(
+                    info = state.subscriptionUsage,
+                    forecast = state.forecast,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(BENTO_TALL),
+                )
+            }
 
-            // The recent rows are content, not navigation: they fill the space
-            // under the connection card and each one is a node the app has
-            // actually used. With no history the whole group is absent — card
-            // and header included — so a first launch never shows an empty
-            // shelf.
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
+            // Row two, mirrored: the session (one third) and the exit (two).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+            ) {
+                SessionTile(
+                    connected = connected,
+                    startedAt = state.sessionStartedAt,
+                    downlinkBytes = state.stats.downlinkBytes,
+                    uplinkBytes = state.stats.uplinkBytes,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(BENTO_SHORT),
+                )
+                ExitTile(
+                    state = state,
+                    verified = face.verified,
+                    region = selectedProfile?.country?.uppercase(),
+                    onCopy = { ip ->
+                        context.getSystemService(ClipboardManager::class.java)
+                            ?.setPrimaryClip(ClipData.newPlainText("Starveil", ip))
+                        scope.launch {
+                            snackbar.showSnackbar(
+                                context.getString(R.string.dashboard_ip_copied),
+                                duration = SnackbarDuration.Short,
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(2f)
+                        .height(BENTO_SHORT),
+                )
+            }
+
             if (state.recentNodes.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(metrics.sectionGap))
-                RecentCard(
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                RecentChips(
                     nodes = state.recentNodes,
                     onSelect = viewModel::selectNode,
-                    rowPadding = metrics.rowPadding,
-                    rowMin = metrics.recentRowMin,
                 )
             }
 
@@ -389,18 +439,6 @@ fun DashboardScreen(
 
         details?.let { notice ->
             FailureDetailsDialog(notice = notice, onDismiss = { details = null })
-        }
-
-        if (exitOpen) {
-            state.exit?.let { exit ->
-                ExitDetailsDialog(
-                    exit = exit,
-                    smoothedRttMs = state.exitSmoothedRttMs,
-                    sessionStartedAt = state.sessionStartedAt,
-                    lastExit = state.lastExit,
-                    onDismiss = { exitOpen = false },
-                )
-            }
         }
 
         if (pickerOpen) {
@@ -484,75 +522,6 @@ private fun FailureDetailsDialog(notice: DashboardNotice, onDismiss: () -> Unit)
  * round trip includes DNS and TLS, which is why it is called a round trip and
  * not a ping.
  */
-@Composable
-private fun ExitDetailsDialog(
-    exit: com.justnpcx.starveil.core.data.network.ExitInfo,
-    smoothedRttMs: Long?,
-    sessionStartedAt: Long?,
-    lastExit: ExitSnapshot?,
-    onDismiss: () -> Unit,
-) {
-    val started = sessionStartedAt?.takeIf { it > 0 }
-    val lastStarted = lastExit?.sessionStartedAt?.takeIf { it > 0 }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dashboard_exit_details_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
-                DetailLine(stringResource(R.string.dashboard_exit_address), exit.address)
-                DetailLine(
-                    stringResource(R.string.dashboard_exit_rtt_smoothed),
-                    stringResource(
-                        R.string.dashboard_exit_rtt_value,
-                        smoothedRttMs ?: exit.rttMs,
-                    ),
-                )
-                DetailLine(
-                    stringResource(R.string.dashboard_exit_time),
-                    started?.let { sessionStartedText(it) }
-                        ?: stringResource(R.string.dashboard_exit_no_record),
-                )
-                Text(
-                    text = stringResource(R.string.dashboard_exit_note),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink3,
-                )
-                StarveilDivider(startInset = 0.dp)
-                Text(
-                    text = stringResource(R.string.dashboard_exit_last_session).uppercase(),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-                if (lastExit == null) {
-                    Text(
-                        text = stringResource(R.string.dashboard_exit_last_empty),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                    )
-                } else {
-                    DetailLine(
-                        stringResource(R.string.dashboard_exit_last_address),
-                        lastExit.address,
-                    )
-                    DetailLine(
-                        stringResource(R.string.dashboard_exit_last_latency),
-                        stringResource(R.string.dashboard_exit_rtt_value, lastExit.rttMs),
-                    )
-                    DetailLine(
-                        stringResource(R.string.dashboard_exit_time),
-                        lastStarted?.let { lastSessionValue(it) }
-                            ?: stringResource(R.string.dashboard_exit_no_record),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dashboard_failure_close))
-            }
-        },
-    )
-}
 
 /** Which of the exit card's five states is in force. */
 internal enum class ExitCardMode { LIVE, NOT_MEASURED, FAILED, LAST, NONE }
@@ -587,237 +556,18 @@ internal fun exitCardMode(
  * secondary ink under a clock, never the live block's grammar — the two must
  * not be mistakable at a glance.
  */
-@Composable
-private fun ExitZone(
-    state: DashboardUiState,
-    mode: ExitCardMode,
-    verified: Boolean,
-    padding: Dp,
-) {
-    val live = state.exit
-    val last = state.lastExit
-    val connectedMode = mode == ExitCardMode.LIVE ||
-        mode == ExitCardMode.NOT_MEASURED ||
-        mode == ExitCardMode.FAILED
-
-    val address = when (mode) {
-        ExitCardMode.LIVE -> live?.address
-        ExitCardMode.LAST -> last?.address
-        else -> null
-    }
-    val rttMs = when (mode) {
-        ExitCardMode.LIVE -> state.exitSmoothedRttMs ?: live?.rttMs
-        ExitCardMode.LAST -> last?.rttMs
-        else -> null
-    }
-    // The snapshot's clock belongs to the session that produced it, not to a
-    // later one that never reached an exit.
-    val startedAt = if (mode == ExitCardMode.LAST) {
-        last?.sessionStartedAt?.takeIf { it > 0 }
-    } else {
-        state.sessionStartedAt
-    }
-    val duration = if (connectedMode && startedAt != null) {
-        sessionDurationText(startedAt = startedAt, ticking = true)
-    } else {
-        null
-    }
-    val clock = startedAt?.let { sessionClock(it) }
-    val meta = when (mode) {
-        ExitCardMode.LIVE -> listOfNotNull(
-            rttMs?.let { "$it ms" },
-            duration,
-        ).joinToString(" · ")
-        ExitCardMode.LAST -> listOfNotNull(
-            rttMs?.let { "$it ms" },
-            clock?.text,
-        ).joinToString(" · ")
-        ExitCardMode.NOT_MEASURED -> stringResource(R.string.dashboard_exit_unmeasured)
-        ExitCardMode.FAILED -> stringResource(R.string.dashboard_exit_probe_failed)
-        ExitCardMode.NONE -> ""
-    }
-
-    val shape = StarveilShapes.block
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = padding,
-                top = StarveilSpacing.md,
-                end = padding,
-                bottom = padding,
-            )
-            .clip(shape)
-            .then(
-                if (connectedMode) {
-                    Modifier.background(
-                        Brush.linearGradient(
-                            listOf(StarveilColors.accentSoft, StarveilColors.sunken),
-                        ),
-                        shape,
-                    )
-                } else {
-                    Modifier.background(StarveilColors.sunken.copy(alpha = 0.55f), shape)
-                },
-            )
-            .padding(horizontal = 15.dp, vertical = 13.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (mode == ExitCardMode.LAST) {
-                Icon(
-                    imageVector = StarveilIcons.Clock,
-                    contentDescription = null,
-                    tint = StarveilColors.ink3,
-                    modifier = Modifier.size(12.dp),
-                )
-                Spacer(modifier = Modifier.width(5.dp))
-                Text(
-                    text = stringResource(R.string.dashboard_exit_last_session).uppercase(),
-                    style = StarveilType.techSmall.copy(letterSpacing = 1.sp),
-                    color = StarveilColors.ink3,
-                    maxLines = 1,
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.dashboard_exit_address).uppercase(),
-                    style = StarveilType.techSmall.copy(letterSpacing = 1.05.sp),
-                    color = StarveilColors.ink3,
-                    maxLines = 1,
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                if (mode == ExitCardMode.LIVE) LiveChip(verified = verified)
-            }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = address ?: "—",
-            style = StarveilType.numHero,
-            color = if (mode == ExitCardMode.LAST) StarveilColors.ink2 else StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        // Always drawn, even when empty. The five modes must share one
-        // skeleton: a conditional meta line made NONE 19dp shorter than the
-        // rest, so switching between disconnected and connected moved the card
-        // under the reader's finger.
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = meta.ifEmpty { " " },
-            style = StarveilType.labelSmall,
-            color = StarveilColors.ink3,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
 
 /** The live marker on the IP block: a lit dot and the word. */
-@Composable
-private fun LiveChip(verified: Boolean) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(StarveilColors.ok.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(5.dp)
-                    .clip(CircleShape)
-                    .background(StarveilColors.ok),
-            )
-        }
-        Text(
-            text = stringResource(
-                if (verified) R.string.dashboard_bento_verified else R.string.dashboard_bento_live,
-            ),
-            style = StarveilType.techSmall.copy(letterSpacing = 0.8.sp),
-            color = StarveilColors.ok,
-            maxLines = 1,
-        )
-    }
-}
 
 /** A session's age, as the block says it: minutes under an hour, then h/m. */
-@Composable
-private fun sessionDurationText(startedAt: Long, ticking: Boolean): String {
-    val now = rememberSessionNow(startedAt, ticking)
-    val minutes = ((now - startedAt).coerceAtLeast(0L) / 60_000L)
-    return if (minutes < 60) {
-        stringResource(R.string.dashboard_bento_minutes, minutes.toInt())
-    } else {
-        stringResource(
-            R.string.dashboard_bento_hours,
-            (minutes / 60).toInt(),
-            (minutes % 60).toInt(),
-        )
-    }
-}
 
 /**
  * The clock the session block reads. Fifteen seconds is enough for a figure
  * that only changes once a minute, and it keeps the ticker off the frame path.
  */
-@Composable
-private fun rememberSessionNow(startedAt: Long, ticking: Boolean): Long {
-    var now by remember(startedAt) { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(startedAt, ticking) {
-        if (!ticking) return@LaunchedEffect
-        while (true) {
-            delay(15_000)
-            now = System.currentTimeMillis()
-        }
-    }
-    return now
-}
 
-@Composable
-private fun sessionStartedText(atEpochMs: Long): String {
-    val clock = sessionClock(atEpochMs)
-    return stringResource(
-        if (clock.today) {
-            R.string.dashboard_exit_session_today
-        } else {
-            R.string.dashboard_exit_session_date
-        },
-        clock.text,
-    )
-}
 
-@Composable
-private fun lastSessionValue(atEpochMs: Long): String {
-    val clock = sessionClock(atEpochMs)
-    return stringResource(
-        if (clock.today) {
-            R.string.dashboard_exit_last_today_value
-        } else {
-            R.string.dashboard_exit_last_date_value
-        },
-        clock.text,
-    )
-}
 
-private data class SessionClock(val today: Boolean, val text: String)
-
-/** Today is "HH:mm"; any other day keeps the date. */
-private fun sessionClock(atEpochMs: Long): SessionClock {
-    val zone = ZoneId.systemDefault()
-    val time = Instant.ofEpochMilli(atEpochMs).atZone(zone)
-    val today = time.toLocalDate() == LocalDate.now(zone)
-    val pattern = if (today) "HH:mm" else "MM-dd HH:mm"
-    return SessionClock(
-        today = today,
-        text = time.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault())),
-    )
-}
 
 /** One labelled fact on the exit card: the name on the left, the value right. */
 @Composable
@@ -858,16 +608,6 @@ private fun ExitRow(
     }
 }
 
-@Composable
-private fun DetailLine(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(text = label, style = StarveilType.label, color = StarveilColors.ink2)
-        Text(text = value, style = StarveilType.tech, color = StarveilColors.ink)
-    }
-}
 
 /**
  * A notice as the user reads it.
@@ -948,87 +688,7 @@ private fun healthClause(latencyMs: Long?): String =
  * move the exit rows make when they show the last session instead of a live
  * one — so "not live" still reads, and it reads the same way in both places.
  */
-@Composable
-private fun SpeedSection(state: DashboardUiState, modifier: Modifier = Modifier) {
-    val dim = state.coreState == ConnectionState.DISCONNECTED
-    val down = formatRateParts(state.stats.downlinkRate)
-    val up = formatRateParts(state.stats.uplinkRate)
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-    ) {
-        SpeedColumn(
-            label = stringResource(R.string.dashboard_speed_down),
-            parts = down,
-            total = state.stats.downlinkBytes,
-            dim = dim,
-            modifier = Modifier.weight(1f),
-        )
-        SpeedColumn(
-            label = stringResource(R.string.dashboard_speed_up),
-            parts = up,
-            total = state.stats.uplinkBytes,
-            dim = dim,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
 
-@Composable
-private fun SpeedColumn(
-    label: String,
-    parts: RateParts,
-    total: Long,
-    /** No tunnel: the number is secondary, the rest is already secondary. */
-    dim: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = label,
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-        )
-        Row(
-            // alignByBaseline on both children, so the unit sits on the digits'
-            // baseline whatever size either of them is.
-            modifier = Modifier.padding(top = StarveilSpacing.sm),
-        ) {
-            Text(
-                text = parts.value,
-                // Tabular figures: a rate that ticks every second must not
-                // change width, or the whole row twitches with it.
-                style = StarveilType.display.copy(fontFeatureSettings = "tnum"),
-                color = if (dim) StarveilColors.ink2 else StarveilColors.ink,
-                // One line, always. A rate that wraps is no longer a rate.
-                softWrap = false,
-                maxLines = 1,
-                modifier = Modifier.alignByBaseline(),
-            )
-            Text(
-                text = parts.unit,
-                style = StarveilType.log,
-                color = StarveilColors.ink2,
-                // "B/s" was breaking after the slash on a narrow column: the
-                // unit is one token, not a word the layout may split.
-                softWrap = false,
-                maxLines = 1,
-                modifier = Modifier
-                    .alignByBaseline()
-                    .padding(start = 6.dp),
-            )
-        }
-        Text(
-            text = stringResource(R.string.dashboard_speed_total, formatBytes(total)),
-            style = StarveilType.label,
-            color = StarveilColors.ink2,
-            modifier = Modifier.padding(top = StarveilSpacing.xs),
-        )
-    }
-}
 
 /** A rate split so the number and its unit can be sized independently. */
 internal data class RateParts(val value: String, val unit: String)
@@ -1043,7 +703,7 @@ internal fun formatRateParts(bytesPerSecond: Long): RateParts =
  * **rounded** value, so 999.6 KB becomes 1.0 MB rather than "1000 KB". That is
  * what stops a long number from overlapping its neighbour in a 50% column.
  */
-private fun formatScaledParts(value: Double, units: List<String>): RateParts {
+internal fun formatScaledParts(value: Double, units: List<String>): RateParts {
     var scaled = value
     for (index in units.indices) {
         val decimals = if (index <= 1) 0 else 1
@@ -1069,72 +729,6 @@ private fun formatScaledParts(value: Double, units: List<String>): RateParts {
  * different places — the node list, and the exit — and each draws a focus ring
  * so a keyboard or a D-pad can see where a press would land.
  */
-@Composable
-private fun ConnectionCard(
-    state: DashboardUiState,
-    face: PowerFace,
-    onAction: (PowerAction) -> Unit,
-    onOpenPicker: () -> Unit,
-    onOpenDetails: () -> Unit,
-    onRetry: () -> Unit,
-    onCannotProbe: () -> Unit,
-    padding: Dp = StarveilSpacing.lg,
-    rowPadding: Dp = StarveilSpacing.md,
-) {
-    val connected = state.connectionState == ConnectionState.CONNECTED ||
-        state.connectionState == ConnectionState.WARNING
-    val mode = exitCardMode(
-        connected = connected,
-        hasLive = state.exit != null,
-        probeFailed = state.exitProbeFailed,
-        hasLast = state.lastExit != null,
-    )
-    // The card face is the page's one card colour. It used to be tinted to
-    // tell it from the recent card, but a second surface colour on one page
-    // reads as two kinds of card rather than one live one; the "current" label
-    // on the row, the exit blocks below it and its position already say which
-    // is which.
-    StarveilCard(modifier = Modifier.fillMaxWidth()) {
-        CardZone(onClick = onOpenPicker) {
-            NodeZone(
-                name = state.selectedNodeName ?: stringResource(R.string.dashboard_no_node),
-                current = state.selectedNodeName != null,
-                padding = padding,
-                rowPadding = rowPadding,
-            )
-        }
-        StarveilDivider(startInset = StarveilSpacing.lg)
-        // A tap on the exit is about the exit: while the tunnel is up it opens
-        // the measurement, or retries one that has not answered. While it is
-        // down it says there is nothing to probe — the snapshot below is the
-        // last session's, and a probe without a tunnel would replace it with a
-        // direct-connection reading. It never promotes the stored snapshot to
-        // a live value.
-        CardZone(
-            onClick = when {
-                connected && state.exit == null -> onRetry
-                connected -> onOpenDetails
-                else -> onCannotProbe
-            },
-        ) {
-            ExitZone(
-                state = state,
-                mode = mode,
-                verified = face.verified,
-                padding = padding,
-            )
-        }
-        face.repair?.let { repair ->
-            StarveilDivider(startInset = StarveilSpacing.lg)
-            RepairRow(
-                action = repair,
-                padding = padding,
-                rowPadding = rowPadding,
-                onClick = { onAction(repair) },
-            )
-        }
-    }
-}
 
 /**
  * The one fix a broken connection offers, as a row rather than a button.
@@ -1143,35 +737,6 @@ private fun ConnectionCard(
  * button is the ring; a row with the accent colour and a chevron is the card's
  * own way of saying "this leads somewhere".
  */
-@Composable
-private fun RepairRow(
-    action: PowerAction,
-    padding: Dp,
-    rowPadding: Dp,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = padding, vertical = rowPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(action.labelRes()),
-            style = StarveilType.label,
-            color = StarveilColors.accent,
-            maxLines = 1,
-        )
-        Spacer(modifier = Modifier.weight(1f))
-        Icon(
-            imageVector = StarveilIcons.Chevron,
-            contentDescription = null,
-            tint = StarveilColors.ink3,
-            modifier = Modifier.size(18.dp),
-        )
-    }
-}
 
 private fun PowerAction.labelRes(): Int = when (this) {
     PowerAction.CONNECT -> R.string.dashboard_action_connect
@@ -1191,35 +756,6 @@ private fun PowerAction.labelRes(): Int = when (this) {
  * the ring is drawn only while it holds focus. A box with a click would have
  * neither, and on a D-pad the zone would be invisible.
  */
-@Composable
-private fun CardZone(
-    onClick: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val accent = StarveilColors.accent
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(role = Role.Button, onClick = onClick)
-            .drawWithContent {
-                drawContent()
-                if (focused) {
-                    val stroke = 2.dp.toPx()
-                    val inset = 3.dp.toPx()
-                    drawRoundRect(
-                        color = accent,
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - inset * 2, size.height - inset * 2),
-                        cornerRadius = CornerRadius(14.dp.toPx()),
-                        style = Stroke(stroke),
-                    )
-                }
-            },
-        content = content,
-    )
-}
 
 /**
  * The node, on one line: name and current mark left, the way to change it right.
@@ -1229,51 +765,6 @@ private fun CardZone(
  * different path, so the two disagreed in public. The probe latency lives in
  * the picker, where it is the thing being compared.
  */
-@Composable
-private fun NodeZone(
-    name: String,
-    /** True when this card's node is a node: the row then says "current". */
-    current: Boolean,
-    padding: Dp,
-    rowPadding: Dp,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = padding, vertical = rowPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NodeName(name = name, modifier = Modifier.weight(1f, fill = false))
-            if (current) {
-                // The same check the selected node card wears: one symbol for
-                // "this is the current one", not a word in one place and a mark
-                // in the other.
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs + 2.dp))
-                StarveilSelectedBadge(size = 17.dp)
-            }
-        }
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = StarveilIcons.Swap,
-                contentDescription = null,
-                tint = StarveilColors.ink3,
-                modifier = Modifier.size(14.dp),
-            )
-            Spacer(modifier = Modifier.width(5.dp))
-            Text(
-                text = stringResource(R.string.dashboard_switch),
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-            )
-        }
-    }
-}
 
 /**
  * The recent rows, without a header.
@@ -1283,58 +774,12 @@ private fun NodeZone(
  * and each one is a node the app has used; the caption named what the rows
  * already are, so it went and the first row now meets the card's top edge.
  */
-@Composable
-private fun RecentCard(
-    nodes: List<RecentNodeUi>,
-    onSelect: (Long) -> Unit,
-    rowPadding: Dp,
-    rowMin: Dp,
-) {
-    StarveilCard(modifier = Modifier.fillMaxWidth()) {
-        nodes.forEachIndexed { index, node ->
-            RecentNodeRow(
-                node = node,
-                onClick = { onSelect(node.profile.id) },
-                rowPadding = rowPadding,
-                rowMin = rowMin,
-            )
-            if (index != nodes.lastIndex) {
-                StarveilDivider(startInset = StarveilSpacing.lg)
-            }
-        }
-    }
-}
 
 /**
  * One recent node, on one line: flag and name left, latency and availability
  * right. The row selects; it does not navigate, so there is no chevron to
  * promise a page that does not exist.
  */
-@Composable
-private fun RecentNodeRow(
-    node: RecentNodeUi,
-    onClick: () -> Unit,
-    rowPadding: Dp,
-    rowMin: Dp,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = rowMin)
-            .padding(horizontal = StarveilSpacing.lg, vertical = rowPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NodeName(name = node.profile.displayName(), modifier = Modifier.weight(1f))
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
-        Text(
-            text = healthLine(node.health),
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-            maxLines = 1,
-        )
-    }
-}
 
 /**
  * The row's right-hand reading: the latency, and nothing else.
@@ -1347,15 +792,6 @@ private fun RecentNodeRow(
  * it measures. The availability still ranks nodes for automatic selection and
  * is still drawn, with its window and its curve, on the health card.
  */
-@Composable
-private fun healthLine(health: NodeHealth?): String {
-    val ema = health?.emaMs
-    return if (ema == null) {
-        stringResource(R.string.dashboard_recent_untested)
-    } else {
-        stringResource(R.string.dashboard_recent_health, ema)
-    }
-}
 
 /**
  * A node's name, with its region mark in front of it.
@@ -1370,19 +806,6 @@ private fun healthLine(health: NodeHealth?): String {
  * lost its top and bottom to the row. At body size it is a quiet prefix, which
  * is the intent.
  */
-@Composable
-private fun NodeName(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = name,
-        style = StarveilType.body,
-        color = StarveilColors.ink,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        // The name is the only part of a row allowed to give up width: the
-        // numbers beside it must keep theirs.
-        modifier = modifier,
-    )
-}
 
 /** One line of state explanation, occupied or not. */
 /**

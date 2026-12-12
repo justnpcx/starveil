@@ -68,6 +68,7 @@
     <string name="rules_preset_direct_desc">全部直連；隧道仍在，但不轉發任何流量。</string>
     <string name="rules_block_ads_title">去廣告</string>
     <string name="rules_block_ads_desc">攔截廣告網域，可與上面的任一預設疊加。</string>
+    <string name="rules_lan_footnote">區域網路直連在以上每個模式下都生效。</string>
     <string name="rules_effective_count">目前生效 %1$d 條規則（%2$d 條系統 + %3$d 條自建）</string>
     <string name="rules_effective_count_system">目前生效 %1$d 條系統規則</string>
     <string name="rules_effective_expand">展開</string>
@@ -161,6 +162,9 @@
     <string name="site_lock_domains">網域</string>
     <string name="site_lock_domains_hint">每行一個，或用逗號分隔</string>
     <string name="site_lock_node">節點</string>
+    <string name="site_lock_invalid_target">不是網域或 CIDR——不能只鎖一個 IP</string>
+    <string name="site_lock_duplicate">其中一項已被鎖定</string>
+    <string name="site_lock_node_search">搜尋節點</string>
     <string name="site_lock_delete">刪除</string>
     <string name="site_lock_invalid">%1$s 已不存在——這些站點被封鎖</string>
     <string name="site_lock_applying">正在把鎖定套用到目前通道…</string>

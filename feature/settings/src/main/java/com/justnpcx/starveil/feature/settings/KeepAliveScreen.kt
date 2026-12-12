@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -83,6 +84,7 @@ fun KeepAliveScreen() {
                 color = StarveilColors.ink2,
             )
 
+            StarveilCard(modifier = Modifier.fillMaxWidth()) {
             KeepAliveRow(
                 title = stringResource(R.string.keepalive_battery_title),
                 body = stringResource(R.string.keepalive_battery_body),
@@ -100,6 +102,7 @@ fun KeepAliveScreen() {
                 },
             )
 
+            StarveilDivider(startInset = StarveilSpacing.lg)
             KeepAliveRow(
                 title = stringResource(R.string.keepalive_autostart_title),
                 body = stringResource(
@@ -119,6 +122,7 @@ fun KeepAliveScreen() {
                 },
             )
 
+            StarveilDivider(startInset = StarveilSpacing.lg)
             KeepAliveRow(
                 title = stringResource(R.string.keepalive_details_title),
                 body = stringResource(R.string.keepalive_details_body),
@@ -129,6 +133,7 @@ fun KeepAliveScreen() {
                     KeepAliveTargets.launch(context, KeepAliveTargets.appDetailsIntent(context))
                 },
             )
+            }
         }
     }
 }
@@ -142,8 +147,10 @@ private fun KeepAliveRow(
     action: String,
     onAction: () -> Unit,
 ) {
-    StarveilCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+    // One card around the three rows: three cards with the same shape said
+    // "three sections" where the page has one idea — three switches the ROM
+    // holds, on one list.
+    Column(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
@@ -173,5 +180,4 @@ private fun KeepAliveRow(
                 Text(action)
             }
         }
-    }
 }

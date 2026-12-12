@@ -55,6 +55,8 @@
     <string name="dashboard_hint_disconnect">点按断开</string>
     <string name="dashboard_hint_connecting">正在建立隧道</string>
     <string name="dashboard_hint_blocked">点按重试</string>
+    <string name="dashboard_hint_wait">等待中</string>
+    <string name="dashboard_view_diagnostics">查看诊断</string>
 
     <string name="dashboard_exit_details_title">出口</string>
     <string name="dashboard_exit_address">出口 IP</string>
@@ -102,4 +104,31 @@
     <string name="dashboard_action_vpn_settings">VPN 设置</string>
     <string name="dashboard_action_settings">设置</string>
     <string name="dashboard_action_wait">等待中</string>
+
+    <!-- G1 磁贴 -->
+    <string name="dashboard_tile_usage">订阅用量</string>
+    <string name="dashboard_tile_session">已连接</string>
+    <string name="dashboard_tile_switch">切换 ›</string>
+    <string name="dashboard_usage_gathering">统计中…</string>
+    <string name="dashboard_usage_none">订阅未提供配额</string>
+    <string name="dashboard_usage_depleted">已用尽</string>
+    <string name="dashboard_usage_plenty">用量充足</string>
+    <string name="dashboard_usage_lasts">距套餐结束 %1$d 天</string>
+    <string name="dashboard_usage_days">约剩 %1$d 天</string>
+    <string name="dashboard_usage_early">将提前 %1$d 天用完</string>
+    <string name="dashboard_session_traffic">本次 %1$s</string>
+    <string name="dashboard_exit_meta">%1$s · %2$s</string>
+    <string name="dashboard_exit_region_none">—</string>
+    <string name="dashboard_fresh_now">刚刚</string>
+    <string name="dashboard_fresh_seconds">%1$d 秒前</string>
+    <string name="dashboard_fresh_minutes">%1$d 分钟前</string>
+    <string name="dashboard_exit_measuring">测量中</string>
+    <string name="dashboard_exit_failed_short">探测失败</string>
+    <string name="dashboard_exit_offline_short">未连接</string>
+    <string name="dashboard_exit_last_short">上次会话</string>
+    <string name="dashboard_ip_copied">已复制 IP</string>
+    <string name="dashboard_chip_untested">—</string>
+    <string name="dashboard_picker_manual_sub">当前手动选择，点按切回自动</string>
+    <string name="dashboard_picker_auto_sub">已按延迟自动选择</string>
+    <string name="dashboard_picker_auto_sub_named">已按延迟自动选择 — %1$s · %2$d ms</string>
 </resources>

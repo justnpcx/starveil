@@ -124,6 +124,7 @@ fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val backupMessage by viewModel.backupMessage.collectAsStateWithLifecycle()
+    var tokenVisible by remember { mutableStateOf(false) }
 
     // The version a beta user should quote in a bug report. Read from the
     // installed package rather than duplicated in a string, which is the same
@@ -189,11 +190,14 @@ fun SettingsScreen(
     // app-language page changes the same value, and the row has to agree with
     // it. An empty list is "follow the system".
     val appLocales = AppCompatDelegate.getApplicationLocales()
-    val languageValue = when {
-        appLocales.isEmpty -> stringResource(R.string.language_system)
-        appLocales.get(0)?.language?.startsWith("zh") == true ->
-            stringResource(R.string.language_chinese)
-        else -> stringResource(R.string.language_english)
+    // The same table the language page ticks with: any "zh" is not
+    // simplified, and a traditional user read "简体中文" here for as long as
+    // this row guessed by language code.
+    val languageValue = when (selectedLanguage(appLocales.get(0)?.toLanguageTag())) {
+        AppLanguage.SYSTEM, null -> stringResource(R.string.language_system)
+        AppLanguage.CHINESE -> stringResource(R.string.language_chinese)
+        AppLanguage.TRADITIONAL -> stringResource(R.string.language_traditional)
+        AppLanguage.ENGLISH -> stringResource(R.string.language_english)
     }
     val showAppearance = matches(
         listOf(
@@ -285,18 +289,6 @@ fun SettingsScreen(
             )
         }
 
-        // ---- General -------------------------------------------------------
-        if (showGeneral) {
-            StarveilGroupHeader(stringResource(R.string.settings_group_general))
-            SettingsCard {
-                EntryRow(
-                    title = stringResource(R.string.settings_language_title),
-                    value = languageValue,
-                    onClick = onOpenLanguage,
-                )
-            }
-        }
-
         // ---- Appearance ----------------------------------------------------
         if (showAppearance) {
             StarveilGroupHeader(stringResource(R.string.appearance_title))
@@ -326,39 +318,22 @@ fun SettingsScreen(
                         },
                     )
                 }
-                StarveilDivider(startInset = StarveilSpacing.lg)
-                Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                    Text(
-                        text = stringResource(R.string.appearance_font_title),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                    )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                    StarveilSegmented(
-                        options = listOf(
-                            stringResource(R.string.font_standard),
-                            stringResource(R.string.font_large),
-                            stringResource(R.string.font_largest),
-                        ),
-                        selectedIndex = when (state.fontScale) {
-                            FontScale.STANDARD -> 0
-                            FontScale.LARGE -> 1
-                            FontScale.LARGEST -> 2
-                        },
-                        proportional = true,
-                        onSelect = { index ->
-                            viewModel.setFontScale(
-                                when (index) {
-                                    0 -> FontScale.STANDARD
-                                    1 -> FontScale.LARGE
-                                    else -> FontScale.LARGEST
-                                },
-                            )
-                        },
-                    )
-                }
             }
 
+        }
+
+        // ---- General -------------------------------------------------------
+        // The one row here is used twice a year; it sits below the appearance
+        // card, which is what people open this page for.
+        if (showGeneral) {
+            StarveilGroupHeader(stringResource(R.string.settings_group_general))
+            SettingsCard {
+                EntryRow(
+                    title = stringResource(R.string.settings_language_title),
+                    value = languageValue,
+                    onClick = onOpenLanguage,
+                )
+            }
         }
 
         // ---- Connection ----------------------------------------------------
@@ -408,7 +383,14 @@ fun SettingsScreen(
                     onClick = { openSystemVpnSettings(context) },
                 )
             }
-            StarveilDivider(startInset = StarveilSpacing.lg)
+        }
+
+        // ---- Reconnect -----------------------------------------------------
+        // One card, three switches: the question is "what should the app do
+        // when the tunnel falls over", and the Kill Switch card asks a
+        // different one.
+        StarveilGroupHeader(stringResource(R.string.settings_group_reconnect))
+        SettingsCard {
             SwitchRow(
                 title = stringResource(R.string.auto_reconnect_title),
                 description = stringResource(R.string.auto_reconnect_desc),
@@ -434,26 +416,28 @@ fun SettingsScreen(
             )
         }
 
+        // ---- DNS -----------------------------------------------------------
+        // A preference, not a diagnostic: it decides whether lookups are
+        // timed at all. Moved out of the diagnostics page so that page is
+        // about answers, and this one about choices.
+        StarveilGroupHeader(stringResource(R.string.settings_group_dns))
+        SettingsCard {
+            SwitchRow(
+                title = stringResource(R.string.settings_dns_metrics_title),
+                description = stringResource(R.string.settings_dns_metrics_desc),
+                checked = state.dnsMetricsEnabled,
+                onCheckedChange = viewModel::setDnsMetricsEnabled,
+            )
         }
 
-        // ---- Routing and background ----------------------------------------
+        }
+
+        // ---- Background ----------------------------------------------------
+        // Per-app routing lives on the rules page, which is where routing
+        // lives; this group is only about keeping the tunnel alive.
         if (showRouting) {
-        // One group, because the two entries answer one question: what happens
-        // to traffic this app is not sending through the tunnel, and what keeps
-        // the tunnel alive. Two groups of one row each was two captions and a
-        // screenful of air.
-        StarveilGroupHeader(stringResource(R.string.settings_group_routing))
+        StarveilGroupHeader(stringResource(R.string.settings_group_background))
         SettingsCard {
-            EntryRow(
-                title = stringResource(R.string.per_app_entry_title),
-                description = if (state.perAppDirectCount == 0) {
-                    stringResource(R.string.per_app_entry_desc)
-                } else {
-                    stringResource(R.string.per_app_entry_count, state.perAppDirectCount)
-                },
-                onClick = onOpenPerApp,
-            )
-            StarveilDivider(startInset = StarveilSpacing.lg)
             EntryRow(
                 title = stringResource(R.string.keepalive_entry_title),
                 description = stringResource(R.string.keepalive_entry_desc),
@@ -467,7 +451,6 @@ fun SettingsScreen(
         // The one card whose buttons leave the app: a file out and a file back
         // in. Everything above it is a setting; this is a transfer.
         if (showBackup) {
-            StarveilGroupHeader(stringResource(R.string.backup_title))
             SettingsCard {
                 CardHeader(
                     title = stringResource(R.string.backup_title),
@@ -510,19 +493,24 @@ fun SettingsScreen(
         // It stays in Settings because it is a preference; the four rows that
         // answered "what is going on" did not.
         if (showAdvanced) {
-            StarveilGroupHeader(stringResource(R.string.settings_group_advanced))
+            // Two questions, two cards: how the app reaches the network for a
+            // subscription, and how it is driven from outside. A third card
+            // answers what leaves the device at all.
+            StarveilGroupHeader(stringResource(R.string.settings_group_subscription))
             SettingsCard {
                 // A preference, not a diagnostic: it changes how the app reaches
-                // the network, and it belongs next to the other switch that
-                // does. Off by default — the common subscription is reachable
-                // on its own.
+                // the network. Off by default — the common subscription is
+                // reachable on its own.
                 SwitchRow(
                     title = stringResource(R.string.settings_subscription_proxy_title),
                     description = stringResource(R.string.settings_subscription_proxy_desc),
                     checked = state.subscriptionViaProxy,
                     onCheckedChange = viewModel::setSubscriptionViaProxy,
                 )
-                StarveilDivider(startInset = StarveilSpacing.lg)
+            }
+
+            StarveilGroupHeader(stringResource(R.string.settings_group_local_api))
+            SettingsCard {
                 SwitchRow(
                     title = stringResource(R.string.settings_local_api_title),
                     description = stringResource(R.string.settings_local_api_desc, LocalApi.address),
@@ -545,8 +533,15 @@ fun SettingsScreen(
                             color = StarveilColors.ink2,
                         )
                         Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                        // Masked until asked for: this is a credential, and a
+                        // shoulder-surfed token is a working key. Show and
+                        // copy are the two things someone actually does.
                         Text(
-                            text = state.apiToken,
+                            text = if (tokenVisible) {
+                                state.apiToken
+                            } else {
+                                "\u2022".repeat(8)
+                            },
                             style = StarveilType.log,
                             color = StarveilColors.ink2,
                         )
@@ -559,6 +554,13 @@ fun SettingsScreen(
                         ),
                         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.lg),
                     ) {
+                        LinkText(
+                            text = stringResource(
+                                if (tokenVisible) R.string.settings_local_api_hide
+                                else R.string.settings_local_api_show,
+                            ),
+                            onClick = { tokenVisible = !tokenVisible },
+                        )
                         LinkText(
                             text = stringResource(R.string.settings_local_api_copy),
                             enabled = state.apiToken.isNotEmpty(),
@@ -577,6 +579,24 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+            StarveilGroupHeader(stringResource(R.string.settings_group_privacy))
+            SettingsCard {
+                // The switch the privacy policy promises: "off means nothing
+                // is sent" has to be reachable from the page that says it.
+                if (crashReportingAvailable) {
+                    SwitchRow(
+                        title = stringResource(R.string.crash_reports_title),
+                        description = stringResource(R.string.crash_reports_desc),
+                        checked = state.crashReports,
+                        onCheckedChange = viewModel::setCrashReports,
+                    )
+                    StarveilDivider(startInset = StarveilSpacing.lg)
+                }
+                EntryRow(
+                    title = stringResource(R.string.settings_privacy_policy_title),
+                    onClick = onOpenPrivacy,
+                )
             }
         }
 

@@ -40,8 +40,6 @@ data class SettingsUiState(
     val interruptOnNodeSwitch: Boolean = false,
     /** Light, dark, or follow the system. */
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    /** The text-size multiplier. */
-    val fontScale: FontScale = FontScale.STANDARD,
     /**
      * The core's own version string, e.g. 1.14.4-e15eab12. Empty until the first
      * read lands. The About page shows it.
@@ -58,6 +56,8 @@ data class SettingsUiState(
     val localApiEnabled: Boolean = false,
     /** Whether a subscription fetch may leave through the tunnel. */
     val subscriptionViaProxy: Boolean = false,
+    /** Whether every DNS lookup is timed and sampled. */
+    val dnsMetricsEnabled: Boolean = true,
     /**
      * The bearer token a dashboard must send. Empty until the Keystore read
      * lands, and never logged.
@@ -114,8 +114,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferences.setThemeMode(mode) }
     }
 
-    fun setFontScale(scale: FontScale) {
-        viewModelScope.launch { preferences.setFontScale(scale) }
+    fun setDnsMetricsEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferences.setDnsMetricsEnabled(enabled) }
     }
 
     fun checkForUpdates(currentVersion: String) {
@@ -223,8 +223,8 @@ class SettingsViewModel @Inject constructor(
 
     private val appearanceState = combine(
         preferences.themeMode,
-        preferences.fontScale,
-    ) { theme, scale -> theme to scale }
+        preferences.dnsMetricsEnabled,
+    ) { theme, dns -> theme to dns }
 
     private val preferencesState = combine(
         preferences.killSwitchMode,
@@ -240,7 +240,7 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState(
             killSwitchMode = mode,
             themeMode = appearance.first,
-            fontScale = appearance.second,
+            dnsMetricsEnabled = appearance.second,
             autoReconnect = reconnect.first,
             autoSwitchOnDrop = reconnect.second,
             interruptOnNodeSwitch = reconnect.third,

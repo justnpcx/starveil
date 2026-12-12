@@ -169,7 +169,23 @@ fun ProfileEditorScreen(
                             open = advancedOpen,
                             onToggle = { advancedOpen = !advancedOpen },
                         )
-                        AnimatedVisibility(visible = advancedOpen) {
+                        val animationsEnabled =
+                            com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
+                        AnimatedVisibility(
+                            visible = advancedOpen,
+                            enter = if (animationsEnabled) {
+                                androidx.compose.animation.expandVertically() +
+                                    androidx.compose.animation.fadeIn()
+                            } else {
+                                androidx.compose.animation.EnterTransition.None
+                            },
+                            exit = if (animationsEnabled) {
+                                androidx.compose.animation.shrinkVertically() +
+                                    androidx.compose.animation.fadeOut()
+                            } else {
+                                androidx.compose.animation.ExitTransition.None
+                            },
+                        ) {
                             Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
                                 if (form.supportsSecurity) {
                                     Section(stringResource(R.string.editor_section_security))
@@ -791,6 +807,7 @@ private fun EditorField.labelRes(): Int = when (this) {
     EditorField.TRANSPORT_HOST -> R.string.editor_field_transport_host
     EditorField.WG_ALLOWED_IPS -> R.string.editor_field_wg_allowed_ips
     EditorField.OBFS_PASSWORD -> R.string.editor_field_obfs_password
+    EditorField.OBFS_TYPE -> R.string.editor_field_obfs_type
     EditorField.REALITY_SHORT_ID -> R.string.editor_field_reality_short_id
 }
 

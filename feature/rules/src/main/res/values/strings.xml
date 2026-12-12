@@ -73,6 +73,7 @@
     <string name="rules_preset_direct_desc">Everything direct; the tunnel stays up but forwards nothing.</string>
     <string name="rules_block_ads_title">Block ads</string>
     <string name="rules_block_ads_desc">Reject advertising domains. Stacks with any preset above.</string>
+    <string name="rules_lan_footnote">Local network always goes direct, in every preset above.</string>
     <string name="rules_effective_count">%1$d rules in force (%2$d system, %3$d of yours)</string>
     <string name="rules_effective_count_system">%1$d system rules in force</string>
     <string name="rules_effective_expand">Show</string>
@@ -167,6 +168,9 @@
     <string name="site_lock_domains">Domains</string>
     <string name="site_lock_domains_hint">One per line, or comma-separated</string>
     <string name="site_lock_node">Node</string>
+    <string name="site_lock_invalid_target">That is not a domain or CIDR — a bare IP cannot be locked</string>
+    <string name="site_lock_duplicate">One of these is already locked</string>
+    <string name="site_lock_node_search">Search nodes</string>
     <string name="site_lock_delete">Delete</string>
     <string name="site_lock_invalid">%1$s is gone — these sites are blocked</string>
     <string name="site_lock_applying">Applying the lock to the running tunnel…</string>

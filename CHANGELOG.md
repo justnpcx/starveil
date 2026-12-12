@@ -10,6 +10,12 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ### Changed
 
+- **The home page is a bento grid.** Four tiles and a chips row replace the
+  connection card and the recent shelf: current node and quota, session and
+  exit IP. The address and node names keep one line and shrink before they
+  ellipsize in the middle; recent nodes are at most two chips. Rules and
+  Settings regroup into one card per question, the font-size steps are gone
+  in favour of the system scale, and the theme toggle leaves the top bar.
 - **A warmer, softer interface.** The page is porcelain rather than cool
   grey, cards are 28dp slabs with a two-layer shadow and a one-pixel top
   highlight, and dialogs and sheets follow the larger corner scale. The

@@ -2,6 +2,7 @@ package com.justnpcx.starveil.feature.rules
 
 import androidx.compose.material3.OutlinedTextField
 import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.model.normalizeSiteLockTarget
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -194,31 +195,31 @@ fun RulesScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
             ) {
-                // The preset is a switch, not a rule: it is a whole routing
-                // policy, and it belongs above both the decisions it produces
-                // and the rules it sits in front of.
-                if (state.beginnerMode) {
-                    item(key = BEGINNER_KEY) {
-                        BeginnerCard(onCustomize = viewModel::exitBeginnerMode)
-                    }
-                }
+                // One card per question: what the policy is, what it routes
+                // by, and where the rest of the entries live. The mega-card
+                // this replaces made six subjects one screenful of rows.
                 item(key = PRESET_KEY) {
-                    RoutePresetCard(
+                    ModeCard(
                         preset = state.preset,
-                        blockAds = state.blockAds,
+                        onSelect = viewModel::setPreset,
+                    )
+                }
+                item(key = "rule-sets") {
+                    RuleSetsCard(
                         failed = state.ruleSetFailure != null,
+                        blockAds = state.blockAds,
+                        onToggleAds = viewModel::setBlockAds,
+                        ruleSetStatus = ruleSetStatus,
+                        onCheckRuleSets = viewModel::checkRuleSets,
+                    )
+                }
+                item(key = "more") {
+                    MoreCard(
                         presetRules = state.presetRules,
                         userRuleCount = state.enabledUserRules,
                         subscribedPacks = state.subscribedPacks,
-                        availablePacks = state.availablePacks,
-                        hitCounts = state.hitCounts,
-                        proxyTag = state.proxyTag,
-                        onSelect = viewModel::setPreset,
-                        onToggleAds = viewModel::setBlockAds,
                         onOpenMarket = { showMarket = true },
                         onOpenPerApp = onOpenPerApp,
-                        ruleSetStatus = ruleSetStatus,
-                        onCheckRuleSets = viewModel::checkRuleSets,
                     )
                 }
 
@@ -228,8 +229,6 @@ fun RulesScreen(
                 item(key = FLOW_HEADER_KEY) {
                     FlowSection(
                         records = state.recentFlow,
-                        expanded = flowExpanded,
-                        onToggleExpanded = { flowExpanded = !flowExpanded },
                         onOpenAll = { showAllFlow = true },
                     )
                 }
@@ -302,6 +301,7 @@ fun RulesScreen(
     if (showLockDialog) {
         NewSiteLockDialog(
             profiles = siteLockUi.profiles,
+            existingDomains = siteLockUi.rows.flatMap { it.lock.domains }.toSet(),
             onDismiss = { showLockDialog = false },
             onSave = { domains, node ->
                 showLockDialog = false
@@ -632,12 +632,12 @@ private fun FallbackRow(position: Int, action: RuleAction) {
 @Composable
 private fun FlowSection(
     records: List<FlowRecord>,
-    expanded: Boolean,
-    onToggleExpanded: () -> Unit,
     onOpenAll: () -> Unit,
 ) {
     val groups = remember(records) { groupFlow(records) }
-    val shown = if (expanded) groups else groups.take(GROUP_ROWS)
+    // A fixed preview and "view all" — the expand/collapse row was a third
+    // verb on a card that already has one.
+    val shown = groups.take(GROUP_ROWS)
 
     StarveilCard {
         Row(
@@ -682,21 +682,6 @@ private fun FlowSection(
             shown.forEachIndexed { index, group ->
                 if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
                 FlowGroupRow(group)
-            }
-            if (groups.size > GROUP_ROWS) {
-                StarveilDivider(startInset = StarveilSpacing.lg)
-                Text(
-                    text = stringResource(
-                        if (expanded) R.string.rules_flow_collapse else R.string.rules_flow_expand,
-                        groups.size,
-                    ),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(StarveilSpacing.xs))
-                        .clickable(role = Role.Button, onClick = onToggleExpanded)
-                        .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
-                )
             }
         }
     }
@@ -972,40 +957,13 @@ internal fun actionLabel(action: RuleAction): String = stringResource(
     },
 )
 
-/**
- * The routing policy, as a choice rather than a switch.
- *
- * "Proxy everything" used to be the absence of a setting, which made the empty
- * state below say "everything goes through the proxy" even while the mainland
- * preset was on. Three named presets remove the contradiction: whatever is
- * selected is what the text can name.
- *
- * Ads stack on top rather than being a fourth preset, because blocking ads and
- * deciding where unblocked traffic goes are independent questions.
- */
+/** 「模式」：three choices, one in force. */
 @Composable
-private fun RoutePresetCard(
+private fun ModeCard(
     preset: RoutePreset,
-    blockAds: Boolean,
-    /** A rule set was rejected, so the preset below is not what the kernel gets. */
-    failed: Boolean,
-    presetRules: List<PresetRule>,
-    userRuleCount: Int,
-    subscribedPacks: Set<String>,
-    availablePacks: List<RulePack>,
-    /** Counts keyed by (kernel rule text, outbound); see [RuleHitIndex]. */
-    hitCounts: Map<Pair<String, String>, Long>,
-    proxyTag: String,
     onSelect: (RoutePreset) -> Unit,
-    onToggleAds: (Boolean) -> Unit,
-    onOpenMarket: () -> Unit,
-    onOpenPerApp: () -> Unit,
-    ruleSetStatus: RulesViewModel.RuleSetStatus,
-    onCheckRuleSets: () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
     StarveilCard {
-        // The policy: three choices, one of them in force.
         PresetRow(
             title = stringResource(R.string.rules_preset_title),
             description = stringResource(R.string.rules_preset_desc),
@@ -1026,55 +984,38 @@ private fun RoutePresetCard(
             selected = preset == RoutePreset.GLOBAL_DIRECT,
             onSelect = { onSelect(RoutePreset.GLOBAL_DIRECT) },
         )
-        // Freshness, in the same card as the policy it applies to: the preset
-        // is only as good as the snapshot it routes by, and the date is the
-        // only way to see how old that snapshot is.
-        StarveilDivider(startInset = TEXT_COLUMN_INSET)
-        RuleSetVersionRow(status = ruleSetStatus, onCheck = onCheckRuleSets)
-
-        // A footer of the card, not a footnote to the last option: this rule is
-        // built in and applies to every preset, and sitting it directly under
-        // "Global direct" made it read as part of that choice.
-        StarveilDivider(startInset = TEXT_COLUMN_INSET)
-        Row(
+        // The built-in LAN rule, as a footnote to the group it belongs to:
+        // it is in force for every preset above, so a row of its own read as
+        // a fourth choice. It stays said, because the effective list is only
+        // a count now.
+        Text(
+            text = stringResource(R.string.rules_lan_footnote),
+            style = StarveilType.labelSmall,
+            color = StarveilColors.ink3,
             modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.md,
-                top = StarveilSpacing.md,
+                start = TEXT_COLUMN_INSET,
+                end = StarveilSpacing.lg,
+                top = StarveilSpacing.xs,
                 bottom = StarveilSpacing.md,
             ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.rules_lan_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-                Text(
-                    text = stringResource(R.string.rules_lan_desc),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-            }
-            Surface(
-                color = StarveilColors.ink3.copy(alpha = 0.08f),
-                contentColor = StarveilColors.ink2,
-                shape = CircleShape,
-            ) {
-                Text(
-                    text = stringResource(R.string.rules_lan_badge),
-                    style = StarveilType.label,
-                    modifier = Modifier.padding(
-                        horizontal = StarveilSpacing.sm,
-                        vertical = StarveilSpacing.xs,
-                    ),
-                )
-            }
-        }
+        )
+    }
+}
+
+/** 「规则集」：what the preset routes by, and the ad switch on top of it. */
+@Composable
+private fun RuleSetsCard(
+    failed: Boolean,
+    blockAds: Boolean,
+    onToggleAds: (Boolean) -> Unit,
+    ruleSetStatus: RulesViewModel.RuleSetStatus,
+    onCheckRuleSets: () -> Unit,
+) {
+    StarveilCard {
+        RuleSetVersionRow(status = ruleSetStatus, onCheck = onCheckRuleSets)
         // Persistent, not only the Snackbar: the condition lasts until a
-        // verified download succeeds, and the counts below would otherwise go
-        // on claiming rules that are not in the config.
+        // verified download succeeds, and the counts would otherwise go on
+        // claiming rules that are not in the config.
         if (failed) {
             Text(
                 text = stringResource(R.string.rules_ruleset_failed),
@@ -1087,11 +1028,7 @@ private fun RoutePresetCard(
                 ),
             )
         }
-
         StarveilDivider(startInset = StarveilSpacing.lg)
-
-        // The ad switch, in the same card: it is part of the policy, not a
-        // separate setting that happens to live nearby.
         Row(
             modifier = Modifier.padding(
                 start = StarveilSpacing.lg,
@@ -1115,10 +1052,19 @@ private fun RoutePresetCard(
             }
             StarveilSwitch(checked = blockAds, onCheckedChange = onToggleAds)
         }
+    }
+}
 
-        StarveilDivider(startInset = StarveilSpacing.lg)
-
-        // The entries: one card, one column, the value on the right.
+/** 「更多」：the entries that lead elsewhere, and the count of what is in force. */
+@Composable
+private fun MoreCard(
+    presetRules: List<PresetRule>,
+    userRuleCount: Int,
+    subscribedPacks: Set<String>,
+    onOpenMarket: () -> Unit,
+    onOpenPerApp: () -> Unit,
+) {
+    StarveilCard {
         EntryRow(
             title = stringResource(R.string.rules_market_title),
             description = stringResource(R.string.rules_market_desc),
@@ -1132,9 +1078,9 @@ private fun RoutePresetCard(
             onClick = onOpenPerApp,
         )
         StarveilDivider(startInset = StarveilSpacing.lg)
-        // What the kernel will actually be told, not what the switches look
-        // like: a preset that could not download its files degrades at connect
-        // time, and this is where the user would notice.
+        // What the kernel will actually be told: a preset that could not
+        // download its files degrades at connect time. A count now, not a
+        // list — the list was the third place this page counted rules.
         val systemRules = presetRules.size + subscribedPacks.size
         EntryRow(
             title = stringResource(R.string.rules_effective_count_title),
@@ -1148,72 +1094,7 @@ private fun RoutePresetCard(
                     userRuleCount,
                 )
             },
-            onClick = { expanded = !expanded },
         )
-        if (expanded) {
-            Column(
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
-                    bottom = StarveilSpacing.md,
-                ),
-                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-            ) {
-                presetRules.forEach { rule ->
-                    val tag = when (rule) {
-                        PresetRule.ADS -> ConfigBuilder.ADS_TAG to "reject"
-                        PresetRule.DOMESTIC_NAMES -> ConfigBuilder.GEOSITE_CN_TAG to ConfigBuilder.DIRECT_TAG
-                        PresetRule.DOMESTIC_ADDRESSES -> ConfigBuilder.GEOIP_CN_TAG to ConfigBuilder.DIRECT_TAG
-                        // Infrastructure, not a rule set: it has no count of
-                        // its own and the row says nothing about hits.
-                        PresetRule.LAN_DIRECT -> null
-                    }
-                    val hits = tag?.let { (t, out) ->
-                        hitCounts[RuleHitIndex.keyForRuleSet(t, out)] ?: 0L
-                    }
-                    Text(
-                        text = stringResource(
-                            when (rule) {
-                                PresetRule.ADS -> R.string.rules_effective_ads
-                                PresetRule.LAN_DIRECT -> R.string.rules_effective_lan
-                                PresetRule.DOMESTIC_NAMES -> R.string.rules_effective_domestic_names
-                                PresetRule.DOMESTIC_ADDRESSES -> R.string.rules_effective_domestic_addresses
-                            },
-                        ) + if (hits != null) " " + stringResource(R.string.rules_hits_suffix, hits) else "",
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                    )
-                }
-                // Named, not counted: "3 rules in force" answers how many, and
-                // the next question is which pack is doing it.
-                availablePacks.filter { it.id in subscribedPacks }.forEach { pack ->
-                    val outbound = if (pack.action == RulePackAction.REJECT) "reject" else proxyTag
-                    val hits = hitCounts[RuleHitIndex.keyForRuleSet(pack.tag, outbound)] ?: 0L
-                    Text(
-                        text = stringResource(
-                            R.string.rules_effective_pack,
-                            packTitle(LocalContext.current, pack.id),
-                            stringResource(
-                                if (pack.action == RulePackAction.REJECT) {
-                                    R.string.rules_action_block
-                                } else {
-                                    R.string.rules_action_proxy
-                                },
-                            ),
-                        ) + " " + stringResource(R.string.rules_hits_suffix, hits),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                    )
-                }
-                if (userRuleCount > 0) {
-                    Text(
-                        text = stringResource(R.string.rules_effective_user, userRuleCount),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -1231,12 +1112,18 @@ private fun EntryRow(
     title: String,
     description: String? = null,
     value: String? = null,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.lg,
@@ -1268,6 +1155,7 @@ private fun EntryRow(
                 )
             }
         }
+        if (onClick != null) {
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Icon(
             imageVector = StarveilIcons.Chevron,
@@ -1275,6 +1163,7 @@ private fun EntryRow(
             tint = StarveilColors.ink3,
             modifier = Modifier.size(18.dp),
         )
+        }
     }
 }
 
@@ -1600,12 +1489,17 @@ private fun SiteLocksCard(
 @Composable
 private fun NewSiteLockDialog(
     profiles: List<com.justnpcx.starveil.core.model.Profile>,
+    existingDomains: Set<String>,
     onDismiss: () -> Unit,
     onSave: (List<String>, com.justnpcx.starveil.core.model.Profile) -> Unit,
 ) {
     var domains by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<com.justnpcx.starveil.core.model.Profile?>(null) }
     val parsed = domains.split(',', '\n', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+    val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
+    val invalid = parsed.isNotEmpty() && normalized.size != parsed.size
+    val duplicate = normalized.any { it in existingDomains }
 
     AlertDialog(
         containerColor = StarveilColors.card,
@@ -1657,13 +1551,38 @@ private fun NewSiteLockDialog(
                     label = { Text(stringResource(R.string.site_lock_domains)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (invalid || duplicate) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Text(
+                        text = stringResource(
+                            if (invalid) R.string.site_lock_invalid_target
+                            else R.string.site_lock_duplicate,
+                        ),
+                        style = StarveilType.label,
+                        color = StarveilColors.errText,
+                    )
+                }
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 Text(
                     text = stringResource(R.string.site_lock_node),
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
                 )
-                profiles.take(8).forEach { profile ->
+                // Search, and no eight-row cut: the ninth node is as valid a
+                // target as the first, and a lock that cannot name it is not
+                // a lock.
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.site_lock_node_search)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                profiles.filter { profile ->
+                    query.isBlank() ||
+                        profile.name.contains(query, ignoreCase = true) ||
+                        profile.server.contains(query, ignoreCase = true)
+                }.forEach { profile ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1689,8 +1608,8 @@ private fun NewSiteLockDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { selected?.let { onSave(parsed, it) } },
-                enabled = parsed.isNotEmpty() && selected != null,
+                onClick = { selected?.let { onSave(normalized, it) } },
+                enabled = normalized.isNotEmpty() && !invalid && !duplicate && selected != null,
             ) {
                 Text(stringResource(R.string.rules_save))
             }

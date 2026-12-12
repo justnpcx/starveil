@@ -176,13 +176,21 @@ private fun CollectingState(modifier: Modifier, height: Dp?) {
     // hole punched in the card.
     val base = StarveilColors.surfaceGlass
     val highlight = StarveilColors.ink.copy(alpha = 0.05f)
-    val transition = rememberInfiniteTransition(label = "health-shimmer")
-    val shift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing)),
-        label = "health-shimmer-shift",
-    )
+    val animations = com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
+    // The shimmer is decoration: with motion off the slot keeps its material
+    // and simply does not sweep.
+    val shift: Float = if (animations) {
+        val transition = rememberInfiniteTransition(label = "health-shimmer")
+        val animated by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing)),
+            label = "health-shimmer-shift",
+        )
+        animated
+    } else {
+        0f
+    }
     Box(
         modifier = (if (height != null) modifier.height(height) else modifier)
             .drawBehind {

@@ -1537,6 +1537,39 @@ class ConfigBuilderTest {
      * the failure the audit found: locks were only resolved against the
      * current node.
      */
+    /**
+     * The whole config, not just the rule list: a user's direct rule is still
+     * emitted, and the lock still precedes it and the preset's final.
+     */
+    @Test
+    fun `a full build keeps the lock first under global direct with a user rule`() {
+        val selected = vlessProfile()
+        val locked = vlessProfile().copy(id = 9L, name = "Locked", server = "locked.example.com")
+        val json = builder.build(
+            profile = selected,
+            rules = listOf(
+                Rule(
+                    id = 1L,
+                    matcher = RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "bank.example"),
+                    action = RuleAction.DIRECT,
+                ),
+            ),
+            preset = RoutePreset.GLOBAL_DIRECT,
+            locks = listOf(
+                SiteLock(1L, listOf("claude.ai"), "Locked", "locked.example.com", 443),
+            ),
+            lockNodes = listOf(locked),
+        )
+        // The lock's domain rule comes before the user's direct rule, which
+        // comes before the final; a later rule cannot open the locked site.
+        val lockAt = json.indexOf("\"domain_suffix\":[\"claude.ai\"]")
+        val userAt = json.indexOf("\"domain_suffix\":[\"bank.example\"]")
+        assertTrue(lockAt >= 0)
+        assertTrue(userAt > lockAt)
+        assertTrue(json.contains("\"final\":\"direct\""))
+        assertTrue(json.contains("\"outbound\":\"lock-0\""))
+    }
+
     @Test
     fun `a locked node outside the selection is emitted as its own outbound`() {
         val selected = vlessProfile()
