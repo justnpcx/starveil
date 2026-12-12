@@ -554,10 +554,20 @@ fun ProfilesScreen(
             // none, because the number looks like it belongs to what is on
             // screen. Unfiltered, the node in force is the one being described.
             val filterGroupId = (state.filter as? NodeFilter.Group)?.id
+            val usageGroupId = filterGroupId ?: state.selectedGroupId
             val usage = if (filterGroupId != null) {
                 state.usage[filterGroupId]
             } else {
                 state.usage[state.selectedGroupId]
+            }
+            // The forecast is read once per group and quota, not per frame.
+            var forecast by remember(usageGroupId, usage) {
+                mutableStateOf<com.justnpcx.starveil.core.model.TrafficForecast?>(null)
+            }
+            LaunchedEffect(usageGroupId, usage) {
+                forecast = usageGroupId
+                    .takeIf { it != 0L }
+                    ?.let { viewModel.forecastFor(it) }
             }
 
             if (!state.hasProfiles && state.loading) {
@@ -647,7 +657,7 @@ fun ProfilesScreen(
                     }
                 }
                 if (usage != null) {
-                    UsageBanner(info = usage)
+                    UsageBanner(info = usage, forecast = forecast)
                 }
                 LazyColumn(
                     state = listState,
@@ -2716,6 +2726,7 @@ private fun AddSheetRow(title: String, onClick: () -> Unit) {
 @Composable
 private fun UsageBanner(
     info: com.justnpcx.starveil.core.model.SubscriptionUserInfo,
+    forecast: com.justnpcx.starveil.core.model.TrafficForecast? = null,
     modifier: Modifier = Modifier,
 ) {
     val days = info.daysLeft(System.currentTimeMillis() / 1000L)
@@ -2730,17 +2741,58 @@ private fun UsageBanner(
         }
         if (days != null) add(stringResource(R.string.profiles_usage_days, days))
     }
-    if (parts.isEmpty()) return
-    Text(
-        text = parts.joinToString(" · "),
-        style = StarveilType.label,
-        color = StarveilColors.ink2,
+    if (parts.isEmpty() && forecast == null) return
+    Column(
         modifier = modifier.padding(
             start = StarveilSpacing.pageMargin,
             end = StarveilSpacing.pageMargin,
             top = StarveilSpacing.sm,
         ),
-    )
+    ) {
+        if (parts.isNotEmpty()) {
+            Text(
+                text = parts.joinToString(" · "),
+                style = StarveilType.label,
+                color = StarveilColors.ink2,
+            )
+        }
+        if (forecast != null) {
+            Text(
+                text = forecastLine(forecast),
+                style = StarveilType.label,
+                color = when (forecast) {
+                    com.justnpcx.starveil.core.model.TrafficForecast.Depleted,
+                    is com.justnpcx.starveil.core.model.TrafficForecast.Early,
+                    -> StarveilColors.warn
+
+                    else -> StarveilColors.ink3
+                },
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
+/** One sentence per state; the arithmetic already happened in the calculator. */
+@Composable
+private fun forecastLine(forecast: com.justnpcx.starveil.core.model.TrafficForecast): String {
+    val dayFormat = remember { java.time.format.DateTimeFormatter.ofPattern("MM-dd") }
+    fun day(epochDay: Long): String =
+        java.time.LocalDate.ofEpochDay(epochDay).format(dayFormat)
+    return when (forecast) {
+        com.justnpcx.starveil.core.model.TrafficForecast.Gathering ->
+            stringResource(R.string.profiles_forecast_gathering)
+        com.justnpcx.starveil.core.model.TrafficForecast.Depleted ->
+            stringResource(R.string.profiles_forecast_depleted)
+        com.justnpcx.starveil.core.model.TrafficForecast.Plenty ->
+            stringResource(R.string.profiles_forecast_plenty)
+        com.justnpcx.starveil.core.model.TrafficForecast.Lasts ->
+            stringResource(R.string.profiles_forecast_lasts)
+        is com.justnpcx.starveil.core.model.TrafficForecast.Until ->
+            stringResource(R.string.profiles_forecast_until, day(forecast.day))
+        is com.justnpcx.starveil.core.model.TrafficForecast.Early ->
+            stringResource(R.string.profiles_forecast_early, forecast.days, day(forecast.day))
+    }
 }
 
 /** Bytes in the shortest unit that keeps one decimal. */

@@ -256,4 +256,11 @@
 
     <string name="profiles_tab_all">All</string>
     <string name="profiles_node_actions">Node actions</string>
+
+    <string name="profiles_forecast_gathering">Forecast: still collecting history</string>
+    <string name="profiles_forecast_depleted">Forecast: the allowance is used up</string>
+    <string name="profiles_forecast_plenty">Forecast: barely using any</string>
+    <string name="profiles_forecast_lasts">Forecast: lasts until the plan ends</string>
+    <string name="profiles_forecast_until">Forecast: runs out around %1$s</string>
+    <string name="profiles_forecast_early">Forecast: runs out %1$d days early (%2$s)</string>
 </resources>

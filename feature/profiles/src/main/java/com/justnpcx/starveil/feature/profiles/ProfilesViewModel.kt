@@ -907,6 +907,31 @@ class ProfilesViewModel @Inject constructor(
     fun postMessage(text: String) {
         message.value = ProfilesMessage.External(text)
     }
+
+    /**
+     * The forecast for one subscription, or null when there is nothing to
+     * forecast. Reads the stored history rather than keeping a flow alive: the
+     * banner asks once per group, not on every frame.
+     */
+    suspend fun forecastFor(groupId: Long): com.justnpcx.starveil.core.model.TrafficForecast? {
+        val info = preferences.subscriptionUsage.first()[groupId] ?: return null
+        val total = info.totalBytes ?: return null
+        val history = preferences.usageHistory(groupId).map {
+            com.justnpcx.starveil.core.model.UsageReading(it.epochDay, it.usedBytes)
+        }
+        val expireDay = info.expireEpochSeconds?.let { seconds ->
+            java.time.Instant.ofEpochSecond(seconds)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate()
+                .toEpochDay()
+        }
+        return com.justnpcx.starveil.core.model.TrafficForecastCalculator.forecast(
+            readings = history,
+            totalBytes = total,
+            expireEpochDay = expireDay,
+            todayEpochDay = java.time.LocalDate.now().toEpochDay(),
+        )
+    }
 }
 
 /**

@@ -246,4 +246,11 @@
 
     <string name="profiles_tab_all">全部</string>
     <string name="profiles_node_actions">节点操作</string>
+
+    <string name="profiles_forecast_gathering">预测：历史数据还不够</string>
+    <string name="profiles_forecast_depleted">预测：余量已用完</string>
+    <string name="profiles_forecast_plenty">预测：用量很低</string>
+    <string name="profiles_forecast_lasts">预测：能用到套餐结束</string>
+    <string name="profiles_forecast_until">预测：大约 %1$s 用完</string>
+    <string name="profiles_forecast_early">预测：会提前 %1$d 天用完（%2$s）</string>
 </resources>
