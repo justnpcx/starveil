@@ -1,7 +1,7 @@
-# 24 · RainClash Top 5 接续书（T1、T2、T3 已落地；T4–T5 待做）
+# 24 · Top 5 借鉴项 接续书（T1、T2、T3 已落地；T4–T5 待做）
 
 > 本文件是给下一次会话的自包含接续件：列明已完成项（勿重做）、剩余项、入口文件与已知风险。
-> 分支：`feat/rainclash-top5`，切自 `feat/ui-review-fixes` 的尖端 `c482674`（PR #80 未合并，基线必须含 D1–D7）。PR #80 合并后，本分支 rebase 到 `main` 即可。
+> 落地过程：T1–T5 在一条特性分支上完成，PR #81 合并进 `main`（`5de416a`）。
 
 ## 已完成
 
@@ -18,7 +18,7 @@
 - `feature/dashboard/.../power/PowerFace.kt`：19 态 `PowerState`、`PowerAction`、`PowerFace`、`PowerInputs`、纯函数 `resolvePowerFace`、`ConnectionPhase` 七态、`HEAL_LADDER` 三级。
 - 单测：`PowerFaceTest`，覆盖全部分支、相位映射、阶梯耗尽。
 - 首页接线：环点按执行 `face.primary`；出口卡在 `face.repair != null` 时多一行修复入口；`LIVE` 在探针通过后变 `VERIFIED`。
-- 27 态映射表与"仅模型/不适用"清单：`docs/23-rainclash-t1-powerface.md`。
+- 27 态映射表与"仅模型/不适用"清单：`docs/26-power-face.md`。
 - 未接：`VPN_TAKEN`（无法可靠检测）、`PORTAL`/`CLOCK_SKEW`（等 T2b）、`EXPIRED`/`QUOTA_EXHAUSTED`（等 T4a）、`DIRECT`（首页未读预设）。自愈阶梯第 2/3 级需要内核 hook。
 
 ## 已落地：T2 诊断医生（保留本节作为设计说明）
@@ -33,7 +33,7 @@
 - Captive portal：`http://connectivitycheck.gstatic.com/generate_204`，期望 204；200/302 → portal。
 - 路径验证：复用 `ExitProbe`（已有 5s 超时、经隧道）。
 - 不做的：Telegram 探针（调研已裁定不借鉴）。
-- Go 侧故障原因枚举：本项目没有独立 Go 探针层，内核错误从 `KernelBridge`/libbox 的 reason 字符串映射到 Kotlin enum，不要为对齐 RainClash 引入 Go。
+- Go 侧故障原因枚举：本项目没有独立 Go 探针层，内核错误从 `KernelBridge`/libbox 的 reason 字符串映射到 Kotlin enum，不要为对齐 参考实现 引入 Go。
 
 **T2c 环境扫描**
 - 竞品 VPN：`VpnService.prepare(context) != null` 且本应用未授权 → 提示；无法区分具体应用。
@@ -100,4 +100,4 @@
 
 ## 通用约束（原任务书）
 
-不动内核/协议/路由/DNS/Kill Switch 核心/订阅/加密存储；不做 M5 自动选节点（T1 的 bestNode 只在点按时）；不抄 RainClash 的 Dart 与 mihomo Go 代码；不建立对上游的持续依赖。
+不动内核/协议/路由/DNS/Kill Switch 核心/订阅/加密存储；不做 M5 自动选节点（T1 的 bestNode 只在点按时）；不抄 参考实现 的 Dart 与 mihomo Go 代码；不建立对上游的持续依赖。
