@@ -28,7 +28,7 @@
 
 | 项 | 要点 |
 |---|---|
-| **G6 P3** | 已做：2) 探针预算注明（`4bdff81`）3) 状态三修（`G6-3`）4) 死代码（`54e7985`：19 个旧组件、StarveilInnerCard、4 个 Motion 常量、appeared）5) 测试补强（`8b27c76`：锁序全量 build + 并发上限）6) CI Node24（`451e802`）1) 文档：docs/26 状态表与计数、docs/27 标题编号已修；CHANGELOG Unreleased 已含 F/G 轮，T1–T5 属 0.9.29–0.9.36 历史版本未重复列；docs/02 抽查一致。**剩余：docs/02 逐条全量核对、ConnectionCore 双观察者（未确认存在）** |
+| **G6 P3** | 已做：2) 探针预算注明（`4bdff81`）3) 状态三修（`G6-3`）4) 死代码（`54e7985`：19 个旧组件、StarveilInnerCard、4 个 Motion 常量、appeared）5) 测试补强（`8b27c76`：锁序全量 build + 并发上限）6) CI Node24（`451e802`）1) 文档：docs/26 状态表与计数、docs/27 标题编号已修；CHANGELOG Unreleased 已含 F/G 轮，T1–T5 属 0.9.29–0.9.36 历史版本未重复列；docs/02 抽查一致。docs/02 已逐条核对并修正（tile 24dp、numHero 停用、首页可滚、减动效清单、深色 standby/ringOff）；`ConnectionCore` 无重复观察者。**G6 完成** |
 | **G7** | 诊断页重排：规则测试置顶、Doctor 吸收泄漏/链式/出口失败、命中 Top5 折叠、服务行 56、页名名实相符 |
 | **G8** | 节点页降高（NodeCard 72/Auto 56/头瘦身/测速收敛/用量行下线/延迟 pill 纳入可用率）、编辑器五卡化、场景页三组+单次命名+生效标记+删除确认、分应用两组 |
 | **G9** | 选节点统一组件（锁定 take(8) 已去）、连接列表删延迟列、DNS 日志收敛、日志复制上顶栏、四处导出分工文案 |
