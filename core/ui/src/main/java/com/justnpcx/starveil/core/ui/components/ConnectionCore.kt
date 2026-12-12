@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -137,6 +138,7 @@ fun ConnectionCore(
     val live = resumed && animationsEnabled
     val spinning = live && (state == ConnectionState.CONNECTING || busy)
     val alive = live && (state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING || busy)
+    val animations = LocalAnimationsEnabled.current
 
     // Connecting: the bright arc that travels around the ring.
     val spin = remember { Animatable(0f) }
@@ -149,29 +151,6 @@ fun ConnectionCore(
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
                 animation = tween(durationMillis = StarveilMotion.SPIN_PERIOD_MS, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        )
-    }
-
-    // The halo's slow orbit. Only while the tunnel is doing something: a
-    // sleeping standby ring should be still, and an animation nobody watches
-    // is a battery bill. `infiniteRepeatable` rather than a while-loop so the
-    // test framework's infinite-animation policy can cancel it.
-    val animations = LocalAnimationsEnabled.current
-    val orbit = remember { Animatable(0f) }
-    LaunchedEffect(alive, animations) {
-        if (!alive || !animations) {
-            orbit.snapTo(0f)
-            return@LaunchedEffect
-        }
-        orbit.animateTo(
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = StarveilMotion.HALO_PERIOD_MS,
-                    easing = LinearEasing,
-                ),
                 repeatMode = RepeatMode.Restart,
             ),
         )
@@ -197,18 +176,6 @@ fun ConnectionCore(
         )
     }
 
-    // The one-shot bloom on a successful connect.
-    val burst = remember { Animatable(1f) }
-    var lastState by remember { mutableStateOf(state) }
-    LaunchedEffect(state) {
-        val from = lastState
-        lastState = state
-        if (state != ConnectionState.CONNECTED || from == ConnectionState.CONNECTED) return@LaunchedEffect
-        if (!live || !animations) return@LaunchedEffect
-        burst.snapTo(0f)
-        burst.animateTo(1f, tween(durationMillis = StarveilMotion.BURST_MS, easing = FastOutSlowInEasing))
-    }
-
     val haptics = LocalHapticFeedback.current
     var previous by remember { mutableStateOf(state) }
     LaunchedEffect(state) {
@@ -231,20 +198,6 @@ fun ConnectionCore(
     val errColor = StarveilColors.err
     val idleRing = StarveilColors.standby
     val connected = state == ConnectionState.CONNECTED || state == ConnectionState.WARNING
-
-    // How far the ring leaves the circle. Small enough to stay a ring, large
-    // enough that the edge is visibly alive.
-    val amplitude by animateFloatAsState(
-        targetValue = if (!animations) 0f else when (state) {
-            ConnectionState.DISCONNECTED -> 0.006f
-            ConnectionState.CONNECTING -> 0.009f
-            ConnectionState.CONNECTED -> 0.014f
-            ConnectionState.WARNING -> 0.010f
-            ConnectionState.BLOCKED -> 0.008f
-        },
-        animationSpec = if (animations) StarveilMotion.springSoft else tween(0),
-        label = "core-lobes",
-    )
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -297,50 +250,18 @@ fun ConnectionCore(
                 else -> null
             }
 
-            // Aura: a soft wash inside the ring, so the shape reads as a lit
-            // object rather than a line. Faint enough not to tint the plate.
-            if (connected || state == ConnectionState.CONNECTING) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            haloColor.copy(alpha = if (connected) 0.10f else 0.05f),
-                            Color.Transparent,
-                        ),
-                        center = center,
-                        radius = ringRadius,
+            // D5: a circle, and only a circle. The path is an oval because the
+            // three branches below share one shape; nothing on the edge moves.
+            val ringPath = Path().apply {
+                addOval(
+                    Rect(
+                        left = center.x - ringRadius,
+                        top = center.y - ringRadius,
+                        right = center.x + ringRadius,
+                        bottom = center.y + ringRadius,
                     ),
-                    radius = ringRadius,
-                    center = center,
                 )
             }
-
-            // Two halo layers behind the ring, turning against each other.
-            // The fill fades out before its own edge: a flat shape would draw
-            // a second ring inside the first.
-            if (live) {
-                val turn = orbit.value * (PI.toFloat() / 180f)
-                haloLayer(
-                    center = center,
-                    radius = ringRadius,
-                    amplitude = amplitude * 1.8f,
-                    phase = turn,
-                    color = haloColor.copy(alpha = if (connected) 0.10f else 0.055f),
-                )
-                haloLayer(
-                    center = center,
-                    radius = ringRadius * 0.93f,
-                    amplitude = amplitude * 1.4f,
-                    phase = -turn * 0.62f,
-                    color = haloColor.copy(alpha = if (connected) 0.08f else 0.04f),
-                )
-            }
-
-            val ringPath = lobedPath(
-                center = center,
-                radius = ringRadius,
-                amplitude = amplitude,
-                phase = orbit.value * (PI.toFloat() / 180f),
-            )
 
             when {
                 state == ConnectionState.DISCONNECTED ->
@@ -377,16 +298,6 @@ fun ConnectionCore(
                 }
             }
 
-            // The connect bloom: two rings and a ring of sparks, all inside
-            // the box so nothing clips against the page.
-            if (burst.value < 1f) {
-                drawBurst(
-                    progress = burst.value,
-                    center = center,
-                    ringRadius = ringRadius,
-                    color = accent,
-                )
-            }
         }
 
         // The star sits on a plate: a small, lit disc that separates the mark
@@ -455,146 +366,14 @@ fun ConnectionCore(
             }
         }
 
-        // The verdict badge rides the ring's lower-right shoulder, the one
-        // place on the circle that no text inside it can reach.
-        val badge = when (state) {
-            ConnectionState.CONNECTED -> CoreBadge(StarveilColors.ok, StarveilIcons.Check)
-            ConnectionState.WARNING -> CoreBadge(StarveilColors.warn, null)
-            ConnectionState.BLOCKED -> CoreBadge(StarveilColors.err, null)
-            else -> null
-        }
-        AnimatedVisibility(
-            visible = badge != null,
-            enter = scaleIn(animationSpec = StarveilMotion.springSnappy) + fadeIn(tween(160)),
-            exit = fadeOut(tween(120)),
-            // 0.343 is where the 45-degree rim sits on the 204dp box; the
-            // offset follows the diameter so a caller that changes it keeps
-            // the badge on the ring.
-            modifier = Modifier.offset(x = diameter * 0.343f, y = diameter * 0.343f),
-        ) {
-            if (badge != null) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(badge.face)
-                        .border(2.dp, StarveilColors.bg, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (badge.icon != null) {
-                        Icon(
-                            imageVector = badge.icon,
-                            contentDescription = null,
-                            tint = StarveilColors.bg,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    } else {
-                        Text(
-                            text = "!",
-                            style = StarveilType.label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-                            color = StarveilColors.bg,
-                        )
-                    }
-                }
-            }
-        }
     }
 }
-
-private data class CoreBadge(
-    val face: Color,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector?,
-)
 
 /** The ring's diameter. Fixed: the page is measured from this box. */
 private val CORE_SIZE = 204.dp
 
 /** 5dp, as the task book draws it. */
 private val RING_STROKE = 5.dp
-
-/**
- * A closed curve whose radius is modulated by [amplitude] over eight lobes.
- *
- * 180 samples is enough that the 204dp edge reads as a smooth curve at any
- * density, and cheap enough to rebuild on the frames the halo actually turns.
- */
-private fun lobedPath(
-    center: Offset,
-    radius: Float,
-    amplitude: Float,
-    phase: Float,
-    lobes: Int = 8,
-): Path {
-    val path = Path()
-    val steps = 180
-    for (i in 0..steps) {
-        val theta = 2f * PI.toFloat() * i / steps
-        val r = radius * (1f + amplitude * cos(lobes * theta + phase))
-        val x = center.x + r * cos(theta)
-        val y = center.y + r * sin(theta)
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    path.close()
-    return path
-}
-
-private fun DrawScope.haloLayer(
-    center: Offset,
-    radius: Float,
-    amplitude: Float,
-    phase: Float,
-    color: Color,
-) {
-    drawPath(
-        path = lobedPath(center = center, radius = radius, amplitude = amplitude, phase = phase),
-        brush = Brush.radialGradient(
-            colorStops = arrayOf(
-                0f to color,
-                0.62f to color,
-                1f to Color.Transparent,
-            ),
-            center = center,
-            radius = radius,
-        ),
-    )
-}
-
-/** Two expanding rings and a ring of sparks, all fading as they travel. */
-private fun DrawScope.drawBurst(
-    progress: Float,
-    center: Offset,
-    ringRadius: Float,
-    color: Color,
-) {
-    val fade = (1f - progress).coerceIn(0f, 1f)
-    val eased = 1f - (1f - progress) * (1f - progress)
-    drawCircle(
-        color = color.copy(alpha = 0.22f * fade),
-        radius = ringRadius * (0.72f + 0.24f * eased),
-        center = center,
-        style = Stroke(width = 2.dp.toPx()),
-    )
-    drawCircle(
-        color = color.copy(alpha = 0.10f * fade),
-        radius = ringRadius * (0.62f + 0.30f * eased),
-        center = center,
-        style = Stroke(width = 6.dp.toPx()),
-    )
-    val sparks = 10
-    for (i in 0 until sparks) {
-        val angle = 2f * PI.toFloat() * i / sparks + 0.3f
-        val distance = ringRadius * (0.68f + 0.26f * eased)
-        val dot = 2.2.dp.toPx() * fade
-        drawCircle(
-            color = color.copy(alpha = 0.55f * fade),
-            radius = dot,
-            center = Offset(
-                center.x + distance * cos(angle),
-                center.y + distance * sin(angle),
-            ),
-        )
-    }
-}
 
 /**
  * The ring's geometry, as a function rather than a constant buried in a
