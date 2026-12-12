@@ -17,6 +17,8 @@
     <string name="editor_section_security">安全</string>
     <string name="editor_section_transport">传输</string>
     <string name="editor_section_quick">快速填充</string>
+    <string name="editor_section_wg_local">本机</string>
+    <string name="editor_section_wg_peer">对端</string>
     <string name="editor_section_protocol">%1$s 设置</string>
     <string name="editor_section_wireguard">WireGuard</string>
 

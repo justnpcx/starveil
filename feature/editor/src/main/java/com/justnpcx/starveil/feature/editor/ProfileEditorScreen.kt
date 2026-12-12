@@ -173,8 +173,14 @@ fun ProfileEditorScreen(
                         }
                     }
 
-                    EditorCard(stringResource(R.string.editor_section_protocol, form.type.displayName())) {
-                        ProtocolFields(form, state.errors, viewModel::update)
+                    if (form.type == ProfileType.WIREGUARD) {
+                        // Two cards of its own: a WireGuard config is this
+                        // device's key and address, and the peer it dials.
+                        WireGuardFields(form, state.errors, viewModel::update)
+                    } else {
+                        EditorCard(stringResource(R.string.editor_section_protocol, form.type.displayName())) {
+                            ProtocolFields(form, state.errors, viewModel::update)
+                        }
                     }
 
                     // Everything a working link already carries is behind one
@@ -512,48 +518,52 @@ private fun WireGuardFields(
         style = StarveilType.label,
         color = StarveilColors.ink2,
     )
-    Field(
-        label = R.string.editor_field_wg_private_key,
-        value = form.wgPrivateKey,
-        error = errors[EditorField.WG_PRIVATE_KEY],
-        onValueChange = { onChange(form.copy(wgPrivateKey = it)) },
-    )
-    Field(
-        label = R.string.editor_field_wg_address,
-        value = form.wgAddress,
-        error = errors[EditorField.WG_ADDRESS],
-        onValueChange = { onChange(form.copy(wgAddress = it)) },
-    )
-    Field(
-        label = R.string.editor_field_wg_peer_public_key,
-        value = form.wgPeerPublicKey,
-        error = errors[EditorField.WG_PEER_PUBLIC_KEY],
-        onValueChange = { onChange(form.copy(wgPeerPublicKey = it)) },
-    )
-    Field(
-        label = R.string.editor_field_wg_peer_endpoint,
-        value = form.wgPeerEndpoint,
-        error = errors[EditorField.WG_PEER_ENDPOINT],
-        onValueChange = { onChange(form.copy(wgPeerEndpoint = it)) },
-    )
-    Field(
-        label = R.string.editor_field_wg_peer_port,
-        value = form.wgPeerPort,
-        error = errors[EditorField.WG_PEER_PORT],
-        onValueChange = { onChange(form.copy(wgPeerPort = it)) },
-    )
-    Field(
-        label = R.string.editor_field_wg_allowed_ips,
-        value = form.wgAllowedIps,
-        error = errors[EditorField.WG_ALLOWED_IPS],
-        onValueChange = { onChange(form.copy(wgAllowedIps = it)) },
-    )
-    Field(
-        label = R.string.editor_field_wg_mtu,
-        value = form.wgMtu,
-        error = errors[EditorField.WG_MTU],
-        onValueChange = { onChange(form.copy(wgMtu = it)) },
-    )
+    EditorCard(stringResource(R.string.editor_section_wg_local)) {
+        Field(
+            label = R.string.editor_field_wg_private_key,
+            value = form.wgPrivateKey,
+            error = errors[EditorField.WG_PRIVATE_KEY],
+            onValueChange = { onChange(form.copy(wgPrivateKey = it)) },
+        )
+        Field(
+            label = R.string.editor_field_wg_address,
+            value = form.wgAddress,
+            error = errors[EditorField.WG_ADDRESS],
+            onValueChange = { onChange(form.copy(wgAddress = it)) },
+        )
+        Field(
+            label = R.string.editor_field_wg_mtu,
+            value = form.wgMtu,
+            error = errors[EditorField.WG_MTU],
+            onValueChange = { onChange(form.copy(wgMtu = it)) },
+        )
+    }
+    EditorCard(stringResource(R.string.editor_section_wg_peer)) {
+        Field(
+            label = R.string.editor_field_wg_peer_public_key,
+            value = form.wgPeerPublicKey,
+            error = errors[EditorField.WG_PEER_PUBLIC_KEY],
+            onValueChange = { onChange(form.copy(wgPeerPublicKey = it)) },
+        )
+        Field(
+            label = R.string.editor_field_wg_peer_endpoint,
+            value = form.wgPeerEndpoint,
+            error = errors[EditorField.WG_PEER_ENDPOINT],
+            onValueChange = { onChange(form.copy(wgPeerEndpoint = it)) },
+        )
+        Field(
+            label = R.string.editor_field_wg_peer_port,
+            value = form.wgPeerPort,
+            error = errors[EditorField.WG_PEER_PORT],
+            onValueChange = { onChange(form.copy(wgPeerPort = it)) },
+        )
+        Field(
+            label = R.string.editor_field_wg_allowed_ips,
+            value = form.wgAllowedIps,
+            error = errors[EditorField.WG_ALLOWED_IPS],
+            onValueChange = { onChange(form.copy(wgAllowedIps = it)) },
+        )
+    }
 }
 
 @Composable
@@ -594,7 +604,10 @@ private fun PasswordField(
 @Composable
 private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     StarveilCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+        Column(
+            modifier = Modifier.padding(StarveilSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        ) {
             Text(
                 text = title.uppercase(),
                 style = StarveilType.tech,
