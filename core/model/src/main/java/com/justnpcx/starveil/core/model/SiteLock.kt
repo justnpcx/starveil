@@ -65,3 +65,45 @@ data class LockCandidate(
     /** The outbound tag this node is emitted under, or null when it is not in this config. */
     val tag: String?,
 )
+
+/**
+ * One lock target as the app should store it, or null when it is not one.
+ *
+ * People paste what a browser shows them: a full URL, a wildcard, a host with
+ * a trailing dot. The kernel matcher only understands a bare suffix or a
+ * CIDR, so the input is normalised here rather than at every call site.
+ *
+ * A bare IP is rejected: a lock on one address goes stale the moment it
+ * changes, and the honest unit is a suffix or a range.
+ */
+fun normalizeSiteLockTarget(raw: String): String? {
+    var value = raw.trim().lowercase()
+    if (value.isEmpty()) return null
+    // A pasted URL: drop the scheme and everything from the first slash on.
+    val scheme = Regex("^[a-z][a-z0-9+.-]*://").find(value)
+    if (scheme != null) value = value.substring(scheme.range.last + 1)
+    // A range is checked before the path is stripped: its `/prefix` is part
+    // of the value, not a URL path.
+    if (isAddressRange(value)) return value
+    value = value.substringBefore('/').substringBefore('?').substringBefore('#')
+    // A wildcard is a suffix rule already.
+    value = value.removePrefix("*.")
+    value = value.removePrefix("*")
+    value = value.trimEnd('.')
+    if (value.isEmpty()) return null
+    if (isAddressRange(value)) return value
+    // Host name: at least two labels, no port, no spaces, no bare address.
+    if (value.contains(':')) return null
+    val labels = value.split('.')
+    if (labels.size < 2) return null
+    // A host name's last label is letters; an all-numeric tail is an address.
+    if (labels.last().none { it.isLetter() }) return null
+    val valid = labels.all { label ->
+        label.isNotEmpty() &&
+            label.length <= 63 &&
+            label.first().isLetterOrDigit() &&
+            label.last().isLetterOrDigit() &&
+            label.all { it.isLetterOrDigit() || it == '-' }
+    }
+    return value.takeIf { valid }
+}

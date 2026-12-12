@@ -168,6 +168,9 @@
     <string name="site_lock_domains">Domains</string>
     <string name="site_lock_domains_hint">One per line, or comma-separated</string>
     <string name="site_lock_node">Node</string>
+    <string name="site_lock_invalid_target">That is not a domain or CIDR — a bare IP cannot be locked</string>
+    <string name="site_lock_duplicate">One of these is already locked</string>
+    <string name="site_lock_node_search">Search nodes</string>
     <string name="site_lock_delete">Delete</string>
     <string name="site_lock_invalid">%1$s is gone — these sites are blocked</string>
     <string name="site_lock_applying">Applying the lock to the running tunnel…</string>

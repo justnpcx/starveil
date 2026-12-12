@@ -162,6 +162,9 @@
     <string name="site_lock_domains">域名</string>
     <string name="site_lock_domains_hint">每行一个，或用逗号分隔</string>
     <string name="site_lock_node">节点</string>
+    <string name="site_lock_invalid_target">不是域名或 CIDR——不能只锁一个 IP</string>
+    <string name="site_lock_duplicate">其中一项已被锁定</string>
+    <string name="site_lock_node_search">搜索节点</string>
     <string name="site_lock_delete">删除</string>
     <string name="site_lock_invalid">%1$s 已不存在——这些站点被阻断</string>
     <string name="site_lock_applying">正在把锁定应用到当前隧道…</string>

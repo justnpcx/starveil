@@ -2,6 +2,7 @@ package com.justnpcx.starveil.feature.rules
 
 import androidx.compose.material3.OutlinedTextField
 import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.model.normalizeSiteLockTarget
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -300,6 +301,7 @@ fun RulesScreen(
     if (showLockDialog) {
         NewSiteLockDialog(
             profiles = siteLockUi.profiles,
+            existingDomains = siteLockUi.rows.flatMap { it.lock.domains }.toSet(),
             onDismiss = { showLockDialog = false },
             onSave = { domains, node ->
                 showLockDialog = false
@@ -1487,12 +1489,17 @@ private fun SiteLocksCard(
 @Composable
 private fun NewSiteLockDialog(
     profiles: List<com.justnpcx.starveil.core.model.Profile>,
+    existingDomains: Set<String>,
     onDismiss: () -> Unit,
     onSave: (List<String>, com.justnpcx.starveil.core.model.Profile) -> Unit,
 ) {
     var domains by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<com.justnpcx.starveil.core.model.Profile?>(null) }
     val parsed = domains.split(',', '\n', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+    val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
+    val invalid = parsed.isNotEmpty() && normalized.size != parsed.size
+    val duplicate = normalized.any { it in existingDomains }
 
     AlertDialog(
         containerColor = StarveilColors.card,
@@ -1544,13 +1551,38 @@ private fun NewSiteLockDialog(
                     label = { Text(stringResource(R.string.site_lock_domains)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (invalid || duplicate) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Text(
+                        text = stringResource(
+                            if (invalid) R.string.site_lock_invalid_target
+                            else R.string.site_lock_duplicate,
+                        ),
+                        style = StarveilType.label,
+                        color = StarveilColors.errText,
+                    )
+                }
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 Text(
                     text = stringResource(R.string.site_lock_node),
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
                 )
-                profiles.take(8).forEach { profile ->
+                // Search, and no eight-row cut: the ninth node is as valid a
+                // target as the first, and a lock that cannot name it is not
+                // a lock.
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.site_lock_node_search)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                profiles.filter { profile ->
+                    query.isBlank() ||
+                        profile.name.contains(query, ignoreCase = true) ||
+                        profile.server.contains(query, ignoreCase = true)
+                }.forEach { profile ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1576,8 +1608,8 @@ private fun NewSiteLockDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { selected?.let { onSave(parsed, it) } },
-                enabled = parsed.isNotEmpty() && selected != null,
+                onClick = { selected?.let { onSave(normalized, it) } },
+                enabled = normalized.isNotEmpty() && !invalid && !duplicate && selected != null,
             ) {
                 Text(stringResource(R.string.rules_save))
             }

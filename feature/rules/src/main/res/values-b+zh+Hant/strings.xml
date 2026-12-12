@@ -162,6 +162,9 @@
     <string name="site_lock_domains">網域</string>
     <string name="site_lock_domains_hint">每行一個，或用逗號分隔</string>
     <string name="site_lock_node">節點</string>
+    <string name="site_lock_invalid_target">不是網域或 CIDR——不能只鎖一個 IP</string>
+    <string name="site_lock_duplicate">其中一項已被鎖定</string>
+    <string name="site_lock_node_search">搜尋節點</string>
     <string name="site_lock_delete">刪除</string>
     <string name="site_lock_invalid">%1$s 已不存在——這些站點被封鎖</string>
     <string name="site_lock_applying">正在把鎖定套用到目前通道…</string>
