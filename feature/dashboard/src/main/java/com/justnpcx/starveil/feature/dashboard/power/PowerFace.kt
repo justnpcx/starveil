@@ -245,9 +245,10 @@ fun resolvePowerFace(input: PowerInputs): PowerFace {
     if (!input.vpnPermissionGranted) {
         return PowerFace(PowerState.VPN_DENIED, PowerAction.CONNECT)
     }
-    if (input.presetDirect) {
-        return PowerFace(PowerState.DIRECT, PowerAction.DISCONNECT)
-    }
+    // DIRECT is a fact about a running tunnel whose preset forwards nothing,
+    // not about the stored preset alone. Treating it as a stopped state made
+    // the ring's documented DISCONNECT action run the connect path — without
+    // the consent request — so under Global direct a tap did nothing.
     if (input.busy) {
         return PowerFace(PowerState.ENDING, PowerAction.WAIT)
     }

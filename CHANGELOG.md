@@ -129,9 +129,11 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   plan instead of inviting a second tap at a problem already gone.
 - **The ring can name all six extra states.** Portal, clock skew, subscription
   expiry, quota exhaustion and a direct-only preset now feed the face from the
-  probes and the stored subscription header. "Another VPN holds the tunnel"
-  is marked not applicable: `VpnService.prepare` cannot tell it apart from a
-  missing consent, so the app does not guess.
+  probes and the stored subscription header. A direct-only preset is the state
+  of a tunnel that is up and forwarding nothing; while stopped the ring stays
+  OFF, so its CONNECT action still asks for VPN consent. "Another VPN holds the
+  tunnel" is marked not applicable: `VpnService.prepare` cannot tell it apart
+  from a missing consent, so the app does not guess.
 - **Site locks are seven presets, and they survive a rename and a switch.**
   Claude, ChatGPT, Gemini, Grok, Perplexity, DeepSeek and Cursor can be added
   in one tap, each with its name suffixes and — where the operator publishes
