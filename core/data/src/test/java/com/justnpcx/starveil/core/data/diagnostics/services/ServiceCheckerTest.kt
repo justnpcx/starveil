@@ -128,6 +128,26 @@ class ServiceCheckerTest {
     }
 
     @Test
+    fun `no more than four requests are in flight`() = runBlocking {
+        val inFlight = AtomicInteger()
+        val peak = AtomicInteger()
+        val services = (1..10).map { index ->
+            google.copy(id = "g" + index, label = "G" + index, url = "https://www.google.com/" + index)
+        }
+        ServiceChecker().check(
+            services = services,
+            fetcher = {
+                val now = inFlight.incrementAndGet()
+                peak.updateAndGet { maxOf(it, now) }
+                delay(20)
+                inFlight.decrementAndGet()
+                ServiceResponse(204, it)
+            },
+        )
+        assertTrue(peak.get() <= 4)
+    }
+
+    @Test
     fun `with the tunnel down the check does not dial at all`() = runBlocking {
         val calls = AtomicInteger()
         val results = ServiceChecker().check(
