@@ -298,49 +298,14 @@ fun ConnectionCore(
                 else -> null
             }
 
-            // Aura: a soft wash inside the ring, so the shape reads as a lit
-            // object rather than a line. Faint enough not to tint the plate.
-            if (connected || state == ConnectionState.CONNECTING) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            haloColor.copy(alpha = if (connected) 0.10f else 0.05f),
-                            Color.Transparent,
-                        ),
-                        center = center,
-                        radius = ringRadius,
-                    ),
-                    radius = ringRadius,
-                    center = center,
-                )
-            }
-
-            // Two halo layers behind the ring, turning against each other.
-            // The fill fades out before its own edge: a flat shape would draw
-            // a second ring inside the first.
-            if (live) {
-                val turn = orbit.value * (PI.toFloat() / 180f)
-                haloLayer(
-                    center = center,
-                    radius = ringRadius,
-                    amplitude = amplitude * 1.8f,
-                    phase = turn,
-                    color = haloColor.copy(alpha = if (connected) 0.10f else 0.055f),
-                )
-                haloLayer(
-                    center = center,
-                    radius = ringRadius * 0.93f,
-                    amplitude = amplitude * 1.4f,
-                    phase = -turn * 0.62f,
-                    color = haloColor.copy(alpha = if (connected) 0.08f else 0.04f),
-                )
-            }
-
+            // D5: a circle. The path builder stays because it is the shape the
+            // ring has always been drawn with; the amplitude is zero, so it is
+            // a plain circle and nothing on the edge moves.
             val ringPath = lobedPath(
                 center = center,
                 radius = ringRadius,
-                amplitude = amplitude,
-                phase = orbit.value * (PI.toFloat() / 180f),
+                amplitude = 0f,
+                phase = 0f,
             )
 
             when {
@@ -378,16 +343,6 @@ fun ConnectionCore(
                 }
             }
 
-            // The connect bloom: two rings and a ring of sparks, all inside
-            // the box so nothing clips against the page.
-            if (burst.value < 1f) {
-                drawBurst(
-                    progress = burst.value,
-                    center = center,
-                    ringRadius = ringRadius,
-                    color = accent,
-                )
-            }
         }
 
         // The star sits on a plate: a small, lit disc that separates the mark
