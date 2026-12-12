@@ -290,4 +290,9 @@
     <string name="doctor_run">Run check</string>
     <string name="doctor_running">Checking…</string>
     <string name="doctor_clean">No problem found.</string>
+
+    <string name="doctor_fix">Fix everything</string>
+    <string name="doctor_fixing">Fixing…</string>
+    <string name="doctor_fixed">Applied %1$d fix(es); the tunnel verifies.</string>
+    <string name="doctor_fix_broken">Applied %1$d fix(es); traffic still does not pass.</string>
 </resources>

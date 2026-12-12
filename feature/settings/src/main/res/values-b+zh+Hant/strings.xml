@@ -279,4 +279,9 @@
     <string name="doctor_run">開始檢查</string>
     <string name="doctor_running">檢查中…</string>
     <string name="doctor_clean">未發現問題。</string>
+
+    <string name="doctor_fix">一鍵修復</string>
+    <string name="doctor_fixing">修復中…</string>
+    <string name="doctor_fixed">已執行 %1$d 項修復，隧道已驗證。</string>
+    <string name="doctor_fix_broken">已執行 %1$d 項修復，但流量仍不通。</string>
 </resources>

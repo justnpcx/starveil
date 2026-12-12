@@ -186,6 +186,8 @@ class RuleTestViewModel @Inject constructor(
     private val clockProbe: com.justnpcx.starveil.core.data.diagnostics.probes.ClockProbe,
     private val portalProbe: com.justnpcx.starveil.core.data.diagnostics.probes.PortalProbe,
     private val environment: com.justnpcx.starveil.core.data.diagnostics.probes.EnvironmentScanner,
+    private val tunnelControl: com.justnpcx.starveil.core.data.diagnostics.doctor.TunnelControl,
+    private val pathVerification: com.justnpcx.starveil.core.data.diagnostics.probes.PathVerification,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<RuleTestUiState>(RuleTestUiState.Loading)
@@ -202,10 +204,46 @@ class RuleTestViewModel @Inject constructor(
         val running: Boolean = false,
         val ran: Boolean = false,
         val findings: List<com.justnpcx.starveil.core.data.diagnostics.doctor.Finding> = emptyList(),
+        /** How many automatic fixes the current findings offer. */
+        val autoFixes: Int = 0,
+        val fixing: Boolean = false,
+        /** What the last plan did, or null before one ran. */
+        val fix: com.justnpcx.starveil.core.data.diagnostics.doctor.FixOutcome? = null,
     )
 
     private val _doctor = MutableStateFlow(DoctorUi())
     val doctor: StateFlow<DoctorUi> = _doctor.asStateFlow()
+
+    /**
+     * Runs every automatic remedy the current findings offer, as one plan.
+     *
+     * System and manual remedies are not here on purpose: a system setting is
+     * a link the user follows, and advice is not something an app may do for
+     * them. The plan is verified once, through the tunnel, at the end.
+     */
+    fun fixEverything() {
+        val current = _doctor.value
+        if (current.fixing || current.autoFixes == 0) return
+        val plan = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
+            current.findings,
+            com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
+        ).autoRemedies()
+        if (plan.isEmpty()) return
+        _doctor.value = current.copy(fixing = true, fix = null)
+        viewModelScope.launch {
+            val outcome = com.justnpcx.starveil.core.data.diagnostics.doctor.FixRunner(
+                executor = { remedy ->
+                    if (remedy.id == com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDY_RESTART_CORE) {
+                        tunnelControl.restart()
+                    } else {
+                        false
+                    }
+                },
+                verify = { pathVerification.verify().verified },
+            ).run(plan)
+            _doctor.value = _doctor.value.copy(fixing = false, fix = outcome)
+        }
+    }
 
     fun runDoctor() {
         if (_doctor.value.running) return
@@ -217,7 +255,16 @@ class RuleTestViewModel @Inject constructor(
                 com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
                 com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
             ) + environment.scan()
-            _doctor.value = DoctorUi(running = false, ran = true, findings = findings)
+            val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
+                findings,
+                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
+            )
+            _doctor.value = DoctorUi(
+                running = false,
+                ran = true,
+                findings = findings,
+                autoFixes = report.autoRemedies().size,
+            )
         }
     }
 
@@ -464,6 +511,27 @@ fun RuleTestScreen(
                                 color = StarveilColors.ink2,
                             )
                         }
+                    }
+                    if (doctor.autoFixes > 0) {
+                        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                        StarveilButton(
+                            text = stringResource(
+                                if (doctor.fixing) R.string.doctor_fixing else R.string.doctor_fix,
+                            ),
+                            enabled = !doctor.fixing,
+                            onClick = viewModel::fixEverything,
+                        )
+                    }
+                    doctor.fix?.let { outcome ->
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Text(
+                            text = stringResource(
+                                if (outcome.verified) R.string.doctor_fixed else R.string.doctor_fix_broken,
+                                outcome.applied,
+                            ),
+                            style = StarveilType.label,
+                            color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
+                        )
                     }
                 }
             }
