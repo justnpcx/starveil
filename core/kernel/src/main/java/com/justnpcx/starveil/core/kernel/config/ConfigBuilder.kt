@@ -299,6 +299,11 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             // independent of the final: a future allow-rule in this config
             // cannot open a locked site by accident.
             siteLocks = locks.map { SiteLockRule(it.domains, null) },
+            // The DNS path must not resolve a locked name either. A hijacked
+            // query would otherwise reach the local resolver and put the name
+            // on the wire — the leak the lock exists to prevent, one layer
+            // below the route rules.
+            rejectDnsDomains = locks.flatMap { it.domainSuffixes }.distinct(),
         )
 
     /**
@@ -691,6 +696,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         proxyTag: String,
         rules: List<Rule>,
         ipv6: Boolean,
+        /** Names that must not be resolved at all; the blocking config's locks. */
+        rejectDnsDomains: List<String> = emptyList(),
     ): Map<String, Any?> {
         // A direct rule is a routing decision, but an IPv6-only host is
         // unreachable long before routing runs: the resolver has to be allowed
@@ -716,7 +723,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                     ),
                 ),
             ).apply {
-                val allRules = directDomains + aaaaGuard
+                val allRules = rejectDnsRule(rejectDnsDomains) + directDomains + aaaaGuard
                 if (allRules.isNotEmpty()) put("rules", allRules)
             }
         }
@@ -762,6 +769,10 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 ),
             ),
             "rules" to buildList {
+                // A locked name is refused before any resolver sees it. In the
+                // blocking config there is no tunnel to carry the query, so a
+                // local answer would both leak the name and be useless.
+                addAll(rejectDnsRule(rejectDnsDomains))
                 // A name only the LAN can answer must not be sent anywhere.
                 // This matches the *name*, before anything is resolved, which
                 // is the only way to know a question is about the LAN without
@@ -876,6 +887,24 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         "rcode" to "NOERROR",
     )
 
+    /**
+     * "Do not resolve these names", as a DNS rule.
+     *
+     * `reject` is a DNS rule action in sing-box 1.14: the query is answered
+     * REFUSED locally and never reaches a resolver. Used by the blocking
+     * config so a locked site's name does not go out even though the route
+     * would drop the connection anyway.
+     */
+    private fun rejectDnsRule(domains: List<String>): List<Map<String, Any?>> {
+        if (domains.isEmpty()) return emptyList()
+        return listOf(
+            linkedMapOf<String, Any?>(
+                "domain_suffix" to domains,
+                "action" to "reject",
+            ),
+        )
+    }
+
     /** Where this profile's fragment belongs; unknown types default to outbound. */
     private fun placementOf(profile: Profile): ConfigPlacement =
         registry.get(profile.type)?.placement ?: ConfigPlacement.OUTBOUND
@@ -958,12 +987,27 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         subscriptionProxyPort: Int? = null,
         ipv6: Boolean = false,
         siteLocks: List<SiteLockRule> = emptyList(),
+        rejectDnsDomains: List<String> = emptyList(),
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
-            "dns" to dnsBlock(mainland, finalTag, rules, ipv6),
+            "dns" to dnsBlock(mainland, finalTag, rules, ipv6, rejectDnsDomains),
             "inbounds" to buildList {
                 add(tunInbound(ipv6))
+                // The doctor's service check dials this one. It has to exist
+                // whenever the tunnel does: the check must measure the current
+                // exit, and this app's own sockets are outside its own tun, so
+                // without a loopback listener the only possible dial is the
+                // physical network — the exact leak the check used to have.
+                // Loopback only, like the subscription proxy below.
+                add(
+                    linkedMapOf<String, Any?>(
+                        "type" to "socks",
+                        "tag" to DIAGNOSTIC_IN_TAG,
+                        "listen" to "127.0.0.1",
+                        "listen_port" to LoopbackPorts.DIAGNOSTIC_PROXY,
+                    ),
+                )
                 // Loopback only, and only when the user asked for subscription
                 // fetches to leave through the tunnel: Android keeps this app's
                 // own sockets out of its own tun, so the only way to reach the

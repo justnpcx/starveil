@@ -21,6 +21,7 @@
     <string name="dashboard_speed_total">累計 %1$s</string>
 
     <string name="dashboard_notice_kill_switch">Kill Switch 正在阻斷全部流量</string>
+    <string name="dashboard_notice_site_locks">站點鎖定要求通道保持執行；被鎖站點保持阻斷</string>
     <string name="dashboard_notice_kill_switch_failed">Kill Switch 啟動失敗，流量未被阻斷。</string>
     <string name="dashboard_notice_tunnel_dropped">隧道已斷開</string>
     <string name="dashboard_notice_tunnel_reconnecting">隧道已斷開，正在重新連線…</string>

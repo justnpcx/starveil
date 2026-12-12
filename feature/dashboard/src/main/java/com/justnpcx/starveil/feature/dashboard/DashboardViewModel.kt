@@ -213,6 +213,15 @@ sealed interface DashboardNotice {
     data object KillSwitchBlocking : DashboardNotice
 
     /**
+     * Disconnected, but site locks keep the tunnel up and forwarding nothing.
+     *
+     * The Kill Switch is off here; the block exists only so a locked site
+     * cannot leave directly while there is no tunnel. Saying "Kill Switch" in
+     * this case would name a policy the user turned off.
+     */
+    data object SiteLocksBlocking : DashboardNotice
+
+    /**
      * The block was asked for but the kernel would not start. Said out loud:
      * the alternative is a screen that claims to be blocking while traffic
      * goes out directly.
@@ -1052,6 +1061,8 @@ class DashboardViewModel @Inject constructor(
         // user would not look for.
         val blocked = outcome is ConnectionOutcome.Blocked && outcome.started
         val blockFailed = outcome is ConnectionOutcome.Blocked && !outcome.started
+        val lockBlock = outcome is ConnectionOutcome.Blocked &&
+            outcome.cause == BlockCause.SITE_LOCKS
         _uiState.update {
             it.copy(
                 isBusy = false,
@@ -1068,6 +1079,7 @@ class DashboardViewModel @Inject constructor(
                 exitSmoothedRttMs = null,
                 exitProbeFailed = false,
                 notice = when {
+                    blocked && lockBlock -> DashboardNotice.SiteLocksBlocking
                     blocked -> DashboardNotice.KillSwitchBlocking
                     blockFailed -> DashboardNotice.KillSwitchFailed
                     else -> null

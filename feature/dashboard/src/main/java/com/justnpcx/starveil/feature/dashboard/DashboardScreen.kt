@@ -309,7 +309,9 @@ fun DashboardScreen(
                         text = noticeText,
                         style = StarveilType.label,
                         color = when (notice) {
-                            DashboardNotice.KillSwitchBlocking -> StarveilColors.errText
+                            DashboardNotice.KillSwitchBlocking,
+                            DashboardNotice.SiteLocksBlocking,
+                            -> StarveilColors.errText
                             else -> StarveilColors.warn
                         },
                         maxLines = 1,
@@ -876,6 +878,7 @@ private fun DetailLine(label: String, value: String) {
 @Composable
 private fun DashboardNotice.text(): String = when (this) {
     DashboardNotice.KillSwitchBlocking -> stringResource(R.string.dashboard_notice_kill_switch)
+    DashboardNotice.SiteLocksBlocking -> stringResource(R.string.dashboard_notice_site_locks)
     DashboardNotice.KillSwitchFailed -> stringResource(R.string.dashboard_notice_kill_switch_failed)
     DashboardNotice.TunnelDropped -> stringResource(R.string.dashboard_notice_tunnel_dropped)
     DashboardNotice.TunnelReconnecting -> stringResource(R.string.dashboard_notice_tunnel_reconnecting)
@@ -1469,6 +1472,7 @@ private fun DashboardNotice.isPersistent(): Boolean = when (this) {
     // the reason stays true until the next attempt, and it is the only place
     // the kernel's own words appear.
     DashboardNotice.KillSwitchBlocking,
+    DashboardNotice.SiteLocksBlocking,
     DashboardNotice.KillSwitchFailed,
     DashboardNotice.NoTarget,
     DashboardNotice.ConfigUnbuildable,
