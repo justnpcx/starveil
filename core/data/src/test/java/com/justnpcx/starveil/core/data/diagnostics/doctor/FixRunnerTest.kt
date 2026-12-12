@@ -70,9 +70,38 @@ class FixRunnerTest {
     }
 
     @Test
-    fun `an empty plan applies nothing and still reports the check`() = runBlocking {
-        val outcome = FixRunner(executor = { true }, verify = { true }).run(emptyList())
+    fun `an empty plan applies nothing and does not claim a verification`() = runBlocking {
+        var verifications = 0
+        val outcome = FixRunner(
+            executor = { true },
+            verify = {
+                verifications += 1
+                true
+            },
+        ).run(emptyList())
         assertEquals(0, outcome.applied)
-        assertTrue(outcome.verified)
+        assertFalse(outcome.verified)
+        assertEquals(0, verifications)
+    }
+
+    /**
+     * A restart that failed leaves no tunnel. The probe would then measure the
+     * phone's direct connection and succeed, which is the false "verified" this
+     * guard exists to prevent.
+     */
+    @Test
+    fun `a plan is not verified without a tunnel`() = runBlocking {
+        var verifications = 0
+        val outcome = FixRunner(
+            executor = { true },
+            verify = {
+                verifications += 1
+                true
+            },
+            tunnelUp = { false },
+        ).run(listOf(restart))
+        assertEquals(1, outcome.applied)
+        assertFalse(outcome.verified)
+        assertEquals(0, verifications)
     }
 }

@@ -87,6 +87,17 @@ class DiagnosticReportTest {
     }
 
     @Test
+    fun `exact device secrets are removed even without a recognisable shape`() {
+        val report = DiagnosticReport.of(
+            listOf(Finding("auth", Severity.CRITICAL, "The node rejected the credentials", "secret-token-abc failed")),
+            emptyList(),
+        )
+        val text = report.render(secrets = listOf("secret-token-abc"))
+        assertFalse(text.contains("secret-token-abc"))
+        assertTrue(text.contains("[redacted]"))
+    }
+
+    @Test
     fun `the auto plan is only auto, in finding order, once each`() {
         val report = DiagnosticReport.of(
             listOf(

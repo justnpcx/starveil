@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -58,6 +60,7 @@ import com.justnpcx.starveil.core.model.LeakCheckRecord
 import com.justnpcx.starveil.core.model.NodeStatus
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.nodeHealthOf
+import com.justnpcx.starveil.core.model.secretValues
 import com.justnpcx.starveil.core.model.ruleset.Srs
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
@@ -214,6 +217,8 @@ class RuleTestViewModel @Inject constructor(
         val fixing: Boolean = false,
         /** What the last plan did, or null before one ran. */
         val fix: com.justnpcx.starveil.core.data.diagnostics.doctor.FixOutcome? = null,
+        /** The shareable report, rendered with this device's secrets removed. */
+        val report: String? = null,
     )
 
     private val _doctor = MutableStateFlow(DoctorUi())
@@ -289,8 +294,12 @@ class RuleTestViewModel @Inject constructor(
                     }
                 },
                 verify = { pathVerification.verify().verified },
+                // A probe without a tunnel measures the phone, not the fix.
+                tunnelUp = tunnelControl::isUp,
             ).run(plan)
-            _doctor.value = _doctor.value.copy(fixing = false, fix = outcome)
+            // Re-scan so the list matches the state the fix left behind; a
+            // stale finding invites a second tap at a problem already gone.
+            _doctor.value = scan().copy(fixing = false, fix = outcome)
         }
     }
 
@@ -298,28 +307,53 @@ class RuleTestViewModel @Inject constructor(
         if (_doctor.value.running) return
         _doctor.value = _doctor.value.copy(running = true)
         viewModelScope.launch {
-            val clock = clockProbe.probe()
-            val portal = portalProbe.probe()
-            // The path probe only means anything while a tunnel is running:
-            // without one it would measure the phone's own connection and
-            // report a failure the tunnel did not cause.
-            val path = if (tunnelControl.isUp()) pathVerification.verify() else null
-            val findings = listOfNotNull(
-                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
-                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
-                path?.let { com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.path(it) },
-            ) + environment.scan()
-            val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
-                findings,
-                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
-            )
-            _doctor.value = DoctorUi(
-                running = false,
-                ran = true,
-                findings = findings,
-                autoFixes = report.autoRemedies().size,
-            )
+            _doctor.value = scan()
         }
+    }
+
+    /**
+     * Runs every probe and assembles the one state the card shows.
+     *
+     * The kernel's last failure is included here rather than at the call site:
+     * a start that failed is exactly what a doctor run is for, and without it
+     * the page could only ever describe the network around a tunnel it never
+     * built. The report is rendered with the device's own secrets because it
+     * is meant to be copied out.
+     */
+    private suspend fun scan(): DoctorUi {
+        val clock = clockProbe.probe()
+        val portal = portalProbe.probe()
+        // The path probe only means anything while a tunnel is running:
+        // without one it would measure the phone's own connection and
+        // report a failure the tunnel did not cause.
+        val path = if (tunnelControl.isUp()) pathVerification.verify() else null
+        val kernelFailure = com.justnpcx.starveil.core.kernel.KernelDiagnostics.lastFailureReason
+            ?.let { reason ->
+                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.kernel(
+                    com.justnpcx.starveil.core.data.diagnostics.probes.KernelFailure.fromReason(reason),
+                    reason,
+                )
+            }
+        val findings = listOfNotNull(
+            com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
+            com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
+            path?.let { com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.path(it) },
+            kernelFailure,
+        ) + environment.scan()
+        val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
+            findings,
+            com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
+        )
+        val secrets = profiles.observeAll().first()
+            .flatMap { it.secretValues() }
+            .distinct()
+        return DoctorUi(
+            running = false,
+            ran = true,
+            findings = findings,
+            autoFixes = report.autoRemedies().size,
+            report = report.render(secrets = secrets),
+        )
     }
 
     private val dnsStats = MutableStateFlow(DnsSnapshot.EMPTY)
@@ -616,6 +650,24 @@ fun RuleTestScreen(
                             ),
                             style = StarveilType.label,
                             color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
+                        )
+                    }
+                    // The report is the artefact a bug report needs. It is
+                    // rendered by the view model, already stripped of this
+                    // device's node addresses and credentials.
+                    doctor.report?.let { report ->
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Text(
+                            text = stringResource(R.string.doctor_copy_report),
+                            style = StarveilType.label,
+                            color = StarveilColors.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                .clickable(role = Role.Button) {
+                                    context.getSystemService(ClipboardManager::class.java)
+                                        ?.setPrimaryClip(ClipData.newPlainText("Starveil", report))
+                                }
+                                .padding(vertical = StarveilSpacing.xs),
                         )
                     }
                 }

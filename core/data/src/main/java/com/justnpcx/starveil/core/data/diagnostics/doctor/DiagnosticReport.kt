@@ -45,7 +45,17 @@ class DiagnosticReport private constructor(
         return plan
     }
 
-    fun render(nowMs: Long = System.currentTimeMillis()): String {
+    fun render(
+        nowMs: Long = System.currentTimeMillis(),
+        /**
+         * Exact strings that must not survive — node servers, UUIDs, passwords.
+         *
+         * The shape rules in [Redactor] catch addresses, links and credentials
+         * that look like themselves; this list catches the device's own values
+         * even when a finding quotes them in a form the patterns miss.
+         */
+        secrets: Collection<String> = emptyList(),
+    ): String {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date(nowMs))
         val text = buildString {
             appendLine("Starveil doctor report")
@@ -73,7 +83,7 @@ class DiagnosticReport private constructor(
                 }
             }
         }
-        return Redactor.scrub(text)
+        return Redactor.scrub(text, secrets)
     }
 
     private fun Remedy.describe(): String = buildString {

@@ -41,11 +41,18 @@ data class FixOutcome(val applied: Int, val verified: Boolean)
  * step waits its own [Remedy.settleMs] before the next, and the whole plan is
  * verified once at the end — verifying after every step would spend a probe
  * on a state that is about to change again.
+ *
+ * Verification is skipped when nothing was applied or the tunnel is not up.
+ * A path probe run without a tunnel measures the phone's own connection, so
+ * it answers "yes" for exactly the failure the plan was meant to fix — the
+ * false positive that made a failed restart read as "tunnel verified".
  */
 class FixRunner(
     private val executor: RemedyExecutor,
     private val verify: suspend () -> Boolean,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
+    /** Whether a tunnel is up right now; false makes the verdict unverifiable. */
+    private val tunnelUp: () -> Boolean = { true },
 ) {
 
     suspend fun run(plan: List<Remedy>): FixOutcome {
@@ -55,6 +62,9 @@ class FixRunner(
             if (executor.apply(remedy)) applied += 1
             if (remedy.settleMs > 0L) sleep(remedy.settleMs)
         }
-        return FixOutcome(applied = applied, verified = verify())
+        // Nothing applied means there is nothing to have verified; no tunnel
+        // means the probe would describe the physical network instead.
+        val verified = applied > 0 && tunnelUp() && verify()
+        return FixOutcome(applied = applied, verified = verified)
     }
 }

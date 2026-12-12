@@ -357,6 +357,9 @@ class RealKernelBridge(
 
             _blocking.value = blocking
             _state.value = KernelState.Running
+            // The last failure is history once a tunnel is up; the doctor must
+            // not keep reporting a start error the user already recovered from.
+            KernelDiagnostics.clearFailure()
             log(LogLevel.INFO, if (blocking) "kernel running, forwarding nothing" else "kernel running")
             Result.success(Unit)
         } catch (e: Exception) {
@@ -379,6 +382,7 @@ class RealKernelBridge(
             // Redacted: a libbox error can echo back parts of the config.
             val detail = LogRedactor.redact(e.message.orEmpty()).ifBlank { e::class.java.simpleName }
             android.util.Log.e(LOG_TAG, "kernel start failed: $detail")
+            KernelDiagnostics.recordFailure(detail)
             _state.value = KernelState.Error(classifyStartFailure(e))
             log(LogLevel.ERROR, "kernel failed to start: $detail")
             // Carry the redacted reason out so the UI can tell the truth
@@ -466,6 +470,7 @@ class RealKernelBridge(
                 } else {
                     server = null
                     client = null
+                    KernelDiagnostics.recordFailure("kernel stopped unexpectedly")
                     _state.value = KernelState.Error(KernelError.Crashed("kernel stopped unexpectedly"))
                     log(LogLevel.ERROR, "kernel crashed; not restarting again: $message")
                 }

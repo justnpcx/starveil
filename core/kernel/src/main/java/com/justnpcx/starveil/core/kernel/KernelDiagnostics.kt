@@ -16,6 +16,28 @@ object KernelDiagnostics {
     private const val TAG = "StarveilKernel"
 
     /**
+     * The last failure the kernel reported, already redacted.
+     *
+     * The doctor needs a reason even after the state machine has moved on —
+     * a start that failed and a later successful retry would otherwise erase
+     * the only evidence of what went wrong. Held as a plain string because
+     * this module cannot see the doctor's `KernelFailure` enum, and the
+     * mapping belongs where the report is built.
+     */
+    @Volatile
+    var lastFailureReason: String? = null
+        private set
+
+    fun recordFailure(reason: String?) {
+        lastFailureReason = reason?.takeIf { it.isNotBlank() }
+    }
+
+    /** A successful start means the last failure is history, not a finding. */
+    fun clearFailure() {
+        lastFailureReason = null
+    }
+
+    /**
      * Where a line goes, with its level. The bridge decides how a level is
      * drawn; this object only knows that something wants to say it.
      */
