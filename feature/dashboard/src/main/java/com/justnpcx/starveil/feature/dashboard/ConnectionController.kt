@@ -90,6 +90,7 @@ class ConnectionController @Inject constructor(
     private val localApiToken: LocalApiTokenStore,
     private val timing: ConnectClock,
     private val localSubnets: LocalSubnets,
+    private val siteLocks: com.justnpcx.starveil.core.data.repository.SiteLockRepository,
 ) {
 
     /**
@@ -196,6 +197,10 @@ class ConnectionController @Inject constructor(
             // itself stays synchronous and pure — the dispatcher belongs to
             // whoever is about to block.
             withContext(configDispatcher) {
+                // Read here, not in the caller: the lock list is only needed
+                // while building, and this dispatcher already exists for the
+                // one blocking step.
+                val locks = siteLocks.all()
                 when (target) {
                     is Target.Node -> configBuilder.build(
                         target.profile,
@@ -210,6 +215,7 @@ class ConnectionController @Inject constructor(
                         subscriptionProxyPort = subscriptionProxyPort,
                         front = front,
                         ipv6 = ipv6,
+                        locks = locks,
                     )
 
                     is Target.Group -> configBuilder.build(
@@ -226,6 +232,7 @@ class ConnectionController @Inject constructor(
                         subscriptionProxyPort = subscriptionProxyPort,
                         frontFor = ::frontOf,
                         ipv6 = ipv6,
+                        locks = locks,
                     )
 
                     Target.None -> null
