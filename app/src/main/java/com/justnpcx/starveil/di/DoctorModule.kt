@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.di
 
 import com.justnpcx.starveil.core.data.diagnostics.doctor.TunnelControl
+import com.justnpcx.starveil.core.data.policy.PolicyReapplier
 import com.justnpcx.starveil.feature.dashboard.ConnectionController
 import com.justnpcx.starveil.feature.dashboard.ConnectionOutcome
 import dagger.Module
@@ -29,5 +30,19 @@ object DoctorModule {
 
             override suspend fun restart(): Boolean =
                 controller.restart() is ConnectionOutcome.Connected
+        }
+
+    /**
+     * The site-lock page's rebuild, bound to the same controller.
+     *
+     * Locks are stored outside DataStore, so the dashboard's policy watcher
+     * cannot see them; the edit has to ask for the rebuild itself.
+     */
+    @Provides
+    fun policyReapplier(controller: ConnectionController): PolicyReapplier =
+        object : PolicyReapplier {
+            override suspend fun reapply() {
+                controller.reapply()
+            }
         }
 }

@@ -1510,6 +1510,18 @@ private fun SiteLocksCard(
                     .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
             )
         }
+        if (ui.applying) {
+            Text(
+                text = stringResource(R.string.site_lock_applying),
+                style = StarveilType.tech,
+                color = StarveilColors.accent,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.lg,
+                    bottom = StarveilSpacing.sm,
+                ),
+            )
+        }
         if (ui.rows.isEmpty()) {
             Text(
                 text = stringResource(R.string.site_lock_empty),
