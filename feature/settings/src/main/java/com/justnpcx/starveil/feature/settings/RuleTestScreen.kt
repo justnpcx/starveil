@@ -228,11 +228,37 @@ class RuleTestViewModel @Inject constructor(
     private val _services = MutableStateFlow(ServicesUi())
     val services: StateFlow<ServicesUi> = _services.asStateFlow()
 
+    /**
+     * Whether the tunnel is up, for the services card's enabled state.
+     *
+     * Polled rather than observed because [tunnelControl] deliberately exposes
+     * a fact, not a flow: the interface is the seam to a module that must not
+     * know about this one. Two seconds is invisible to a reader and costs
+     * nothing.
+     */
+    val tunnelUp: StateFlow<Boolean> = kotlinx.coroutines.flow.flow {
+        while (true) {
+            emit(tunnelControl.isUp())
+            delay(2_000)
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = tunnelControl.isUp(),
+    )
+
     fun runServiceCheck() {
         if (_services.value.running) return
+        // The check dials the kernel's loopback inbound, so a tunnel that is
+        // down would turn every request into a direct one — the leak this
+        // screen used to have. Refuse instead of measuring the phone itself.
+        if (!tunnelControl.isUp()) {
+            _services.value = ServicesUi()
+            return
+        }
         _services.value = ServicesUi(running = true)
         viewModelScope.launch {
-            val results = serviceChecker.check()
+            val results = serviceChecker.check(tunnelUp = true)
             _services.value = ServicesUi(running = false, results = results)
         }
     }
@@ -458,6 +484,7 @@ fun RuleTestScreen(
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
     val doctor by viewModel.doctor.collectAsStateWithLifecycle()
     val services by viewModel.services.collectAsStateWithLifecycle()
+    val tunnelUp by viewModel.tunnelUp.collectAsStateWithLifecycle()
     val chain by viewModel.chain.collectAsStateWithLifecycle()
     val hits by viewModel.ruleHitsState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
@@ -610,12 +637,20 @@ fun RuleTestScreen(
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
                 )
+                if (!tunnelUp) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Text(
+                        text = stringResource(R.string.services_disconnected),
+                        style = StarveilType.label,
+                        color = StarveilColors.warn,
+                    )
+                }
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilButton(
                     text = stringResource(
                         if (services.running) R.string.services_running else R.string.services_run,
                     ),
-                    enabled = !services.running,
+                    enabled = tunnelUp && !services.running,
                     onClick = viewModel::runServiceCheck,
                 )
                 for (result in services.results) {

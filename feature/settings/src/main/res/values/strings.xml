@@ -295,9 +295,11 @@
     <string name="doctor_fixing">Fixing…</string>
     <string name="doctor_fixed">Applied %1$d fix(es); the tunnel verifies.</string>
     <string name="doctor_fix_broken">Applied %1$d fix(es); traffic still does not pass.</string>
+    <string name="doctor_copy_report">Copy report</string>
 
     <string name="services_title">Services</string>
     <string name="services_body">Checks whether common services answer through the current route. Manual only: it spends a little traffic.</string>
     <string name="services_run">Check services</string>
     <string name="services_running">Checking services…</string>
+    <string name="services_disconnected">Not connected — the check dials through the tunnel, so it cannot run.</string>
 </resources>

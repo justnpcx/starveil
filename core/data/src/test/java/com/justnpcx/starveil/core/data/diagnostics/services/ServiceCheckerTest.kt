@@ -3,6 +3,10 @@ package com.justnpcx.starveil.core.data.diagnostics.services
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import java.net.Proxy
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Test
 
 class ServiceCheckerTest {
@@ -77,5 +81,37 @@ class ServiceCheckerTest {
         )
         assertEquals(ServiceStatus.FAILED, results.single().status)
         assertEquals("no route", results.single().detail)
+    }
+
+    @Test
+    fun `with the tunnel down the check does not dial at all`() = runBlocking {
+        val calls = AtomicInteger()
+        val results = ServiceChecker().check(
+            services = DEFAULT_SERVICES,
+            fetcher = {
+                calls.incrementAndGet()
+                ServiceResponse(204, it)
+            },
+            tunnelUp = false,
+        )
+        assertTrue(results.isEmpty())
+        assertEquals(0, calls.get())
+    }
+
+    /**
+     * The production fetcher's route is the loopback SOCKS inbound, not the
+     * physical network. Asserting the proxy here is what keeps a future edit
+     * from quietly restoring the direct dial that leaked DNS and SNI.
+     */
+    @Test
+    fun `the real fetcher dials the loopback SOCKS inbound`() {
+        val proxy = HttpServiceFetcher().proxy
+        assertEquals(Proxy.Type.SOCKS, proxy.type())
+        assertEquals("127.0.0.1", (proxy.address() as java.net.InetSocketAddress).hostString)
+        assertEquals(
+            com.justnpcx.starveil.core.model.LoopbackPorts.DIAGNOSTIC_PROXY,
+            (proxy.address() as java.net.InetSocketAddress).port,
+        )
+        assertFalse(proxy == Proxy.NO_PROXY)
     }
 }

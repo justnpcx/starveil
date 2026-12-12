@@ -6,6 +6,7 @@ import com.justnpcx.starveil.core.kernel.registry.ProtocolRegistry
 import com.justnpcx.starveil.core.model.MainlandRuleSets
 import com.justnpcx.starveil.core.model.InstalledRulePack
 import com.justnpcx.starveil.core.model.LocalApiConfig
+import com.justnpcx.starveil.core.model.LoopbackPorts
 import com.justnpcx.starveil.core.model.MatcherKind
 import com.justnpcx.starveil.core.model.PerAppOutbound
 import com.justnpcx.starveil.core.model.GroupMode
@@ -1058,6 +1059,9 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
 
         /** The loopback inbound a subscription fetch dials, when it is on. */
         const val SUBSCRIPTION_IN_TAG = "subscription-in"
+
+        /** The loopback inbound the doctor's service check dials. Always present. */
+        const val DIAGNOSTIC_IN_TAG = "doctor-in"
 
         /** Where that inbound listens. Loopback only. */
         const val SUBSCRIPTION_PROXY_PORT = 2080
