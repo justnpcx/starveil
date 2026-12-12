@@ -22,6 +22,10 @@ object ProbeFindings {
     const val REMEDY_SIGN_IN = "sign-in-to-network"
     const val REMEDY_EDIT_NODE = "edit-node"
     const val REMEDY_CHECK_NETWORK = "check-network"
+    const val REMEDY_OPEN_VPN = "open-vpn-settings"
+    const val REMEDY_OPEN_NETWORK = "open-network-settings"
+    const val REMEDY_REVIEW_HOSTS = "review-hosts"
+    const val REMEDY_OPEN_BATTERY = "open-battery-settings"
 
     val REMEDIES: List<Remedy> = listOf(
         Remedy(
@@ -50,6 +54,29 @@ object ProbeFindings {
             id = REMEDY_CHECK_NETWORK,
             title = "Check the network",
             kind = RemedyKind.MANUAL,
+        ),
+        Remedy(
+            id = REMEDY_OPEN_VPN,
+            title = "Open VPN settings",
+            kind = RemedyKind.SYSTEM,
+            reach = RemedyReach.SYSTEM,
+        ),
+        Remedy(
+            id = REMEDY_OPEN_NETWORK,
+            title = "Open network settings",
+            kind = RemedyKind.SYSTEM,
+            reach = RemedyReach.SYSTEM,
+        ),
+        Remedy(
+            id = REMEDY_REVIEW_HOSTS,
+            title = "Review the hosts file",
+            kind = RemedyKind.MANUAL,
+        ),
+        Remedy(
+            id = REMEDY_OPEN_BATTERY,
+            title = "Allow background running",
+            kind = RemedyKind.SYSTEM,
+            reach = RemedyReach.SYSTEM,
         ),
     )
 

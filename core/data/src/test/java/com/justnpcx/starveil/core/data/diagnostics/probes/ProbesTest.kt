@@ -105,6 +105,53 @@ class ProbesTest {
         assertTrue(finding!!.cause.isNotBlank())
     }
 
+    // ---- environment ------------------------------------------------------
+
+    @Test
+    fun `a clean environment has no findings`() {
+        assertTrue(EnvironmentRules.evaluate(EnvironmentSignals()).isEmpty())
+    }
+
+    @Test
+    fun `an active vpn is informational, not an alarm`() {
+        val findings = EnvironmentRules.evaluate(EnvironmentSignals(vpnActive = true))
+        assertEquals(1, findings.size)
+        assertEquals(Severity.INFO, findings.single().severity)
+        assertEquals(ProbeFindings.REMEDY_OPEN_VPN, findings.single().remedyId)
+    }
+
+    @Test
+    fun `private dns, hosts and battery are warnings with a way out`() {
+        val findings = EnvironmentRules.evaluate(
+            EnvironmentSignals(
+                privateDnsHost = "dns.example.net",
+                hostsEntries = 3,
+                batteryOptimized = true,
+            ),
+        )
+        assertEquals(3, findings.size)
+        assertTrue(findings.all { it.severity == Severity.WARNING })
+        assertEquals(
+            ProbeFindings.REMEDY_OPEN_NETWORK,
+            findings.first { it.id == "env-private-dns" }.remedyId,
+        )
+        assertEquals(
+            ProbeFindings.REMEDY_REVIEW_HOSTS,
+            findings.first { it.id == "env-hosts" }.remedyId,
+        )
+        assertEquals(
+            ProbeFindings.REMEDY_OPEN_BATTERY,
+            findings.first { it.id == "env-battery" }.remedyId,
+        )
+        assertTrue(findings.first { it.id == "env-hosts" }.title.contains("3"))
+    }
+
+    @Test
+    fun `an opportunistic private dns is not a finding`() {
+        assertTrue(EnvironmentRules.evaluate(EnvironmentSignals(privateDnsHost = null)).isEmpty())
+        assertTrue(EnvironmentRules.evaluate(EnvironmentSignals(privateDnsHost = "")).isEmpty())
+    }
+
     // ---- kernel -----------------------------------------------------------
 
     @Test

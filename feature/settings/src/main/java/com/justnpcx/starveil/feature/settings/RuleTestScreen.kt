@@ -185,6 +185,7 @@ class RuleTestViewModel @Inject constructor(
     private val ruleHits: com.justnpcx.starveil.core.data.repository.RuleHitRepository,
     private val clockProbe: com.justnpcx.starveil.core.data.diagnostics.probes.ClockProbe,
     private val portalProbe: com.justnpcx.starveil.core.data.diagnostics.probes.PortalProbe,
+    private val environment: com.justnpcx.starveil.core.data.diagnostics.probes.EnvironmentScanner,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<RuleTestUiState>(RuleTestUiState.Loading)
@@ -215,7 +216,7 @@ class RuleTestViewModel @Inject constructor(
             val findings = listOfNotNull(
                 com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
                 com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
-            )
+            ) + environment.scan()
             _doctor.value = DoctorUi(running = false, ran = true, findings = findings)
         }
     }
