@@ -123,7 +123,10 @@ fun DashboardScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val networkAvailable = rememberNetworkAvailable()
-    val vpnGranted = remember(context) { VpnService.prepare(context) == null }
+    // Re-read on every return to the foreground: consent can be granted or
+    // revoked in the system's VPN settings while the app is in the background,
+    // and a value computed once at composition never saw either.
+    var vpnGranted by remember(context) { mutableStateOf(VpnService.prepare(context) == null) }
     val face = resolvePowerFace(
         PowerInputs(
             connection = state.coreState,
@@ -150,7 +153,10 @@ fun DashboardScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> viewModel.onScreenVisible()
+                Lifecycle.Event.ON_START -> {
+                    vpnGranted = VpnService.prepare(context) == null
+                    viewModel.onScreenVisible()
+                }
                 Lifecycle.Event.ON_STOP -> viewModel.onScreenHidden()
                 else -> Unit
             }

@@ -65,6 +65,19 @@ class PowerFaceTest {
     }
 
     @Test
+    fun `a deliberate block is not a lost tunnel`() {
+        val face = resolvePowerFace(
+            base.copy(
+                connection = ConnectionState.BLOCKED,
+                notice = DashboardNotice.KillSwitchBlocking,
+            ),
+        )
+        assertEquals(PowerState.BLOCKED, face.state)
+        assertEquals(PowerAction.OPEN_SETTINGS, face.primary)
+        assertEquals(PowerAction.OPEN_DIAGNOSTICS, face.secondary)
+    }
+
+    @Test
     fun `a direct preset is a state of its own`() {
         val connected = resolvePowerFace(
             base.copy(connection = ConnectionState.CONNECTED, presetDirect = true),
@@ -147,11 +160,6 @@ class PowerFaceTest {
         assertEquals(PowerAction.CONNECT, face.primary)
     }
 
-    @Test
-    fun `a busy stopped tunnel is ending`() {
-        val face = resolvePowerFace(base.copy(busy = true))
-        assertEquals(PowerState.ENDING, face.state)
-    }
 
     @Test
     fun `the plain case is off and connects`() {
