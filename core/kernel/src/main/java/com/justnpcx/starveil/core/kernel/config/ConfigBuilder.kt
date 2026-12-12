@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.core.kernel.config
 
+import com.justnpcx.starveil.core.model.LockCandidate
 import com.justnpcx.starveil.core.kernel.registry.ConfigPlacement
 import com.justnpcx.starveil.core.kernel.registry.ProtocolRegistry
 import com.justnpcx.starveil.core.model.MainlandRuleSets
@@ -43,6 +44,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         localApi: LocalApiConfig? = null,
         localSubnets: List<String> = emptyList(),
         subscriptionProxyPort: Int? = null,
+        /** Site locks; a lock naming another node fails closed (see [SiteLockResolver]). */
+        locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
         /**
          * The node this one dials through, already resolved by the caller.
          *
@@ -107,6 +110,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             localSubnets = localSubnets,
             subscriptionProxyPort = subscriptionProxyPort,
             ipv6 = ipv6,
+            siteLocks = SiteLockResolver.resolve(
+                locks,
+                listOf(
+                    LockCandidate(profile.name, profile.server, profile.port, PROXY_TAG),
+                ),
+            ),
         )
     }
 
@@ -136,6 +145,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         localApi: LocalApiConfig? = null,
         localSubnets: List<String> = emptyList(),
         subscriptionProxyPort: Int? = null,
+        /** Site locks; a lock whose node is not in [profiles] fails closed. */
+        locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
         /**
          * The front of a member, resolved by the caller.
          *
@@ -227,6 +238,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             localSubnets = localSubnets,
             subscriptionProxyPort = subscriptionProxyPort,
             ipv6 = ipv6,
+            siteLocks = SiteLockResolver.resolve(
+                locks,
+                profiles.mapIndexed { index, node ->
+                    LockCandidate(node.name, node.server, node.port, "proxy-" + index)
+                },
+            ),
         )
     }
 
@@ -238,7 +255,10 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
      *
      * It carries no node, so it never touches the user's credentials.
      */
-    fun buildBlocking(): String =
+    fun buildBlocking(
+        /** Locks are rejected explicitly, so the guarantee does not rest on `final`. */
+        locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
+    ): String =
         render(
             outbounds = listOf(blockOutbound()),
             endpoints = emptyList(),
@@ -251,6 +271,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             // and fails with `initialize cache-file: timeout`. Two files, one
             // per policy, is bounded and removes the contention entirely.
             cacheFileName = "cache-block.db",
+            // Every lock is unresolved here by definition — there is no proxy
+            // outbound to route to — so each one becomes `reject`. The final
+            // is already `block`, but saying it per site keeps the promise
+            // independent of the final: a future allow-rule in this config
+            // cannot open a locked site by accident.
+            siteLocks = locks.map { SiteLockRule(it.domains, null) },
         )
 
     /**
@@ -336,6 +362,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         adsPath: String?,
         rulePacks: List<InstalledRulePack>,
         localSubnets: List<String>,
+        siteLocks: List<SiteLockRule> = emptyList(),
     ): List<Map<String, Any?>> {
         // Sniffing first, and this is not a preference: every domain rule in
         // this config is unreachable without it. A connection arriving at the
@@ -361,6 +388,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 "sniffer" to listOf("tls", "http", "quic"),
             ),
         )
+        // Site locks come first, and only after sniffing: a lock matches a
+        // domain, and without the sniffer there is no name to match. Before
+        // everything else because the first rule wins — a lock that a pack or
+        // the preset could overrule would not be a lock. An unresolved lock is
+        // emitted as reject (see [SiteLockRules]), never dropped.
+        val siteLock = SiteLockRules.emit(siteLocks)
         // Per-app next, and that is a deliberate precedence: someone who says
         // "this app goes this way" means it more specifically than any domain
         // rule, and a bank app that reaches a rule-matched domain must still
@@ -441,7 +474,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         // out: a missing rule set means the preset silently degrades, and the
         // rules must degrade with it.
         if (preset != RoutePreset.BYPASS_MAINLAND || mainland == null) {
-            return sniff + ads + perApp + packs + lan + userRules
+            return sniff + siteLock + ads + perApp + packs + lan + userRules
         }
         // After the user's own rules and before `final`: the user's intent wins
         // over the preset, which is the only order that lets someone carve an
@@ -462,7 +495,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 ),
             )
         }.orEmpty()
-        return sniff + ads + perApp + packs + lan + userRules + googleException + listOf(
+        return sniff + siteLock + ads + perApp + packs + lan + userRules + googleException + listOf(
             linkedMapOf<String, Any?>(
                 "rule_set" to GEOSITE_CN_TAG,
                 "action" to "route",
@@ -863,6 +896,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         localSubnets: List<String> = emptyList(),
         subscriptionProxyPort: Int? = null,
         ipv6: Boolean = false,
+        siteLocks: List<SiteLockRule> = emptyList(),
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
@@ -905,6 +939,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 adsPath,
                 rulePacks,
                 localSubnets,
+                siteLocks,
             ),
             "final" to finalTag,
             // On: this is the platform path, and it is the one we want.

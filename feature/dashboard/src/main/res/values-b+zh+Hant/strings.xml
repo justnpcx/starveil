@@ -90,4 +90,14 @@
     <string name="dashboard_picker_no_match">沒有符合「%1$s」的節點</string>
     <string name="dashboard_picker_group_none">未分組</string>
     <string name="dashboard_exit_no_measurement">還沒有出口測量</string>
+
+    <string name="dashboard_bento_verified">已驗證</string>
+    <string name="dashboard_action_connect">連線</string>
+    <string name="dashboard_action_disconnect">斷開</string>
+    <string name="dashboard_action_retry">重試</string>
+    <string name="dashboard_action_nodes">選擇節點</string>
+    <string name="dashboard_action_diagnostics">診斷</string>
+    <string name="dashboard_action_vpn_settings">VPN 設定</string>
+    <string name="dashboard_action_settings">設定</string>
+    <string name="dashboard_action_wait">等待中</string>
 </resources>

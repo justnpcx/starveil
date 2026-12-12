@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.rules
 
+import androidx.compose.material3.OutlinedTextField
+import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,6 +125,7 @@ fun RulesScreen(
     /** Opens the full-screen rule editor: 0 for a new rule, else the row's id. */
     onOpenRuleEditor: (Long) -> Unit = {},
     viewModel: RulesViewModel = hiltViewModel(),
+    siteLockViewModel: SiteLockViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ruleSetStatus by viewModel.ruleSetState.collectAsStateWithLifecycle()
@@ -136,6 +140,8 @@ fun RulesScreen(
     var pendingDelete by remember { mutableStateOf<Rule?>(null) }
     var showAllFlow by remember { mutableStateOf(false) }
     var flowExpanded by remember { mutableStateOf(false) }
+    var showLockDialog by remember { mutableStateOf(false) }
+    val siteLockUi by siteLockViewModel.state.collectAsStateWithLifecycle()
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
     // not replay its entrance.
 
@@ -275,12 +281,31 @@ fun RulesScreen(
                         }
                     }
                 }
+
+                item(key = "site-locks") {
+                    SiteLocksCard(
+                        ui = siteLockUi,
+                        onAdd = { showLockDialog = true },
+                        onRemove = siteLockViewModel::remove,
+                    )
+                }
             }
         }
 
         StarveilSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+
+    if (showLockDialog) {
+        NewSiteLockDialog(
+            profiles = siteLockUi.profiles,
+            onDismiss = { showLockDialog = false },
+            onSave = { domains, node ->
+                showLockDialog = false
+                siteLockViewModel.add(domains, node)
+            },
         )
     }
 
@@ -1441,4 +1466,182 @@ private fun RuleSetVersionRow(
             )
         }
     }
+}
+
+/**
+ * The locks, on the page that owns routing.
+ *
+ * A row says the domains, the node, and — when the node is gone — that the
+ * sites are blocked rather than quietly routed elsewhere. That is the whole
+ * point of a lock, so it is said in red, not in a footnote.
+ */
+@Composable
+private fun SiteLocksCard(
+    ui: SiteLockUi,
+    onAdd: () -> Unit,
+    onRemove: (Long) -> Unit,
+) {
+    StarveilCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.md,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.sm,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.site_lock_title),
+                style = StarveilType.headline,
+                color = StarveilColors.ink,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.site_lock_add),
+                style = StarveilType.label,
+                color = StarveilColors.accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(StarveilSpacing.xs))
+                    .clickable(role = Role.Button, onClick = onAdd)
+                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+            )
+        }
+        if (ui.rows.isEmpty()) {
+            Text(
+                text = stringResource(R.string.site_lock_empty),
+                style = StarveilType.label,
+                color = StarveilColors.ink2,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.lg,
+                    bottom = StarveilSpacing.md,
+                ),
+            )
+        } else {
+            ui.rows.forEachIndexed { index, row ->
+                if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = StarveilSpacing.lg,
+                            end = StarveilSpacing.md,
+                            top = StarveilSpacing.md,
+                            bottom = StarveilSpacing.md,
+                        ),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = row.lock.domains.joinToString(", "),
+                            style = StarveilType.headline,
+                            color = StarveilColors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(R.string.site_lock_delete),
+                            style = StarveilType.label,
+                            color = StarveilColors.ink2,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                .clickable(role = Role.Button) { onRemove(row.lock.id) }
+                                .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                        )
+                    }
+                    Text(
+                        text = if (row.available) {
+                            row.lock.nodeName
+                        } else {
+                            stringResource(R.string.site_lock_invalid, row.lock.nodeName)
+                        },
+                        style = StarveilType.label,
+                        color = if (row.available) StarveilColors.ink2 else StarveilColors.err,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A new lock: the domains, then the one node they must use.
+ *
+ * Save is live only when both are present: a lock without a node has nothing
+ * to be locked to, and the app must not invent one.
+ */
+@Composable
+private fun NewSiteLockDialog(
+    profiles: List<com.justnpcx.starveil.core.model.Profile>,
+    onDismiss: () -> Unit,
+    onSave: (List<String>, com.justnpcx.starveil.core.model.Profile) -> Unit,
+) {
+    var domains by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<com.justnpcx.starveil.core.model.Profile?>(null) }
+    val parsed = domains.split(',', '\n', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+
+    AlertDialog(
+        containerColor = StarveilColors.card,
+        shape = StarveilShapes.dialog,
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.site_lock_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = stringResource(R.string.site_lock_domains_hint),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                OutlinedTextField(
+                    value = domains,
+                    onValueChange = { domains = it },
+                    singleLine = false,
+                    minLines = 2,
+                    label = { Text(stringResource(R.string.site_lock_domains)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                Text(
+                    text = stringResource(R.string.site_lock_node),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                )
+                profiles.take(8).forEach { profile ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(StarveilSpacing.xs))
+                            .clickable(role = Role.RadioButton) { selected = profile }
+                            .padding(vertical = StarveilSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = profile.displayName(),
+                            style = StarveilType.body,
+                            color = StarveilColors.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (selected?.id == profile.id) {
+                            StarveilSelectedBadge(size = 18.dp)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { selected?.let { onSave(parsed, it) } },
+                enabled = parsed.isNotEmpty() && selected != null,
+            ) {
+                Text(stringResource(R.string.rules_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) }
+        },
+    )
 }

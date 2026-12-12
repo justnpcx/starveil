@@ -160,4 +160,13 @@
     <string name="rules_field_required">Required</string>
     <string name="rules_field_invalid_domain">Not a valid domain</string>
     <string name="rules_field_invalid_cidr">Not a valid IP or CIDR</string>
+
+    <string name="site_lock_title">Site locks</string>
+    <string name="site_lock_add">Add lock</string>
+    <string name="site_lock_empty">No locks. A lock keeps a site on one node, even in Direct mode.</string>
+    <string name="site_lock_domains">Domains</string>
+    <string name="site_lock_domains_hint">One per line, or comma-separated</string>
+    <string name="site_lock_node">Node</string>
+    <string name="site_lock_delete">Delete</string>
+    <string name="site_lock_invalid">%1$s is gone — these sites are blocked</string>
 </resources>

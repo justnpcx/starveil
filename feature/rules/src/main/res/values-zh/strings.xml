@@ -154,4 +154,13 @@
     <string name="rules_field_required">不能为空</string>
     <string name="rules_field_invalid_domain">域名格式不正确</string>
     <string name="rules_field_invalid_cidr">IP 或 CIDR 格式不正确</string>
+
+    <string name="site_lock_title">站点锁定</string>
+    <string name="site_lock_add">添加锁定</string>
+    <string name="site_lock_empty">还没有锁定。锁定会让站点固定走某个节点，即使处于直连模式。</string>
+    <string name="site_lock_domains">域名</string>
+    <string name="site_lock_domains_hint">每行一个，或用逗号分隔</string>
+    <string name="site_lock_node">节点</string>
+    <string name="site_lock_delete">删除</string>
+    <string name="site_lock_invalid">%1$s 已不存在——这些站点被阻断</string>
 </resources>

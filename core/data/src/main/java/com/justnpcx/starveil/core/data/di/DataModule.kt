@@ -152,6 +152,18 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun provideUsageSnapshotDao(
+        database: StarveilDatabase,
+    ): com.justnpcx.starveil.core.data.dao.UsageSnapshotDao = database.usageSnapshotDao()
+
+    @Provides
+    @Singleton
+    fun provideSiteLockDao(
+        database: StarveilDatabase,
+    ): com.justnpcx.starveil.core.data.dao.SiteLockDao = database.siteLockDao()
+
+    @Provides
+    @Singleton
     fun provideRuleHitRepository(dao: RuleHitDao): RuleHitRepository =
         RoomRuleHitRepository(dao)
 
@@ -183,7 +195,8 @@ object DataModule {
     @Singleton
     fun providePreferencesRepository(
         @ApplicationContext context: Context,
-    ): PreferencesRepository = DataStorePreferencesRepository(context)
+        usageSnapshots: com.justnpcx.starveil.core.data.dao.UsageSnapshotDao,
+    ): PreferencesRepository = DataStorePreferencesRepository(context, usageSnapshots)
 
     /** Room's transaction, behind an interface the feature layer never sees. */
     @Provides

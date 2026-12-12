@@ -70,7 +70,9 @@ private class RecordingBridge(private val fail: Boolean = false) : KernelBridge 
     override val connections: SharedFlow<KernelConnection> = MutableSharedFlow()
 
     override suspend fun start(config: String): Result<Unit> = Result.success(Unit)
-    override suspend fun block(): Result<Unit> = Result.success(Unit)
+    override suspend fun block(
+        locks: List<com.justnpcx.starveil.core.model.SiteLock>,
+    ): Result<Unit> = Result.success(Unit)
     override suspend fun stop(): Result<Unit> = Result.success(Unit)
     override suspend fun queryStats(): TrafficStats = TrafficStats()
     override suspend fun version(): String = "test"

@@ -112,58 +112,10 @@ object DiagnosticBundle {
     /**
      * Removes what must not leave the device.
      *
-     * Exact values first (longest first, so a server that is a prefix of a
-     * subscription URL does not leave a fragment behind), then the shapes.
-     * Every rule is here rather than at the call site: a redaction that can be
-     * forgotten at one call site is not a redaction.
+     * The rules live in [Redactor], which the doctor report and the crash
+     * reporter also use: one implementation, so a rule cannot be improved in
+     * one report and forgotten in another.
      */
-    fun scrub(text: String, secrets: Collection<String>): String {
-        var out = text
-        secrets
-            .filter { it.length >= MIN_SECRET_LENGTH }
-            .sortedByDescending { it.length }
-            .forEach { secret -> out = out.replace(secret, REDACTED) }
-
-        out = LINK.replace(out, "[link redacted]")
-        out = URL.replace(out, "[url redacted]")
-        out = BEARER.replace(out, "Bearer " + REDACTED)
-        out = CREDENTIAL.replace(out) { match ->
-            match.groupValues[1] + "=" + REDACTED
-        }
-        out = UUID.replace(out, "[uuid redacted]")
-        out = IPV4.replace(out, "[address redacted]")
-        out = IPV6.replace(out, "[address redacted]")
-        return out
-    }
-
-    private const val REDACTED = "[redacted]"
-
-    /** Short strings would match everywhere; nothing that short is a secret. */
-    private const val MIN_SECRET_LENGTH = 4
-
-    private val LINK = Regex(
-        "(?i)\\b(?:ss|ssr|vless|vmess|trojan|hysteria2?|hy2|tuic|wireguard|wg)://\\S+",
-    )
-
-    private val URL = Regex("(?i)https?://\\S+")
-
-    private val BEARER = Regex("(?i)bearer\\s+\\S+")
-
-    private val CREDENTIAL = Regex(
-        "(?i)\\b(password|passwd|pwd|token|secret|uuid|private[_-]?key)\\b\\s*[=:]\\s*\\S+",
-    )
-
-    private val UUID = Regex(
-        "\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b",
-    )
-
-    private val IPV4 = Regex("\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b")
-
-    /**
-     * Only forms that cannot be a clock time: eight groups, or anything with a
-     * double colon. A looser pattern ate every "20:10:44" in the log.
-     */
-    private val IPV6 = Regex(
-        "\\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\\b|\\b(?:[0-9A-Fa-f]{1,4}:)+:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?\\b",
-    )
+    fun scrub(text: String, secrets: Collection<String>): String =
+        Redactor.scrub(text, secrets)
 }

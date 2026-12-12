@@ -90,6 +90,7 @@ class ConnectionController @Inject constructor(
     private val localApiToken: LocalApiTokenStore,
     private val timing: ConnectClock,
     private val localSubnets: LocalSubnets,
+    private val siteLocks: com.justnpcx.starveil.core.data.repository.SiteLockRepository,
 ) {
 
     /**
@@ -115,7 +116,7 @@ class ConnectionController @Inject constructor(
         if (alwaysBlocked) {
             // block(), not start(buildBlocking()): the bridge owns what
             // "blocking" means, and reports it through `blocking`.
-            val result = kernel.block()
+            val result = kernel.block(siteLocks.all())
             return ConnectionOutcome.Blocked(
                 started = result.isSuccess,
                 reason = result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() },
@@ -196,6 +197,10 @@ class ConnectionController @Inject constructor(
             // itself stays synchronous and pure — the dispatcher belongs to
             // whoever is about to block.
             withContext(configDispatcher) {
+                // Read here, not in the caller: the lock list is only needed
+                // while building, and this dispatcher already exists for the
+                // one blocking step.
+                val locks = siteLocks.all()
                 when (target) {
                     is Target.Node -> configBuilder.build(
                         target.profile,
@@ -210,6 +215,7 @@ class ConnectionController @Inject constructor(
                         subscriptionProxyPort = subscriptionProxyPort,
                         front = front,
                         ipv6 = ipv6,
+                        locks = locks,
                     )
 
                     is Target.Group -> configBuilder.build(
@@ -226,6 +232,7 @@ class ConnectionController @Inject constructor(
                         subscriptionProxyPort = subscriptionProxyPort,
                         frontFor = ::frontOf,
                         ipv6 = ipv6,
+                        locks = locks,
                     )
 
                     Target.None -> null
@@ -270,6 +277,14 @@ class ConnectionController @Inject constructor(
      * machine and is re-armed by the caller (see `applyConfigChange`), which
      * is pinned by a test.
      */
+    /**
+     * Whether a tunnel is running, for callers that need the fact without
+     * owning the state machine — the doctor, which must not run a path probe
+     * against a tunnel that is not there.
+     */
+    val isTunnelUp: Boolean
+        get() = kernel.state.value == KernelState.Running
+
     suspend fun restart(): ConnectionOutcome {
         disconnect()
         return connect()
@@ -289,7 +304,7 @@ class ConnectionController @Inject constructor(
         if (!KillSwitchController.shouldBlockOnStart(mode, kernel.state.value == KernelState.Running)) {
             return
         }
-        kernel.block()
+        kernel.block(siteLocks.all())
     }
 
     /**

@@ -19,6 +19,7 @@ import com.justnpcx.starveil.core.model.RuleMatcher
 import com.justnpcx.starveil.core.model.RulePack
 import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.model.SecurityMode
+import com.justnpcx.starveil.core.model.SiteLock
 import com.justnpcx.starveil.core.model.ShadowsocksSettings
 import com.justnpcx.starveil.core.model.TlsOptions
 import com.justnpcx.starveil.core.model.TransportOptions
@@ -1437,4 +1438,65 @@ class ConfigBuilderTest {
         const val WARMUP_RUNS = 5
         const val MEASURED_RUNS = 5
     }
+    /**
+     * A lock is the first routing rule, right after sniffing, whatever the
+     * preset says. Under "global direct" the final is `direct`, so a lock that
+     * were merely appended would be undone by the very policy it exists to
+     * override.
+     */
+    @Test
+    fun `a site lock is the first routing rule under global direct`() {
+        val rules = builder.routeRules(
+            rules = emptyList(),
+            finalTag = "direct",
+            proxyTag = "proxy",
+            mainland = null,
+            perAppRules = emptyList(),
+            preset = RoutePreset.GLOBAL_DIRECT,
+            adsPath = null,
+            rulePacks = emptyList(),
+            localSubnets = emptyList(),
+            siteLocks = listOf(SiteLockRule(listOf("claude.ai"), "proxy")),
+        )
+
+        // Index 0 is the sniffer; the lock is the first rule that decides.
+        assertEquals("sniff", rules[0]["action"])
+        assertEquals(listOf("claude.ai"), rules[1]["domain_suffix"])
+        assertEquals("route", rules[1]["action"])
+        assertEquals("proxy", rules[1]["outbound"])
+    }
+
+    /** An unresolved lock blocks, so the site cannot leave by the final. */
+    @Test
+    fun `an unresolved lock rejects before everything else`() {
+        val rules = builder.routeRules(
+            rules = emptyList(),
+            finalTag = "direct",
+            proxyTag = "proxy",
+            mainland = null,
+            perAppRules = emptyList(),
+            preset = RoutePreset.GLOBAL_DIRECT,
+            adsPath = null,
+            rulePacks = emptyList(),
+            localSubnets = emptyList(),
+            siteLocks = listOf(SiteLockRule(listOf("chatgpt.com"), null)),
+        )
+
+        assertEquals("reject", rules[1]["action"])
+        assertEquals(null, rules[1]["outbound"])
+    }
+
+    /**
+     * The Kill Switch's config blocks everything anyway, but a locked site is
+     * rejected by name too: the promise then does not rest on `final`, and a
+     * future allow-rule in this config cannot open a locked site by accident.
+     */
+    @Test
+    fun `the blocking config rejects a locked site explicitly`() {
+        val json = builder.buildBlocking(
+            locks = listOf(SiteLock(1L, listOf("claude.ai"), "n", "s", 443)),
+        )
+        assertTrue(json.contains("\"domain_suffix\":[\"claude.ai\"],\"action\":\"reject\""))
+    }
+
 }

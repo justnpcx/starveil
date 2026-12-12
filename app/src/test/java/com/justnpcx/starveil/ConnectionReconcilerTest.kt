@@ -162,7 +162,9 @@ private class FakeKernel(
         return Result.success(Unit)
     }
 
-    override suspend fun block(): Result<Unit> = Result.success(Unit)
+    override suspend fun block(
+        locks: List<com.justnpcx.starveil.core.model.SiteLock>,
+    ): Result<Unit> = Result.success(Unit)
 
     override suspend fun stop(): Result<Unit> {
         stops++

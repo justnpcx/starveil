@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.settings
 
+import android.content.Intent
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -55,6 +59,7 @@ import com.justnpcx.starveil.core.model.NodeStatus
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.nodeHealthOf
 import com.justnpcx.starveil.core.model.ruleset.Srs
+import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
@@ -182,10 +187,114 @@ class RuleTestViewModel @Inject constructor(
     private val nodeHealth: NodeHealthRepository,
     private val exitProbe: com.justnpcx.starveil.core.data.network.ExitProbe,
     private val ruleHits: com.justnpcx.starveil.core.data.repository.RuleHitRepository,
+    private val clockProbe: com.justnpcx.starveil.core.data.diagnostics.probes.ClockProbe,
+    private val portalProbe: com.justnpcx.starveil.core.data.diagnostics.probes.PortalProbe,
+    private val environment: com.justnpcx.starveil.core.data.diagnostics.probes.EnvironmentScanner,
+    private val tunnelControl: com.justnpcx.starveil.core.data.diagnostics.doctor.TunnelControl,
+    private val pathVerification: com.justnpcx.starveil.core.data.diagnostics.probes.PathVerification,
+    private val serviceChecker: com.justnpcx.starveil.core.data.diagnostics.services.ServiceChecker,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<RuleTestUiState>(RuleTestUiState.Loading)
     val state = _state.asStateFlow()
+
+    /**
+     * The doctor's two environment probes.
+     *
+     * The path check is not here: it only means anything while a tunnel is up,
+     * and the page cannot tell. It belongs to the supervisor that owns the
+     * connection (T2d), not to a button on a settings page.
+     */
+    data class DoctorUi(
+        val running: Boolean = false,
+        val ran: Boolean = false,
+        val findings: List<com.justnpcx.starveil.core.data.diagnostics.doctor.Finding> = emptyList(),
+        /** How many automatic fixes the current findings offer. */
+        val autoFixes: Int = 0,
+        val fixing: Boolean = false,
+        /** What the last plan did, or null before one ran. */
+        val fix: com.justnpcx.starveil.core.data.diagnostics.doctor.FixOutcome? = null,
+    )
+
+    private val _doctor = MutableStateFlow(DoctorUi())
+    val doctor: StateFlow<DoctorUi> = _doctor.asStateFlow()
+
+    /** The service check: manual only, because it spends traffic and time. */
+    data class ServicesUi(
+        val running: Boolean = false,
+        val results: List<com.justnpcx.starveil.core.data.diagnostics.services.ServiceResult> = emptyList(),
+    )
+
+    private val _services = MutableStateFlow(ServicesUi())
+    val services: StateFlow<ServicesUi> = _services.asStateFlow()
+
+    fun runServiceCheck() {
+        if (_services.value.running) return
+        _services.value = ServicesUi(running = true)
+        viewModelScope.launch {
+            val results = serviceChecker.check()
+            _services.value = ServicesUi(running = false, results = results)
+        }
+    }
+
+    /**
+     * Runs every automatic remedy the current findings offer, as one plan.
+     *
+     * System and manual remedies are not here on purpose: a system setting is
+     * a link the user follows, and advice is not something an app may do for
+     * them. The plan is verified once, through the tunnel, at the end.
+     */
+    fun fixEverything() {
+        val current = _doctor.value
+        if (current.fixing || current.autoFixes == 0) return
+        val plan = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
+            current.findings,
+            com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
+        ).autoRemedies()
+        if (plan.isEmpty()) return
+        _doctor.value = current.copy(fixing = true, fix = null)
+        viewModelScope.launch {
+            val outcome = com.justnpcx.starveil.core.data.diagnostics.doctor.FixRunner(
+                executor = { remedy ->
+                    if (remedy.id == com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDY_RESTART_CORE) {
+                        tunnelControl.restart()
+                    } else {
+                        false
+                    }
+                },
+                verify = { pathVerification.verify().verified },
+            ).run(plan)
+            _doctor.value = _doctor.value.copy(fixing = false, fix = outcome)
+        }
+    }
+
+    fun runDoctor() {
+        if (_doctor.value.running) return
+        _doctor.value = _doctor.value.copy(running = true)
+        viewModelScope.launch {
+            val clock = clockProbe.probe()
+            val portal = portalProbe.probe()
+            // The path probe only means anything while a tunnel is running:
+            // without one it would measure the phone's own connection and
+            // report a failure the tunnel did not cause.
+            val path = if (tunnelControl.isUp()) pathVerification.verify() else null
+            val findings = listOfNotNull(
+                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.clock(clock),
+                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
+                path?.let { com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.path(it) },
+            ) + environment.scan()
+            val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
+                findings,
+                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
+            )
+            _doctor.value = DoctorUi(
+                running = false,
+                ran = true,
+                findings = findings,
+                autoFixes = report.autoRemedies().size,
+            )
+        }
+    }
 
     private val dnsStats = MutableStateFlow(DnsSnapshot.EMPTY)
 
@@ -347,6 +456,8 @@ fun RuleTestScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
+    val doctor by viewModel.doctor.collectAsStateWithLifecycle()
+    val services by viewModel.services.collectAsStateWithLifecycle()
     val chain by viewModel.chain.collectAsStateWithLifecycle()
     val hits by viewModel.ruleHitsState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
@@ -371,6 +482,174 @@ fun RuleTestScreen(
                 bottom = StarveilSpacing.navContentInset,
             ),
     ) {
+        // ---- Doctor --------------------------------------------------------
+        StarveilCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                Text(
+                    text = stringResource(R.string.doctor_title),
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.doctor_body),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilButton(
+                    text = stringResource(
+                        if (doctor.running) R.string.doctor_running else R.string.doctor_run,
+                    ),
+                    enabled = !doctor.running,
+                    onClick = viewModel::runDoctor,
+                )
+                if (doctor.ran && !doctor.running) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                    if (doctor.findings.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.doctor_clean),
+                            style = StarveilType.label,
+                            color = StarveilColors.ok,
+                        )
+                    } else {
+                        for (finding in doctor.findings) {
+                            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = finding.severity.name,
+                                    style = StarveilType.techSmall,
+                                    color = when (finding.severity) {
+                                        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.CRITICAL ->
+                                            StarveilColors.err
+                                        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.WARNING ->
+                                            StarveilColors.warn
+                                        else -> StarveilColors.ink3
+                                    },
+                                )
+                                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                                Text(
+                                    text = finding.title,
+                                    style = StarveilType.headline,
+                                    color = StarveilColors.ink,
+                                )
+                            }
+                            Text(
+                                text = finding.cause,
+                                style = StarveilType.label,
+                                color = StarveilColors.ink2,
+                            )
+                            // A system remedy is a link the user follows, never
+                            // something the app does for them.
+                            val remedy = finding.remedyId?.let { id ->
+                                com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES
+                                    .firstOrNull { it.id == id }
+                            }
+                            val intent = remedy?.let {
+                                if (it.kind == com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.SYSTEM) {
+                                    systemIntentFor(it.id)
+                                } else {
+                                    null
+                                }
+                            }
+                            if (remedy != null && intent != null) {
+                                Text(
+                                    text = remedy.title,
+                                    style = StarveilType.label,
+                                    color = StarveilColors.accent,
+                                    modifier = Modifier
+                                        .padding(top = StarveilSpacing.xs)
+                                        .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                        .clickable {
+                                            context.startActivity(
+                                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
+                                        .padding(vertical = StarveilSpacing.xs),
+                                )
+                            }
+                        }
+                    }
+                    if (doctor.autoFixes > 0) {
+                        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                        StarveilButton(
+                            text = stringResource(
+                                if (doctor.fixing) R.string.doctor_fixing else R.string.doctor_fix,
+                            ),
+                            enabled = !doctor.fixing,
+                            onClick = viewModel::fixEverything,
+                        )
+                    }
+                    doctor.fix?.let { outcome ->
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Text(
+                            text = stringResource(
+                                if (outcome.verified) R.string.doctor_fixed else R.string.doctor_fix_broken,
+                                outcome.applied,
+                            ),
+                            style = StarveilType.label,
+                            color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
+        // ---- Services ------------------------------------------------------
+        StarveilCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                Text(
+                    text = stringResource(R.string.services_title),
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.services_body),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilButton(
+                    text = stringResource(
+                        if (services.running) R.string.services_running else R.string.services_run,
+                    ),
+                    enabled = !services.running,
+                    onClick = viewModel::runServiceCheck,
+                )
+                for (result in services.results) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = result.service.label,
+                            style = StarveilType.headline,
+                            color = StarveilColors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = result.status.name,
+                            style = StarveilType.techSmall,
+                            color = when (result.status) {
+                                com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.AVAILABLE ->
+                                    StarveilColors.ok
+                                com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.RESTRICTED ->
+                                    StarveilColors.warn
+                                else -> StarveilColors.err
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                        Text(
+                            text = result.latencyMs.toString() + " ms",
+                            style = StarveilType.techSmall,
+                            color = StarveilColors.ink3,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
         // ---- Self-check ----------------------------------------------------
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
@@ -945,3 +1224,13 @@ private const val DNS_TARGET_MS = 30L
 
 /** Slow tick for the DNS card: the ring only moves when a name is resolved. */
 private const val DNS_STATS_REFRESH_MS = 2_000L
+
+/** The system screen a remedy opens, or null when it has none. */
+private fun systemIntentFor(remedyId: String): Intent? = when (remedyId) {
+    "open-date-settings" -> Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
+    "open-vpn-settings" -> Intent(android.provider.Settings.ACTION_VPN_SETTINGS)
+    "open-network-settings" -> Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)
+    "open-battery-settings" ->
+        Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+    else -> null
+}

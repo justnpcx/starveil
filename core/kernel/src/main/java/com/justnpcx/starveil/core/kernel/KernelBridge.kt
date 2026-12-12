@@ -60,7 +60,13 @@ interface KernelBridge {
      * which depended on libbox internals and would turn a block into a silent
      * leak the moment they changed.
      */
-    suspend fun block(): Result<Unit>
+    /**
+     * Bring the tunnel up with nothing to forward through.
+     *
+     * [locks] are rejected by name in that config as well as by `final`, so a
+     * locked site stays blocked while the tunnel is down.
+     */
+    suspend fun block(locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList()): Result<Unit>
 
     /**
      * Forward nothing, without touching the tunnel: stop the kernel and keep

@@ -272,4 +272,20 @@
     <!-- CD-2：切换目标时打断已有连接。 -->
     <string name="settings_interrupt_title">切换节点时打断已有连接</string>
     <string name="settings_interrupt_desc">目标节点或分组变化时关闭已打开的连接，而不是让它们在旧节点上继续。</string>
+
+    <string name="doctor_title">诊断医生</string>
+    <string name="doctor_body">检查时钟与网络里会打断隧道的问题。</string>
+    <string name="doctor_run">开始检查</string>
+    <string name="doctor_running">检查中…</string>
+    <string name="doctor_clean">未发现问题。</string>
+
+    <string name="doctor_fix">一键修复</string>
+    <string name="doctor_fixing">修复中…</string>
+    <string name="doctor_fixed">已执行 %1$d 项修复，隧道已验证。</string>
+    <string name="doctor_fix_broken">已执行 %1$d 项修复，但流量仍不通。</string>
+
+    <string name="services_title">服务可用性</string>
+    <string name="services_body">检查常用服务能否经当前路由访问。仅手动触发：会消耗少量流量。</string>
+    <string name="services_run">检查服务</string>
+    <string name="services_running">检查中…</string>
 </resources>

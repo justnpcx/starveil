@@ -135,8 +135,10 @@ class RealKernelBridge(
      * being in force; the alternative, keeping the old tun and closing the
      * kernel, leaves the cache database locked and breaks the next connect.
      */
-    override suspend fun block(): Result<Unit> {
-        val config = configBuilder.buildBlocking()
+    override suspend fun block(
+        locks: List<com.justnpcx.starveil.core.model.SiteLock>,
+    ): Result<Unit> {
+        val config = configBuilder.buildBlocking(locks)
         return lifecycle.exclusive { applyLocked(config, blocking = true) }
     }
 

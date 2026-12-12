@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.dashboard
 
+import com.justnpcx.starveil.core.data.repository.SiteLockRepository
 import com.justnpcx.starveil.core.data.preferences.ConnectionTarget
 import com.justnpcx.starveil.core.data.preferences.ExitSnapshot
 import com.justnpcx.starveil.core.data.preferences.RecentNodeUse
@@ -924,6 +925,7 @@ class DashboardViewModelTest {
             localApiToken = FakeTokens,
             timing = ConnectClock { },
             localSubnets = NoLocalSubnets,
+            siteLocks = SiteLockRepository(NoSiteLocks),
         ).apply {
             // Config building hops threads in production; in a test that
             // asserts immediately after connect(), that hop is a suspension it
@@ -1244,7 +1246,9 @@ private class RecordingKernel : KernelBridge {
         return Result.success(Unit)
     }
 
-    override suspend fun block(): Result<Unit> {
+    override suspend fun block(
+        locks: List<com.justnpcx.starveil.core.model.SiteLock>,
+    ): Result<Unit> {
         blocks++
         if (blockFails) {
             _blocking.value = false
@@ -1311,4 +1315,15 @@ private fun notUsed(): Nothing = throw NotImplementedError("not used by this tes
 /** No network in a unit test; the rule then carries only the always-direct list. */
 private object NoLocalSubnets : com.justnpcx.starveil.core.data.network.LocalSubnets {
     override fun current(): List<String> = emptyList()
+}
+
+/** A lock store that never has a lock, for the connect-path tests. */
+private object NoSiteLocks : com.justnpcx.starveil.core.data.dao.SiteLockDao {
+    override fun observeAll() = kotlinx.coroutines.flow.flowOf(emptyList<com.justnpcx.starveil.core.data.entity.SiteLockEntity>())
+
+    override suspend fun all() = emptyList<com.justnpcx.starveil.core.data.entity.SiteLockEntity>()
+
+    override suspend fun insert(lock: com.justnpcx.starveil.core.data.entity.SiteLockEntity): Long = 0L
+
+    override suspend fun delete(id: Long) = Unit
 }
