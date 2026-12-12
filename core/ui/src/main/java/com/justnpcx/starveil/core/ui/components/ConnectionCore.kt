@@ -411,56 +411,8 @@ fun ConnectionCore(
             }
         }
 
-        // The verdict badge rides the ring's lower-right shoulder, the one
-        // place on the circle that no text inside it can reach.
-        val badge = when (state) {
-            ConnectionState.CONNECTED -> CoreBadge(StarveilColors.ok, StarveilIcons.Check)
-            ConnectionState.WARNING -> CoreBadge(StarveilColors.warn, null)
-            ConnectionState.BLOCKED -> CoreBadge(StarveilColors.err, null)
-            else -> null
-        }
-        AnimatedVisibility(
-            visible = badge != null,
-            enter = scaleIn(animationSpec = StarveilMotion.springSnappy) + fadeIn(tween(160)),
-            exit = fadeOut(tween(120)),
-            // 0.343 is where the 45-degree rim sits on the 204dp box; the
-            // offset follows the diameter so a caller that changes it keeps
-            // the badge on the ring.
-            modifier = Modifier.offset(x = diameter * 0.343f, y = diameter * 0.343f),
-        ) {
-            if (badge != null) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(badge.face)
-                        .border(2.dp, StarveilColors.bg, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (badge.icon != null) {
-                        Icon(
-                            imageVector = badge.icon,
-                            contentDescription = null,
-                            tint = StarveilColors.bg,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    } else {
-                        Text(
-                            text = "!",
-                            style = StarveilType.label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-                            color = StarveilColors.bg,
-                        )
-                    }
-                }
-            }
-        }
     }
 }
-
-private data class CoreBadge(
-    val face: Color,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector?,
-)
 
 /** The ring's diameter. Fixed: the page is measured from this box. */
 private val CORE_SIZE = 204.dp
