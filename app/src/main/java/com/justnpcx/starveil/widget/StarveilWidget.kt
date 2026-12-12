@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.widget
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -75,6 +76,7 @@ class StarveilWidget : GlanceAppWidget() {
     }
 }
 
+@SuppressLint("LocalContextConfigurationRead")
 @Composable
 private fun WidgetContent(connected: Boolean, stateText: String, actionText: String) {
     // The glass palette, spelled out: Glance has its own theming, and a widget
