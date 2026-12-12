@@ -158,6 +158,12 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun provideSiteLockDao(
+        database: StarveilDatabase,
+    ): com.justnpcx.starveil.core.data.dao.SiteLockDao = database.siteLockDao()
+
+    @Provides
+    @Singleton
     fun provideRuleHitRepository(dao: RuleHitDao): RuleHitRepository =
         RoomRuleHitRepository(dao)
 

@@ -125,6 +125,23 @@ object StarveilMigrations {
      * the app never saw the days before this version, so the table starts
      * empty and the forecast says "gathering" until it has a week.
      */
+    /** The site locks: a definition, not an id, and a `;`-separated domain list. */
+    val MIGRATION_9_10 = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `site_lock` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `domains` TEXT NOT NULL,
+                    `nodeName` TEXT NOT NULL,
+                    `nodeServer` TEXT NOT NULL,
+                    `nodePort` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+        }
+    }
+
     val MIGRATION_8_9 = object : Migration(8, 9) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -175,5 +192,6 @@ object StarveilMigrations {
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
         MIGRATION_7_8,
         MIGRATION_8_9,
+        MIGRATION_9_10,
     )
 }
