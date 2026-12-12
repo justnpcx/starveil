@@ -201,6 +201,11 @@ class ConnectionController @Inject constructor(
                 // while building, and this dispatcher already exists for the
                 // one blocking step.
                 val locks = siteLocks.all()
+                // The nodes those locks name, even when the selected target
+                // does not contain them: a lock must not depend on the current
+                // selection. Matching mirrors SiteLockResolver — endpoint
+                // first, name only to break a tie.
+                val lockNodes = resolveLockNodes(locks, allProfiles)
                 when (target) {
                     is Target.Node -> configBuilder.build(
                         target.profile,
@@ -216,6 +221,7 @@ class ConnectionController @Inject constructor(
                         front = front,
                         ipv6 = ipv6,
                         locks = locks,
+                        lockNodes = lockNodes,
                     )
 
                     is Target.Group -> configBuilder.build(
@@ -233,6 +239,7 @@ class ConnectionController @Inject constructor(
                         frontFor = ::frontOf,
                         ipv6 = ipv6,
                         locks = locks,
+                        lockNodes = lockNodes,
                     )
 
                     Target.None -> null
@@ -404,6 +411,27 @@ class ConnectionController @Inject constructor(
                 profiles.getById(selected.id)?.let { Target.Node(it) } ?: Target.None
 
             ConnectionTarget.None -> Target.None
+        }
+    }
+
+    /**
+     * The profiles the locks name, in lock order.
+     *
+     * Mirrors `SiteLockResolver.match`: one node on the endpoint is the node
+     * even after a rename; several are narrowed by the stored name; no answer
+     * stays null, and the builder then emits a rejecting rule.
+     */
+    private fun resolveLockNodes(
+        locks: List<com.justnpcx.starveil.core.model.SiteLock>,
+        nodes: List<Profile>,
+    ): List<Profile> = locks.mapNotNull { lock ->
+        val byEndpoint = nodes.filter {
+            it.server == lock.nodeServer && it.port == lock.nodePort
+        }
+        when (byEndpoint.size) {
+            0 -> null
+            1 -> byEndpoint.single()
+            else -> byEndpoint.singleOrNull { it.name == lock.nodeName }
         }
     }
 

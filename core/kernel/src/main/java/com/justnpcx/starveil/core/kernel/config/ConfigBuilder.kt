@@ -48,6 +48,15 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         /** Site locks; a lock naming another node fails closed (see [SiteLockResolver]). */
         locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
         /**
+         * The nodes locked sites must use, resolved by the caller.
+         *
+         * Emitted as extra outbounds even when they are not the selected node:
+         * a lock that only worked while its node happened to be current would
+         * stop protecting the site the moment the user switched. Tags are
+         * `lock-<n>` and cannot collide with the built-in tags.
+         */
+        lockNodes: List<Profile> = emptyList(),
+        /**
          * The node this one dials through, already resolved by the caller.
          *
          * Null means a single hop — the same config as before chain proxying
@@ -78,6 +87,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         // the outbound manager resolves an endpoint tag too.
         val isEndpoint = placementOf(profile) == ConfigPlacement.ENDPOINT
         val perAppEmission = emitPerApp(perApp)
+        val candidates = listOf(LockCandidate(profile.name, profile.server, profile.port, PROXY_TAG))
+        val lockEmission = emitLockNodes(lockNodes, candidates)
         return render(
             outbounds = buildList {
                 if (!isEndpoint) add(proxy)
@@ -88,6 +99,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                     add(fragment(it, FRONT_TAG))
                 }
                 addAll(perAppEmission.outbounds)
+                addAll(lockEmission.outbounds)
                 add(directOutbound())
                 add(blockOutbound())
             },
@@ -95,7 +107,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 (chainFront?.takeIf { placementOf(it) == ConfigPlacement.ENDPOINT }?.let {
                     listOf(fragment(it, FRONT_TAG))
                 } ?: emptyList()) +
-                perAppEmission.endpoints,
+                perAppEmission.endpoints +
+                lockEmission.endpoints,
             // "Direct everything" still builds the proxy outbound: the node is
             // what the user configured, and switching the policy back must not
             // require reconnecting to something else.
@@ -113,9 +126,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             ipv6 = ipv6,
             siteLocks = SiteLockResolver.resolve(
                 locks,
-                listOf(
-                    LockCandidate(profile.name, profile.server, profile.port, PROXY_TAG),
-                ),
+                candidates + lockEmission.candidates,
             ),
         )
     }
@@ -148,6 +159,13 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         subscriptionProxyPort: Int? = null,
         /** Site locks; a lock whose node is not in [profiles] fails closed. */
         locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
+        /**
+         * The nodes locked sites must use, resolved by the caller.
+         *
+         * A locked node may be outside the group: it is still emitted, so the
+         * lock does not depend on which members the group happens to hold.
+         */
+        lockNodes: List<Profile> = emptyList(),
         /**
          * The front of a member, resolved by the caller.
          *
@@ -186,6 +204,10 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             frontFragments.filterKeys { placementOf(fronts[it]!!) == ConfigPlacement.ENDPOINT }
                 .values
         val perAppEmission = emitPerApp(perApp)
+        val candidates = profiles.mapIndexed { index, node ->
+            LockCandidate(node.name, node.server, node.port, "proxy-" + index)
+        }
+        val lockEmission = emitLockNodes(lockNodes, candidates)
 
         val outbounds = buildList {
             profiles.indices
@@ -195,6 +217,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 if (placementOf(fronts[index]!!) == ConfigPlacement.OUTBOUND) add(block)
             }
             addAll(perAppEmission.outbounds)
+            addAll(lockEmission.outbounds)
             add(
                 when (mode) {
                     GroupMode.URL_TEST -> linkedMapOf<String, Any?>(
@@ -226,7 +249,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         }
         return render(
             outbounds = outbounds,
-            endpoints = endpoints + perAppEmission.endpoints,
+            endpoints = endpoints + perAppEmission.endpoints + lockEmission.endpoints,
             finalTag = if (preset == RoutePreset.GLOBAL_DIRECT) DIRECT_TAG else AUTO_TAG,
             rules = rules,
             mainland = mainland,
@@ -241,9 +264,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             ipv6 = ipv6,
             siteLocks = SiteLockResolver.resolve(
                 locks,
-                profiles.mapIndexed { index, node ->
-                    LockCandidate(node.name, node.server, node.port, "proxy-" + index)
-                },
+                candidates + lockEmission.candidates,
             ),
         )
     }
@@ -554,6 +575,45 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         val outbounds: List<Map<String, Any?>> = emptyList(),
         val endpoints: List<Map<String, Any?>> = emptyList(),
         val rules: List<Map<String, Any?>> = emptyList(),
+    )
+
+    /**
+     * Extra outbounds for nodes a lock names, plus the candidates that point
+     * at them.
+     *
+     * A locked node that is already in the config is skipped: emitting it
+     * twice would put two candidates on one endpoint and make the resolver
+     * see an ambiguity it should not. The comparison is the full definition,
+     * so two genuinely different nodes sharing an endpoint (a different SNI)
+     * are both emitted and the stored name decides between them.
+     */
+    private fun emitLockNodes(
+        lockNodes: List<Profile>,
+        existing: List<LockCandidate>,
+    ): LockEmission {
+        if (lockNodes.isEmpty()) return LockEmission()
+        val seen = existing.map { Triple(it.name, it.server, it.port) }.toMutableSet()
+        val outbounds = mutableListOf<Map<String, Any?>>()
+        val endpoints = mutableListOf<Map<String, Any?>>()
+        val candidates = mutableListOf<LockCandidate>()
+        for (node in lockNodes) {
+            if (!seen.add(Triple(node.name, node.server, node.port))) continue
+            val tag = LOCK_TAG_PREFIX + candidates.size
+            val block = fragment(node, tag)
+            if (placementOf(node) == ConfigPlacement.ENDPOINT) {
+                endpoints += block
+            } else {
+                outbounds += block
+            }
+            candidates += LockCandidate(node.name, node.server, node.port, tag)
+        }
+        return LockEmission(outbounds, endpoints, candidates)
+    }
+
+    private class LockEmission(
+        val outbounds: List<Map<String, Any?>> = emptyList(),
+        val endpoints: List<Map<String, Any?>> = emptyList(),
+        val candidates: List<LockCandidate> = emptyList(),
     )
 
     /**
@@ -1108,6 +1168,9 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
 
         /** Tag prefix for an outbound that exists only because an app names it. */
         const val PER_APP_TAG_PREFIX = "per-app-"
+
+        /** Tag prefix for a node emitted only because a site lock names it. */
+        const val LOCK_TAG_PREFIX = "lock-"
 
         /** AliDNS over HTTPS: reachable from the mainland without a proxy. */
         const val DNS_CN_SERVER = "223.5.5.5"
