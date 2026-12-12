@@ -82,6 +82,7 @@ import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.EmptyState
 import androidx.compose.foundation.background
@@ -745,13 +746,13 @@ private fun AllFlowDialog(
     onDismiss: () -> Unit,
     onRecordClick: (FlowRecord) -> Unit,
 ) {
+    var query by remember { mutableStateOf("") }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            var query by remember { mutableStateOf("") }
-            val listState = rememberLazyListState()
+                    val listState = rememberLazyListState()
             val latest by rememberUpdatedState(records)
             var frozen by remember { mutableStateOf<List<FlowRecord>>(emptyList()) }
             var paused by remember { mutableStateOf(false) }
@@ -1494,7 +1495,6 @@ private fun NewSiteLockDialog(
     onSave: (List<String>, com.justnpcx.starveil.core.model.Profile) -> Unit,
 ) {
     var domains by remember { mutableStateOf("") }
-    var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<com.justnpcx.starveil.core.model.Profile?>(null) }
     val parsed = domains.split(',', '\n', ' ').map { it.trim() }.filter { it.isNotEmpty() }
     val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
@@ -1568,42 +1568,15 @@ private fun NewSiteLockDialog(
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
                 )
-                // Search, and no eight-row cut: the ninth node is as valid a
-                // target as the first, and a lock that cannot name it is not
-                // a lock.
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.site_lock_node_search)) },
-                    modifier = Modifier.fillMaxWidth(),
+                // One searchable list for every "which node?" in the app; the
+                // local copy cut the list at eight and had no filter.
+                NodeChoiceList(
+                    profiles = profiles,
+                    isSelected = { it.id == selected?.id },
+                    onSelect = { selected = it },
+                    searchLabel = stringResource(R.string.site_lock_node_search),
+                    emptyText = stringResource(R.string.site_lock_node_empty),
                 )
-                profiles.filter { profile ->
-                    query.isBlank() ||
-                        profile.name.contains(query, ignoreCase = true) ||
-                        profile.server.contains(query, ignoreCase = true)
-                }.forEach { profile ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(StarveilSpacing.xs))
-                            .clickable(role = Role.RadioButton) { selected = profile }
-                            .padding(vertical = StarveilSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = profile.displayName(),
-                            style = StarveilType.body,
-                            color = StarveilColors.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (selected?.id == profile.id) {
-                            StarveilSelectedBadge(size = 18.dp)
-                        }
-                    }
-                }
             }
         },
         confirmButton = {

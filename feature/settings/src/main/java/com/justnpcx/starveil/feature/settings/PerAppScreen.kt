@@ -41,6 +41,7 @@ import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -254,13 +255,16 @@ private fun TargetDialog(
                     selected = selected == AppRoute.Direct,
                     onSelect = { onSelect(AppRoute.Direct) },
                 )
-                nodes.forEach { node ->
-                    TargetOption(
-                        label = node.name,
-                        selected = selected == AppRoute.Node(node.id),
-                        onSelect = { onSelect(AppRoute.Node(node.id)) },
-                    )
-                }
+                // The same searchable list the lock dialog uses: a node list
+                // without a filter is a scroll, not a choice.
+                NodeChoiceList(
+                    profiles = nodes,
+                    isSelected = { selected == AppRoute.Node(it.id) },
+                    onSelect = { onSelect(AppRoute.Node(it.id)) },
+                    searchLabel = stringResource(R.string.per_app_search),
+                    emptyText = stringResource(R.string.per_app_empty),
+                    height = 260.dp,
+                )
             }
         },
         confirmButton = {
