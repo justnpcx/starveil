@@ -115,15 +115,10 @@ fun StarveilNavHost(
     // Both come from the Activity: they need the kernel, they live in
     // :core:probe, and the screens below only receive callbacks.
     val scope = rememberCoroutineScope()
-    // A sweep — the bar's refresh passes every node, a group's bolt passes that
-    // group's — and one line that says how many answered.
+    // The page's one sweep: the bar's refresh passes every node, and the
+    // sheet's single test measures one.
     val onTestNodes: (List<Long>, (String) -> Unit) -> Unit = { ids, onResult ->
         scope.launch { onResult(latencyTester.testNodes(ids)) }
-    }
-    // The same probe for one node: tapping a card's badge should measure that
-    // card, not whichever node happens to be selected.
-    val onTestNode: (Long, (String) -> Unit) -> Unit = { id, onResult ->
-        scope.launch { onResult(latencyTester.testNode(id).message) }
     }
 
     val onRunLeakCheck: () -> Unit = {
@@ -215,7 +210,6 @@ fun StarveilNavHost(
         composable(Destination.PROFILES.route) {
             ProfilesScreen(
                 onTestNodes = onTestNodes,
-                onTestNode = onTestNode,
                 onNewNode = { type -> navController.navigate(editorRouteFor(type)) },
                 onEditNode = { type, id -> navController.navigate("${editorRouteFor(type)}?id=$id") },
                 incomingLink = pendingLink,

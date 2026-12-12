@@ -196,7 +196,6 @@ fun ProfilesScreen(
     /** Opens the editor for an existing node. */
     onEditNode: (ProfileType, Long) -> Unit = { _, _ -> },
     /** Measures one node by id, and reports what happened. */
-    onTestNode: (Long, (String) -> Unit) -> Unit = { _, _ -> },
     /**
      * Measures a batch of nodes and reports what happened.
      *
@@ -595,14 +594,6 @@ fun ProfilesScreen(
                         activeGroup = activeGroup,
                         onSelectAll = { viewModel.filterByGroup(null) },
                         onSelectGroup = { viewModel.filterByGroup(it) },
-                        onTest = {
-                            val ids = activeGroup?.let { group ->
-                                state.allProfiles
-                                    .filter { it.groupId == group.id }
-                                    .map { it.id }
-                            } ?: allIds
-                            onTestNodes(ids) { message -> viewModel.postMessage(message) }
-                        },
                         onGroupMenu = { groupMenu = it },
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.xs))
@@ -682,11 +673,6 @@ fun ProfilesScreen(
                         when (entry) {
                             is NodeGridEntry.Header -> GroupSectionHeader(
                                 section = entry.section,
-                                onTest = { section ->
-                                    onTestNodes(section.nodes.map { it.id }) { message ->
-                                        viewModel.postMessage(message)
-                                    }
-                                },
                                 onMenu = { group -> groupMenu = group },
                             )
                             is NodeGridEntry.Card -> NodeCard(
@@ -696,11 +682,6 @@ fun ProfilesScreen(
                                 highlighted = entry.profile.id == highlightedNode,
                                 onSelect = { viewModel.select(entry.profile.id) },
                                 onMenu = { rowMenu = entry.profile },
-                                onTest = {
-                                    onTestNode(entry.profile.id) { message ->
-                                        viewModel.postMessage(message)
-                                    }
-                                },
                                 onFavorite = { viewModel.toggleFavorite(entry.profile) },
                             )
                             is NodeGridEntry.Empty -> Text(
@@ -1560,7 +1541,6 @@ private fun GroupTabsRow(
     activeGroup: ProxyGroup?,
     onSelectAll: () -> Unit,
     onSelectGroup: (Long) -> Unit,
-    onTest: () -> Unit,
     onGroupMenu: (ProxyGroup) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1586,13 +1566,6 @@ private fun GroupTabsRow(
                 )
             }
         }
-        Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-        SmallAction(
-            icon = StarveilIcons.Bolt,
-            contentDescription = stringResource(R.string.profiles_group_test),
-            onClick = onTest,
-            tint = StarveilColors.accent,
-        )
         if (activeGroup != null) {
             Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             SmallAction(
@@ -1776,7 +1749,6 @@ private fun AutoCard(
 @Composable
 private fun GroupSectionHeader(
     section: NodeSection,
-    onTest: (NodeSection) -> Unit,
     onMenu: (ProxyGroup) -> Unit,
 ) {
     Row(
@@ -1815,13 +1787,6 @@ private fun GroupSectionHeader(
             maxLines = 1,
         )
         Spacer(modifier = Modifier.weight(1f))
-        SmallAction(
-            icon = StarveilIcons.Bolt,
-            contentDescription = stringResource(R.string.profiles_group_test),
-            onClick = { onTest(section) },
-            tint = StarveilColors.accent,
-            size = 30.dp,
-        )
         if (section.group != null) {
             SmallAction(
                 icon = StarveilIcons.More,
@@ -1849,7 +1814,6 @@ private fun NodeCard(
     highlighted: Boolean,
     onSelect: () -> Unit,
     onMenu: () -> Unit,
-    onTest: () -> Unit,
     onFavorite: () -> Unit,
 ) {
     val reading = latencyReading(profile, health)
@@ -1928,7 +1892,7 @@ private fun NodeCard(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                LatencyPill(reading = reading, onClick = onTest)
+                LatencyPill(reading = reading)
             }
         }
     }
@@ -1968,7 +1932,7 @@ private fun CardIconButton(
 
 /** The latency as one pill: a tinted bed whose colour is the verdict. */
 @Composable
-private fun LatencyPill(reading: LatencyReading, onClick: () -> Unit) {
+private fun LatencyPill(reading: LatencyReading) {
     val (bed, ink) = when (reading) {
         is LatencyReading.Value -> when {
             // Fast but unreliable is not green: a node that answers quickly
@@ -1989,11 +1953,13 @@ private fun LatencyPill(reading: LatencyReading, onClick: () -> Unit) {
         LatencyReading.Timeout -> stringResource(R.string.profiles_latency_timeout)
         LatencyReading.Untested -> stringResource(R.string.profiles_latency_untested)
     }
+    // A reading, not a button: the single test lives behind the row's menu
+    // (and "test all" in the bar). Four ways to start a probe on one page was
+    // three too many.
     Row(
         modifier = Modifier
             .clip(CircleShape)
             .background(bed)
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
