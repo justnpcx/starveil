@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.core.kernel.config
 
+import com.justnpcx.starveil.core.model.LockCandidate
 import com.justnpcx.starveil.core.kernel.registry.ConfigPlacement
 import com.justnpcx.starveil.core.kernel.registry.ProtocolRegistry
 import com.justnpcx.starveil.core.model.MainlandRuleSets
@@ -43,6 +44,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         localApi: LocalApiConfig? = null,
         localSubnets: List<String> = emptyList(),
         subscriptionProxyPort: Int? = null,
+        /** Site locks; a lock naming another node fails closed (see [SiteLockResolver]). */
+        locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
         /**
          * The node this one dials through, already resolved by the caller.
          *
@@ -107,6 +110,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             localSubnets = localSubnets,
             subscriptionProxyPort = subscriptionProxyPort,
             ipv6 = ipv6,
+            siteLocks = SiteLockResolver.resolve(
+                locks,
+                listOf(
+                    LockCandidate(profile.name, profile.server, profile.port, PROXY_TAG),
+                ),
+            ),
         )
     }
 
@@ -136,6 +145,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         localApi: LocalApiConfig? = null,
         localSubnets: List<String> = emptyList(),
         subscriptionProxyPort: Int? = null,
+        /** Site locks; a lock whose node is not in [profiles] fails closed. */
+        locks: List<com.justnpcx.starveil.core.model.SiteLock> = emptyList(),
         /**
          * The front of a member, resolved by the caller.
          *
@@ -227,6 +238,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             localSubnets = localSubnets,
             subscriptionProxyPort = subscriptionProxyPort,
             ipv6 = ipv6,
+            siteLocks = SiteLockResolver.resolve(
+                locks,
+                profiles.mapIndexed { index, node ->
+                    LockCandidate(node.name, node.server, node.port, "proxy-" + index)
+                },
+            ),
         )
     }
 
@@ -870,6 +887,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         localSubnets: List<String> = emptyList(),
         subscriptionProxyPort: Int? = null,
         ipv6: Boolean = false,
+        siteLocks: List<SiteLockRule> = emptyList(),
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
@@ -912,6 +930,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 adsPath,
                 rulePacks,
                 localSubnets,
+                siteLocks,
             ),
             "final" to finalTag,
             // On: this is the platform path, and it is the one we want.
