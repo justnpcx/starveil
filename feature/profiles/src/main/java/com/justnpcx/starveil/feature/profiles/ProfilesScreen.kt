@@ -454,9 +454,11 @@ fun ProfilesScreen(
     // about this list, and a row of two icons under the title was a second
     // header with nothing in it but the same two buttons.
     var spin by remember { mutableIntStateOf(0) }
+    val animationsEnabled =
+        com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
     val spinAngle by animateFloatAsState(
         targetValue = spin * 360f,
-        animationSpec = tween(REFRESH_SPIN_MS),
+        animationSpec = if (animationsEnabled) tween(REFRESH_SPIN_MS) else tween(0),
         label = "refresh-spin",
     )
     // The bar's content is installed once per top bar, so the ids it sweeps have
@@ -2214,9 +2216,11 @@ private fun StatusDot(status: NodeStatus, modifier: Modifier = Modifier) {
         )
         return
     }
+    val animationsEnabled =
+        com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
     val face by animateColorAsState(
         targetValue = if (status == NodeStatus.UP) StarveilColors.accent else StarveilColors.err,
-        animationSpec = StarveilMotion.stateTransition(),
+        animationSpec = StarveilMotion.stateTransition(animationsEnabled),
         label = "status-dot",
     )
     // A 3dp halo around the dot, at the dot's own colour: it makes a healthy

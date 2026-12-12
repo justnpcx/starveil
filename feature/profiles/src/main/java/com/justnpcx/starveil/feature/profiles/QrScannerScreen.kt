@@ -139,9 +139,11 @@ fun QrScannerScreen(
             flash = false
         }
     }
+    val animationsEnabled =
+        com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
     val frameAlpha by animateFloatAsState(
         targetValue = if (flash) 1f else 0.85f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = tween(durationMillis = if (animationsEnabled) 200 else 0),
         label = "scan-frame",
     )
 

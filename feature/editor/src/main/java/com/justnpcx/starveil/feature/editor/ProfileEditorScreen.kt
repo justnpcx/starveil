@@ -169,7 +169,23 @@ fun ProfileEditorScreen(
                             open = advancedOpen,
                             onToggle = { advancedOpen = !advancedOpen },
                         )
-                        AnimatedVisibility(visible = advancedOpen) {
+                        val animationsEnabled =
+                            com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
+                        AnimatedVisibility(
+                            visible = advancedOpen,
+                            enter = if (animationsEnabled) {
+                                androidx.compose.animation.expandVertically() +
+                                    androidx.compose.animation.fadeIn()
+                            } else {
+                                androidx.compose.animation.EnterTransition.None
+                            },
+                            exit = if (animationsEnabled) {
+                                androidx.compose.animation.shrinkVertically() +
+                                    androidx.compose.animation.fadeOut()
+                            } else {
+                                androidx.compose.animation.ExitTransition.None
+                            },
+                        ) {
                             Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
                                 if (form.supportsSecurity) {
                                     Section(stringResource(R.string.editor_section_security))
