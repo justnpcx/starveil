@@ -92,13 +92,13 @@ enum class ConnectionState {
  *
  * 204dp, always. The ring is the page's anchor: the rates, the connection card
  * and the health card are measured from it, so a state change may move exactly
- * one thing — the colour. The ring itself is drawn as a very shallow eight-lobe
- * curve, so it breathes without changing the box it occupies.
+ * one thing — the colour. The ring is a plain circle and it does not move:
+ * nothing on the edge, behind it or on its rim is animated. The only motion
+ * left is the arc that turns while connecting, which is progress rather than
+ * decoration, and the 3% give under a press.
  *
  * Inside the ring, top to bottom: a plate with the star, the state word, and
- * one line that says what a tap will do. Behind the ring sit two translucent
- * halo layers that turn slowly while the tunnel is up; the rim carries a small
- * verdict badge. Both are decoration and both stop under reduced motion.
+ * one line that says what a tap will do.
  */
 @Composable
 fun ConnectionCore(
@@ -152,26 +152,6 @@ fun ConnectionCore(
             animationSpec = infiniteRepeatable(
                 animation = tween(durationMillis = StarveilMotion.SPIN_PERIOD_MS, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
-            ),
-        )
-    }
-
-    // A very small scale breath, so the connected core reads as lit rather
-    // than printed. It is a draw transform, never a layout size.
-    val breath = remember { Animatable(0f) }
-    LaunchedEffect(live && state == ConnectionState.CONNECTED, animations) {
-        if (!live || state != ConnectionState.CONNECTED || !animations) {
-            breath.snapTo(0f)
-            return@LaunchedEffect
-        }
-        breath.animateTo(
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = StarveilMotion.BREATH_PERIOD_MS,
-                    easing = FastOutSlowInEasing,
-                ),
-                repeatMode = RepeatMode.Reverse,
             ),
         )
     }
@@ -233,13 +213,7 @@ fun ConnectionCore(
         Canvas(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .size(diameter)
-                .graphicsLayer {
-                    val b = if (live && state == ConnectionState.CONNECTED) breath.value else 0f
-                    val s = 1f + 0.008f * b
-                    scaleX = s
-                    scaleY = s
-                },
+                .size(diameter),
         ) {
             val strokeWidth = RING_STROKE.toPx()
             val outer = size.minDimension / 2
