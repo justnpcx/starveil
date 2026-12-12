@@ -40,6 +40,7 @@
     <string name="editor_field_transport_service">服务名</string>
     <string name="editor_field_obfs">混淆</string>
     <string name="editor_field_obfs_password">混淆密码</string>
+    <string name="editor_field_obfs_type">混淆类型</string>
     <string name="editor_field_up_mbps">上行（Mbps，可选）</string>
     <string name="editor_field_down_mbps">下行（Mbps，可选）</string>
     <string name="editor_field_congestion">拥塞控制</string>

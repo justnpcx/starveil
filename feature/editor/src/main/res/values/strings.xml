@@ -41,6 +41,7 @@
     <string name="editor_field_transport_service">Service name</string>
     <string name="editor_field_obfs">Obfuscation</string>
     <string name="editor_field_obfs_password">Obfuscation password</string>
+    <string name="editor_field_obfs_type">Obfuscation type</string>
     <string name="editor_field_up_mbps">Up (Mbps, optional)</string>
     <string name="editor_field_down_mbps">Down (Mbps, optional)</string>
     <string name="editor_field_congestion">Congestion control</string>

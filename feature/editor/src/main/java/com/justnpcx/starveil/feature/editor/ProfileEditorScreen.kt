@@ -791,6 +791,7 @@ private fun EditorField.labelRes(): Int = when (this) {
     EditorField.TRANSPORT_HOST -> R.string.editor_field_transport_host
     EditorField.WG_ALLOWED_IPS -> R.string.editor_field_wg_allowed_ips
     EditorField.OBFS_PASSWORD -> R.string.editor_field_obfs_password
+    EditorField.OBFS_TYPE -> R.string.editor_field_obfs_type
     EditorField.REALITY_SHORT_ID -> R.string.editor_field_reality_short_id
 }
 
