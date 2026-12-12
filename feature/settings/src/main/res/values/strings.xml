@@ -169,6 +169,15 @@
     <string name="diagnostics_card_dns_title">DNS</string>
     <string name="diagnostics_exit_probe_failed">Exit probe failed: %1$s (%2$s)</string>
     <string name="settings_dns_metrics_title">DNS sampling</string>
+    <string name="settings_group_reconnect">Reconnect</string>
+    <string name="settings_group_dns">DNS</string>
+    <string name="settings_group_privacy">Privacy</string>
+    <string name="settings_group_background">Background</string>
+    <string name="settings_group_subscription">Subscription updates</string>
+    <string name="settings_group_local_api">Local API</string>
+    <string name="settings_local_api_show">Show token</string>
+    <string name="settings_local_api_hide">Hide token</string>
+    <string name="settings_privacy_policy_title">Privacy policy</string>
     <string name="settings_dns_metrics_desc">Times every lookup, keeps the last 512.</string>
     <string name="settings_dns_metrics_empty">No samples yet.</string>
     <string name="settings_dns_metrics_stats">%1$d samples · p50 %2$d ms · p95 %3$d ms · fallback %4$d%% · cache %5$d%%</string>

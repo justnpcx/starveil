@@ -157,6 +157,15 @@
     <string name="diagnostics_card_dns_title">DNS</string>
     <string name="diagnostics_exit_probe_failed">出口探测失败：%1$s（%2$s）</string>
     <string name="settings_dns_metrics_title">DNS 采样</string>
+    <string name="settings_group_reconnect">重连</string>
+    <string name="settings_group_dns">DNS</string>
+    <string name="settings_group_privacy">隐私</string>
+    <string name="settings_group_background">后台</string>
+    <string name="settings_group_subscription">订阅更新</string>
+    <string name="settings_group_local_api">本地 API</string>
+    <string name="settings_local_api_show">显示令牌</string>
+    <string name="settings_local_api_hide">隐藏令牌</string>
+    <string name="settings_privacy_policy_title">隐私政策</string>
     <string name="settings_dns_metrics_desc">记录每次解析耗时，保留最近 512 次。</string>
     <string name="settings_dns_metrics_empty">暂无样本。</string>
     <string name="settings_dns_metrics_stats">%1$d 次 · p50 %2$d ms · p95 %3$d ms · 回退 %4$d%% · 缓存 %5$d%%</string>

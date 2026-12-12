@@ -230,7 +230,6 @@ internal val DarkScheme = DarkPalette.scheme(darkColorScheme())
 @Composable
 fun StarveilTheme(
     darkTheme: Boolean = false,
-    fontScale: FontScale = FontScale.STANDARD,
     content: @Composable () -> Unit,
 ) {
     // One accent: the star blue. The five presets (and Material You) are gone,
@@ -247,7 +246,7 @@ fun StarveilTheme(
         LocalStarveilPalette provides palette,
         LocalDensity provides Density(
             density = density.density,
-            fontScale = density.fontScale * fontScale.factor,
+            fontScale = density.fontScale,
         ),
     ) {
         MaterialTheme(
