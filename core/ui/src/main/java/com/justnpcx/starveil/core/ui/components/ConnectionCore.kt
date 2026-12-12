@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -249,15 +250,18 @@ fun ConnectionCore(
                 else -> null
             }
 
-            // D5: a circle. The path builder stays because it is the shape the
-            // ring has always been drawn with; the amplitude is zero, so it is
-            // a plain circle and nothing on the edge moves.
-            val ringPath = lobedPath(
-                center = center,
-                radius = ringRadius,
-                amplitude = 0f,
-                phase = 0f,
-            )
+            // D5: a circle, and only a circle. The path is an oval because the
+            // three branches below share one shape; nothing on the edge moves.
+            val ringPath = Path().apply {
+                addOval(
+                    Rect(
+                        left = center.x - ringRadius,
+                        top = center.y - ringRadius,
+                        right = center.x + ringRadius,
+                        bottom = center.y + ringRadius,
+                    ),
+                )
+            }
 
             when {
                 state == ConnectionState.DISCONNECTED ->
@@ -370,90 +374,6 @@ private val CORE_SIZE = 204.dp
 
 /** 5dp, as the task book draws it. */
 private val RING_STROKE = 5.dp
-
-/**
- * A closed curve whose radius is modulated by [amplitude] over eight lobes.
- *
- * 180 samples is enough that the 204dp edge reads as a smooth curve at any
- * density, and cheap enough to rebuild on the frames the halo actually turns.
- */
-private fun lobedPath(
-    center: Offset,
-    radius: Float,
-    amplitude: Float,
-    phase: Float,
-    lobes: Int = 8,
-): Path {
-    val path = Path()
-    val steps = 180
-    for (i in 0..steps) {
-        val theta = 2f * PI.toFloat() * i / steps
-        val r = radius * (1f + amplitude * cos(lobes * theta + phase))
-        val x = center.x + r * cos(theta)
-        val y = center.y + r * sin(theta)
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    path.close()
-    return path
-}
-
-private fun DrawScope.haloLayer(
-    center: Offset,
-    radius: Float,
-    amplitude: Float,
-    phase: Float,
-    color: Color,
-) {
-    drawPath(
-        path = lobedPath(center = center, radius = radius, amplitude = amplitude, phase = phase),
-        brush = Brush.radialGradient(
-            colorStops = arrayOf(
-                0f to color,
-                0.62f to color,
-                1f to Color.Transparent,
-            ),
-            center = center,
-            radius = radius,
-        ),
-    )
-}
-
-/** Two expanding rings and a ring of sparks, all fading as they travel. */
-private fun DrawScope.drawBurst(
-    progress: Float,
-    center: Offset,
-    ringRadius: Float,
-    color: Color,
-) {
-    val fade = (1f - progress).coerceIn(0f, 1f)
-    val eased = 1f - (1f - progress) * (1f - progress)
-    drawCircle(
-        color = color.copy(alpha = 0.22f * fade),
-        radius = ringRadius * (0.72f + 0.24f * eased),
-        center = center,
-        style = Stroke(width = 2.dp.toPx()),
-    )
-    drawCircle(
-        color = color.copy(alpha = 0.10f * fade),
-        radius = ringRadius * (0.62f + 0.30f * eased),
-        center = center,
-        style = Stroke(width = 6.dp.toPx()),
-    )
-    val sparks = 10
-    for (i in 0 until sparks) {
-        val angle = 2f * PI.toFloat() * i / sparks + 0.3f
-        val distance = ringRadius * (0.68f + 0.26f * eased)
-        val dot = 2.2.dp.toPx() * fade
-        drawCircle(
-            color = color.copy(alpha = 0.55f * fade),
-            radius = dot,
-            center = Offset(
-                center.x + distance * cos(angle),
-                center.y + distance * sin(angle),
-            ),
-        )
-    }
-}
 
 /**
  * The ring's geometry, as a function rather than a constant buried in a
