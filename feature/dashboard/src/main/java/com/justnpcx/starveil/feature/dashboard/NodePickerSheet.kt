@@ -371,10 +371,7 @@ private fun PickerSearch(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                textStyle = TextStyle(
-                    color = StarveilColors.ink,
-                    fontSize = 12.sp,
-                ),
+                textStyle = StarveilType.label.copy(color = StarveilColors.ink),
                 cursorBrush = SolidColor(StarveilColors.accent),
                 modifier = Modifier.fillMaxWidth(),
             )

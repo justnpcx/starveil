@@ -1654,8 +1654,7 @@ private fun GroupTab(
     ) {
         Text(
             text = name,
-            style = StarveilType.body.copy(
-                fontSize = 12.sp,
+            style = StarveilType.label.copy(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             ),
             color = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
@@ -1898,7 +1897,7 @@ private fun NodeCard(
                 CountryFlags.flag(profile.country)?.let { flag ->
                     Text(
                         text = flag,
-                        fontSize = 13.sp,
+                        fontSize = StarveilType.label.fontSize,
                         lineHeight = 16.sp,
                         maxLines = 1,
                     )
@@ -1927,11 +1926,7 @@ private fun NodeCard(
             Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = profile.name,
-                style = StarveilType.body.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 minLines = 1,
                 maxLines = 2,
