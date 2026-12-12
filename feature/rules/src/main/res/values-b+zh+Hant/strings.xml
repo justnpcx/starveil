@@ -118,6 +118,13 @@
     <string name="scenes_empty_title">還沒有場景</string>
     <string name="scenes_empty_body">場景在網路匹配時自動應用路由預設——家裡 Wi-Fi，或者行動數據。</string>
     <string name="scenes_delete">刪除</string>
+    <string name="scenes_active">生效中</string>
+    <string name="scenes_group_trigger">觸發條件</string>
+    <string name="scenes_group_action">動作</string>
+    <string name="scenes_group_target">節點</string>
+    <string name="scenes_delete_title">刪除場景？</string>
+    <string name="scenes_delete_body">%1$s 將不再觸發任何切換。</string>
+    <string name="scenes_cancel">取消</string>
     <string name="scenes_new">新增場景</string>
     <string name="scenes_edit">編輯場景</string>
     <string name="scenes_name">名稱</string>
@@ -131,7 +138,6 @@
     <string name="scenes_target">節點</string>
     <string name="scenes_target_keep">保持目前節點不變</string>
     <string name="scenes_save">儲存</string>
-    <string name="scenes_cancel">取消</string>
     <string name="scenes_permission_title">讀取 Wi-Fi 名稱需要位置權限</string>
     <string name="scenes_permission_body">僅用於辨識你目前連線的 Wi-Fi 名稱，供場景匹配。不記錄、不上傳，也不採集位置軌跡。拒絕後場景仍可按行動數據或「任意 Wi-Fi」觸發。</string>
     <string name="scenes_permission_grant">允許</string>

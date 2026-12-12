@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -103,8 +104,7 @@ fun ScenesScreen(
     val context = LocalContext.current
     var editing by remember { mutableStateOf<Scene?>(null) }
     var showDialog by remember { mutableStateOf(false) }
-    // The create dialog: a name, then the editor it opens.
-    var nameDialog by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Scene?>(null) }
     // Arrived from the Nodes page with a name already typed: open the existing
     // editor on a draft, so the trigger and preset are chosen in one place.
     LaunchedEffect(draftName) {
@@ -142,7 +142,10 @@ fun ScenesScreen(
             StarveilIconAction(
                 icon = StarveilIcons.Add,
                 contentDescription = stringResource(R.string.scenes_new),
-                onClick = { nameDialog = true },
+                onClick = {
+                    editing = null
+                    showDialog = true
+                },
             )
         }
         onDispose { topBar?.content = null }
@@ -221,7 +224,8 @@ fun ScenesScreen(
                                 editing = scene
                                 showDialog = true
                             },
-                            onDelete = { viewModel.delete(scene.id) },
+                            active = scene.id == state.activeSceneId,
+                            onDelete = { pendingDelete = scene },
                         )
                     }
                 }
@@ -229,18 +233,23 @@ fun ScenesScreen(
         }
     }
 
-    if (nameDialog) {
-        NewSceneDialog(
-            onDismiss = { nameDialog = false },
-            onCreate = { name ->
-                nameDialog = false
-                editing = Scene(
-                    id = 0L,
-                    name = name,
-                    trigger = SceneTrigger.Wifi(),
-                    preset = RoutePreset.BYPASS_MAINLAND,
-                )
-                showDialog = true
+    pendingDelete?.let { scene ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.scenes_delete_title)) },
+            text = { Text(stringResource(R.string.scenes_delete_body, scene.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.delete(scene.id)
+                        pendingDelete = null
+                    },
+                ) { Text(stringResource(R.string.scenes_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.scenes_cancel))
+                }
             },
         )
     }
@@ -319,6 +328,7 @@ private fun SceneCard(
     scene: Scene,
     profiles: List<Profile>,
     groups: List<ProxyGroup>,
+    active: Boolean = false,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -329,6 +339,14 @@ private fun SceneCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = scene.name, style = StarveilType.headline, color = StarveilColors.ink)
+                if (active) {
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    Text(
+                        text = stringResource(R.string.scenes_active).uppercase(),
+                        style = StarveilType.techSmall,
+                        color = StarveilColors.ok,
+                    )
+                }
                 Text(
                     text = sceneSummary(scene, profiles, groups),
                     style = StarveilType.label,
@@ -507,6 +525,11 @@ private fun SceneSheet(
                     .padding(horizontal = StarveilSpacing.pageMargin),
                 verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
             ) {
+                Text(
+                    text = stringResource(R.string.scenes_group_trigger).uppercase(),
+                    style = StarveilType.tech,
+                    color = StarveilColors.ink3,
+                )
                 StarveilTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -577,9 +600,9 @@ private fun SceneSheet(
                 }
 
                 Text(
-                    text = stringResource(R.string.scenes_preset),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink,
+                    text = stringResource(R.string.scenes_group_action).uppercase(),
+                    style = StarveilType.tech,
+                    color = StarveilColors.ink3,
                 )
                 listOf(
                     RoutePreset.BYPASS_MAINLAND,
@@ -594,9 +617,9 @@ private fun SceneSheet(
                 }
 
                 Text(
-                    text = stringResource(R.string.scenes_target),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink,
+                    text = stringResource(R.string.scenes_group_target).uppercase(),
+                    style = StarveilType.tech,
+                    color = StarveilColors.ink3,
                 )
                 // A fixed height and its own scroll: the form scrolls, so a
                 // Column with a max height would simply clip every target past

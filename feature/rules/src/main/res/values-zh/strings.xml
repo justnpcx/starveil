@@ -118,6 +118,13 @@
     <string name="scenes_empty_title">还没有场景</string>
     <string name="scenes_empty_body">场景在网络匹配时自动应用路由预设——家里 Wi-Fi，或者移动数据。</string>
     <string name="scenes_delete">删除</string>
+    <string name="scenes_active">生效中</string>
+    <string name="scenes_group_trigger">触发条件</string>
+    <string name="scenes_group_action">动作</string>
+    <string name="scenes_group_target">节点</string>
+    <string name="scenes_delete_title">删除场景？</string>
+    <string name="scenes_delete_body">%1$s 将不再触发任何切换。</string>
+    <string name="scenes_cancel">取消</string>
     <string name="scenes_new">新建场景</string>
     <string name="scenes_edit">编辑场景</string>
     <string name="scenes_name">名称</string>
@@ -131,7 +138,6 @@
     <string name="scenes_target">节点</string>
     <string name="scenes_target_keep">保持当前节点不变</string>
     <string name="scenes_save">保存</string>
-    <string name="scenes_cancel">取消</string>
     <string name="scenes_permission_title">读取 Wi-Fi 名称需要位置权限</string>
     <string name="scenes_permission_body">仅用于识别你当前连接的 Wi-Fi 名称，供场景匹配。不记录、不上传，也不采集位置轨迹。拒绝后场景仍可按移动数据或「任意 Wi-Fi」触发。</string>
     <string name="scenes_permission_grant">允许</string>

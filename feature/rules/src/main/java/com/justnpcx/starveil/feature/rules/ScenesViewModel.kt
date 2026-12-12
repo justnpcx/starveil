@@ -20,6 +20,8 @@ data class ScenesUiState(
     val scenes: List<Scene> = emptyList(),
     val profiles: List<Profile> = emptyList(),
     val groups: List<ProxyGroup> = emptyList(),
+    /** The scene that matched last, or 0 when none has. */
+    val activeSceneId: Long = 0L,
 ) {
     val isEmpty: Boolean get() = scenes.isEmpty()
 }
@@ -35,14 +37,29 @@ class ScenesViewModel @Inject constructor(
     private val preferences: PreferencesRepository,
     profiles: ProfileRepository,
     groups: GroupRepository,
+    private val applyState: com.justnpcx.starveil.core.data.scene.SceneApplyState,
 ) : ViewModel() {
+
+    // Not a flow on the controller: it is a plain fact written from a service.
+    // Two seconds is enough for a badge that changes when a network changes.
+    private val activeScene = kotlinx.coroutines.flow.MutableStateFlow(0L)
+
+    init {
+        viewModelScope.launch {
+            while (true) {
+                activeScene.value = applyState.lastSceneId
+                kotlinx.coroutines.delay(2_000)
+            }
+        }
+    }
 
     val uiState: StateFlow<ScenesUiState> = combine(
         preferences.scenes,
         profiles.observeAll(),
         groups.observeAll(),
-    ) { scenes, nodes, groups ->
-        ScenesUiState(scenes = scenes, profiles = nodes, groups = groups)
+        activeScene,
+    ) { scenes, nodes, groups, active ->
+        ScenesUiState(scenes = scenes, profiles = nodes, groups = groups, activeSceneId = active)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

@@ -124,6 +124,13 @@
     <string name="scenes_empty_title">No scenes yet</string>
     <string name="scenes_empty_body">A scene applies a routing preset when the network matches — home Wi-Fi, or mobile data.</string>
     <string name="scenes_delete">Delete</string>
+    <string name="scenes_active">Active</string>
+    <string name="scenes_group_trigger">When</string>
+    <string name="scenes_group_action">Then</string>
+    <string name="scenes_group_target">Node</string>
+    <string name="scenes_delete_title">Delete scene?</string>
+    <string name="scenes_delete_body">%1$s will stop switching anything.</string>
+    <string name="scenes_cancel">Cancel</string>
     <string name="scenes_new">New scene</string>
     <string name="scenes_edit">Edit scene</string>
     <string name="scenes_name">Name</string>
@@ -137,7 +144,6 @@
     <string name="scenes_target">Node</string>
     <string name="scenes_target_keep">Keep the current node</string>
     <string name="scenes_save">Save</string>
-    <string name="scenes_cancel">Cancel</string>
     <string name="scenes_permission_title">Wi-Fi names need location permission</string>
     <string name="scenes_permission_body">Used only to read the name of the network you are on, so a scene can match it. Nothing is recorded, and nothing leaves the phone. Without it, scenes can still match mobile data or any Wi-Fi.</string>
     <string name="scenes_permission_grant">Allow</string>
