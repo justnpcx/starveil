@@ -225,13 +225,15 @@ fun DashboardScreen(
         // than content. But a television's content area is shorter than any
         // phone's (540dp against a phone's ~650), and no tier can make a
         // 204dp ring plus two cards fit in that: without a scroll the exit
-        // card is simply cut off by the dock. So the scroll exists, and is
-        // only attached when the window is too short for the largest tier —
-        // on a phone it is not attached at all, which is what keeps the
-        // "no movement" rule true where it was measured.
+        // card is simply cut off by the dock.
+        //
+        // So the scroll is always attached, and the content decides whether it
+        // can move: a stack that fits has a scroll range of zero, so a phone
+        // still does not move. A height threshold was the old approach and it
+        // had a dead zone — content taller than the window but below the
+        // threshold neither fit nor scrolled, and the bottom was unreachable.
         val metrics = homeMetricsFor(maxHeight)
         val scrollState = rememberScrollState()
-        val scrollable = maxHeight < NO_SCROLL_MIN_HEIGHT
         // What the status slot says: a persistent condition, and nothing else.
         // The first-connect hint that used to live here was a second copy of
         // the ring's own "Tap to connect", 24dp below it — the ring already
@@ -244,7 +246,7 @@ fun DashboardScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier)
+                .verticalScroll(scrollState)
                 .padding(horizontal = StarveilSpacing.pageMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -695,16 +697,18 @@ private fun ExitZone(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (meta.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = meta,
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink3,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        // Always drawn, even when empty. The five modes must share one
+        // skeleton: a conditional meta line made NONE 19dp shorter than the
+        // rest, so switching between disconnected and connected moved the card
+        // under the reader's finger.
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = meta.ifEmpty { " " },
+            style = StarveilType.labelSmall,
+            color = StarveilColors.ink3,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1454,16 +1458,6 @@ private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
 }
 
 private val CONTEXT_SLOT_HEIGHT = 24.dp
-
-/**
- * Below this content height the page scrolls.
- *
- * 620dp is the largest tier's own threshold: at or above it the full stack is
- * meant to fit, and below it the tiers are already giving ground. A phone at
- * 360x800 has about 650dp of content area and never reaches this branch; a
- * 1080p television has about 540 and does.
- */
-private val NO_SCROLL_MIN_HEIGHT = 620.dp
 
 /**
  * A condition that lasts, as opposed to a one-off confirmation.
