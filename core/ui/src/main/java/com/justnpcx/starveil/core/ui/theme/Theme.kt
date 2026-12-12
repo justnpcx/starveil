@@ -285,6 +285,9 @@ object StarveilShapes {
     /** A block inside a card. */
     val block = RoundedCornerShape(20.dp)
 
+    /** A bento tile on the home page: a card, one step tighter than [card]. */
+    val tile = RoundedCornerShape(24.dp)
+
     /** Material's slots, so a stock component lands on the same corners. */
     val material = androidx.compose.material3.Shapes(
         extraSmall = RoundedCornerShape(10.dp),

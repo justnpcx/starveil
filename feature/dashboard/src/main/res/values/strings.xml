@@ -109,4 +109,28 @@
     <string name="dashboard_action_vpn_settings">VPN settings</string>
     <string name="dashboard_action_settings">Settings</string>
     <string name="dashboard_action_wait">Waiting</string>
+
+    <!-- G1 bento tiles -->
+    <string name="dashboard_tile_usage">Subscription</string>
+    <string name="dashboard_tile_session">Connected</string>
+    <string name="dashboard_tile_switch">Switch ›</string>
+    <string name="dashboard_usage_gathering">Gathering…</string>
+    <string name="dashboard_usage_none">No quota reported</string>
+    <string name="dashboard_usage_depleted">Depleted</string>
+    <string name="dashboard_usage_plenty">Plenty left</string>
+    <string name="dashboard_usage_lasts">%1$d days to plan end</string>
+    <string name="dashboard_usage_days">≈ %1$d days left</string>
+    <string name="dashboard_usage_early">Runs out %1$d days early</string>
+    <string name="dashboard_session_traffic">Session %1$s</string>
+    <string name="dashboard_exit_meta">%1$s · %2$s</string>
+    <string name="dashboard_exit_region_none">—</string>
+    <string name="dashboard_fresh_now">just now</string>
+    <string name="dashboard_fresh_seconds">%1$d s ago</string>
+    <string name="dashboard_fresh_minutes">%1$d min ago</string>
+    <string name="dashboard_exit_measuring">measuring</string>
+    <string name="dashboard_exit_failed_short">probe failed</string>
+    <string name="dashboard_exit_offline_short">not connected</string>
+    <string name="dashboard_exit_last_short">last session</string>
+    <string name="dashboard_ip_copied">IP copied</string>
+    <string name="dashboard_chip_untested">—</string>
 </resources>

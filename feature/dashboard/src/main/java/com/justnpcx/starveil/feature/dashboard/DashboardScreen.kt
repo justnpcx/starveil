@@ -168,19 +168,14 @@ fun DashboardScreen(
     // The notice whose details are open, if any. Held here rather than in the
     // view model: it is whether a dialog is showing, not what the app knows.
     var details by remember { mutableStateOf<DashboardNotice?>(null) }
-    var exitOpen by remember { mutableStateOf(false) }
     // The node picker is a sheet over this page, not a trip to the Nodes tab:
     // switching is a light, in-place decision; managing is the tab's job.
     var pickerOpen by remember { mutableStateOf(false) }
-    val cannotProbe = stringResource(R.string.dashboard_exit_not_connected)
     // The dialog describes a live measurement. When the tunnel goes down there
     // is nothing live left to describe, so the dialog closes with it instead
     // of hanging over a card that has fallen back to the last session.
     val connected = state.connectionState == ConnectionState.CONNECTED ||
         state.connectionState == ConnectionState.WARNING
-    LaunchedEffect(exitOpen, connected, state.exit) {
-        if (exitOpen && (!connected || state.exit == null)) exitOpen = false
-    }
 
     // A persistent notice is a condition that lasts until something changes —
     // it gets the fixed slot. Everything else is a one-off confirmation and
@@ -234,6 +229,9 @@ fun DashboardScreen(
         // threshold neither fit nor scrolled, and the bottom was unreachable.
         val metrics = homeMetricsFor(maxHeight)
         val scrollState = rememberScrollState()
+        val selectedProfile = state.pickerNodes
+            .firstOrNull { it.profile.id == state.selectedNodeId }
+            ?.profile
         // What the status slot says: a persistent condition, and nothing else.
         // The first-connect hint that used to live here was a second copy of
         // the ring's own "Tap to connect", 24dp below it — the ring already
@@ -291,7 +289,10 @@ fun DashboardScreen(
                 ),
             )
 
-            SpeedSection(state = state, modifier = Modifier.heightIn(min = metrics.telemetry))
+            CompactTrafficRow(
+                state = state,
+                modifier = Modifier.padding(top = StarveilSpacing.sm),
+            )
 
             // The context line sits under the group it explains, in a fixed
             // slot, so a state change cannot move anything below it. A failure
@@ -328,49 +329,71 @@ fun DashboardScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(metrics.cardGap))
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
-            // One card, two zones: the node above, the exit below. They were
-            // two cards because they were two objects; they are one object now
-            // — the connection — and a single edge says so without repeating
-            // the card grammar twice on one screen.
-            ConnectionCard(
-                state = state,
-                face = face,
-                onAction = ::runAction,
-                onOpenPicker = { pickerOpen = true },
-                onOpenDetails = { exitOpen = true },
-                onRetry = viewModel::retryExitProbe,
-                // The last-session snapshot has a Connect button of its own;
-                // it goes through the same consent path as the ring.
-                // With no tunnel there is nothing to probe through: asking
-                // would go out directly and overwrite the last session's
-                // snapshot with a measurement of the phone's own connection.
-                // Say so instead, and leave the snapshot alone.
-                onCannotProbe = {
-                    scope.launch {
-                        snackbar.showSnackbar(
-                            cannotProbe,
-                            duration = SnackbarDuration.Short,
-                        )
-                    }
-                },
-                padding = metrics.cardPadding,
-                rowPadding = metrics.rowPadding,
-            )
+            // Row one: the node (two thirds) and the quota (one third).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+            ) {
+                NodeTile(
+                    name = state.selectedNodeName ?: stringResource(R.string.dashboard_no_node),
+                    health = state.health,
+                    onClick = { pickerOpen = true },
+                    modifier = Modifier
+                        .weight(2f)
+                        .height(BENTO_TALL),
+                )
+                UsageTile(
+                    info = state.subscriptionUsage,
+                    forecast = state.forecast,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(BENTO_TALL),
+                )
+            }
 
-            // The recent rows are content, not navigation: they fill the space
-            // under the connection card and each one is a node the app has
-            // actually used. With no history the whole group is absent — card
-            // and header included — so a first launch never shows an empty
-            // shelf.
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+
+            // Row two, mirrored: the session (one third) and the exit (two).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+            ) {
+                SessionTile(
+                    connected = connected,
+                    startedAt = state.sessionStartedAt,
+                    downlinkBytes = state.stats.downlinkBytes,
+                    uplinkBytes = state.stats.uplinkBytes,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(BENTO_SHORT),
+                )
+                ExitTile(
+                    state = state,
+                    verified = face.verified,
+                    region = selectedProfile?.country?.uppercase(),
+                    onCopy = { ip ->
+                        context.getSystemService(ClipboardManager::class.java)
+                            ?.setPrimaryClip(ClipData.newPlainText("Starveil", ip))
+                        scope.launch {
+                            snackbar.showSnackbar(
+                                context.getString(R.string.dashboard_ip_copied),
+                                duration = SnackbarDuration.Short,
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(2f)
+                        .height(BENTO_SHORT),
+                )
+            }
+
             if (state.recentNodes.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(metrics.sectionGap))
-                RecentCard(
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                RecentChips(
                     nodes = state.recentNodes,
                     onSelect = viewModel::selectNode,
-                    rowPadding = metrics.rowPadding,
-                    rowMin = metrics.recentRowMin,
                 )
             }
 
@@ -389,18 +412,6 @@ fun DashboardScreen(
 
         details?.let { notice ->
             FailureDetailsDialog(notice = notice, onDismiss = { details = null })
-        }
-
-        if (exitOpen) {
-            state.exit?.let { exit ->
-                ExitDetailsDialog(
-                    exit = exit,
-                    smoothedRttMs = state.exitSmoothedRttMs,
-                    sessionStartedAt = state.sessionStartedAt,
-                    lastExit = state.lastExit,
-                    onDismiss = { exitOpen = false },
-                )
-            }
         }
 
         if (pickerOpen) {
@@ -1043,7 +1054,7 @@ internal fun formatRateParts(bytesPerSecond: Long): RateParts =
  * **rounded** value, so 999.6 KB becomes 1.0 MB rather than "1000 KB". That is
  * what stops a long number from overlapping its neighbour in a 50% column.
  */
-private fun formatScaledParts(value: Double, units: List<String>): RateParts {
+internal fun formatScaledParts(value: Double, units: List<String>): RateParts {
     var scaled = value
     for (index in units.indices) {
         val decimals = if (index <= 1) 0 else 1

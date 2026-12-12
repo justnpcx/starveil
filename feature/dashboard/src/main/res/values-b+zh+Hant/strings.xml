@@ -102,4 +102,28 @@
     <string name="dashboard_action_vpn_settings">VPN 設定</string>
     <string name="dashboard_action_settings">設定</string>
     <string name="dashboard_action_wait">等待中</string>
+
+    <!-- G1 磁貼 -->
+    <string name="dashboard_tile_usage">訂閱用量</string>
+    <string name="dashboard_tile_session">已連線</string>
+    <string name="dashboard_tile_switch">切換 ›</string>
+    <string name="dashboard_usage_gathering">統計中…</string>
+    <string name="dashboard_usage_none">訂閱未提供配額</string>
+    <string name="dashboard_usage_depleted">已用盡</string>
+    <string name="dashboard_usage_plenty">用量充足</string>
+    <string name="dashboard_usage_lasts">距方案結束 %1$d 天</string>
+    <string name="dashboard_usage_days">約剩 %1$d 天</string>
+    <string name="dashboard_usage_early">將提前 %1$d 天用完</string>
+    <string name="dashboard_session_traffic">本次 %1$s</string>
+    <string name="dashboard_exit_meta">%1$s · %2$s</string>
+    <string name="dashboard_exit_region_none">—</string>
+    <string name="dashboard_fresh_now">剛剛</string>
+    <string name="dashboard_fresh_seconds">%1$d 秒前</string>
+    <string name="dashboard_fresh_minutes">%1$d 分鐘前</string>
+    <string name="dashboard_exit_measuring">測量中</string>
+    <string name="dashboard_exit_failed_short">探測失敗</string>
+    <string name="dashboard_exit_offline_short">未連線</string>
+    <string name="dashboard_exit_last_short">上次工作階段</string>
+    <string name="dashboard_ip_copied">已複製 IP</string>
+    <string name="dashboard_chip_untested">—</string>
 </resources>

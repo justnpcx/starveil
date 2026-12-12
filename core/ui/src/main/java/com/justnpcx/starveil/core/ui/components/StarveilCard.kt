@@ -70,6 +70,8 @@ fun StarveilCard(
     tone: CardTone = CardTone.BASE,
     /** The tighter 20dp corner: a card that sits inside a page block. */
     block: Boolean = false,
+    /** The home page's 24dp bento corner. */
+    tile: Boolean = false,
     /** The hairline. A selected card passes its accent here. */
     border: Color = StarveilColors.glassBorder,
     /** The hairline's weight; a selected card may sit a little heavier. */
@@ -82,7 +84,11 @@ fun StarveilCard(
         CardTone.HIGHLIGHT -> StarveilColors.selBg
         CardTone.ACCENT -> StarveilColors.accentSoft
     }
-    val shape = if (block) StarveilShapes.block else StarveilShapes.card
+    val shape = when {
+        tile -> StarveilShapes.tile
+        block -> StarveilShapes.block
+        else -> StarveilShapes.card
+    }
     // The day gets a contact shadow and a wide, weak one; the night gets one
     // deeper shadow, because a #1D1C1A card on #121211 is already separated by
     // value and a second shadow would only muddy the corner.
