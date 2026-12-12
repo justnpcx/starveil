@@ -42,6 +42,8 @@
     <string name="per_app_entry_count">%1$d 个应用使用独立路由</string>
     <string name="per_app_manage">管理</string>
     <string name="per_app_close">关闭</string>
+    <string name="per_app_group_configured">已配置（%1$d）</string>
+    <string name="per_app_group_all">全部应用</string>
     <string name="per_app_explainer">每个应用都可以跟随隧道、直接出设备，或使用指定节点。该设置在建隧道时应用，因此下次连接才生效。</string>
     <string name="per_app_search">搜索应用</string>
     <string name="per_app_empty">没有匹配的应用。</string>
@@ -157,6 +159,15 @@
     <string name="diagnostics_card_dns_title">DNS</string>
     <string name="diagnostics_exit_probe_failed">出口探测失败：%1$s（%2$s）</string>
     <string name="settings_dns_metrics_title">DNS 采样</string>
+    <string name="settings_group_reconnect">重连</string>
+    <string name="settings_group_dns">DNS</string>
+    <string name="settings_group_privacy">隐私</string>
+    <string name="settings_group_background">后台</string>
+    <string name="settings_group_subscription">订阅更新</string>
+    <string name="settings_group_local_api">本地 API</string>
+    <string name="settings_local_api_show">显示令牌</string>
+    <string name="settings_local_api_hide">隐藏令牌</string>
+    <string name="settings_privacy_policy_title">隐私政策</string>
     <string name="settings_dns_metrics_desc">记录每次解析耗时，保留最近 512 次。</string>
     <string name="settings_dns_metrics_empty">暂无样本。</string>
     <string name="settings_dns_metrics_stats">%1$d 次 · p50 %2$d ms · p95 %3$d ms · 回退 %4$d%% · 缓存 %5$d%%</string>
@@ -200,9 +211,6 @@
     <string name="connections_status_closed">已结束</string>
     <string name="connections_app_unknown">未知应用</string>
     <string name="connections_metrics">%1$s · %2$s</string>
-    <string name="connections_latency">%1$d ms</string>
-    <string name="connections_latency_unknown">—</string>
-    <string name="connections_latency_note">延迟列显示出口节点的实测延迟。内核不记录单条连接的往返耗时，无法确定出口节点时显示 —。</string>
     <string name="connections_empty_title">还没有连接记录</string>
     <string name="connections_empty_body">连接后打开一个网站，内核的第一条处理记录就会出现在这里。</string>
     <string name="connections_no_matches_title">没有符合条件的连接</string>
@@ -213,12 +221,11 @@
     <string name="dns_log_stats">%1$d 次 · p50 %2$d ms · p95 %3$d ms · 回退 %4$d%% · 缓存 %5$d%%</string>
     <string name="dns_log_empty">暂无样本。</string>
     <string name="dns_log_empty_body">解析节点域名时才会产生记录。先连接一次，再回来看看。</string>
-    <string name="dns_log_refresh">刷新</string>
     <string name="dns_log_clear">清除</string>
-    <string name="dns_log_export">导出</string>
+    <string name="dns_log_export">复制 DNS 日志</string>
     <string name="dns_log_copied">已复制</string>
-    <string name="dns_log_preview_title">将要复制的内容</string>
-    <string name="dns_log_copy">复制</string>
+    <string name="dns_log_preview_title">DNS 日志</string>
+    <string name="dns_log_copy">复制 DNS 日志</string>
     <string name="dns_log_cancel">取消</string>
     <string name="dns_log_literal">（地址字面量）</string>
     <string name="dns_log_duration">%1$d ms</string>
@@ -234,7 +241,7 @@
     <string name="diagnostics_export_desc">版本、内核、DNS 统计、泄漏自检与最近日志，分享前先预览</string>
     <string name="diagnostics_preview_title">诊断包预览</string>
     <string name="diagnostics_preview_note">只在本机生成。不含节点链接、密码、Token、订阅地址、节点服务器地址与本地 API Token，也不会自动上传。</string>
-    <string name="diagnostics_preview_copy">复制</string>
+    <string name="diagnostics_preview_copy">复制诊断包</string>
     <string name="diagnostics_preview_cancel">取消</string>
 <string name="settings_dns_log_title">DNS 日志</string>
     <string name="settings_dns_log_ok">p50 %1$d ms · 低于 30 ms 预算 · %2$d 次</string>
@@ -283,7 +290,11 @@
     <string name="doctor_fixing">修复中…</string>
     <string name="doctor_fixed">已执行 %1$d 项修复，隧道已验证。</string>
     <string name="doctor_fix_broken">已执行 %1$d 项修复，但流量仍不通。</string>
-    <string name="doctor_copy_report">复制报告</string>
+    <string name="doctor_copy_report">复制自检报告</string>
+    <string name="doctor_findings_more">显示全部 %1$d 项</string>
+    <string name="doctor_findings_fewer">收起</string>
+    <string name="diagnostics_hits_more">从未命中 / 未映射（%1$d）</string>
+    <string name="diagnostics_hits_less">收起未命中与未映射</string>
 
     <string name="services_title">服务可用性</string>
     <string name="services_body">检查常用服务能否经当前路由访问。仅手动触发：会消耗少量流量。</string>

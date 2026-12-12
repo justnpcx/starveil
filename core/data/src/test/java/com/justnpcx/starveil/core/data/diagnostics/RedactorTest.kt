@@ -68,6 +68,19 @@ class RedactorTest {
     }
 
     @Test
+    fun `an upper-case host name is still a host name`() {
+        assertEquals("[redacted host] is down", Redactor.scrub("Node.Example.com is down"))
+    }
+
+    @Test
+    fun `a JSON credential loses its value and keeps its shape`() {
+        val text = Redactor.scrub("{\"password\": \"hunter2\", \"uuid\": \"abc-def\"}")
+        assertFalse(text.contains("hunter2"))
+        assertFalse(text.contains("abc-def"))
+        assertEquals(true, text.contains("\"password\":\"[redacted]\""))
+    }
+
+    @Test
     fun `a clock time is not an address`() {
         val line = "20:10:44 I kernel starting"
         assertEquals(line, Redactor.scrub(line))

@@ -25,6 +25,11 @@ object Redactor {
         out = LINK.replace(out, "[redacted link]")
         out = URL.replace(out, "[redacted url]")
         out = BEARER.replace(out, "Bearer [redacted]")
+        // JSON first: the key and its quoted value are one token, and the
+        // generic rule below would leave the closing quote behind.
+        out = JSON_CREDENTIAL.replace(out) { match ->
+            "\"" + match.groupValues[1] + "\":\"[redacted]\""
+        }
         out = CREDENTIAL.replace(out) { match -> match.groupValues[1] + "=[redacted]" }
         out = UUID.replace(out, "[redacted uuid]")
         out = IPV4.replace(out, "[redacted address]")
@@ -55,6 +60,18 @@ object Redactor {
         "(?i)\\b(password|passwd|pwd|token|secret|uuid|private[_-]?key)\\b\\s*[=:]\\s*\\S+",
     )
 
+    /**
+     * The same names as a JSON pair, with the value quoted.
+     *
+     * `"password": "hunter2"` is one token to a reader and two to the generic
+     * rule; replacing only the value left the key and a dangling quote in a
+     * report, which is how a copied config kept half a credential.
+     */
+    private val JSON_CREDENTIAL = Regex(
+        "\"(password|passwd|pwd|token|secret|uuid|private[_-]?key)\"\\s*:\\s*\"[^\"]*\"",
+        RegexOption.IGNORE_CASE,
+    )
+
     private val UUID = Regex(
         "\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b",
     )
@@ -74,7 +91,12 @@ object Redactor {
     private val HOSTNAME = Regex(
         // The lookahead stops a package prefix ("java.lang" in a class name)
         // from matching on its own: a host name is not followed by another dot.
-        "\\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}\\b(?!\\.)",
+        // Case-insensitive: a provider may publish `Example.COM`, and a host
+        // name is not lower case by definition.
+        // The labels before the last are case-insensitive; the last one must
+        // be lower case, which is what keeps a Java class name
+        // ("java.lang.IllegalStateException") out of the rule.
+        "\\b(?i:(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+)(?-i:[a-z]{2,24})\\b(?!\\.)",
     )
 
     /** Go writes an IPv6 endpoint as `[addr]:port`; catch the bracketed form first. */

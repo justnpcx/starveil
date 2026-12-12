@@ -56,6 +56,7 @@
 | `selBg` / `selInk` | `#14324F` / `#C2E7FF` |
 | `segBg` | `#262421` |
 | `err` / `ok` / `warn` | `#F2B8B5` / `#81C995` / `#FFB59E` |
+| `standby` / `ringOff` | `#F2B544` / `#5F6368` |
 | `shadowTint` / `scrim` | `#201D19` |
 
 **品牌渐变** `#4285F4 → #7C6CF0（55%）→ #E85D9E` 只用于两处：连接圆环、品牌星。任何按钮、卡片、选中态都不得使用。
@@ -76,7 +77,7 @@
 | Token | 规格 | 用途 |
 |---|---|---|
 | `display` | Mono Medium 34sp | 速率大数字 |
-| `numHero` | Mono Medium 26sp | 出口 IP（首页唯一大数字） |
+| `numHero` | Mono Medium 26sp | 旧首页出口大字；G1 起首页改用 `numInline`，此档保留未用 |
 | `ringWord` | Bold 26sp | 圆环中心状态词 |
 | `title` | Bold 22sp | 页面标题（旧式） |
 | `pageTitle` | SemiBold 22sp | 顶栏标题 |
@@ -98,7 +99,7 @@
 
 - 间距：4 / 8 / 12 / 16 / 24 / 32 dp；页面边距 24dp。
 - 底栏高 `dockHeight = 66dp`；页面内容距底栏 `navContentInset = 12dp`。
-- 圆角：`card` 28、`dialog` 34、`sheet` 顶部 28、`field` 14、`search` / `chip` 胶囊、`block` 20。
+- 圆角：`card` 28、`tile` 24（首页磁贴）、`dialog` 34、`sheet` 顶部 28、`field` 14、`search` / `chip` 胶囊、`block` 20。
 
 ---
 
@@ -106,7 +107,7 @@
 
 **底栏（悬浮胶囊）**：66dp 高，左右各 14dp、底 10dp、顶 6dp 露出页面；30dp 圆角，阴影 10dp。四个等宽槽位，选中**只换颜色**——没有滑块、没有缩放、没有字重变化。图标 23dp，标签 12.5sp 常重。
 
-**卡片**：`StarveilCard(tone, block)`。`tone` 只有四种命名面色：`BASE`（card）、`SELECTED`（selBg 55%）、`HIGHLIGHT`（selBg）、`ACCENT`（accentSoft）；`block = true` 时用 20dp 圆角。调用方不能传任意颜色或圆角。
+**卡片**：`StarveilCard(tone, block, tile)`。`tone` 只有四种命名面色：`BASE`（card）、`SELECTED`（selBg 55%）、`HIGHLIGHT`（selBg）、`ACCENT`（accentSoft）；`block = true` 用 20dp 圆角，`tile = true` 用 24dp 磁贴圆角。调用方不能传任意颜色或圆角。
 
 **分段控件**：底 `segBg`，选中填充 `selBg` 纯色、文字 `selInk`；宽度与位移不做动画（布局属性，动画会逐帧重排整行）。
 
@@ -121,7 +122,7 @@
 ## 6. 四条律（修订后）
 
 1. **底栏是 66dp 悬浮胶囊**，满宽 80dp 的旧律废止；选中只变色。
-2. **首页首屏完整**，不滚动；360×800 下零位移。状态槽固定高度，通知出现不推动下方两卡。
+2. **首页首屏完整**：360×800 标准字号下零滚动、零裁切；内容更高（如修复行出现）时页面可滚到底，绝不裁切。状态槽固定高度，通知出现不推动下方磁贴。
 3. **Token 是唯一来源**：暖瓷表签收，旧冷灰表废止；Screen 不写裸值。
 4. **节点手势**：点按 = 选中，点 ⋮ = 菜单（⋮ 触摸区 48dp）。长按菜单的旧律废止。
 
@@ -136,7 +137,7 @@
 
 - 状态变化 260ms ease-out；按下 120ms；颜色可以渐变，布局尺寸不渐变。
 - 唯一允许的循环是"连接中"的旋转；它是进度指示，不是装饰。
-- **减动效**：读系统动画缩放（无障碍"移除动画"与开发者选项都写它），并由 `ContentObserver` 观察，不缓存。关闭后：导航、分段、卡片按压、页面切换、首帧入场、骨架微光、圆环光晕 / 呼吸 / 绽放全部瞬切，只有颜色变化。
+- **减动效**：读系统动画缩放（`ANIMATOR_DURATION_SCALE` / `TRANSITION_ANIMATION_SCALE` / `WINDOW_ANIMATION_SCALE`，无障碍"移除动画"与开发者选项都写它），并由 `ContentObserver` 观察，不缓存。关闭后：导航、分段、卡片按压、页面切换、首帧入场、骨架微光、健康曲线微光、刷新旋转、状态点变色、扫码框 alpha、编辑器展开全部瞬切；唯一保留的循环是连接中的进度弧。
 
 ---
 

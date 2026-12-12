@@ -59,18 +59,6 @@ object StarveilMotion {
     /** Connecting rotation period (ms). */
     const val SPIN_PERIOD_MS = 1400
 
-    /** How long the one-shot sweep after a successful connect takes. */
-    const val CONNECT_SWEEP_MS = 720
-
-    /** The halo's slow orbit. Long enough that it reads as breathing, not spinning. */
-    const val HALO_PERIOD_MS = 24_000
-
-    /** The connected hero's scale breath. */
-    const val BREATH_PERIOD_MS = 7_000
-
-    /** The ring's one-shot bloom after a successful connect. */
-    const val BURST_MS = 900
-
     /** The one pressed scale: cards, hub beds and the hero all give 3%. */
     const val PRESSED_SCALE = 0.97f
 }

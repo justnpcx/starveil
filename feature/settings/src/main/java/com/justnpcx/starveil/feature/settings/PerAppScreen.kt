@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,12 +32,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.model.AppRoute
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
+import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.NodeChoiceList
+import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
@@ -98,16 +104,53 @@ fun PerAppScreen(
                     modifier = Modifier.padding(StarveilSpacing.lg),
                 )
 
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = StarveilSpacing.navContentInset),
-                ) {
-                    items(state.visible, key = { it.packageName }) { app ->
-                        AppRow(
-                            app = app,
-                            target = targetLabel(state.routes[app.packageName], state.nodes),
-                            onEdit = { viewModel.edit(app.packageName) },
-                        )
+                else -> {
+                    // Two groups: the apps that have a rule, then everything
+                    // else. One alphabetical list buried the handful of rows
+                    // that were actually configured.
+                    val configured = state.visible.filter { it.packageName in state.routes }
+                    val others = state.visible.filter { it.packageName !in state.routes }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = StarveilSpacing.navContentInset),
+                    ) {
+                        if (configured.isNotEmpty()) {
+                            item(key = "h-configured") {
+                                GroupLabel(
+                                    text = stringResource(
+                                        R.string.per_app_group_configured,
+                                        configured.size,
+                                    ),
+                                )
+                            }
+                            item(key = "configured") {
+                                StarveilCard {
+                                    configured.forEachIndexed { index, app ->
+                                        if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                                        AppRow(
+                                            app = app,
+                                            target = targetLabel(state.routes[app.packageName], state.nodes),
+                                            onEdit = { viewModel.edit(app.packageName) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        item(key = "h-all") {
+                            GroupLabel(text = stringResource(R.string.per_app_group_all))
+                        }
+                        item(key = "all") {
+                            StarveilCard {
+                                others.forEachIndexed { index, app ->
+                                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                                    AppRow(
+                                        app = app,
+                                        target = targetLabel(state.routes[app.packageName], state.nodes),
+                                        onEdit = { viewModel.edit(app.packageName) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -127,6 +170,21 @@ fun PerAppScreen(
 }
 
 @Composable
+private fun GroupLabel(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = StarveilType.tech,
+        color = StarveilColors.ink3,
+        modifier = Modifier.padding(
+            start = StarveilSpacing.pageMargin,
+            end = StarveilSpacing.pageMargin,
+            top = StarveilSpacing.md,
+            bottom = StarveilSpacing.xs,
+        ),
+    )
+}
+
+@Composable
 private fun AppRow(
     app: InstalledApp,
     target: String,
@@ -135,6 +193,7 @@ private fun AppRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable(onClick = onEdit, role = Role.Button)
             .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -181,6 +240,8 @@ private fun TargetDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = StarveilColors.card,
+        shape = StarveilShapes.dialog,
         title = { Text(title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -194,13 +255,16 @@ private fun TargetDialog(
                     selected = selected == AppRoute.Direct,
                     onSelect = { onSelect(AppRoute.Direct) },
                 )
-                nodes.forEach { node ->
-                    TargetOption(
-                        label = node.name,
-                        selected = selected == AppRoute.Node(node.id),
-                        onSelect = { onSelect(AppRoute.Node(node.id)) },
-                    )
-                }
+                // The same searchable list the lock dialog uses: a node list
+                // without a filter is a scroll, not a choice.
+                NodeChoiceList(
+                    profiles = nodes,
+                    isSelected = { selected == AppRoute.Node(it.id) },
+                    onSelect = { onSelect(AppRoute.Node(it.id)) },
+                    searchLabel = stringResource(R.string.per_app_search),
+                    emptyText = stringResource(R.string.per_app_empty),
+                    height = 260.dp,
+                )
             }
         },
         confirmButton = {

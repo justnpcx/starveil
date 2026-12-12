@@ -65,6 +65,19 @@ class PowerFaceTest {
     }
 
     @Test
+    fun `a deliberate block is not a lost tunnel`() {
+        val face = resolvePowerFace(
+            base.copy(
+                connection = ConnectionState.BLOCKED,
+                notice = DashboardNotice.KillSwitchBlocking,
+            ),
+        )
+        assertEquals(PowerState.BLOCKED, face.state)
+        assertEquals(PowerAction.OPEN_SETTINGS, face.primary)
+        assertEquals(PowerAction.OPEN_DIAGNOSTICS, face.secondary)
+    }
+
+    @Test
     fun `a direct preset is a state of its own`() {
         val connected = resolvePowerFace(
             base.copy(connection = ConnectionState.CONNECTED, presetDirect = true),
@@ -147,11 +160,6 @@ class PowerFaceTest {
         assertEquals(PowerAction.CONNECT, face.primary)
     }
 
-    @Test
-    fun `a busy stopped tunnel is ending`() {
-        val face = resolvePowerFace(base.copy(busy = true))
-        assertEquals(PowerState.ENDING, face.state)
-    }
 
     @Test
     fun `the plain case is off and connects`() {
@@ -159,34 +167,5 @@ class PowerFaceTest {
         assertEquals(PowerState.OFF, face.state)
         assertEquals(PowerAction.CONNECT, face.primary)
         assertEquals(false, face.verified)
-    }
-
-    @Test
-    fun `every state has a phase`() {
-        val expected = mapOf(
-            PowerState.ON to ConnectionPhase.VERIFIED,
-            PowerState.VERIFYING to ConnectionPhase.UNKNOWN,
-            PowerState.STARTING to ConnectionPhase.CONNECTING,
-            PowerState.RECOVERING to ConnectionPhase.RECOVERING,
-            PowerState.BROKEN to ConnectionPhase.BROKEN,
-            PowerState.OFFLINE to ConnectionPhase.WAITING_NETWORK,
-            PowerState.OFF to ConnectionPhase.IDLE,
-        )
-        for ((state, phase) in expected) {
-            assertEquals(state.name, phase, state.phase())
-        }
-        // Every entry is mapped, including the ones the T2/T4 probes will feed.
-        for (state in PowerState.entries) {
-            state.phase()
-        }
-    }
-
-    @Test
-    fun `the heal ladder is three rungs and then spent`() {
-        assertEquals(HealStep.RESET_CONNECTIONS, nextHealStep(0))
-        assertEquals(HealStep.RESTART_CORE, nextHealStep(1))
-        assertEquals(HealStep.RESTART_TUNNEL, nextHealStep(2))
-        assertNull(nextHealStep(3))
-        assertEquals(3, HEAL_LADDER.size)
     }
 }

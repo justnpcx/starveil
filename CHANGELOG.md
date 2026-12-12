@@ -10,6 +10,12 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ### Changed
 
+- **The home page is a bento grid.** Four tiles and a chips row replace the
+  connection card and the recent shelf: current node and quota, session and
+  exit IP. The address and node names keep one line and shrink before they
+  ellipsize in the middle; recent nodes are at most two chips. Rules and
+  Settings regroup into one card per question, the font-size steps are gone
+  in favour of the system scale, and the theme toggle leaves the top bar.
 - **A warmer, softer interface.** The page is porcelain rather than cool
   grey, cards are 28dp slabs with a two-layer shadow and a one-pixel top
   highlight, and dialogs and sheets follow the larger corner scale. The
@@ -99,6 +105,24 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **The scene editor's target list scrolls.** It was a column with a max
   height: every target past the first few was clipped and could not be picked.
   The empty state is centred, and its three lines are centred with it.
+- **Every "which node?" is one list.** The home picker, site locks, per-app
+  rules and the scene editor share a searchable list. The scene editor keeps
+  "keep the current node" and its groups pinned above the filter, so typing
+  narrows the nodes without hiding the answer already chosen.
+- **The connection table keeps only what it knows.** The latency column is
+  gone: the kernel records no round-trip time per connection, so the figure
+  was the exit node's, repeated on every row and explained by a note under the
+  table. Latency stays on the node list and the pickers, where it describes
+  one node rather than a connection.
+- **The log copy lives in the top bar.** "Copy shown logs" sits next to the
+  page title and is disabled while there is nothing to copy; the row above the
+  list is gone. The DNS log loses its Refresh button — the page already ticks
+  every two seconds — leaving Clear as its one control.
+- **The four exports say what they carry.** "Export diagnostics" becomes
+  "Export full bundle" (confirm: "Copy bundle"), the doctor's report is "Copy
+  check report", the logs action is "Copy shown logs", and the DNS export is
+  "Copy DNS log" with a "DNS log" preview. Each name now matches its scope
+  instead of three of them sounding like the same artefact.
 - **The nodes skeleton is the page it loads** — tabs, an Auto block, one column
   of cards — and the picker no longer lists a node twice when it is already in
   the recent shelf.

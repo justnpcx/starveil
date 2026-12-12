@@ -3,12 +3,10 @@ package com.justnpcx.starveil.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
-import com.justnpcx.starveil.core.data.repository.NodeHealthRepository
 import com.justnpcx.starveil.core.data.repository.ProfileRepository
 import com.justnpcx.starveil.core.kernel.ConnectionLog
 import com.justnpcx.starveil.core.model.ConnectionDetail
 import com.justnpcx.starveil.core.model.displayName
-import com.justnpcx.starveil.core.model.nodeHealthOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -47,8 +45,6 @@ data class ConnectionsUiState(
     val rules: List<String> = emptyList(),
     /** A clock, so an open row's duration ticks without the kernel reporting. */
     val nowMs: Long = 0L,
-    /** Exit node latency, keyed by outbound tag. See the screen's note. */
-    val latencyByTag: Map<String, Long> = emptyMap(),
     /** Human name for a tag, when one can be resolved with certainty. */
     val nodeNameByTag: Map<String, String> = emptyMap(),
 )
@@ -57,16 +53,14 @@ data class ConnectionsUiState(
  * The live connection table.
  *
  * Everything here is folded from the kernel's own events — nothing is inferred
- * from the configured rules. The one number that is not the kernel's is the
- * latency column: the connection record carries no round-trip time, so the
- * screen shows the exit node's measured latency when the outbound tag can be
- * resolved with certainty, and says so in a note under the table.
+ * from the configured rules. The only extra is the node's display name, which
+ * the kernel does not carry; it is resolved for the single-node tag and left
+ * as the raw tag when that would be a guess.
  */
 @HiltViewModel
 class ConnectionsViewModel @Inject constructor(
     log: ConnectionLog,
     profiles: ProfileRepository,
-    health: NodeHealthRepository,
     preferences: PreferencesRepository,
     private val closer: ConnectionCloser,
 ) : ViewModel() {
@@ -83,7 +77,6 @@ class ConnectionsViewModel @Inject constructor(
 
     private val filters = MutableStateFlow(ConnectionsFilters())
     private val now = MutableStateFlow(System.currentTimeMillis())
-    private val latencyByTag = MutableStateFlow<Map<String, Long>>(emptyMap())
     private val nodeNameByTag = MutableStateFlow<Map<String, String>>(emptyMap())
 
     init {
@@ -100,25 +93,15 @@ class ConnectionsViewModel @Inject constructor(
         // "proxy" is the tag a single-node config gives its node, so it can be
         // resolved with certainty; "proxy-<n>" is an index into whatever list
         // the config was built from, which the app does not keep. Rather than
-        // guess, those rows show a dash.
+        // guess, those rows show the raw tag.
         viewModelScope.launch {
             combine(
                 profiles.observeAll(),
-                health.observeAll(),
                 preferences.selectedProfileId,
-            ) { all, healthByNode, selectedId ->
+            ) { all, selectedId ->
                 val selected = all.firstOrNull { it.id == selectedId }
-                val ema = selected?.let { healthByNode[it.id] }?.let { nodeHealthOf(it).emaMs }
-                if (selected != null) {
-                    mapOf("proxy" to selected.displayName()) to
-                        (if (ema != null) mapOf("proxy" to ema) else emptyMap())
-                } else {
-                    emptyMap<String, String>() to emptyMap<String, Long>()
-                }
-            }.collect { (names, latency) ->
-                nodeNameByTag.value = names
-                latencyByTag.value = latency
-            }
+                if (selected != null) mapOf("proxy" to selected.displayName()) else emptyMap()
+            }.collect { nodeNameByTag.value = it }
         }
     }
 
@@ -127,8 +110,8 @@ class ConnectionsViewModel @Inject constructor(
             log.connections,
             filters,
             now,
-            combine(latencyByTag, nodeNameByTag) { latency, names -> latency to names },
-        ) { realRows, currentFilters, clock, latencyAndNames ->
+            nodeNameByTag,
+        ) { realRows, currentFilters, clock, names ->
             // A debug build adds the two rows a device will not produce on
             // demand; the release build's DebugConnections returns nothing.
             val rows = realRows + DebugConnections.extraRows(clock)
@@ -140,8 +123,7 @@ class ConnectionsViewModel @Inject constructor(
                 nodes = rows.map { it.outbound }.filter { it.isNotBlank() }.distinct().sorted(),
                 rules = rows.map { it.rule }.distinct().sorted(),
                 nowMs = clock,
-                latencyByTag = latencyAndNames.first,
-                nodeNameByTag = latencyAndNames.second,
+                nodeNameByTag = names,
             )
         }.stateIn(
             scope = viewModelScope,

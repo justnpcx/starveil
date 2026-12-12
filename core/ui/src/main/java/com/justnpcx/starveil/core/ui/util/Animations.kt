@@ -36,6 +36,7 @@ fun rememberAnimationsEnabled(): Boolean {
         val uris = listOf(
             Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
             Settings.Global.getUriFor(Settings.Global.TRANSITION_ANIMATION_SCALE),
+            Settings.Global.getUriFor(Settings.Global.WINDOW_ANIMATION_SCALE),
         )
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
@@ -58,5 +59,13 @@ private fun animationsEnabled(resolver: ContentResolver): Boolean {
         Settings.Global.TRANSITION_ANIMATION_SCALE,
         1f,
     )
-    return animator != 0f && transition != 0f
+    val window = Settings.Global.getFloat(
+        resolver,
+        Settings.Global.WINDOW_ANIMATION_SCALE,
+        1f,
+    )
+    // Any of the three at zero means the user asked the system for no motion;
+    // the window scale covers the app-switch and dialog animations, and a
+    // phone set to "remove animations" zeroes all three.
+    return animator != 0f && transition != 0f && window != 0f
 }

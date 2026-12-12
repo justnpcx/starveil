@@ -52,11 +52,11 @@ enum class PowerState {
     /** The system revoked our tunnel. */
     VPN_LOST,
 
+    /** The tunnel is up and forwarding nothing, because a policy said so. */
+    BLOCKED,
+
     /** The routing preset sends everything direct; the tunnel is not the point. */
     DIRECT,
-
-    /** A disconnect is running. */
-    ENDING,
 
     /** A captive portal is intercepting traffic. */
     PORTAL,
@@ -235,6 +235,21 @@ fun resolvePowerFace(input: PowerInputs): PowerFace {
         )
     }
     if (input.connection == ConnectionState.BLOCKED) {
+        // A blocking tunnel is not a lost one. The Kill Switch and the site
+        // locks both leave a kernel running and refusing traffic on purpose;
+        // calling that "the system revoked our tunnel" named a cause that did
+        // not happen, and RETRY only put it back in the same state.
+        val deliberate = input.notice is DashboardNotice.KillSwitchBlocking ||
+            input.notice is DashboardNotice.SiteLocksBlocking ||
+            input.notice is DashboardNotice.SiteLocksBlockFailed ||
+            input.notice is DashboardNotice.KillSwitchFailed
+        if (deliberate) {
+            return PowerFace(
+                state = PowerState.BLOCKED,
+                primary = PowerAction.OPEN_SETTINGS,
+                secondary = PowerAction.OPEN_DIAGNOSTICS,
+            )
+        }
         return PowerFace(
             state = PowerState.VPN_LOST,
             primary = PowerAction.RETRY,
@@ -249,62 +264,5 @@ fun resolvePowerFace(input: PowerInputs): PowerFace {
     // not about the stored preset alone. Treating it as a stopped state made
     // the ring's documented DISCONNECT action run the connect path — without
     // the consent request — so under Global direct a tap did nothing.
-    if (input.busy) {
-        return PowerFace(PowerState.ENDING, PowerAction.WAIT)
-    }
     return PowerFace(PowerState.OFF, PowerAction.CONNECT)
 }
-
-/**
- * The seven phases the doctor reasons about, independent of the nineteen
- * user-facing states: a diagnosis does not care whether the reason was a
- * captive portal or a clock, only whether the tunnel is doing its job.
- */
-enum class ConnectionPhase { IDLE, CONNECTING, VERIFIED, UNKNOWN, RECOVERING, BROKEN, WAITING_NETWORK }
-
-fun PowerState.phase(): ConnectionPhase = when (this) {
-    PowerState.NO_TARGET,
-    PowerState.NO_SERVERS,
-    PowerState.OFF,
-    PowerState.DIRECT,
-    PowerState.VPN_DENIED,
-    PowerState.VPN_TAKEN,
-    PowerState.VPN_LOST,
-    PowerState.EXPIRED,
-    PowerState.QUOTA_EXHAUSTED,
-    -> ConnectionPhase.IDLE
-
-    PowerState.STARTING -> ConnectionPhase.CONNECTING
-    PowerState.VERIFYING -> ConnectionPhase.UNKNOWN
-    PowerState.ON -> ConnectionPhase.VERIFIED
-    PowerState.RECOVERING -> ConnectionPhase.RECOVERING
-    PowerState.BROKEN -> ConnectionPhase.BROKEN
-    PowerState.WAITING_NETWORK,
-    PowerState.OFFLINE,
-    PowerState.PORTAL,
-    PowerState.CLOCK_SKEW,
-    -> ConnectionPhase.WAITING_NETWORK
-
-    PowerState.ENDING -> ConnectionPhase.IDLE
-}
-
-/** One rung of the self-heal ladder. */
-enum class HealStep { RESET_CONNECTIONS, RESTART_CORE, RESTART_TUNNEL }
-
-/**
- * What "retry" means, in order.
- *
- * The cheapest action that could work is first: a tunnel that lost its
- * connections is usually fixed by rebuilding them, and restarting the core is
- * a bigger hammer. Picking a different node is deliberately not on the ladder:
- * a retry that silently moves the user to another country is a different
- * product decision, and it is not this one.
- */
-val HEAL_LADDER: List<HealStep> = listOf(
-    HealStep.RESET_CONNECTIONS,
-    HealStep.RESTART_CORE,
-    HealStep.RESTART_TUNNEL,
-)
-
-/** The step after [attempt] failures, or null when the ladder is spent. */
-fun nextHealStep(attempt: Int): HealStep? = HEAL_LADDER.getOrNull(attempt)

@@ -32,6 +32,50 @@ class ServiceCheckerTest {
     }
 
     @Test
+    fun `a 200 page that names a proxy is a disallowed ISP`() {
+        val status = ServiceClassifier.classify(
+            google,
+            ServiceResponse(
+                200,
+                google.url,
+                "You seem to be using an unblocker or proxy. Please turn off any of these services.",
+            ),
+        )
+        assertEquals(ServiceStatus.DISALLOWED_ISP, status)
+    }
+
+    @Test
+    fun `a 200 page that refuses the country is a region refusal`() {
+        val status = ServiceClassifier.classify(
+            google,
+            ServiceResponse(200, google.url, "This service is not available in your country."),
+        )
+        assertEquals(ServiceStatus.UNSUPPORTED_REGION, status)
+    }
+
+    @Test
+    fun `the proxy verdict wins over the region sentence it also carries`() {
+        val status = ServiceClassifier.classify(
+            google,
+            ServiceResponse(
+                200,
+                google.url,
+                "You seem to be using a proxy. Some titles are not available in your region.",
+            ),
+        )
+        assertEquals(ServiceStatus.DISALLOWED_ISP, status)
+    }
+
+    @Test
+    fun `an ordinary page is still available`() {
+        val status = ServiceClassifier.classify(
+            google,
+            ServiceResponse(200, google.url, "<html><body>hello</body></html>"),
+        )
+        assertEquals(ServiceStatus.AVAILABLE, status)
+    }
+
+    @Test
     fun `refused, region-locked and broken map to their own words`() {
         assertEquals(
             ServiceStatus.BLOCKED,
@@ -81,6 +125,26 @@ class ServiceCheckerTest {
         )
         assertEquals(ServiceStatus.FAILED, results.single().status)
         assertEquals("no route", results.single().detail)
+    }
+
+    @Test
+    fun `no more than four requests are in flight`() = runBlocking {
+        val inFlight = AtomicInteger()
+        val peak = AtomicInteger()
+        val services = (1..10).map { index ->
+            google.copy(id = "g" + index, label = "G" + index, url = "https://www.google.com/" + index)
+        }
+        ServiceChecker().check(
+            services = services,
+            fetcher = {
+                val now = inFlight.incrementAndGet()
+                peak.updateAndGet { maxOf(it, now) }
+                delay(20)
+                inFlight.decrementAndGet()
+                ServiceResponse(204, it)
+            },
+        )
+        assertTrue(peak.get() <= 4)
     }
 
     @Test

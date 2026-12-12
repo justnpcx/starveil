@@ -10,17 +10,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -41,7 +37,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -58,6 +53,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.ui.components.NodeChoiceList
+import com.justnpcx.starveil.core.ui.components.NodeChoiceSection
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -161,138 +158,47 @@ private fun PickerContent(
     onManage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var query by remember { mutableStateOf("") }
-    val searching = query.isNotBlank()
-    val matches = remember(nodes, query) {
-        val needle = query.trim()
-        if (needle.isEmpty()) {
-            nodes
-        } else {
-            nodes.filter {
-                it.profile.name.contains(needle, ignoreCase = true) ||
-                    it.profile.server.contains(needle, ignoreCase = true)
-            }
-        }
-    }
-
-    // A node that is already in the recent shelf is not repeated under its
-    // folder: the picker is a list of choices, not a list of mentions, and the
-    // check mark would appear twice for the same node.
+    // One list component for every "which node?" in the app. The picker keeps
+    // its Auto row, its recent band, its folder bands and its latency reading
+    // through the optional slots, so a fix to the row or the filter reaches
+    // the lock and per-app dialogs too.
+    val byId = remember(nodes) { nodes.associateBy { it.profile.id } }
     val listed = remember(nodes, recent) {
         val seen = recent.map { it.profile.id }.toSet()
         nodes.filterNot { it.profile.id in seen }
     }
-
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.dashboard_picker_title),
-            style = StarveilType.headline,
-            color = StarveilColors.ink,
-            modifier = Modifier.padding(
-                start = StarveilSpacing.pageMargin,
-                end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.xs,
-            ),
-        )
-
-        if (nodes.size > SEARCH_THRESHOLD) {
-            PickerSearch(
-                query = query,
-                onQueryChange = { query = it },
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.xs,
-                    bottom = StarveilSpacing.xs,
-                ),
-            )
-        }
-
-        if (searching) {
-            if (matches.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.dashboard_picker_no_match, query.trim()),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink3,
-                    modifier = Modifier.padding(
-                        start = StarveilSpacing.pageMargin,
-                        end = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.md,
-                        bottom = StarveilSpacing.lg,
-                    ),
+        NodeChoiceList(
+            profiles = nodes.map { it.profile },
+            isSelected = { it.id == selectedId },
+            onSelect = { onSelect(it.id) },
+            searchLabel = stringResource(R.string.dashboard_picker_search),
+            emptyText = stringResource(R.string.dashboard_picker_no_match_plain),
+            modifier = Modifier.weight(1f),
+            height = null,
+            auto = {
+                AutoRow(
+                    auto = auto,
+                    label = autoLabel,
+                    ms = autoMs,
+                    onClick = onAuto,
                 )
-            } else {
-                LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                    items(matches, key = { it.profile.id }) { node ->
-                        PickerRow(
-                            node = node,
-                            selected = node.profile.id == selectedId,
-                            onClick = { onSelect(node.profile.id) },
-                        )
-                    }
-                }
-            }
-        } else {
-            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                item(key = "auto") {
-                    AutoRow(
-                        auto = auto,
-                        label = autoLabel,
-                        ms = autoMs,
-                        onClick = onAuto,
-                    )
-                }
-                if (recent.isNotEmpty()) {
-                    item(key = "recent-cap") {
-                        PickerSection(
-                            title = stringResource(R.string.dashboard_picker_recent),
-                            count = recent.size,
-                        )
-                    }
-                    items(recent, key = { "r-" + it.profile.id }) { node ->
-                        PickerRow(
-                            node = PickerNodeUi(node.profile, node.health),
-                            selected = node.profile.id == selectedId,
-                            onClick = { onSelect(node.profile.id) },
-                        )
-                    }
-                }
-                groups.forEach { group ->
-                    val members = listed.filter { it.profile.groupId == group.id }
-                    if (members.isNotEmpty()) {
-                        item(key = "g-" + group.id) {
-                            PickerSection(title = group.name, count = members.size)
-                        }
-                        items(members, key = { "m-" + it.profile.id }) { node ->
-                            PickerRow(
-                                node = node,
-                                selected = node.profile.id == selectedId,
-                                onClick = { onSelect(node.profile.id) },
-                            )
-                        }
-                    }
-                }
-                val ungrouped = listed.filter { node ->
-                    groups.none { it.id == node.profile.groupId }
-                }
-                if (ungrouped.isNotEmpty()) {
-                    item(key = "ungrouped-cap") {
-                        PickerSection(
-                            title = stringResource(R.string.dashboard_picker_group_none),
-                            count = ungrouped.size,
-                        )
-                    }
-                    items(ungrouped, key = { "u-" + it.profile.id }) { node ->
-                        PickerRow(
-                            node = node,
-                            selected = node.profile.id == selectedId,
-                            onClick = { onSelect(node.profile.id) },
-                        )
-                    }
-                }
-            }
-        }
+            },
+            recent = recent.map { it.profile },
+            recentLabel = stringResource(R.string.dashboard_picker_recent),
+            sections = groups.map { group ->
+                NodeChoiceSection(
+                    title = group.name,
+                    profiles = listed.filter { it.profile.groupId == group.id }.map { it.profile },
+                )
+            } + NodeChoiceSection(
+                title = stringResource(R.string.dashboard_picker_group_none),
+                profiles = listed
+                    .filter { node -> groups.none { it.id == node.profile.groupId } }
+                    .map { it.profile },
+            ),
+            trailing = { profile -> byId[profile.id]?.let { LatencyPill(it) } },
+        )
 
         StarveilDivider(
             startInset = StarveilSpacing.pageMargin,
@@ -335,53 +241,6 @@ private fun PickerContent(
     }
 }
 
-/** A rounded search field: the page's own grammar, not an outlined form field. */
-@Composable
-private fun PickerSearch(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clip(CircleShape)
-            .background(StarveilColors.sunken)
-            .padding(horizontal = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = StarveilIcons.Search,
-            contentDescription = null,
-            tint = StarveilColors.ink3,
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.dashboard_picker_search),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink3,
-                    maxLines = 1,
-                )
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = TextStyle(
-                    color = StarveilColors.ink,
-                    fontSize = 12.sp,
-                ),
-                cursorBrush = SolidColor(StarveilColors.accent),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
 /** Automatic selection, pinned above the list so it is never a one-way door. */
 @Composable
 private fun AutoRow(
@@ -393,11 +252,14 @@ private fun AutoRow(
     var focused by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val accent = StarveilColors.accent
+    // The title says "Auto — fastest"; the line under it must say which of
+    // the two the app is actually doing. "By hand" under an auto title was
+    // the contradiction this replaced.
     val sub = when {
-        !auto -> stringResource(R.string.dashboard_picker_manual)
+        !auto -> stringResource(R.string.dashboard_picker_manual_sub)
         label == null -> stringResource(R.string.dashboard_no_node)
-        ms != null -> "$label · $ms ms"
-        else -> label
+        ms != null -> stringResource(R.string.dashboard_picker_auto_sub_named, label, ms)
+        else -> stringResource(R.string.dashboard_picker_auto_sub)
     }
     Row(
         modifier = Modifier

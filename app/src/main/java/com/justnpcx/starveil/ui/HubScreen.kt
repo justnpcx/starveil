@@ -130,20 +130,23 @@ fun HubScreen(
         // ---- App -----------------------------------------------------------
         StarveilGroupHeader(stringResource(R.string.hub_group_app))
         StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
-            HubRow(
-                icon = StarveilIcons.Scenes,
-                tone = StarveilColors.hubScenes,
-                title = stringResource(R.string.nav_scenes),
-                subtitle = stringResource(R.string.hub_scenes_sub),
-                onClick = onOpenScenes,
-            )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            // Settings is the row people reach for most on this page, so it is
+            // first: a hub that puts it last spends the eye's first look on
+            // rows nobody taps.
             HubRow(
                 icon = StarveilIcons.Settings,
                 tone = StarveilColors.hubSettings,
                 title = stringResource(R.string.nav_settings),
                 subtitle = stringResource(R.string.hub_settings_sub),
                 onClick = onOpenSettings,
+            )
+            StarveilDivider(startInset = StarveilSpacing.lg)
+            HubRow(
+                icon = StarveilIcons.Scenes,
+                tone = StarveilColors.hubScenes,
+                title = stringResource(R.string.nav_scenes),
+                subtitle = stringResource(R.string.hub_scenes_sub),
+                onClick = onOpenScenes,
             )
             StarveilDivider(startInset = StarveilSpacing.lg)
             HubAboutRow(

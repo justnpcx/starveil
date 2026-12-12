@@ -43,6 +43,8 @@
     <string name="per_app_entry_count">%1$d apps have their own route</string>
     <string name="per_app_manage">Manage</string>
     <string name="per_app_close">Close</string>
+    <string name="per_app_group_configured">Configured (%1$d)</string>
+    <string name="per_app_group_all">All apps</string>
     <string name="per_app_explainer">Each app can follow the tunnel, leave the device directly, or use a specific node. This is applied when the tunnel is built, so it takes effect from the next connection.</string>
     <string name="per_app_search">Search apps</string>
     <string name="per_app_empty">No apps match.</string>
@@ -169,6 +171,15 @@
     <string name="diagnostics_card_dns_title">DNS</string>
     <string name="diagnostics_exit_probe_failed">Exit probe failed: %1$s (%2$s)</string>
     <string name="settings_dns_metrics_title">DNS sampling</string>
+    <string name="settings_group_reconnect">Reconnect</string>
+    <string name="settings_group_dns">DNS</string>
+    <string name="settings_group_privacy">Privacy</string>
+    <string name="settings_group_background">Background</string>
+    <string name="settings_group_subscription">Subscription updates</string>
+    <string name="settings_group_local_api">Local API</string>
+    <string name="settings_local_api_show">Show token</string>
+    <string name="settings_local_api_hide">Hide token</string>
+    <string name="settings_privacy_policy_title">Privacy policy</string>
     <string name="settings_dns_metrics_desc">Times every lookup, keeps the last 512.</string>
     <string name="settings_dns_metrics_empty">No samples yet.</string>
     <string name="settings_dns_metrics_stats">%1$d samples · p50 %2$d ms · p95 %3$d ms · fallback %4$d%% · cache %5$d%%</string>
@@ -212,9 +223,6 @@
     <string name="connections_status_closed">closed</string>
     <string name="connections_app_unknown">Unknown app</string>
     <string name="connections_metrics">%1$s · %2$s</string>
-    <string name="connections_latency">%1$d ms</string>
-    <string name="connections_latency_unknown">—</string>
-    <string name="connections_latency_note">Latency is the exit node\'s measured latency. The kernel records no round-trip time per connection, and when the node cannot be identified the column shows —.</string>
     <string name="connections_empty_title">No connections yet</string>
     <string name="connections_empty_body">Connect, then open a site — the kernel\'s first decision appears here.</string>
     <string name="connections_no_matches_title">No connection matches</string>
@@ -225,12 +233,11 @@
     <string name="dns_log_stats">%1$d samples · p50 %2$d ms · p95 %3$d ms · fallback %4$d%% · cache %5$d%%</string>
     <string name="dns_log_empty">No samples yet.</string>
     <string name="dns_log_empty_body">A lookup happens when a node hostname is resolved. Connect once, then come back.</string>
-    <string name="dns_log_refresh">Refresh</string>
     <string name="dns_log_clear">Clear</string>
-    <string name="dns_log_export">Export</string>
+    <string name="dns_log_export">Copy DNS log</string>
     <string name="dns_log_copied">Copied</string>
-    <string name="dns_log_preview_title">What will be copied</string>
-    <string name="dns_log_copy">Copy</string>
+    <string name="dns_log_preview_title">DNS log</string>
+    <string name="dns_log_copy">Copy DNS log</string>
     <string name="dns_log_cancel">Cancel</string>
     <string name="dns_log_literal">(address literal)</string>
     <string name="dns_log_duration">%1$d ms</string>
@@ -246,7 +253,7 @@
     <string name="diagnostics_export_desc">Version, kernel, DNS stats, leak check and recent log — preview before sharing</string>
     <string name="diagnostics_preview_title">Diagnostic bundle</string>
     <string name="diagnostics_preview_note">Generated on this device. No node link, password, token, subscription URL, node address or API token is included. Nothing is uploaded.</string>
-    <string name="diagnostics_preview_copy">Copy</string>
+    <string name="diagnostics_preview_copy">Copy bundle</string>
     <string name="diagnostics_preview_cancel">Cancel</string>
 <string name="settings_dns_log_title">DNS log</string>
     <string name="settings_dns_log_ok">p50 %1$d ms · within the 30 ms budget · %2$d samples</string>
@@ -295,7 +302,11 @@
     <string name="doctor_fixing">Fixing…</string>
     <string name="doctor_fixed">Applied %1$d fix(es); the tunnel verifies.</string>
     <string name="doctor_fix_broken">Applied %1$d fix(es); traffic still does not pass.</string>
-    <string name="doctor_copy_report">Copy report</string>
+    <string name="doctor_copy_report">Copy check report</string>
+    <string name="doctor_findings_more">Show all %1$d findings</string>
+    <string name="doctor_findings_fewer">Show fewer</string>
+    <string name="diagnostics_hits_more">Never matched or unmapped (%1$d)</string>
+    <string name="diagnostics_hits_less">Hide never matched and unmapped</string>
 
     <string name="services_title">Services</string>
     <string name="services_body">Checks whether common services answer through the current route. Manual only: it spends a little traffic.</string>

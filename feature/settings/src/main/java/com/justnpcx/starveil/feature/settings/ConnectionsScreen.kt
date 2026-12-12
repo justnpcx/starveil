@@ -57,11 +57,9 @@ import java.util.Locale
  * The live connection table.
  *
  * One row per connection the kernel is carrying, plus the recent ones it
- * finished. The columns are the kernel's own facts — app, destination, rule,
- * outbound, bytes, duration — and the latency column is the exit node's
- * measured latency, because the kernel's connection record has no round-trip
- * time of its own. The note under the table says so rather than letting a
- * number imply more than it knows.
+ * finished. Every field is the kernel's own: app, destination, rule, outbound,
+ * bytes, duration. Latency belongs to the node, not to a connection, so it is
+ * shown where a node is chosen rather than guessed into this table.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,7 +181,11 @@ fun ConnectionsScreen(
                 else -> StarveilCard(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = StarveilSpacing.pageMargin),
+                        .padding(
+                            start = StarveilSpacing.pageMargin,
+                            end = StarveilSpacing.pageMargin,
+                            bottom = StarveilSpacing.xl,
+                        ),
                 ) {
                     LazyColumn(contentPadding = PaddingValues(bottom = StarveilSpacing.md)) {
                         items(state.rows, key = { it.id }) { row ->
@@ -192,7 +194,6 @@ fun ConnectionsScreen(
                                 nowMs = state.nowMs,
                                 appLabel = appLabels[row.appPackage] ?: row.appPackage,
                                 nodeLabel = state.nodeNameByTag[row.outbound] ?: row.outbound,
-                                latencyMs = state.latencyByTag[row.outbound],
                                 onClose = if (row.open) {
                                     { viewModel.closeConnection(row.id) }
                                 } else {
@@ -206,18 +207,6 @@ fun ConnectionsScreen(
                     }
                 }
             }
-
-            Text(
-                text = stringResource(R.string.connections_latency_note),
-                style = StarveilType.tech,
-                color = StarveilColors.ink3,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.md,
-                    bottom = StarveilSpacing.xl,
-                ),
-            )
         }
     }
 
@@ -263,7 +252,6 @@ private fun ConnectionRow(
     nowMs: Long,
     appLabel: String,
     nodeLabel: String,
-    latencyMs: Long?,
     /** Non-null only for a row that is still open: closed rows cannot be. */
     onClose: (() -> Unit)?,
 ) {
@@ -339,14 +327,6 @@ private fun ConnectionRow(
                 ),
                 style = StarveilType.tech,
                 color = StarveilColors.ink2,
-                maxLines = 1,
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Text(
-                text = latencyMs?.let { stringResource(R.string.connections_latency, it) }
-                    ?: stringResource(R.string.connections_latency_unknown),
-                style = StarveilType.tech,
-                color = StarveilColors.ink3,
                 maxLines = 1,
             )
             if (onClose != null) {

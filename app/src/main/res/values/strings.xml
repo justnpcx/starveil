@@ -42,7 +42,7 @@
     <string name="hub_group_app">App</string>
     <string name="hub_connections_title">Connections</string>
     <string name="hub_connections_sub">Who connected where, and which rule matched</string>
-    <string name="hub_export_title">Export diagnostics</string>
+    <string name="hub_export_title">Export full bundle</string>
     <string name="hub_export_sub">Version, kernel, DNS stats, leak check and recent logs, previewed before sharing</string>
     <string name="hub_scenes_sub">Presets and scene switching</string>
     <string name="hub_logs_sub">Log and recent flows</string>

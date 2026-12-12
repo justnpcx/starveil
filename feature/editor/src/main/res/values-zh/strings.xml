@@ -16,6 +16,9 @@
     <string name="editor_section_basic">基本</string>
     <string name="editor_section_security">安全</string>
     <string name="editor_section_transport">传输</string>
+    <string name="editor_section_quick">快速填充</string>
+    <string name="editor_section_wg_local">本机</string>
+    <string name="editor_section_wg_peer">对端</string>
     <string name="editor_section_protocol">%1$s 设置</string>
     <string name="editor_section_wireguard">WireGuard</string>
 
@@ -40,6 +43,7 @@
     <string name="editor_field_transport_service">服务名</string>
     <string name="editor_field_obfs">混淆</string>
     <string name="editor_field_obfs_password">混淆密码</string>
+    <string name="editor_field_obfs_type">混淆类型</string>
     <string name="editor_field_up_mbps">上行（Mbps，可选）</string>
     <string name="editor_field_down_mbps">下行（Mbps，可选）</string>
     <string name="editor_field_congestion">拥塞控制</string>

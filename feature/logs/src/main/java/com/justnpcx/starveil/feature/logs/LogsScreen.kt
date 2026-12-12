@@ -1,33 +1,29 @@
 package com.justnpcx.starveil.feature.logs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -35,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.AppLogLevel
 import com.justnpcx.starveil.core.model.AppLogLine
 import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
@@ -79,29 +76,26 @@ fun LogsScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // The title moved to the shell's top bar; the copy action stays with
-        // the list it copies.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.xs),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            Text(
-                text = stringResource(if (showCopied) R.string.logs_copied else R.string.logs_copy),
-                style = StarveilType.label,
-                color = if (state.lines.isEmpty()) StarveilColors.ink3 else StarveilColors.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(
-                        enabled = state.lines.isNotEmpty(),
-                        role = Role.Button,
-                    ) {
+        // The copy action belongs in the shell's bar, next to the title it
+        // exports: a row of its own only pushed the list down.
+        val topBar = LocalTopBarActions.current
+        DisposableEffect(topBar) {
+            topBar?.content = {
+                TextButton(
+                    enabled = state.lines.isNotEmpty(),
+                    onClick = {
                         writeClipboard(context, exportText(state.lines), "Starveil logs")
                         copySignal++
-                    }
-                    .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.sm),
-            )
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            if (showCopied) R.string.logs_copied else R.string.logs_copy,
+                        ),
+                    )
+                }
+            }
+            onDispose { topBar?.content = null }
         }
 
         StarveilSearchField(
@@ -111,6 +105,7 @@ fun LogsScreen(
             modifier = Modifier.padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.sm,
                 bottom = StarveilSpacing.sm,
             ),
         )

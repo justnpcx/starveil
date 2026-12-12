@@ -19,4 +19,8 @@ import javax.inject.Singleton
 class SceneApplyState @Inject constructor() {
     @Volatile
     var lastAppliedAtMs: Long = 0L
+
+    /** The scene that matched last, or 0 when none has. */
+    @Volatile
+    var lastSceneId: Long = 0L
 }

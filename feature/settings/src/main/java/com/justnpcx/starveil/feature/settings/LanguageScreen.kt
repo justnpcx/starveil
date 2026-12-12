@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
+import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -78,29 +81,33 @@ fun LanguageScreen() {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = StarveilSpacing.pageMargin),
-        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
     ) {
-        Spacer(modifier = Modifier.padding(top = StarveilSpacing.sm))
-        AppLanguage.entries.forEach { language ->
-            LanguageRow(
-                label = stringResource(
-                    when (language) {
-                        AppLanguage.SYSTEM -> R.string.language_system
-                        AppLanguage.CHINESE -> R.string.language_chinese
-                        AppLanguage.TRADITIONAL -> R.string.language_traditional
-                        AppLanguage.ENGLISH -> R.string.language_english
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        // In a card, like every other group on a settings page: four bare rows
+        // on a page of slabs read as an unfinished screen.
+        StarveilCard {
+            AppLanguage.entries.forEachIndexed { index, language ->
+                if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                LanguageRow(
+                    label = stringResource(
+                        when (language) {
+                            AppLanguage.SYSTEM -> R.string.language_system
+                            AppLanguage.CHINESE -> R.string.language_chinese
+                            AppLanguage.TRADITIONAL -> R.string.language_traditional
+                            AppLanguage.ENGLISH -> R.string.language_english
+                        },
+                    ),
+                    selected = selected == language,
+                    onSelect = {
+                        val locales = language.tag
+                            ?.let { LocaleListCompat.forLanguageTags(it) }
+                            ?: LocaleListCompat.getEmptyLocaleList()
+                        AppCompatDelegate.setApplicationLocales(locales)
                     },
-                ),
-                selected = selected == language,
-                onSelect = {
-                    val locales = language.tag
-                        ?.let { LocaleListCompat.forLanguageTags(it) }
-                        ?: LocaleListCompat.getEmptyLocaleList()
-                    AppCompatDelegate.setApplicationLocales(locales)
-                },
-            )
+                )
+            }
         }
-        Spacer(modifier = Modifier.padding(bottom = StarveilSpacing.xl))
+        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
     }
 }
 

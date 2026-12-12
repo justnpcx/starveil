@@ -1,0 +1,632 @@
+package com.justnpcx.starveil.feature.dashboard
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.justnpcx.starveil.core.model.NodeHealth
+import com.justnpcx.starveil.core.model.TrafficForecast
+import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.ui.components.ConnectionState
+import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
+import java.util.Locale
+import kotlinx.coroutines.delay
+
+/** The two tile rows' heights, fixed so a value never resizes the grid. */
+internal val BENTO_TALL = 104.dp
+internal val BENTO_SHORT = 92.dp
+
+/**
+ * The traffic line, compact.
+ *
+ * It used to be two 34sp columns, which spent about a third of the first
+ * screen on two numbers that mostly read zero. The same facts fit on one line
+ * at a reading size; the ring keeps the page's scale, and the tiles get the
+ * room instead.
+ */
+@Composable
+internal fun CompactTrafficRow(state: DashboardUiState, modifier: Modifier = Modifier) {
+    val dim = state.coreState == ConnectionState.DISCONNECTED
+    val down = formatRateParts(state.stats.downlinkRate)
+    val up = formatRateParts(state.stats.uplinkRate)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.lg),
+    ) {
+        CompactTraffic(
+            arrow = "↓",
+            rate = down,
+            total = state.stats.downlinkBytes,
+            dim = dim,
+            modifier = Modifier.weight(1f),
+        )
+        CompactTraffic(
+            arrow = "↑",
+            rate = up,
+            total = state.stats.uplinkBytes,
+            dim = dim,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun CompactTraffic(
+    arrow: String,
+    rate: RateParts,
+    total: Long,
+    dim: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = arrow,
+            style = StarveilType.label,
+            color = StarveilColors.ink3,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = rate.value,
+            style = StarveilType.headline.copy(fontFeatureSettings = "tnum"),
+            color = if (dim) StarveilColors.ink2 else StarveilColors.ink,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(
+            text = " " + rate.unit,
+            style = StarveilType.labelSmall,
+            color = StarveilColors.ink3,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = formatBytes(total),
+            style = StarveilType.labelSmall,
+            color = StarveilColors.ink3,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
+    }
+}
+
+/** The tile face: one card, one idea, fixed height, no colour wash. */
+@Composable
+private fun Tile(
+    modifier: Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    StarveilCard(modifier = modifier, onClick = onClick, tile = true) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun TileLabel(text: String, color: Color = StarveilColors.ink2) {
+    Text(
+        text = text,
+        style = StarveilType.label,
+        color = color,
+        maxLines = 1,
+    )
+}
+
+/**
+ * The node tile: the one thing the next connect will use.
+ *
+ * The name keeps its flag and its two ends — a middle ellipsis is the only
+ * shape that still says which node it is when the name is longer than the
+ * tile. The latency is the same health reading the picker shows, so the two
+ * surfaces cannot disagree.
+ */
+@Composable
+internal fun NodeTile(
+    name: String,
+    health: NodeHealth?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Tile(modifier = modifier, onClick = onClick) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TileLabel(stringResource(R.string.dashboard_current_node))
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.dashboard_tile_switch),
+                    style = StarveilType.labelSmall,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val maxChars = (maxWidth.value / 9.6f).toInt().coerceAtLeast(4)
+                Text(
+                    text = middleEllipsis(name, maxChars),
+                    style = StarveilType.headline,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            LatencyPill(health?.emaMs)
+        }
+    }
+}
+
+@Composable
+private fun LatencyPill(emaMs: Long?) {
+    val tone = latencyTone(emaMs)
+    val label = emaMs?.let { "$it ms" } ?: stringResource(R.string.dashboard_chip_untested)
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(tone.copy(alpha = 0.14f))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = label,
+            style = StarveilType.techSmall,
+            color = tone,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+internal fun latencyTone(emaMs: Long?): Color = when {
+    emaMs == null -> StarveilColors.ink3
+    emaMs <= 90L -> StarveilColors.ok
+    emaMs <= 180L -> StarveilColors.warn
+    else -> StarveilColors.err
+}
+
+/**
+ * The quota tile: what is left, and what the stored readings say it will do.
+ *
+ * No quota reported is a state of its own — a subscription without the header
+ * must read as "nothing known", never as a zero balance.
+ */
+@Composable
+internal fun UsageTile(
+    info: com.justnpcx.starveil.core.model.SubscriptionUserInfo?,
+    forecast: TrafficForecast?,
+    modifier: Modifier = Modifier,
+) {
+    val total = info?.totalBytes
+    val used = info?.usedBytes
+    val remaining = if (total != null && used != null) (total - used).coerceAtLeast(0L) else null
+    val parts = remaining?.let { formatBytesParts(it) }
+    val progress = if (total != null && total > 0L && used != null) {
+        (used.toDouble() / total.toDouble()).coerceIn(0.0, 1.0).toFloat()
+    } else {
+        0f
+    }
+    Tile(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TileLabel(stringResource(R.string.dashboard_tile_usage))
+            Spacer(modifier = Modifier.height(8.dp))
+            if (parts != null) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = parts.first,
+                        style = StarveilType.numInline,
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    Text(
+                        text = " " + parts.second,
+                        style = StarveilType.techSmall,
+                        color = StarveilColors.ink3,
+                        maxLines = 1,
+                        modifier = Modifier.padding(bottom = 3.dp),
+                    )
+                }
+            } else {
+                Text(
+                    text = "—",
+                    style = StarveilType.numInline,
+                    color = StarveilColors.ink3,
+                    maxLines = 1,
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = forecastLine(info, forecast),
+                style = StarveilType.labelSmall,
+                color = StarveilColors.ink3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(CircleShape)
+                    .background(StarveilColors.sunken),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(3.dp)
+                        .clip(CircleShape)
+                        .background(StarveilColors.accent),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun forecastLine(
+    info: com.justnpcx.starveil.core.model.SubscriptionUserInfo?,
+    forecast: TrafficForecast?,
+): String {
+    if (info?.totalBytes == null) {
+        return if (info == null) {
+            stringResource(R.string.dashboard_usage_gathering)
+        } else {
+            stringResource(R.string.dashboard_usage_none)
+        }
+    }
+    return when (forecast) {
+        null, TrafficForecast.Gathering -> stringResource(R.string.dashboard_usage_gathering)
+        TrafficForecast.Depleted -> stringResource(R.string.dashboard_usage_depleted)
+        TrafficForecast.Plenty -> stringResource(R.string.dashboard_usage_plenty)
+        TrafficForecast.Lasts -> {
+            val days = info.daysLeft(System.currentTimeMillis() / 1_000L)
+            if (days != null) {
+                stringResource(R.string.dashboard_usage_lasts, days.toInt())
+            } else {
+                stringResource(R.string.dashboard_usage_plenty)
+            }
+        }
+        is TrafficForecast.Until -> {
+            val days = (forecast.day - java.time.LocalDate.now().toEpochDay())
+                .coerceAtLeast(0L)
+            stringResource(R.string.dashboard_usage_days, days.toInt())
+        }
+        is TrafficForecast.Early ->
+            stringResource(R.string.dashboard_usage_early, forecast.days)
+    }
+}
+
+/** Bytes split so the value can be large and the unit small on one baseline. */
+internal fun formatBytesParts(bytes: Long): Pair<String, String> {
+    val parts = formatScaledParts(bytes.toDouble(), listOf("B", "KB", "MB", "GB", "TB"))
+    return parts.value to parts.unit
+}
+
+/**
+ * The session tile: how long this tunnel has been up, and what it carried.
+ *
+ * The clock is local — no probe, no poll — and it stops when the tunnel does;
+ * a disconnected page shows the zero it had before the first connect, greyed,
+ * rather than a remembered duration that would read as live.
+ */
+@Composable
+internal fun SessionTile(
+    connected: Boolean,
+    startedAt: Long?,
+    downlinkBytes: Long,
+    uplinkBytes: Long,
+    modifier: Modifier = Modifier,
+) {
+    val elapsed = if (connected && startedAt != null) {
+        val now = rememberOneSecondNow(startedAt, connected)
+        (now - startedAt).coerceAtLeast(0L)
+    } else {
+        0L
+    }
+    val traffic = downlinkBytes + uplinkBytes
+    Tile(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TileLabel(stringResource(R.string.dashboard_tile_session))
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = formatSessionDuration(elapsed),
+                style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
+                color = if (connected) StarveilColors.ink else StarveilColors.ink3,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = stringResource(
+                    R.string.dashboard_session_traffic,
+                    formatBytes(if (connected) traffic else 0L),
+                ),
+                style = StarveilType.labelSmall,
+                color = StarveilColors.ink3,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** One second, only while the tunnel is up: the clock is the only ticker here. */
+@Composable
+private fun rememberOneSecondNow(startedAt: Long, ticking: Boolean): Long {
+    var now by remember(startedAt) { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(startedAt, ticking) {
+        if (!ticking) return@LaunchedEffect
+        while (true) {
+            delay(1_000)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
+internal fun formatSessionDuration(elapsedMs: Long): String {
+    val seconds = (elapsedMs / 1_000L).coerceAtLeast(0L)
+    val h = seconds / 3_600L
+    val m = (seconds % 3_600L) / 60L
+    val s = seconds % 60L
+    return String.format(Locale.US, "%d:%02d:%02d", h, m, s)
+}
+
+/**
+ * The exit tile: one address, one line, five states.
+ *
+ * The address is the page's proof that traffic leaves where it should, but it
+ * is no longer the hero: it is a tile. The size gives way before the line
+ * does — 17sp down to 12sp, then a middle ellipsis — because a wrapped
+ * address breaks the grid and an end ellipsis hides the last groups that
+ * identify an IPv6 endpoint.
+ */
+@Composable
+internal fun ExitTile(
+    state: DashboardUiState,
+    verified: Boolean,
+    region: String?,
+    onCopy: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val connected = state.connectionState == ConnectionState.CONNECTED ||
+        state.connectionState == ConnectionState.WARNING
+    val mode = exitCardMode(
+        connected = connected,
+        hasLive = state.exit != null,
+        probeFailed = state.exitProbeFailed,
+        hasLast = state.lastExit != null,
+    )
+    val address = when (mode) {
+        ExitCardMode.LIVE -> state.exit?.address
+        ExitCardMode.LAST -> state.lastExit?.address
+        else -> null
+    }
+    val freshness = when (mode) {
+        ExitCardMode.LIVE -> freshnessOf(state.exit?.atEpochMs)
+        ExitCardMode.NOT_MEASURED -> stringResource(R.string.dashboard_exit_measuring)
+        ExitCardMode.FAILED -> stringResource(R.string.dashboard_exit_failed_short)
+        ExitCardMode.LAST -> stringResource(R.string.dashboard_exit_last_short)
+        ExitCardMode.NONE -> stringResource(R.string.dashboard_exit_offline_short)
+    }
+    Tile(
+        modifier = modifier,
+        onClick = address?.let { full -> { onCopy(full) } },
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TileLabel(
+                    text = stringResource(R.string.dashboard_exit_address),
+                    color = StarveilColors.ink2,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                if (mode == ExitCardMode.LIVE && verified) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(StarveilColors.ok),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val full = address ?: "—"
+                val font = ipFontSizeSp(full)
+                val charWidth = font * 0.62f
+                val maxChars = (maxWidth.value / charWidth).toInt().coerceAtLeast(4)
+                Text(
+                    text = if (address == null) full else middleEllipsis(compressIpv6(full), maxChars),
+                    style = StarveilType.numInline.copy(fontSize = font.sp),
+                    color = if (address == null) StarveilColors.ink3 else StarveilColors.ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = stringResource(
+                    R.string.dashboard_exit_meta,
+                    region ?: stringResource(R.string.dashboard_exit_region_none),
+                    freshness,
+                ),
+                style = StarveilType.labelSmall,
+                color = StarveilColors.ink3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun freshnessOf(atEpochMs: Long?): String {
+    if (atEpochMs == null || atEpochMs <= 0L) {
+        return stringResource(R.string.dashboard_exit_measuring)
+    }
+    val seconds = ((System.currentTimeMillis() - atEpochMs).coerceAtLeast(0L)) / 1_000L
+    return when {
+        seconds < 5L -> stringResource(R.string.dashboard_fresh_now)
+        seconds < 60L -> stringResource(R.string.dashboard_fresh_seconds, seconds.toInt())
+        else -> stringResource(R.string.dashboard_fresh_minutes, (seconds / 60L).toInt())
+    }
+}
+
+/** The IP's size: the largest step that still leaves room for the groups. */
+internal fun ipFontSizeSp(address: String): Float = when (address.length) {
+    in 0..15 -> 17f
+    in 16..20 -> 15f
+    in 21..28 -> 13f
+    else -> 12f
+}
+
+/**
+ * The recent nodes, as chips: at most two, one line, no header.
+ *
+ * History is still kept in full — this is a display cut, not a retention rule.
+ * The full list lives in the switch sheet.
+ */
+@Composable
+internal fun RecentChips(
+    nodes: List<RecentNodeUi>,
+    onSelect: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (nodes.isEmpty()) return
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+    ) {
+        nodes.take(2).forEach { node ->
+            RecentChip(
+                node = node,
+                onClick = { onSelect(node.profile.id) },
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecentChip(node: RecentNodeUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(StarveilShapes.chip)
+            .background(StarveilColors.card)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = middleEllipsis(node.profile.displayName(), 16),
+            style = StarveilType.label,
+            color = StarveilColors.ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = node.health?.emaMs?.let { "$it ms" }
+                ?: stringResource(R.string.dashboard_chip_untested),
+            style = StarveilType.techSmall,
+            color = StarveilColors.ink3,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * A string cut in the middle, by code points.
+ *
+ * The head keeps a little more than the tail: a node name's protocol prefix
+ * and its endpoint are both identifying, while the middle is usually a city
+ * repeated. A surrogate pair is never split.
+ */
+internal fun middleEllipsis(text: String, maxCodePoints: Int): String {
+    if (maxCodePoints <= 0) return ""
+    val count = text.codePointCount(0, text.length)
+    if (count <= maxCodePoints) return text
+    if (maxCodePoints == 1) return "…"
+    val keep = maxCodePoints - 1
+    val headCount = (keep + 1) / 2
+    val tailCount = keep - headCount
+    val headEnd = text.offsetByCodePoints(0, headCount)
+    val tailStart = text.offsetByCodePoints(0, count - tailCount)
+    return text.substring(0, headEnd) + "…" + text.substring(tailStart)
+}
+
+/**
+ * IPv6 in its compressed form, so the longest addresses still fit.
+ *
+ * Only a literal IPv6 is touched: an IPv4 address, a host name or something
+ * already compressed is returned unchanged.
+ */
+internal fun compressIpv6(address: String): String {
+    if (!address.contains(':')) return address
+    if (address.contains("::")) return address
+    val groups = address.split(':')
+    if (groups.size != 8) return address
+    var bestStart = -1
+    var bestLength = 0
+    var i = 0
+    while (i < groups.size) {
+        if (groups[i] == "0") {
+            var j = i
+            while (j < groups.size && groups[j] == "0") j++
+            if (j - i > bestLength) {
+                bestStart = i
+                bestLength = j - i
+            }
+            i = j
+        } else {
+            i++
+        }
+    }
+    if (bestLength < 2) return address
+    val head = groups.take(bestStart).joinToString(":")
+    val tail = groups.drop(bestStart + bestLength).joinToString(":")
+    return "$head::$tail"
+}

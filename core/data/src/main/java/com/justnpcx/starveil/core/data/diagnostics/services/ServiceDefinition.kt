@@ -20,6 +20,14 @@ enum class ServiceStatus {
     FAILED,
     /** The region is refused by law or by the service's own policy. */
     UNSUPPORTED_REGION,
+    /**
+     * The service answered, and said this looks like a proxy or VPN.
+     *
+     * Streaming services are the case: a residential check can pass while the
+     * page still refuses to play. That is neither "blocked" (the request went
+     * through) nor "restricted" (a login wall); it is the exit being named.
+     */
+    DISALLOWED_ISP,
     UNAVAILABLE,
 }
 

@@ -32,7 +32,10 @@ object ServiceClassifier {
             code in 200..299 -> {
                 val host = hostOf(response.finalUrl)
                 if (host == null || service.allowedHosts.any { host == it || host.endsWith(".$it") }) {
-                    ServiceStatus.AVAILABLE
+                    // A 200 from the service can still be a refusal: streaming
+                    // and AI services answer 200 with a page that names the
+                    // exit. The body is the only place that verdict lives.
+                    bodyVerdict(response.bodyPrefix) ?: ServiceStatus.AVAILABLE
                 } else {
                     // A 200 from somewhere else is a login wall or a local
                     // landing page, not the service.
@@ -46,6 +49,43 @@ object ServiceClassifier {
             else -> ServiceStatus.FAILED
         }
     }
+
+    /**
+     * The refusal a 200 page can carry, or null when it carries none.
+     *
+     * Ordered: a proxy banner usually also mentions the region, and the proxy
+     * is the more specific finding. Matching is case-insensitive and on the
+     * first few hundred characters — enough for a landing page, and never a
+     * full body parse.
+     */
+    private fun bodyVerdict(body: String): ServiceStatus? {
+        if (body.isBlank()) return null
+        val text = body.lowercase()
+        if (PROXY_MARKERS.any { text.contains(it) }) return ServiceStatus.DISALLOWED_ISP
+        if (REGION_MARKERS.any { text.contains(it) }) return ServiceStatus.UNSUPPORTED_REGION
+        return null
+    }
+
+    /** What a streaming or AI service says when it has recognised a VPN exit. */
+    private val PROXY_MARKERS = listOf(
+        "you seem to be using a proxy",
+        "you seem to be using an unblocker",
+        "using a vpn or proxy",
+        "proxy or unblocker",
+        "disable your vpn",
+        "turn off your vpn",
+        "proxy detected",
+    )
+
+    /** What a service says when the country itself is refused. */
+    private val REGION_MARKERS = listOf(
+        "not available in your country",
+        "not available in your region",
+        "isn't available in your country",
+        "is not available in your country",
+        "unsupported region",
+        "not available in this region",
+    )
 
     private fun hostOf(url: String): String? = runCatching {
         URL(url).host.lowercase()

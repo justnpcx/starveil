@@ -16,14 +16,14 @@
 | 5 | revoked | — | 不适用 | 同上 |
 | 6 | noServers | `NO_SERVERS` | 已接线 | 有订阅但没有节点 |
 | 7 | vpnTaken | `VPN_TAKEN` | 不适用 | 需区分"被别的 VPN 占用"与"未授权"，`VpnService.prepare` 对两者都返回非空，无法可靠区分；按裁决 6 不接线 |
-| 8 | vpnLost | `VPN_LOST` | 已接线 | 内核返回 `BLOCKED` 时映射到此态 |
+| 8 | vpnLost | `VPN_LOST` | 已接线 | 仅系统收回隧道时；Kill Switch / 站点锁的主动阻断走 `BLOCKED` |
 | 9 | vpnDenied | `VPN_DENIED` | 已接线 | `VpnService.prepare != null` |
 | 10 | portal | `PORTAL` | 已接线 | 断开时低频跑 `PortalProbe`（90s），命中即显示 |
 | 11 | offline | `OFFLINE` | 已接线 | `ConnectivityManager` 默认网络回调 |
 | 12 | clock | `CLOCK_SKEW` | 已接线 | 断开时低频跑 `ClockProbe`（90s），偏差超阈值即显示 |
 | 13 | expired | `EXPIRED` | 已接线 | 首页读 `subscriptionUsage` 的 `expire`，与当前目标所属分组对应 |
 | 14 | exhausted | `QUOTA_EXHAUSTED` | 已接线 | 同上，`usedBytes >= totalBytes` 即显示 |
-| 15 | ending | `ENDING` | 已接线 | 断开进行中（`isBusy` 且未连接） |
+| 15 | ending | — | 不适用 | 断开在连接态内完成，没有可观察的 ending 窗口；该态已删 |
 | 16 | off | `OFF` | 已接线 | 正常未连接 |
 | 17 | paused | — | 不适用 | Starveil 没有"暂停隧道"概念；断开即断开 |
 | 18 | verifying | `VERIFYING` | 已接线 | 隧道已起、出口探针未回 |
@@ -37,7 +37,7 @@
 | 26 | grace | — | 不适用 | 提供商宽限期，同 #3 |
 | 27 | on | `ON` | 已接线 | 连接 + 出口探针通过（verified） |
 
-合计：19 个状态；已接线 17，不适用 9（含 VPN_TAKEN，理由见 #7）。
+合计：19 个状态（`ENDING` 删除、新增 `BLOCKED`）；已接线 17，不适用 9（含 VPN_TAKEN，理由见 #7）。
 
 ## 2. 主动作与修复
 
@@ -72,6 +72,8 @@
 ## 4. 已验证
 
 `verified` 只在"连接已建立且出口探针通过"时为 true。探针沿用已有的 `ExitProbe`（5s 超时、经隧道、取出口 IP），不新增第二条验证路径。出口卡的 `LIVE` 在 verified 后变为 `VERIFIED`。
+
+**探针预算偏差（已裁定）**：`ExitProbe` 是 5s × 3 个端点（最坏 15s），任务书写的是 10s。取 5s：三个端点串行，单点 10s 会让一次全失败等 30s，而 5s 已覆盖 TLS+DNS 的常见上限；真实失败在 15s 内给出，与出口卡的 30s 刷新周期一致。不再改预算。
 
 ## 5. 未做 / 待接
 

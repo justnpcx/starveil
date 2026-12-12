@@ -1,6 +1,5 @@
 package com.justnpcx.starveil.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -128,13 +127,11 @@ fun DnsLogScreen(
                             color = StarveilColors.ink,
                         )
                         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                        Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.lg)) {
-                            TextButton(onClick = viewModel::refresh) {
-                                Text(stringResource(R.string.dns_log_refresh))
-                            }
-                            TextButton(onClick = viewModel::clear) {
-                                Text(stringResource(R.string.dns_log_clear))
-                            }
+                        // No refresh button: the view model ticks every two
+                        // seconds while the page is open, so the one control
+                        // that mattered was the one that clears.
+                        TextButton(onClick = viewModel::clear) {
+                            Text(stringResource(R.string.dns_log_clear))
                         }
                     }
                 }

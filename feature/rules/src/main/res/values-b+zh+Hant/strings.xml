@@ -68,6 +68,7 @@
     <string name="rules_preset_direct_desc">全部直連；隧道仍在，但不轉發任何流量。</string>
     <string name="rules_block_ads_title">去廣告</string>
     <string name="rules_block_ads_desc">攔截廣告網域，可與上面的任一預設疊加。</string>
+    <string name="rules_lan_footnote">區域網路直連在以上每個模式下都生效。</string>
     <string name="rules_effective_count">目前生效 %1$d 條規則（%2$d 條系統 + %3$d 條自建）</string>
     <string name="rules_effective_count_system">目前生效 %1$d 條系統規則</string>
     <string name="rules_effective_expand">展開</string>
@@ -117,6 +118,13 @@
     <string name="scenes_empty_title">還沒有場景</string>
     <string name="scenes_empty_body">場景在網路匹配時自動應用路由預設——家裡 Wi-Fi，或者行動數據。</string>
     <string name="scenes_delete">刪除</string>
+    <string name="scenes_active">生效中</string>
+    <string name="scenes_group_trigger">觸發條件</string>
+    <string name="scenes_group_action">動作</string>
+    <string name="scenes_group_target">節點</string>
+    <string name="scenes_delete_title">刪除場景？</string>
+    <string name="scenes_delete_body">%1$s 將不再觸發任何切換。</string>
+    <string name="scenes_cancel">取消</string>
     <string name="scenes_new">新增場景</string>
     <string name="scenes_edit">編輯場景</string>
     <string name="scenes_name">名稱</string>
@@ -129,8 +137,9 @@
     <string name="scenes_preset">路由預設</string>
     <string name="scenes_target">節點</string>
     <string name="scenes_target_keep">保持目前節點不變</string>
+    <string name="scenes_target_search">搜尋節點</string>
+    <string name="scenes_target_empty">沒有符合的節點。</string>
     <string name="scenes_save">儲存</string>
-    <string name="scenes_cancel">取消</string>
     <string name="scenes_permission_title">讀取 Wi-Fi 名稱需要位置權限</string>
     <string name="scenes_permission_body">僅用於辨識你目前連線的 Wi-Fi 名稱，供場景匹配。不記錄、不上傳，也不採集位置軌跡。拒絕後場景仍可按行動數據或「任意 Wi-Fi」觸發。</string>
     <string name="scenes_permission_grant">允許</string>
@@ -161,6 +170,10 @@
     <string name="site_lock_domains">網域</string>
     <string name="site_lock_domains_hint">每行一個，或用逗號分隔</string>
     <string name="site_lock_node">節點</string>
+    <string name="site_lock_invalid_target">不是網域或 CIDR——不能只鎖一個 IP</string>
+    <string name="site_lock_duplicate">其中一項已被鎖定</string>
+    <string name="site_lock_node_search">搜尋節點</string>
+    <string name="site_lock_node_empty">沒有符合的節點</string>
     <string name="site_lock_delete">刪除</string>
     <string name="site_lock_invalid">%1$s 已不存在——這些站點被封鎖</string>
     <string name="site_lock_applying">正在把鎖定套用到目前通道…</string>

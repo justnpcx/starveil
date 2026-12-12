@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -176,6 +177,12 @@ data class DashboardUiState(
 
     /** The selected subscription's traffic allowance is spent. */
     val quotaExhausted: Boolean = false,
+
+    /** The selected subscription's last reported quota, when it has one. */
+    val subscriptionUsage: com.justnpcx.starveil.core.model.SubscriptionUserInfo? = null,
+
+    /** What that quota is doing, from the stored daily readings. */
+    val forecast: com.justnpcx.starveil.core.model.TrafficForecast? = null,
 ) {
     /**
      * What the core draws.
@@ -469,6 +476,31 @@ class DashboardViewModel @Inject constructor(
         nodeHealth.record(id, info.rttMs, info.atEpochMs, WEIGHT_FULL)
     }
 
+    /**
+     * The forecast for one subscription, or null when there is nothing to
+     * forecast. Same calculator the profiles page uses, so the two surfaces
+     * cannot disagree about the same quota.
+     */
+    private suspend fun forecastFor(groupId: Long): com.justnpcx.starveil.core.model.TrafficForecast? {
+        val info = preferences.subscriptionUsage.first()[groupId] ?: return null
+        val total = info.totalBytes ?: return null
+        val history = preferences.usageHistory(groupId).map {
+            com.justnpcx.starveil.core.model.UsageReading(it.epochDay, it.usedBytes)
+        }
+        val expireDay = info.expireEpochSeconds?.let { seconds ->
+            java.time.Instant.ofEpochSecond(seconds)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate()
+                .toEpochDay()
+        }
+        return com.justnpcx.starveil.core.model.TrafficForecastCalculator.forecast(
+            readings = history,
+            totalBytes = total,
+            expireEpochDay = expireDay,
+            todayEpochDay = java.time.LocalDate.now().toEpochDay(),
+        )
+    }
+
     init {
         // The exit is a fact about the outside world, asked on a slow loop while
         // connected and foregrounded — paused during backgrounding.
@@ -502,7 +534,14 @@ class DashboardViewModel @Inject constructor(
                         nodes.firstOrNull { it.id == target.id }?.groupId ?: 0L
                     ConnectionTarget.None -> 0L
                 }
-                val info = usage[groupId]
+                groupId to usage[groupId]
+            }.distinctUntilChanged().collect { (groupId, info) ->
+                // The forecast reads the stored daily readings, which is disk
+                // work; it is computed only when the quota or the target
+                // changes, not on every frame.
+                val forecast = info
+                    ?.takeIf { it.totalBytes != null }
+                    ?.let { forecastFor(groupId) }
                 val nowSeconds = System.currentTimeMillis() / 1_000L
                 val expired = info?.expireEpochSeconds?.let { it <= nowSeconds } == true
                 val exhausted = info?.let {
@@ -510,10 +549,13 @@ class DashboardViewModel @Inject constructor(
                     val used = it.usedBytes
                     total != null && used != null && used >= total
                 } == true
-                expired to exhausted
-            }.collect { (expired, exhausted) ->
                 _uiState.update {
-                    it.copy(subscriptionExpired = expired, quotaExhausted = exhausted)
+                    it.copy(
+                        subscriptionUsage = info,
+                        forecast = forecast,
+                        subscriptionExpired = expired,
+                        quotaExhausted = exhausted,
+                    )
                 }
             }
         }

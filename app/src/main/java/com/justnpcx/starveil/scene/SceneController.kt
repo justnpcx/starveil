@@ -193,6 +193,9 @@ class SceneController @Inject constructor(
         nowMs: Long,
         subnetsChanged: Boolean = false,
     ) {
+        // Even when nothing needs rebuilding, the matched scene is the one in
+        // force; the list marks it.
+        applyState.lastSceneId = scene.id
         val presetChanged = preferences.routePreset.first() != scene.preset
         // A scene that is already in force has nothing to do. Without this the
         // callback at app start re-applies the same policy five seconds later
