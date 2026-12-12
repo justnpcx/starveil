@@ -1,7 +1,17 @@
-# 24 · RainClash Top 5 接续书（T1 已落地，T2–T5 待做）
+# 24 · RainClash Top 5 接续书（T1、T2、T3 已落地；T4–T5 待做）
 
 > 本文件是给下一次会话的自包含接续件：列明已完成项（勿重做）、剩余项、入口文件与已知风险。
 > 分支：`feat/rainclash-top5`，切自 `feat/ui-review-fixes` 的尖端 `c482674`（PR #80 未合并，基线必须含 D1–D7）。PR #80 合并后，本分支 rebase 到 `main` 即可。
+
+## 已完成
+
+**T1 PowerFace**（`power/PowerFace.kt` + 首页接线 + `docs/23` 映射表）
+**T2a 模型与脱敏**（`doctor/Finding.kt`、`DiagnosticReport.kt`、`diagnostics/Redactor.kt`；bundle 与 crash 均委托）
+**T2b 探针**（`probes/ClockProbe`、`PortalProbe`、`PathVerification`、`KernelFailure`、`ProbeFindings`）
+**T2c 环境扫描**（`probes/EnvironmentScanner` + `EnvironmentRules`）
+**T2d 一键修复**（`doctor/FixRunner.kt`、`TunnelControl`、`DoctorModule`；Doctor 卡有 "Fix everything"）
+**T3 服务可用性**（`services/ServiceDefinition.kt`、`ServiceChecker.kt`；诊断页 Services 卡，手动触发）
+**首页矮窗口修复**：内容高度 <620dp 时挂回滚动（电视 540dp），手机不受影响
 
 ## 已完成：T1 智能电源键（PowerFace）
 
@@ -11,7 +21,7 @@
 - 27 态映射表与"仅模型/不适用"清单：`docs/23-rainclash-t1-powerface.md`。
 - 未接：`VPN_TAKEN`（无法可靠检测）、`PORTAL`/`CLOCK_SKEW`（等 T2b）、`EXPIRED`/`QUOTA_EXHAUSTED`（等 T4a）、`DIRECT`（首页未读预设）。自愈阶梯第 2/3 级需要内核 hook。
 
-## 剩余：T2 诊断医生（建议 T2a → T2d）
+## 已落地：T2 诊断医生（保留本节作为设计说明）
 
 **T2a 模型与报告**
 - 入口：`core/data/diagnostics/DiagnosticBundle.kt`（已有文本 bundle，无结构化模型）。
@@ -37,7 +47,7 @@
 - `system`/`manual` 只给入口（设置页、系统 VPN 设置），不自动跳。
 - 依赖：T2a 的模型 + T2b 的验证。
 
-## 剩余：T3 服务可用性检查
+## 已落地：T3 服务可用性检查（保留本节作为设计说明）
 
 - 入口：`core/data/network/ExitProbe.kt` 是现成的"经隧道发一个请求"的样板。
 - 服务清单：Google / YouTube / ChatGPT / Netflix，URL 与判定规则集中在一个 Kotlin 对象里，便于后续配置。
