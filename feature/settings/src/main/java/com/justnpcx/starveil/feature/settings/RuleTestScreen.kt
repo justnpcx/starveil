@@ -350,7 +350,9 @@ class RuleTestViewModel @Inject constructor(
         return DoctorUi(
             running = false,
             ran = true,
-            findings = findings,
+            // Critical first, as the report orders them: the card and the
+            // shared text must not disagree about what matters most.
+            findings = report.ordered,
             autoFixes = report.autoRemedies().size,
             report = report.render(secrets = secrets),
         )
@@ -524,6 +526,14 @@ fun RuleTestScreen(
     var query by remember { mutableStateOf("") }
     val context = LocalContext.current
 
+    // A doctor that has to be asked is a doctor nobody runs. One check when
+    // the page opens; the button re-runs it.
+    LaunchedEffect(Unit) {
+        if (!viewModel.doctor.value.ran && !viewModel.doctor.value.running) {
+            viewModel.runDoctor()
+        }
+    }
+
     // The ring only changes while something resolves, so the card reads it on a
     // slow tick rather than making every lookup flow into the UI.
     LaunchedEffect(Unit) {
@@ -627,6 +637,20 @@ fun RuleTestScreen(
                                             )
                                         }
                                         .padding(vertical = StarveilSpacing.xs),
+                                )
+                            } else if (
+                                remedy != null &&
+                                remedy.kind ==
+                                com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.MANUAL
+                            ) {
+                                // Advice is not a link, but it is still the
+                                // answer: hiding it left a finding with no way
+                                // out at all.
+                                Text(
+                                    text = remedy.title,
+                                    style = StarveilType.label,
+                                    color = StarveilColors.ink2,
+                                    modifier = Modifier.padding(top = StarveilSpacing.xs),
                                 )
                             }
                         }
