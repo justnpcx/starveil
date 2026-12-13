@@ -108,6 +108,13 @@ class StarveilPlatformInterface(
 
     override fun checkPlatformShell() {}
 
+    /**
+     * 1.14.9 asks whether the app came from a store; it gates store-only
+     * behaviour the kernel does not need here. Starveil is sideloaded, so the
+     * honest answer is no.
+     */
+    override fun underAppStore(): Boolean = false
+
     override fun clearDNSCache() {}
 
     override fun closeNeighborMonitor(listener: NeighborUpdateListener) {}

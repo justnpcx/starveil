@@ -10,6 +10,11 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ### Changed
 
+- **Kernel sync:** sing-box 1.14.8 → 1.14.9. The six Starveil patches replayed
+  cleanly onto upstream `v1.14.9` (fork branch `starveil-1.14.9`, commit
+  `f52692ea6`); libbox was rebuilt for arm64-v8a, armeabi-v7a and x86_64. The
+  core reports `1.14.9-f52692ea6`; the checked-in AAR is sha256
+  `1baaabf5…` (58.6 MB), and the arm64 `libbox.so` grew by 28 KB (+0.05%).
 - **One ruler for every control.** A primary action is 52dp of solid confirm,
   a secondary is 48dp outlined, a text action owns 48dp of touch, and a chip is
   36dp tall with a 48dp target. Segmented controls and matcher tiles are the
