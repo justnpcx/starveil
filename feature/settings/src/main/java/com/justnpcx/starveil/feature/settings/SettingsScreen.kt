@@ -260,9 +260,41 @@ fun SettingsScreen(
             "advanced", "token", "api", "subscription", "订阅", "高级",
         ),
     )
+    // The groups that split off in the I round keep their own keys: searching
+    // "DNS" must not light the kill switch, and searching "privacy" must not
+    // light the local API.
+    val showReconnect = matches(
+        listOf(
+            stringResource(R.string.settings_group_reconnect),
+            stringResource(R.string.auto_reconnect_title),
+            stringResource(R.string.auto_reconnect_desc),
+            stringResource(R.string.auto_switch_title),
+            stringResource(R.string.auto_switch_desc),
+            stringResource(R.string.settings_interrupt_title),
+            stringResource(R.string.settings_interrupt_desc),
+            "reconnect", "auto switch", "重连", "自动切换",
+        ),
+    )
+    val showDns = matches(
+        listOf(
+            stringResource(R.string.settings_group_dns),
+            stringResource(R.string.settings_dns_metrics_title),
+            stringResource(R.string.settings_dns_metrics_desc),
+            "dns", "sampling", "采样",
+        ),
+    )
+    val showPrivacy = matches(
+        listOf(
+            stringResource(R.string.settings_group_privacy),
+            stringResource(R.string.crash_reports_title),
+            stringResource(R.string.crash_reports_desc),
+            stringResource(R.string.settings_privacy_policy_title),
+            "privacy", "crash", "隐私", "崩溃",
+        ),
+    )
     val nothingMatches = q.isNotBlank() &&
-        !showGeneral && !showAppearance && !showConnection && !showRouting &&
-        !showBackup && !showAdvanced
+        !showGeneral && !showAppearance && !showConnection && !showReconnect &&
+        !showDns && !showRouting && !showBackup && !showAdvanced && !showPrivacy
 
     Column(
         modifier = Modifier
@@ -385,8 +417,10 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // ---- Reconnect -----------------------------------------------------
+        if (showReconnect) {
         // One card, three switches: the question is "what should the app do
         // when the tunnel falls over", and the Kill Switch card asks a
         // different one.
@@ -416,8 +450,10 @@ fun SettingsScreen(
                 onCheckedChange = viewModel::setInterruptOnNodeSwitch,
             )
         }
+        }
 
         // ---- DNS -----------------------------------------------------------
+        if (showDns) {
         // A preference, not a diagnostic: it decides whether lookups are
         // timed at all. Moved out of the diagnostics page so that page is
         // about answers, and this one about choices.
@@ -430,7 +466,6 @@ fun SettingsScreen(
                 onCheckedChange = viewModel::setDnsMetricsEnabled,
             )
         }
-
         }
 
         // ---- Background ----------------------------------------------------
@@ -574,6 +609,7 @@ fun SettingsScreen(
                     }
                 }
             }
+            if (showPrivacy) {
             StarveilGroupHeader(stringResource(R.string.settings_group_privacy))
             SettingsCard {
                 // The switch the privacy policy promises: "off means nothing
@@ -591,6 +627,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_privacy_policy_title),
                     onClick = onOpenPrivacy,
                 )
+            }
             }
         }
 
