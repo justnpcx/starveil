@@ -38,10 +38,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.model.NodeHealth
+import com.justnpcx.starveil.core.model.isReliable
+import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.model.TrafficForecast
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.ui.components.ConnectionState
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -209,14 +212,17 @@ internal fun NodeTile(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
-            LatencyPill(health?.emaMs)
+            LatencyPill(health)
         }
     }
 }
 
 @Composable
-private fun LatencyPill(emaMs: Long?) {
-    val tone = latencyTone(emaMs)
+private fun LatencyPill(health: NodeHealth?) {
+    val emaMs = health?.emaMs
+    val tone = latencyColor(
+        latencyGrade(emaMs, health?.isReliable() ?: true),
+    )
     val label = emaMs?.let { "$it ms" } ?: stringResource(R.string.dashboard_chip_untested)
     Box(
         modifier = Modifier
@@ -231,14 +237,6 @@ private fun LatencyPill(emaMs: Long?) {
             maxLines = 1,
         )
     }
-}
-
-@Composable
-internal fun latencyTone(emaMs: Long?): Color = when {
-    emaMs == null -> StarveilColors.ink3
-    emaMs <= 90L -> StarveilColors.ok
-    emaMs <= 180L -> StarveilColors.warn
-    else -> StarveilColors.err
 }
 
 /**

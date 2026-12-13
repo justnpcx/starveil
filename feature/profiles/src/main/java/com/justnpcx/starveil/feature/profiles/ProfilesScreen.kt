@@ -40,6 +40,7 @@ import com.justnpcx.starveil.core.ui.components.LatencySparkline
 import com.justnpcx.starveil.core.ui.components.NodeHealthChart
 import com.justnpcx.starveil.core.ui.components.CardTone
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
@@ -159,6 +160,7 @@ import com.justnpcx.starveil.core.model.StageNote
 import com.justnpcx.starveil.core.model.StageOutcome
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
@@ -1936,14 +1938,11 @@ private fun CardIconButton(
 @Composable
 private fun LatencyPill(reading: LatencyReading) {
     val (bed, ink) = when (reading) {
-        is LatencyReading.Value -> when {
-            // Fast but unreliable is not green: a node that answers quickly
-            // and drops the rest of the window is not a healthy node.
-            reading.ms <= 90 && reading.reliable ->
-                StarveilColors.ok.copy(alpha = 0.12f) to StarveilColors.ok
-            reading.ms <= 180 || !reading.reliable ->
-                StarveilColors.warn.copy(alpha = 0.13f) to StarveilColors.warn
-            else -> StarveilColors.err.copy(alpha = 0.12f) to StarveilColors.err
+        is LatencyReading.Value -> {
+            // The same grade the picker and the home tile use; a fast reading
+            // from an unreliable window is never green.
+            val tone = latencyColor(latencyGrade(reading.ms, reading.reliable))
+            tone.copy(alpha = 0.12f) to tone
         }
         LatencyReading.Timeout ->
             StarveilColors.err.copy(alpha = 0.12f) to StarveilColors.err

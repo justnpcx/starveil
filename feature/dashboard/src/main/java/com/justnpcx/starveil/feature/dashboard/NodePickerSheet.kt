@@ -52,11 +52,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.justnpcx.starveil.core.model.ProxyGroup
+import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.NodeChoiceSection
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
+import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
@@ -405,27 +407,24 @@ private fun PickerRow(
 @Composable
 private fun LatencyPill(node: PickerNodeUi) {
     val ms = node.health?.emaMs ?: node.profile.latencyMs.takeIf { it >= 0 }
-    val (bed, ink, text) = when {
-        ms == null -> Triple(
-            StarveilColors.sunken,
-            StarveilColors.ink2,
-            stringResource(R.string.dashboard_recent_untested),
-        )
-        ms <= 90 -> Triple(
-            StarveilColors.ok.copy(alpha = 0.12f),
-            StarveilColors.ok,
-            stringResource(R.string.dashboard_recent_health, ms),
-        )
-        ms <= 180 -> Triple(
-            StarveilColors.warn.copy(alpha = 0.13f),
-            StarveilColors.warn,
-            stringResource(R.string.dashboard_recent_health, ms),
-        )
-        else -> Triple(
-            StarveilColors.err.copy(alpha = 0.12f),
-            StarveilColors.err,
-            stringResource(R.string.dashboard_recent_health, ms),
-        )
+    val grade = com.justnpcx.starveil.core.model.latencyGrade(
+        ms,
+        node.health?.isReliable() ?: true,
+    )
+    val ink = if (grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN) {
+        StarveilColors.ink2
+    } else {
+        latencyColor(grade)
+    }
+    val bed = if (grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN) {
+        StarveilColors.sunken
+    } else {
+        ink.copy(alpha = 0.12f)
+    }
+    val text = if (ms == null) {
+        stringResource(R.string.dashboard_recent_untested)
+    } else {
+        stringResource(R.string.dashboard_recent_health, ms)
     }
     Text(
         text = text,
