@@ -1338,4 +1338,12 @@ private object NoSiteLocks : com.justnpcx.starveil.core.data.dao.SiteLockDao {
     override suspend fun insert(lock: com.justnpcx.starveil.core.data.entity.SiteLockEntity): Long = 0L
 
     override suspend fun delete(id: Long) = Unit
+
+    override suspend fun update(
+        id: Long,
+        domains: String,
+        name: String,
+        server: String,
+        port: Int,
+    ) = Unit
 }
