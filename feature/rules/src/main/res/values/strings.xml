@@ -47,6 +47,11 @@
     <string name="rules_flow_no_match_title">No matching connections</string>
     <string name="rules_flow_no_match_body">Try a shorter search.</string>
     <string name="rules_save">Save</string>
+    <string name="rules_discard_title">Discard changes?</string>
+    <string name="rules_discard_body">The edits to this rule are not saved.</string>
+    <string name="rules_discard_action">Discard</string>
+    <string name="rules_discard_keep">Keep editing</string>
+    <string name="rules_editor_unavailable">This rule is no longer here.</string>
     <string name="rules_field_value">Match value</string>
     <string name="rules_more">More settings</string>
     <string name="rules_cancel">Cancel</string>

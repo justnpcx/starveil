@@ -18,7 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,6 +71,11 @@ fun RuleEditorScreen(
     val existing = remember(state.rules, ruleId) {
         if (ruleId == 0L) null else state.rules.firstOrNull { it.id == ruleId }
     }
+    // "existing == null" means three different things: a new rule, a row the
+    // page is still loading, and a row that is gone. Only the first may save
+    // as an insert; the other two must not create a duplicate.
+    val editing = ruleId != 0L
+    val unavailable = editing && existing == null
 
     var kind by remember { mutableStateOf(MatcherKind.DOMAIN_SUFFIX) }
     var value by remember { mutableStateOf("") }
@@ -104,12 +111,21 @@ fun RuleEditorScreen(
     }
 
     fun save() {
+        if (unavailable) return
         val problem = validate()
         if (problem != null) {
             error = problem
             return
         }
-        val trimmed = value.trim()
+        // Domains are case-insensitive; the stored matcher should be too, so
+        // two rules that differ only in case cannot exist.
+        val trimmed = value.trim().let {
+            if (kind == MatcherKind.DOMAIN || kind == MatcherKind.DOMAIN_SUFFIX) {
+                it.lowercase()
+            } else {
+                it
+            }
+        }
         if (existing == null) {
             viewModel.add(kind, trimmed, action)
         } else {
@@ -117,6 +133,21 @@ fun RuleEditorScreen(
         }
         onDone()
     }
+
+    // Leaving with edits asks once; a form that silently drops them is the
+    // worse answer.
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val dirty = if (existing != null) {
+        kind != existing.matcher.kind ||
+            value.trim() != existing.matcher.value ||
+            action != existing.action
+    } else {
+        value.isNotBlank()
+    }
+    fun close() {
+        if (dirty) confirmDiscard = true else onDone()
+    }
+    androidx.activity.compose.BackHandler { close() }
 
     Column(
         modifier = Modifier
@@ -134,12 +165,12 @@ fun RuleEditorScreen(
             StarveilIconAction(
                 icon = StarveilIcons.Back,
                 contentDescription = stringResource(R.string.rules_cancel),
-                onClick = onDone,
+                onClick = { close() },
                 tint = StarveilColors.ink,
             )
             Text(
                 text = stringResource(
-                    if (existing == null) R.string.rules_new else R.string.rules_edit_title,
+                    if (!editing) R.string.rules_new else R.string.rules_edit_title,
                 ),
                 style = StarveilType.pageTitle,
                 color = StarveilColors.ink,
@@ -154,6 +185,14 @@ fun RuleEditorScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = StarveilSpacing.pageMargin),
         ) {
+            if (unavailable) {
+                Text(
+                    text = stringResource(R.string.rules_editor_unavailable),
+                    style = StarveilType.label,
+                    color = StarveilColors.errText,
+                    modifier = Modifier.padding(vertical = StarveilSpacing.md),
+                )
+            }
             SectionLabel(stringResource(R.string.rules_match_label))
             MatcherGrid(selected = kind, onSelect = { kind = it })
 
@@ -204,16 +243,40 @@ fun RuleEditorScreen(
             StarveilButton(
                 text = stringResource(R.string.rules_cancel),
                 secondary = true,
-                onClick = onDone,
+                onClick = { close() },
                 modifier = Modifier.weight(1f),
             )
             StarveilButton(
                 text = stringResource(R.string.rules_save),
                 confirm = true,
+                enabled = !unavailable,
                 onClick = { save() },
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text(stringResource(R.string.rules_discard_title)) },
+            text = { Text(stringResource(R.string.rules_discard_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDiscard = false
+                        onDone()
+                    },
+                ) {
+                    Text(stringResource(R.string.rules_discard_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) {
+                    Text(stringResource(R.string.rules_discard_keep))
+                }
+            },
+        )
     }
 }
 

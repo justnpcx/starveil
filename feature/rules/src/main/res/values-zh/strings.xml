@@ -44,6 +44,11 @@
     <string name="rules_flow_no_match_title">没有匹配的连接</string>
     <string name="rules_flow_no_match_body">试试更短的关键词。</string>
     <string name="rules_save">保存</string>
+    <string name="rules_discard_title">放弃修改？</string>
+    <string name="rules_discard_body">这条规则的修改尚未保存。</string>
+    <string name="rules_discard_action">放弃</string>
+    <string name="rules_discard_keep">继续编辑</string>
+    <string name="rules_editor_unavailable">这条规则已不存在。</string>
     <string name="rules_field_value">匹配值</string>
     <string name="rules_more">更多设置</string>
     <string name="rules_cancel">取消</string>

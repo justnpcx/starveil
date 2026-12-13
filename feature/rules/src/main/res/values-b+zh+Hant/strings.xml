@@ -44,6 +44,11 @@
     <string name="rules_flow_no_match_title">沒有匹配的連線</string>
     <string name="rules_flow_no_match_body">試試更短的關鍵字。</string>
     <string name="rules_save">儲存</string>
+    <string name="rules_discard_title">放棄修改？</string>
+    <string name="rules_discard_body">這條規則的修改尚未儲存。</string>
+    <string name="rules_discard_action">放棄</string>
+    <string name="rules_discard_keep">繼續編輯</string>
+    <string name="rules_editor_unavailable">這條規則已不存在。</string>
     <string name="rules_field_value">匹配值</string>
     <string name="rules_more">更多設定</string>
     <string name="rules_cancel">取消</string>
