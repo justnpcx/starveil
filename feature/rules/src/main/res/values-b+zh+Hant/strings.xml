@@ -65,6 +65,7 @@
     <string name="rules_move_up">上移</string>
     <string name="rules_move_down">下移</string>
     <string name="rules_preset_title">繞過中國大陸</string>
+    <string name="rules_mode_not_in_force">規則集驗證失敗，此模式未生效。</string>
     <string name="rules_preset_desc">中國大陸網站直連，其餘走代理</string>
     <string name="rules_preset_unavailable">規則檔案未就緒，連線時不啟用</string>
     <string name="rules_preset_proxy_title">全域代理</string>

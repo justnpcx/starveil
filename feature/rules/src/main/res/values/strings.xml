@@ -70,6 +70,7 @@
     <!-- The mainland preset. The description is the whole explanation: what
          "direct" and "proxy" mean is already on every rule row above. -->
     <string name="rules_preset_title">Bypass mainland China</string>
+    <string name="rules_mode_not_in_force">The rule set failed, so this mode is not in force.</string>
     <string name="rules_preset_desc">Domestic sites direct, everything else through the proxy.</string>
     <string name="rules_preset_unavailable">Rule files not ready; the preset stays off at connect.</string>
     <string name="rules_preset_proxy_title">Global proxy</string>

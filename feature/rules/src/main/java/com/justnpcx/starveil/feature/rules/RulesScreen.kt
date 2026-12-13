@@ -210,6 +210,7 @@ fun RulesScreen(
                 item(key = PRESET_KEY) {
                     ModeCard(
                         preset = state.preset,
+                        failed = state.ruleSetFailure != null,
                         onSelect = viewModel::setPreset,
                     )
                 }
@@ -1028,27 +1029,41 @@ private fun RulesLoadingState() {
 @Composable
 private fun ModeCard(
     preset: RoutePreset,
+    /** The rule set failed verification, so no mode is actually in force. */
+    failed: Boolean,
     onSelect: (RoutePreset) -> Unit,
 ) {
     StarveilCard {
+        if (failed) {
+            Text(
+                text = stringResource(R.string.rules_mode_not_in_force),
+                style = StarveilType.label,
+                color = StarveilColors.errText,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.lg,
+                    top = StarveilSpacing.md,
+                ),
+            )
+        }
         PresetRow(
             title = stringResource(R.string.rules_preset_title),
             description = stringResource(R.string.rules_preset_desc),
-            selected = preset == RoutePreset.BYPASS_MAINLAND,
+            selected = !failed && preset == RoutePreset.BYPASS_MAINLAND,
             onSelect = { onSelect(RoutePreset.BYPASS_MAINLAND) },
         )
         StarveilDivider(startInset = TEXT_COLUMN_INSET)
         PresetRow(
             title = stringResource(R.string.rules_preset_proxy_title),
             description = stringResource(R.string.rules_preset_proxy_desc),
-            selected = preset == RoutePreset.GLOBAL_PROXY,
+            selected = !failed && preset == RoutePreset.GLOBAL_PROXY,
             onSelect = { onSelect(RoutePreset.GLOBAL_PROXY) },
         )
         StarveilDivider(startInset = TEXT_COLUMN_INSET)
         PresetRow(
             title = stringResource(R.string.rules_preset_direct_title),
             description = stringResource(R.string.rules_preset_direct_desc),
-            selected = preset == RoutePreset.GLOBAL_DIRECT,
+            selected = !failed && preset == RoutePreset.GLOBAL_DIRECT,
             onSelect = { onSelect(RoutePreset.GLOBAL_DIRECT) },
         )
         // The built-in LAN rule, as a footnote to the group it belongs to:
