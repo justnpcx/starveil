@@ -87,6 +87,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.R as UiR
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
+import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.components.StarveilSegmented
 import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
@@ -747,19 +748,7 @@ private fun LinkText(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
-    Box(
-        modifier = Modifier
-            .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(StarveilSpacing.xs))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            text = text,
-            style = StarveilType.label,
-            color = if (enabled) StarveilColors.accent else StarveilColors.ink3,
-        )
-    }
+    StarveilTextAction(text = text, onClick = onClick, enabled = enabled)
 }
 
 /** A row that opens something, with a chevron on the right. */

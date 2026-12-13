@@ -5,10 +5,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /**
  * A switch, on Material's own.
@@ -31,9 +34,22 @@ fun StarveilSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val haptics = LocalHapticFeedback.current
+    val animations = LocalAnimationsEnabled.current
     Switch(
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        // A switch is a confirmation, so it ticks — but only when the system
+        // is not asking for reduced motion.
+        onCheckedChange = onCheckedChange?.let { change ->
+            { next ->
+                if (animations) {
+                    haptics.performHapticFeedback(
+                        if (next) HapticFeedbackType.Confirm else HapticFeedbackType.ToggleOff,
+                    )
+                }
+                change(next)
+            }
+        },
         modifier = modifier,
         enabled = enabled,
         thumbContent = if (checked) {

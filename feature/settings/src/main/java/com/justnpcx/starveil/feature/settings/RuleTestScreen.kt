@@ -68,6 +68,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
+import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -763,7 +764,7 @@ fun RuleTestScreen(
                     }
                     if (doctor.findings.size > 3) {
                         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                        Text(
+                        StarveilTextAction(
                             text = stringResource(
                                 if (findingsExpanded) {
                                     R.string.doctor_findings_fewer
@@ -772,14 +773,7 @@ fun RuleTestScreen(
                                 },
                                 doctor.findings.size,
                             ),
-                            style = StarveilType.label,
-                            color = StarveilColors.accent,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable(role = Role.Button) {
-                                    findingsExpanded = !findingsExpanded
-                                }
-                                .padding(vertical = StarveilSpacing.xs),
+                            onClick = { findingsExpanded = !findingsExpanded },
                         )
                     }
                     if (doctor.autoFixes > 0) {
@@ -868,13 +862,9 @@ fun RuleTestScreen(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.md))
-                Text(
+                StarveilTextAction(
                     text = stringResource(R.string.leak_check_run),
-                    style = StarveilType.label,
-                    color = StarveilColors.accent,
-                    modifier = Modifier
-                        .clickable(role = Role.Button, onClick = onRunLeakCheck)
-                        .padding(vertical = StarveilSpacing.xs),
+                    onClick = onRunLeakCheck,
                 )
             }
             chain?.let { diagnostic ->
@@ -1090,13 +1080,10 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             if (state.hits.isNotEmpty()) {
-                Text(
+                StarveilTextAction(
                     text = stringResource(R.string.diagnostics_hits_reset),
-                    style = StarveilType.label,
-                    color = StarveilColors.accent,
-                    modifier = Modifier
-                        .clickable(role = Role.Button, onClick = { confirmReset = true })
-                        .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                    onClick = { confirmReset = true },
+                    horizontalPadding = StarveilSpacing.sm,
                 )
             }
         }

@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
@@ -49,12 +51,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -101,9 +106,11 @@ import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilPageHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
+import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -242,7 +249,7 @@ fun RulesScreen(
                     // The user's own rules are one list, so they are one card.
                     // A card per rule was a stack of boxes with a box inside.
                     item(key = "rules") {
-                        StarveilCard {
+                        StarveilCard(modifier = Modifier.animateContentSize()) {
                             state.rules.forEachIndexed { index, rule ->
                                 if (index > 0) {
                                     StarveilDivider(startInset = StarveilSpacing.lg)
@@ -403,7 +410,14 @@ private fun RuleMarketDialog(
                     )
                 }
                 packs.forEach { pack ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Switch) {
+                                onToggle(pack.id, pack.id !in subscribed)
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = packTitle(LocalContext.current, pack.id),
@@ -474,6 +488,8 @@ private fun RuleRow(
     /** True for the row just created from the add panel. */
     highlighted: Boolean = false,
 ) {
+    val animations = LocalAnimationsEnabled.current
+    val haptics = LocalHapticFeedback.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -481,12 +497,28 @@ private fun RuleRow(
             .background(if (highlighted) StarveilColors.selBg else Color.Transparent),
     ) {
         Row(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.md,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.xs,
-            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                // The row toggles; the edit and delete actions stay their own
+                // controls below it.
+                .clickable(role = Role.Switch) {
+                    if (animations) {
+                        haptics.performHapticFeedback(
+                            if (rule.enabled) {
+                                HapticFeedbackType.ToggleOff
+                            } else {
+                                HapticFeedbackType.Confirm
+                            },
+                        )
+                    }
+                    onToggle(!rule.enabled)
+                }
+                .padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.md,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.xs,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -523,23 +555,16 @@ private fun RuleRow(
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            StarveilTextAction(
                 text = stringResource(R.string.rules_edit),
-                style = StarveilType.label,
-                color = StarveilColors.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(role = Role.Button, onClick = onEdit)
-                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                onClick = onEdit,
+                horizontalPadding = StarveilSpacing.sm,
             )
-            Text(
+            StarveilTextAction(
                 text = stringResource(R.string.rules_delete),
-                style = StarveilType.label,
+                onClick = onDelete,
                 color = StarveilColors.ink2,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(role = Role.Button, onClick = onDelete)
-                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                horizontalPadding = StarveilSpacing.sm,
             )
             // The arrows move one place; a rule at the bottom of a long list
             // needs nineteen of them. These two are the one-action version,
@@ -661,14 +686,11 @@ private fun FlowSection(
                 modifier = Modifier.weight(1f),
             )
             if (records.isNotEmpty()) {
-                Text(
+                StarveilTextAction(
                     text = stringResource(R.string.rules_flow_view_all, records.size),
-                    style = StarveilType.label,
+                    onClick = onOpenAll,
                     color = StarveilColors.ink2,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(StarveilSpacing.xs))
-                        .clickable(role = Role.Button, onClick = onOpenAll)
-                        .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                    horizontalPadding = StarveilSpacing.sm,
                 )
             }
         }
@@ -1089,12 +1111,17 @@ private fun RuleSetsCard(
         }
         StarveilDivider(startInset = StarveilSpacing.lg)
         Row(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.md,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
-            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                // The whole row toggles: a switch is a state readout, not the
+                // only place a finger may land.
+                .clickable(role = Role.Switch) { onToggleAds(!blockAds) }
+                .padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.md,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.md,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -1239,10 +1266,19 @@ private fun PresetRow(
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
+    val animations = LocalAnimationsEnabled.current
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = {
+                    if (animations) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onSelect()
+                },
+            )
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.lg,
@@ -1264,10 +1300,26 @@ private fun PresetRow(
                         CircleShape,
                     ),
             )
-            if (selected) {
+            // The dot grows in rather than popping; reduced motion keeps the
+            // instant swap.
+            val dotScale by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = if (animations) {
+                    androidx.compose.animation.core.tween(140)
+                } else {
+                    androidx.compose.animation.core.tween(0)
+                },
+                label = "preset-dot",
+            )
+            if (dotScale > 0.01f) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
+                        .graphicsLayer {
+                            scaleX = dotScale
+                            scaleY = dotScale
+                            alpha = dotScale
+                        }
                         .clip(CircleShape)
                         .background(StarveilColors.accent),
                 )
@@ -1283,50 +1335,6 @@ private fun PresetRow(
 
 /** Where a preset row's text starts: the card's padding, the mark, the gap. */
 private val TEXT_COLUMN_INSET = 48.dp
-
-/**
- * What a new user gets before they touch anything.
- *
- * Not a modal and not a separate screen: it sits at the top of the rules page,
- * says what is already in force in three lines, and gets out of the way with
- * one tap. The controls underneath stay live — this is an explanation, not a
- * mode the app enforces.
- */
-@Composable
-private fun BeginnerCard(onCustomize: () -> Unit) {
-    StarveilCard {
-        Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-            Text(
-                text = stringResource(R.string.rules_beginner_title),
-                style = StarveilType.headline,
-                color = StarveilColors.ink,
-            )
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            listOf(
-                R.string.rules_beginner_domestic,
-                R.string.rules_beginner_abroad,
-                R.string.rules_beginner_ads,
-            ).forEach { line ->
-                Text(
-                    text = "· " + stringResource(line),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier.padding(vertical = 2.dp),
-                )
-            }
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            Text(
-                text = stringResource(R.string.rules_beginner_customize),
-                style = StarveilType.label,
-                color = StarveilColors.accentText,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(role = Role.Button, onClick = onCustomize)
-                    .padding(vertical = StarveilSpacing.xs),
-            )
-        }
-    }
-}
 
 /** How long a freshly created rule stays highlighted. */
 private const val HIGHLIGHT_MS = 1200L
@@ -1455,14 +1463,10 @@ private fun SiteLocksCard(
                 color = StarveilColors.ink,
                 modifier = Modifier.weight(1f),
             )
-            Text(
+            StarveilTextAction(
                 text = stringResource(R.string.site_lock_add),
-                style = StarveilType.label,
-                color = StarveilColors.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(role = Role.Button, onClick = onAdd)
-                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                onClick = onAdd,
+                horizontalPadding = StarveilSpacing.sm,
             )
         }
         if (ui.applying) {
@@ -1521,23 +1525,16 @@ private fun SiteLocksCard(
                             color = StarveilColors.ink,
                             modifier = Modifier.weight(1f),
                         )
-                        Text(
+                        StarveilTextAction(
                             text = stringResource(R.string.site_lock_edit),
-                            style = StarveilType.label,
-                            color = StarveilColors.accent,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable(role = Role.Button) { onEdit(row.lock) }
-                                .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                            onClick = { onEdit(row.lock) },
+                            horizontalPadding = StarveilSpacing.sm,
                         )
-                        Text(
+                        StarveilTextAction(
                             text = stringResource(R.string.site_lock_delete),
-                            style = StarveilType.label,
+                            onClick = { onRemove(row.lock.id) },
                             color = StarveilColors.ink2,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable(role = Role.Button) { onRemove(row.lock.id) }
-                                .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                            horizontalPadding = StarveilSpacing.sm,
                         )
                     }
                     Text(

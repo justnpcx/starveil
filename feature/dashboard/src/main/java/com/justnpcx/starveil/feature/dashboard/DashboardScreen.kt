@@ -75,6 +75,7 @@ import com.justnpcx.starveil.core.model.NodeHealth
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.model.RecommendationReason
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
+import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.components.ConnectionCore
 import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
 import com.justnpcx.starveil.core.model.NodeSelectionMode
@@ -312,16 +313,10 @@ fun DashboardScreen(
                 if (!persistent && face.secondary == PowerAction.OPEN_DIAGNOSTICS) {
                     // The face's second way out, on the page rather than in a
                     // menu: it is the entry the doctor exists for.
-                    Text(
+                    StarveilTextAction(
                         text = stringResource(R.string.dashboard_view_diagnostics),
-                        style = StarveilType.label,
-                        color = StarveilColors.accent,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(StarveilSpacing.xs))
-                            .clickable(role = Role.Button) {
-                                runAction(PowerAction.OPEN_DIAGNOSTICS)
-                            }
-                            .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                        onClick = { runAction(PowerAction.OPEN_DIAGNOSTICS) },
+                        horizontalPadding = StarveilSpacing.sm,
                     )
                 }
                 if (persistent && noticeText != null) {
