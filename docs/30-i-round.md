@@ -1,22 +1,18 @@
 # 30 · I 轮（UI/交互全量修复 + G 轮偏差 + 内核 1.14.9）执行记录
 
 > 任务书：UI/交互全量修复 + G 轮偏差 + sing-box 1.14.9 内核同步（2026-12-13 最终版）。
-> 基线 `d9679c5`（0.9.41 已发版）。I1–I5、I6 第一批与 Doctor 文案已并入 main（`8498ae1`，PR #100）；MANUAL 条目在 `fix/i6-manual-entry`；I6 残项与 I7 见下表。
+> 基线 `d9679c5`（0.9.41 已发版）。I1–I5、I6 第一批、Doctor 文案与 MANUAL 已并入 main（`c42d775`，PR #101）；Auto 行共用与 P3 在后续分支。
 > **不发版、不改版本号。** 已落地项勿重做，剩余按 I 号顺序做。
 > 注：任务书引用的 `starveil-ui-audit-20261213/REPORT.md` 与 11 场景原型在本机不存在，本轮按任务书正文执行；如后续补档，规格以原型为准、裁决以任务书为准。
 
 ## 下一次会话从这里开始（I6 残项 + I7）
 
 ```
-仓库 /root/Starveil。main 已含 I1–I5、I6 第一批与 Doctor 文案；MANUAL 条目在 PR（fix/i6-manual-entry）。
+仓库 /root/Starveil。main 已含 I1–I5、I6 第一批、Doctor 文案与 MANUAL；Auto 行共用与 P3 在后续分支。
 下一步：
-1. 合并 MANUAL 条目 PR（若已合并则跳过）。
-2. I6 P2 残项：Auto 行组件共用（ProfilesScreen 的 AutoRow 是死代码，
-   picker 的 AutoRow 与 profiles 的 AutoCard 内容重复）。
-3. I6 P3 残项：死代码清理（FontScale、ExitRow、UsageBanner、BeginnerCard、AutoRow、
-   NewSceneDialog、StarveilInnerCard、ConnectionCore 双观察者、未用 import 约 215 处）；
-   T3 body 上限复核+单测；单测补口（chips 截断、搜索索引、用量三态）。
-4. I7 单独分支 feat/kernel-1.14.9（fork replay 6 补丁、三 ABI 构建与体积对比、回归清单）。
+1. 合并 Auto 行 PR（fix/i6-auto-row；若已合并则跳过）。
+2. I6 P3：死代码/未用 import 约 215 处、T3 body 上限+单测、单测补口（chips/搜索索引/用量三态）。
+3. I7 单独分支 feat/kernel-1.14.9（fork replay 6 补丁、三 ABI 构建与体积对比、回归清单）。
 每项独立 commit，message 写项号；编译+单测+checkTranslations 后推分支等 CI。
 全部完成前不发版（最新 tag v0.9.42）。
 ```
@@ -92,6 +88,7 @@
 | **I6-P3（批）** | `a514cb3` + `a06e949` + `43d0edc` | 编辑器全字段 trim（SNI/指纹/shortId/传输 path/host/service）+ obfsType 闭集；CI actions 升版（checkout v7 / setup-java v6 / setup-android v4 / upload-artifact v7 / gh-release v3；setup-gradle 留 v5 避开 v6 商业许可） |
 | **I6-P2（Doctor 文案）** | 本次提交 | findings/remedies/severity 全部按稳定 id 进 string resource（EN/繁中/简中）；`Finding.args` 承载分钟/状态码/host/数量；报告正文仍为英文，不受 UI 语言影响；`doctor_clean` 语法改为 “No problems found.” |
 | **I6-P2（MANUAL）** | 本次提交 | MANUAL 建议从灰色正文改成独立条目：`TO DO` 标签 + 建议文本，与严重度标签同字体，不再读成 cause 的续句 |
+| **I6-P2（Auto 行）** | 本次提交 | 新增 `StarveilAutoRow`（core/ui）：bolt 圆标 + 标题/副标题 + 选中徽标；首页 picker 与节点页 AutoCard 共用，删除节点页无调用的旧 `AutoRow` |
 
 单测：`:core:model`（含 0 语义新例）、`:feature:dashboard`、`:app`、`:feature:settings` 全绿；`checkTranslations` 1023 条全翻译。
 
@@ -111,7 +108,7 @@
 | **I3 残项** | 分应用路由数未进「已配置」计数（需规则页注入 per-app 仓库）；场景生效感知提示缺数据源；市场详情层未逐项核对；自建空态/删除口径核查为已一致（全部确认弹层），未改 |
 | **I4 残项** | 无（副标题严版已补到规则页更多卡与市场弹层；其余 I4 项已完成） |
 | **I5 残项** | TextButton 类控件未动（对话框确认/取消仍是 M3 默认尺）；失败提示纪律已核查 |
-| **I6 残项** | P2：Auto 行组件共用；P3：死代码/未用 import 约 215 处、T3 body 上限+单测、单测补口（chips/搜索索引/用量三态）。P1、Doctor 文案、MANUAL 与其余 P2/P3 已落地 |
+| **I6 残项** | P3：死代码/未用 import 约 215 处、T3 body 上限+单测、单测补口（chips/搜索索引/用量三态）。P1 与 P2 已全部落地 |
 | **I7** | sing-box 1.14.9 未开工（fork replay 6 补丁、内核指针/watcher、三 ABI 体积对比、回归清单） |
 
 ## 已知偏差

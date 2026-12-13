@@ -40,6 +40,7 @@ import com.justnpcx.starveil.core.ui.components.LatencySparkline
 import com.justnpcx.starveil.core.ui.components.NodeHealthChart
 import com.justnpcx.starveil.core.ui.components.CardTone
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
@@ -1708,48 +1709,16 @@ private fun AutoCard(
             StarveilColors.glassBorder
         },
     ) {
-        Row(
+        StarveilAutoRow(
+            title = stringResource(R.string.profiles_auto_title),
+            subtitle = sub,
+            selected = auto,
             modifier = Modifier
-                .fillMaxWidth()
                 .height(56.dp)
                 .padding(horizontal = StarveilSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(StarveilColors.card),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = StarveilIcons.Bolt,
-                    contentDescription = null,
-                    tint = StarveilColors.accent,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm + 2.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.profiles_auto_title),
-                    style = StarveilType.rowTitle,
-                    color = StarveilColors.ink,
-                    maxLines = 1,
-                )
-                Text(
-                    text = sub,
-                    style = StarveilType.labelSmall,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (auto) {
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                StarveilSelectedBadge(size = 22.dp)
-            }
-        }
+            iconSize = 30.dp,
+            badgeSize = 22.dp,
+        )
     }
 }
 
@@ -2276,72 +2245,6 @@ private val SPARKLINE_HEIGHT = 20.dp
 /** §2.1's "GlowPrimaryDim": the halo a selected card is lit with. */
 private const val SELECTED_HALO_ALPHA = 0.16f
 
-/**
- * The pinned row: automatic selection, and the way back to it.
- *
- * It replaces the Fastest / By hand segmented control. The control made the
- * choice of a node look like a mode to set before picking one, and it left the
- * default — the state almost everyone stays in — with no line of its own. This
- * row states the default, names what it picked, and is itself the way back:
- * tapping it in manual returns to automatic and picks immediately.
- */
-@Composable
-private fun AutoRow(
-    mode: NodeSelectionMode,
-    currentLabel: String?,
-    currentMs: Long?,
-    onClick: () -> Unit,
-) {
-    val auto = mode == NodeSelectionMode.AUTO
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = StarveilIcons.Bolt,
-            contentDescription = null,
-            tint = if (auto) StarveilColors.accent else StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.profiles_auto_title),
-                style = StarveilType.body,
-                color = StarveilColors.ink,
-                maxLines = 1,
-            )
-            Text(
-                text = when {
-                    !auto -> stringResource(R.string.profiles_auto_manual)
-                    currentLabel == null -> stringResource(R.string.profiles_auto_current_none)
-                    currentMs != null -> stringResource(
-                        R.string.profiles_auto_current,
-                        currentLabel,
-                        currentMs,
-                    )
-                    else -> stringResource(R.string.profiles_auto_current_plain, currentLabel)
-                },
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (auto) {
-            Icon(
-                imageVector = StarveilIcons.Check,
-                contentDescription = stringResource(R.string.profiles_auto_on),
-                tint = StarveilColors.accent,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-}
 
 /**
  * The one bar that narrows the list: search, and the filter at its end.
