@@ -65,6 +65,7 @@ import com.justnpcx.starveil.core.model.secretValues
 import com.justnpcx.starveil.core.model.ruleset.Srs
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
@@ -566,7 +567,10 @@ fun RuleTestScreen(
         // ---- Rule test -----------------------------------------------------
         // First card on the page, and the input is the first thing in it: this
         // is what the page is for, and it used to sit third behind two cards.
-        StarveilGroupHeader(stringResource(R.string.diagnostics_card_check_title))
+        StarveilGroupHeader(
+            text = stringResource(R.string.diagnostics_card_check_title),
+            horizontalInset = StarveilSpacing.none,
+        )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
                 Row(
@@ -645,7 +649,10 @@ fun RuleTestScreen(
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- Doctor --------------------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.doctor_title))
+        StarveilGroupHeader(
+            text = stringResource(R.string.doctor_title),
+            horizontalInset = StarveilSpacing.none,
+        )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
                 StarveilButton(
@@ -904,7 +911,10 @@ fun RuleTestScreen(
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- Services ------------------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.services_title))
+        StarveilGroupHeader(
+            text = stringResource(R.string.services_title),
+            horizontalInset = StarveilSpacing.none,
+        )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
                 if (!tunnelUp) {
@@ -976,84 +986,27 @@ fun RuleTestScreen(
         // rules that never fired and the reset live on their own page — an
         // overview page carries entries, not tables.
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clickable(role = Role.Button, onClick = onOpenRuleHits)
-                    .padding(
-                        start = StarveilSpacing.lg,
-                        end = StarveilSpacing.md,
-                        top = StarveilSpacing.sm,
-                        bottom = StarveilSpacing.sm,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.diagnostics_hits_title),
-                        style = StarveilType.headline,
-                        color = StarveilColors.ink,
-                    )
-                    Text(
-                        text = hits.top.firstOrNull()?.let { hit ->
-                            stringResource(R.string.diagnostics_hits_summary, hit.ruleText, hit.count)
-                        } ?: stringResource(R.string.diagnostics_hits_summary_empty),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                Icon(
-                    imageVector = StarveilIcons.Chevron,
-                    contentDescription = null,
-                    tint = StarveilColors.ink2,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            StarveilEntryRow(
+                title = stringResource(R.string.diagnostics_hits_title),
+                subtitle = hits.top.firstOrNull()?.let { hit ->
+                    stringResource(R.string.diagnostics_hits_summary, hit.ruleText, hit.count)
+                } ?: stringResource(R.string.diagnostics_hits_summary_empty),
+                onClick = onOpenRuleHits,
+            )
         }
-
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- DNS -----------------------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.diagnostics_card_dns_title))
+        StarveilGroupHeader(
+            text = stringResource(R.string.diagnostics_card_dns_title),
+            horizontalInset = StarveilSpacing.none,
+        )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            // One row of state, not the telemetry: the numbers are one tap
-            // away, with the per-query log beside them.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = onOpenDnsLog)
-                        .padding(
-                            start = StarveilSpacing.lg,
-                            end = StarveilSpacing.lg,
-                            top = StarveilSpacing.md,
-                            bottom = StarveilSpacing.md,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_dns_log_title),
-                            style = StarveilType.body,
-                            color = StarveilColors.ink,
-                        )
-                        Text(
-                            text = dnsStatusLine(diagnostics.dnsStats),
-                            style = StarveilType.label,
-                            color = StarveilColors.ink2,
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    Icon(
-                        imageVector = StarveilIcons.Chevron,
-                        contentDescription = null,
-                        tint = StarveilColors.ink2,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+            StarveilEntryRow(
+                title = stringResource(R.string.settings_dns_log_title),
+                subtitle = dnsStatusLine(diagnostics.dnsStats),
+                onClick = onOpenDnsLog,
+            )
         }
         DiagnosticsFootnote(stringResource(R.string.settings_dns_metrics_desc))
     }

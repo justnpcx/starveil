@@ -99,6 +99,16 @@ class PowerFaceTest {
     }
 
     @Test
+    fun `a target without a loaded list is not no servers`() {
+        // The list is read from the database; the target is already stored.
+        // For the frame between the two, the ring must not say there are no
+        // nodes at all.
+        val face = resolvePowerFace(base.copy(hasAnyNode = false, hasTarget = true))
+        assertEquals(PowerState.OFF, face.state)
+        assertEquals(PowerAction.CONNECT, face.primary)
+    }
+
+    @Test
     fun `nothing selected asks for a node`() {
         val face = resolvePowerFace(base.copy(hasTarget = false))
         assertEquals(PowerState.NO_TARGET, face.state)

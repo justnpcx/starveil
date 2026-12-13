@@ -12,7 +12,7 @@
     <string name="add_action_create">创建</string>
     <string name="rules_title">规则</string>
     <string name="rules_empty_title">还没有自建规则</string>
-    <string name="rules_empty_body">点列表上方的「添加」新建规则：让匹配的流量直连、阻断，或指定节点。</string>
+    <string name="rules_empty_body">点「添加」新建规则：让匹配的流量直连、阻断，或指定节点。</string>
 
     <string name="rules_kind_domain">域名</string>
     <string name="rules_kind_domain_suffix">域名后缀</string>
@@ -33,7 +33,7 @@
     <string name="rules_effective_count_title">已配置规则</string>
     <string name="rules_flow_title">最近流向</string>
     <string name="rules_flow_empty_title">还没有连接</string>
-    <string name="rules_flow_summary">直连 %1$d · 代理 %2$d</string>
+    <string name="rules_flow_summary">直连 %1$d · 代理 %2$d（共 %3$d 条）</string>
     <string name="rules_flow_summary_empty">还没有流向</string>
     <string name="rules_flow_empty">还没有流量经过。内核做出判定后会显示在这里。</string>
     <string name="rules_flow_view_all">查看全部（%1$d）</string>

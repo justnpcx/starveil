@@ -173,7 +173,11 @@ fun resolvePowerFace(input: PowerInputs): PowerFace {
     }
 
     // Disconnected, or blocked by the kill switch.
-    if (!input.hasAnyNode) {
+    // "No nodes" is a fact about the list, not about the target: a stored
+    // target whose list has not been read yet (the frame after a cold start)
+    // is still a target, and the ring must not offer to go and add nodes when
+    // there is one selected.
+    if (!input.hasAnyNode && !input.hasTarget) {
         return PowerFace(
             state = PowerState.NO_SERVERS,
             primary = PowerAction.OPEN_NODES,

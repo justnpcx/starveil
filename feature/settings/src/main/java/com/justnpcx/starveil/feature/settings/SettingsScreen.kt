@@ -64,6 +64,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
@@ -371,7 +372,7 @@ fun SettingsScreen(
         if (showGeneral) {
             StarveilGroupHeader(stringResource(R.string.settings_group_general))
             SettingsCard {
-                EntryRow(
+                StarveilEntryRow(
                     title = stringResource(R.string.settings_language_title),
                     value = languageValue,
                     onClick = onOpenLanguage,
@@ -463,7 +464,9 @@ fun SettingsScreen(
         // A preference, not a diagnostic: it decides whether lookups are
         // timed at all. Moved out of the diagnostics page so that page is
         // about answers, and this one about choices.
-        StarveilGroupHeader(stringResource(R.string.settings_group_dns))
+        // A single row whose own title is the subject: the caption would
+        // only say "DNS" above a row that already says "DNS sampling".
+        Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
         SettingsCard {
             SwitchRow(
                 title = stringResource(R.string.settings_dns_metrics_title),
@@ -480,9 +483,9 @@ fun SettingsScreen(
         if (showRouting) {
         StarveilGroupHeader(stringResource(R.string.settings_group_background))
         SettingsCard {
-            EntryRow(
+            StarveilEntryRow(
                 title = stringResource(R.string.keepalive_entry_title),
-                description = stringResource(R.string.keepalive_entry_desc),
+                subtitle = stringResource(R.string.keepalive_entry_desc),
                 onClick = onOpenKeepAlive,
             )
         }
@@ -498,12 +501,12 @@ fun SettingsScreen(
             // they are not switches inside a settings card.
             StarveilGroupHeader(stringResource(R.string.backup_title))
             SettingsCard {
-                EntryRow(
+                StarveilEntryRow(
                     title = stringResource(R.string.backup_export),
                     onClick = { askingForExport = true },
                 )
                 StarveilDivider(startInset = StarveilSpacing.lg)
-                EntryRow(
+                StarveilEntryRow(
                     title = stringResource(R.string.backup_restore),
                     onClick = { openBackup.launch(arrayOf("application/octet-stream", "*/*")) },
                 )
@@ -637,9 +640,10 @@ fun SettingsScreen(
 
         // ---- Privacy -------------------------------------------------------
         if (showPrivacy) {
-            StarveilGroupHeader(stringResource(R.string.settings_group_privacy))
+            // Same rule: one row, and its title is the subject.
+            Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
             SettingsCard {
-                EntryRow(
+                StarveilEntryRow(
                     title = stringResource(R.string.settings_privacy_policy_title),
                     onClick = onOpenPrivacy,
                 )
@@ -801,46 +805,6 @@ private fun LinkText(
     enabled: Boolean = true,
 ) {
     StarveilTextAction(text = text, onClick = onClick, enabled = enabled)
-}
-
-/** A row that opens something, with a chevron on the right. */
-@Composable
-private fun EntryRow(
-    title: String,
-    description: String? = null,
-    /** The current setting, shown before the chevron. */
-    value: String? = null,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
-            if (description != null) {
-                Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
-            }
-        }
-        if (value != null) {
-            Text(text = value, style = StarveilType.label, color = StarveilColors.ink2)
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-        }
-        Icon(
-            imageVector = StarveilIcons.Chevron,
-            contentDescription = null,
-            tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
-        )
-    }
 }
 
 /** A read-only value: a version, a build, a count. */

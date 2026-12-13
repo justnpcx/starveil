@@ -21,6 +21,9 @@ subprojects {
         testLogging {
             showStandardStreams = true
         }
+        // The screenshot baseline lives in the repository, not in a module's
+        // build directory; a test needs one stable way to find the root.
+        systemProperty("starveil.rootDir", rootDir.absolutePath)
     }
 }
 
@@ -115,5 +118,107 @@ tasks.register("checkTranslations") {
             )
         }
         println("checkTranslations: $modules modules, $strings strings, all translated")
+    }
+}
+
+/**
+ * The design system's two rules, checked in CI.
+ *
+ * 1. A screen asks for a role, never for a number: `StarveilSpacing.lg`, not
+ *    `16.dp`. The only places a dp may be written are the token table and the
+ *    shared components; everywhere else is debt, and debt may only shrink.
+ *    `tools/ui-token-baseline.properties` holds the per-file count it had when
+ *    the rule landed, so a new file — or one more dp in an old one — fails.
+ * 2. A colour comes from the palette, never from a literal. There is no
+ *    baseline for this one: every remaining literal is a component-internal
+ *    highlight or a surface that cannot see the Compose palette (the camera
+ *    preview, the Glance widget), and those files are named here.
+ *
+ * The alternative was a lint rule module, which would add a dependency, a
+ * second plugin and a build path of its own for two regexes. This runs on the
+ * source tree the same way `checkTranslations` does, and CI calls it before
+ * lint.
+ */
+tasks.register("uiTokenCheck") {
+    group = "verification"
+    description = "Fails on new raw dp values or any literal colour outside the design system."
+
+    val baselinePath = layout.projectDirectory.file("tools/ui-token-baseline.properties")
+        .asFile.absolutePath
+    val rootPath = rootDir.absolutePath
+    val roots = listOf("app/src/main", "feature", "core/ui/src/main")
+    val componentDirs = listOf(
+        "core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/",
+        "core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/",
+        "core/ui/src/main/java/com/justnpcx/starveil/core/ui/icons/",
+    )
+    val colorAllowed = setOf(
+        // Glance renders RemoteViews: there is no Compose palette in that
+        // process, so the widget carries its own three colours.
+        "app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt",
+        // The camera preview is a black surface with white overlay marks;
+        // neither is a page colour.
+        "feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt",
+    )
+    // Resolved now, as plain paths: the task body must not touch the Project,
+    // or the configuration cache cannot store it.
+    val sourceFiles = roots.flatMap { root ->
+        fileTree(root) {
+            include("**/*.kt")
+            exclude("**/build/**")
+        }.files
+    }.map { it.absolutePath }.sorted()
+    inputs.files(sourceFiles)
+    inputs.file(baselinePath)
+
+    doLast {
+        val dp = Regex("""(?<![\w.])-?\d+(?:\.\d+)?\.dp\b""")
+        val color = Regex("""Color\(0x|Color\.(White|Black)\b""")
+
+        val baseline = linkedMapOf<String, Int>()
+        java.io.File(baselinePath).readLines().forEach { line ->
+            val text = line.substringBefore('#').trim()
+            if (text.isEmpty() || !text.contains('=')) return@forEach
+            val (path, count) = text.split('=', limit = 2)
+            baseline[path.trim()] = count.trim().toIntOrNull() ?: 0
+        }
+
+        val problems = mutableListOf<String>()
+        val seen = mutableSetOf<String>()
+
+        sourceFiles.forEach { absolute ->
+            val file = java.io.File(absolute)
+            val path = file.relativeTo(java.io.File(rootPath)).invariantSeparatorsPath
+            if (componentDirs.any { path.startsWith(it) }) return@forEach
+            val source = file.readText()
+
+            val dpCount = dp.findAll(source).count()
+            if (dpCount > 0) {
+                seen += path
+                val allowed = baseline[path] ?: 0
+                if (dpCount > allowed) {
+                    problems += "$path: $dpCount raw dp values, baseline allows $allowed " +
+                        "(use StarveilSpacing / a shared component)"
+                }
+            }
+
+            if (path !in colorAllowed) {
+                color.findAll(source).forEach { match ->
+                    val line = source.substring(0, match.range.first).count { it == '\n' } + 1
+                    problems += "$path:$line: literal colour ${match.value} (use StarveilColors)"
+                }
+            }
+        }
+
+        val stale = baseline.keys - seen
+        if (stale.isNotEmpty()) {
+            println("uiTokenCheck: ${stale.size} baseline entries are now clean (remove them to tighten the ratchet)")
+        }
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                "Design-token check failed:\n" + problems.joinToString("\n") { "  - $it" },
+            )
+        }
+        println("uiTokenCheck: ${seen.size} files with existing dp debt, all within baseline; no literal colours")
     }
 }

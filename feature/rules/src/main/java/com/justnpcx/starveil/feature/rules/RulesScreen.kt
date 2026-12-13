@@ -73,6 +73,7 @@ import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RulePack
 import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
@@ -682,45 +683,15 @@ private fun FlowSection(
     val direct = records.count { it.outcome == FlowOutcome.DIRECT }
     val proxy = records.count { it.outcome == FlowOutcome.PROXY }
     StarveilCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClick = onOpen)
-                .padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.md,
-                    top = StarveilSpacing.sm,
-                    bottom = StarveilSpacing.sm,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.rules_flow_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-                Text(
-                    text = if (records.isEmpty()) {
-                        stringResource(R.string.rules_flow_summary_empty)
-                    } else {
-                        stringResource(R.string.rules_flow_summary, direct, proxy)
-                    },
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Icon(
-                imageVector = StarveilIcons.Chevron,
-                contentDescription = null,
-                tint = StarveilColors.ink2,
-                modifier = Modifier.size(18.dp),
-            )
-        }
+        StarveilEntryRow(
+            title = stringResource(R.string.rules_flow_title),
+            subtitle = if (records.isEmpty()) {
+                stringResource(R.string.rules_flow_summary_empty)
+            } else {
+                stringResource(R.string.rules_flow_summary, direct, proxy, records.size)
+            },
+            onClick = onOpen,
+        )
     }
 }
 
@@ -961,7 +932,7 @@ private fun MoreCard(
     // have shared one footnote, which would have said nothing about any of them.
     Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md)) {
         StarveilCard {
-            EntryRow(
+            StarveilEntryRow(
                 title = stringResource(R.string.rules_market_title),
                 value = stringResource(R.string.rules_market_subscribed, subscribedPacks.size),
                 onClick = onOpenMarket,
@@ -969,14 +940,14 @@ private fun MoreCard(
             GroupFootnote(stringResource(R.string.rules_market_desc))
         }
         StarveilCard {
-            EntryRow(
+            StarveilEntryRow(
                 title = stringResource(R.string.rules_per_app_title),
                 onClick = onOpenPerApp,
             )
             GroupFootnote(stringResource(R.string.rules_per_app_desc))
         }
         StarveilCard {
-            EntryRow(
+            StarveilEntryRow(
                 title = stringResource(R.string.rules_effective_count_title),
                 value = (systemRules + userRules).toString(),
             )
@@ -990,60 +961,6 @@ private fun MoreCard(
                         userRules,
                     )
                 },
-            )
-        }
-    }
-}
-
-/**
- * A row that opens something, with its value and a chevron on the right.
- *
- * One line, 56dp: title, value, chevron. The sentence that used to sit under
- * the title is the card's footnote now, where it explains the group once
- * instead of every row repeating it.
- */
-@Composable
-private fun EntryRow(
-    title: String,
-    value: String? = null,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-            .padding(
-                start = StarveilSpacing.lg,
-                end = if (onClick != null) StarveilSpacing.md else StarveilSpacing.lg,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = StarveilType.headline,
-            color = StarveilColors.ink,
-            modifier = Modifier.weight(1f),
-        )
-        if (value != null) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.md))
-            Text(text = value, style = StarveilType.label, color = StarveilColors.accent)
-        }
-        if (onClick != null) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Icon(
-                imageVector = StarveilIcons.Chevron,
-                contentDescription = null,
-                tint = StarveilColors.ink2,
-                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -1219,30 +1136,10 @@ private fun RuleSetVersionRow(
                 bottom = StarveilSpacing.md,
             ),
     ) {
+        // The caption above the card already says "Rule sets"; repeating it
+        // here made a group title and a row title out of the same two words.
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.rules_version_title).uppercase(),
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(
-                    if (checking) R.string.rules_version_checking else R.string.rules_version_check,
-                ),
-                style = StarveilType.label,
-                color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
-                    .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
-            )
-        }
-        Row(
-            modifier = Modifier.padding(top = StarveilSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -1255,6 +1152,18 @@ private fun RuleSetVersionRow(
                 text = statusText,
                 style = StarveilType.label,
                 color = if (failed) StarveilColors.errText else StarveilColors.ink2,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(
+                    if (checking) R.string.rules_version_checking else R.string.rules_version_check,
+                ),
+                style = StarveilType.label,
+                color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(StarveilSpacing.xs))
+                    .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
+                    .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
             )
         }
     }

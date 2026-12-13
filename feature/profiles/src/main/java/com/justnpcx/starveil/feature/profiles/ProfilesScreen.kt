@@ -436,6 +436,14 @@ fun ProfilesScreen(
     val topBar = LocalTopBarActions.current
     DisposableEffect(topBar) {
         topBar?.content = {
+            // The page's one add door: the same + every other page uses. It
+            // was a menu item under "more", which is not a shape a page-level
+            // add has anywhere else in the app.
+            StarveilIconAction(
+                icon = StarveilIcons.Add,
+                contentDescription = stringResource(R.string.profiles_add_or_import),
+                onClick = { openAddPanel(startsWithSubscription = false) },
+            )
             StarveilIconAction(
                 icon = StarveilIcons.Refresh,
                 contentDescription = stringResource(R.string.profiles_test_all),
@@ -461,13 +469,6 @@ fun ProfilesScreen(
                     // The one door to the add panel. The panel it opens is
                     // unchanged — scan, clipboard, manual, share link and
                     // subscription are still the five ways in.
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profiles_add_or_import)) },
-                        onClick = {
-                            showGroupMenu = false
-                            openAddPanel(startsWithSubscription = false)
-                        },
-                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.profiles_group_new)) },
                         onClick = {

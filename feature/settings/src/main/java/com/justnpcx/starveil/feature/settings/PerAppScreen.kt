@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -229,6 +230,7 @@ private fun AppRow(
  * "Tunnel default" is first and is the absence of an entry, not a third kind of
  * value — that keeps the stored map meaning exactly what it says.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun TargetDialog(
     title: String,
@@ -237,13 +239,38 @@ private fun TargetDialog(
     onSelect: (AppRoute?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    // A choice, not a form: the bottom sheet is the app's one shape for
+    // "pick one of these", and it opens at the partial anchor so the list is
+    // reachable without covering the page it belongs to.
+    val sheetState = androidx.compose.material3.rememberModalBottomSheetState(
+        skipPartiallyExpanded = false,
+    )
+    androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = StarveilColors.card,
-        shape = StarveilShapes.dialog,
-        title = { Text(title) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        shape = StarveilShapes.sheet,
+    ) {
+        Column(
+            modifier = Modifier
+                .navigationBarsPadding(),
+        ) {
+            Text(
+                text = title,
+                style = StarveilType.title,
+                color = StarveilColors.ink,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.sm,
+                ),
+            )
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = StarveilSpacing.pageMargin),
+            ) {
                 TargetOption(
                     label = stringResource(R.string.per_app_target_default),
                     selected = selected == null,
@@ -265,13 +292,8 @@ private fun TargetDialog(
                     height = 260.dp,
                 )
             }
-        },
-        confirmButton = {
-            StarveilTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.per_app_close))
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable

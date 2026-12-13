@@ -147,7 +147,9 @@ fun ScenesScreen(
                 // permission is for, what happens without it, and no claim that
                 // anything leaves the phone.
                 StarveilCard(
-                    modifier = Modifier.fillMaxWidth().padding(StarveilSpacing.lg),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = StarveilSpacing.pageMargin),
                 ) {
                     Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
                         Text(

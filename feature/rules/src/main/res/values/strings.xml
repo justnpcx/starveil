@@ -12,7 +12,7 @@
     <string name="add_action_create">Create</string>
     <string name="rules_title">Rules</string>
     <string name="rules_empty_title">No rules of your own</string>
-    <string name="rules_empty_body">Tap Add above the list to create a rule: send matching traffic direct, block it, or pick a node.</string>
+    <string name="rules_empty_body">Tap Add to create a rule: send matching traffic direct, block it, or pick a node.</string>
 
     <!-- Matcher kinds, mirroring sing-box's rule fields. -->
     <string name="rules_kind_domain">Domain</string>
@@ -36,7 +36,7 @@
     <string name="rules_effective_count_title">Rules configured</string>
     <string name="rules_flow_title">Recent flow</string>
     <string name="rules_flow_empty_title">No connections yet</string>
-    <string name="rules_flow_summary">Direct %1$d · Proxy %2$d</string>
+    <string name="rules_flow_summary">Direct %1$d · Proxy %2$d of %3$d</string>
     <string name="rules_flow_summary_empty">Nothing routed yet</string>
     <string name="rules_flow_empty">Nothing routed yet. Decisions appear here as the kernel makes them.</string>
     <string name="rules_flow_view_all">View all (%1$d)</string>

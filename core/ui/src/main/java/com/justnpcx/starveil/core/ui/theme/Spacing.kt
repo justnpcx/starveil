@@ -13,6 +13,9 @@ import androidx.compose.ui.unit.dp
  * screens already used informally).
  */
 object StarveilSpacing {
+    /** 0dp — "no inset", named so a caller never writes a bare zero. */
+    val none = 0.dp
+
     /** 4dp — hairline gaps inside a row. */
     val xs = 4.dp
 
