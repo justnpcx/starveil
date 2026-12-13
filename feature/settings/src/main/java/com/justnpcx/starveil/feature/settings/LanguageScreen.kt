@@ -117,7 +117,7 @@ private fun LanguageRow(label: String, selected: Boolean, onSelect: () -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.RadioButton, onClick = onSelect)
-            .padding(vertical = StarveilSpacing.md),
+            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(

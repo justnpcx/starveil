@@ -228,6 +228,8 @@ class RuleTestViewModel @Inject constructor(
     data class ServicesUi(
         val running: Boolean = false,
         val results: List<com.justnpcx.starveil.core.data.diagnostics.services.ServiceResult> = emptyList(),
+        /** When the results below were measured; 0 while there are none. */
+        val checkedAtMs: Long = 0L,
     )
 
     private val _services = MutableStateFlow(ServicesUi())
@@ -264,7 +266,11 @@ class RuleTestViewModel @Inject constructor(
         _services.value = ServicesUi(running = true)
         viewModelScope.launch {
             val results = serviceChecker.check(tunnelUp = true)
-            _services.value = ServicesUi(running = false, results = results)
+            _services.value = ServicesUi(
+                running = false,
+                results = results,
+                checkedAtMs = System.currentTimeMillis(),
+            )
         }
     }
 
@@ -960,7 +966,7 @@ fun RuleTestScreen(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = result.status.name,
+                            text = serviceStatusLabel(result.status),
                             style = StarveilType.techSmall,
                             color = when (result.status) {
                                 com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.AVAILABLE ->
@@ -977,6 +983,18 @@ fun RuleTestScreen(
                             color = StarveilColors.ink3,
                         )
                     }
+                }
+                if (services.results.isNotEmpty() && services.checkedAtMs > 0L) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Text(
+                        text = stringResource(
+                            R.string.services_checked_at,
+                            java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                                .format(java.util.Date(services.checkedAtMs)),
+                        ),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink3,
+                    )
                 }
             }
         }
@@ -1372,6 +1390,31 @@ private fun reasonText(reason: DecisionReason): String = when (reason) {
     DecisionReason.PRESET_FALLBACK -> stringResource(R.string.rule_test_reason_preset)
     DecisionReason.DEFAULT_OUTBOUND -> stringResource(R.string.rule_test_reason_default)
 }
+
+/** The service's answer, in the page's language rather than an enum name. */
+@Composable
+private fun serviceStatusLabel(
+    status: com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus,
+): String = stringResource(
+    when (status) {
+        com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.AVAILABLE ->
+            R.string.services_status_available
+        com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.RESTRICTED ->
+            R.string.services_status_restricted
+        com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.BLOCKED ->
+            R.string.services_status_blocked
+        com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.TIMEOUT ->
+            R.string.services_status_timeout
+        com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.FAILED ->
+            R.string.services_status_failed
+        com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.UNSUPPORTED_REGION ->
+            R.string.services_status_region
+        com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.DISALLOWED_ISP ->
+            R.string.services_status_vpn
+        com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.UNAVAILABLE ->
+            R.string.services_status_unavailable
+    },
+)
 
 @Composable
 private fun chainStatusText(status: NodeStatus, viaFront: Boolean): String = stringResource(
