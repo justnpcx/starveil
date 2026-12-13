@@ -410,55 +410,23 @@ private fun RoutePreset.labelRes(): Int = when (this) {
  */
 @Composable
 private fun ColumnScope.SceneEmptyState(onCreate: () -> Unit) {
-    // Weight, not fillMaxSize: the permission card above may be showing, and
-    // the empty state centres in what is left rather than pushing past it.
-    Column(
+    EmptyState(
+        title = stringResource(R.string.scenes_empty_title),
+        body = stringResource(R.string.scenes_empty_body),
         modifier = Modifier
             .fillMaxWidth()
             .weight(1f)
             .padding(StarveilSpacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                // fillMaxWidth, or the column shrinks to its widest child and
-                // sits at the card's left: on a phone the body wraps and fills
-                // the width so the centring looks right, on a television the
-                // body is one line and the whole block drifts left.
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(StarveilSpacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.scenes_empty_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                Text(
-                    text = stringResource(R.string.scenes_empty_body),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                Text(
-                    text = stringResource(R.string.scenes_empty_example),
-                    style = StarveilType.tech,
-                    color = StarveilColors.accentText,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.lg))
-                StarveilButton(
-                    text = stringResource(R.string.scenes_empty_action),
-                    onClick = onCreate,
-                )
-            }
-        }
-    }
+        centered = true,
+        example = stringResource(R.string.scenes_empty_example),
+        card = true,
+        action = {
+            StarveilButton(
+                text = stringResource(R.string.scenes_empty_action),
+                onClick = onCreate,
+            )
+        },
+    )
 }
 
 /**
@@ -512,7 +480,7 @@ private fun SceneSheet(
                     .padding(top = StarveilSpacing.sm, bottom = StarveilSpacing.xs)
                     .size(width = 36.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(StarveilColors.ink3.copy(alpha = 0.35f)),
+                    .background(StarveilColors.ink2.copy(alpha = 0.35f)),
             )
         },
     ) {
@@ -544,7 +512,7 @@ private fun SceneSheet(
                 Text(
                     text = stringResource(R.string.scenes_group_trigger).uppercase(),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
                 StarveilTextField(
                     value = name,
@@ -617,7 +585,7 @@ private fun SceneSheet(
                 Text(
                     text = stringResource(R.string.scenes_group_action).uppercase(),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
                 listOf(
                     RoutePreset.BYPASS_MAINLAND,
@@ -634,7 +602,7 @@ private fun SceneSheet(
                 Text(
                     text = stringResource(R.string.scenes_group_target).uppercase(),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
                 // One searchable list for every "which node?" in the app. The
                 // targets that are not nodes — keeping the current one, and

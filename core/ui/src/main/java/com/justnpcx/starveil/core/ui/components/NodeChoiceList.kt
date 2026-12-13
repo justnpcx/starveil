@@ -163,7 +163,7 @@ private fun SectionLabel(title: String?, count: Int) {
             Text(
                 text = title,
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -171,7 +171,7 @@ private fun SectionLabel(title: String?, count: Int) {
         } else {
             Row(modifier = Modifier.weight(1f)) {}
         }
-        Text(text = count.toString(), style = StarveilType.techSmall, color = StarveilColors.ink3)
+        Text(text = count.toString(), style = StarveilType.techSmall, color = StarveilColors.ink2)
     }
 }
 
@@ -206,7 +206,7 @@ private fun NodeChoiceRow(
             Text(
                 text = profile.server + ":" + profile.port,
                 style = StarveilType.techSmall,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

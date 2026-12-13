@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.ConnectionDetail
+import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
@@ -269,7 +270,7 @@ private fun ConnectionRow(
             Text(
                 text = ConnectionsFormat.clock(row.startedAtMs, nowMs),
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(
@@ -286,7 +287,7 @@ private fun ConnectionRow(
                     if (row.open) R.string.connections_status_open else R.string.connections_status_closed,
                 ),
                 style = StarveilType.tech,
-                color = if (row.open) StarveilColors.ok else StarveilColors.ink3,
+                color = if (row.open) StarveilColors.ok else StarveilColors.ink2,
                 maxLines = 1,
             )
         }
@@ -315,7 +316,7 @@ private fun ConnectionRow(
             Text(
                 text = row.rule.ifBlank { stringResource(R.string.connections_rule_none) },
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -393,20 +394,12 @@ private fun FilterMenu(
 
 @Composable
 private fun Empty(title: String, body: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
-        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-        Text(
-            text = body,
-            style = StarveilType.label,
-            color = StarveilColors.ink2,
-        )
-    }
+    EmptyState(
+        title = title,
+        body = body,
+        modifier = Modifier.padding(vertical = StarveilSpacing.xl),
+        centered = true,
+    )
 }
 
 

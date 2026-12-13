@@ -132,8 +132,6 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = line
     val divider: Color
         @Composable @ReadOnlyComposable get() = line
-    val ink3: Color
-        @Composable @ReadOnlyComposable get() = ink2
     val accentText: Color
         @Composable @ReadOnlyComposable get() = accent
     val errText: Color

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import com.justnpcx.starveil.core.subscription.LinkPreview
 import com.justnpcx.starveil.core.ui.components.AddResultLine
+import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.AddSuggestionCard
 import com.justnpcx.starveil.core.ui.components.AddTile
 import com.justnpcx.starveil.core.ui.components.AddTileRow
@@ -412,38 +413,31 @@ private fun LinkPreview.describe(): String {
  */
 @Composable
 internal fun NodesEmptyState(onAdd: () -> Unit, onImport: () -> Unit) {
-    Column(
+    EmptyState(
+        title = stringResource(R.string.profiles_empty_title),
+        body = stringResource(R.string.profiles_empty_body),
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight()
             .padding(StarveilSpacing.xxl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        StarveilStar(size = 56.dp)
-        Spacer(modifier = Modifier.height(StarveilSpacing.lg))
-        Text(
-            text = stringResource(R.string.profiles_empty_title),
-            style = StarveilType.title,
-            color = StarveilColors.ink,
-        )
-        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-        Text(
-            text = stringResource(R.string.profiles_empty_body),
-            style = StarveilType.label,
-            color = StarveilColors.ink2,
-        )
-        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
-        StarveilButton(
-            text = stringResource(R.string.add_panel_title_node),
-            confirm = true,
-            onClick = onAdd,
-        )
-        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-        StarveilButton(
-            text = stringResource(R.string.add_row_subscription),
-            secondary = true,
-            onClick = onImport,
-        )
-    }
+        centered = true,
+        leading = { StarveilStar(size = 56.dp) },
+        action = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
+                StarveilButton(
+                    text = stringResource(R.string.add_panel_title_node),
+                    confirm = true,
+                    onClick = onAdd,
+                )
+                StarveilButton(
+                    text = stringResource(R.string.add_row_subscription),
+                    secondary = true,
+                    onClick = onImport,
+                )
+            }
+        },
+    )
 }

@@ -172,7 +172,7 @@ fun ProfileEditorScreen(
                             Icon(
                                 imageVector = StarveilIcons.Chevron,
                                 contentDescription = null,
-                                tint = StarveilColors.ink3,
+                                tint = StarveilColors.ink2,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -615,7 +615,7 @@ private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Uni
             Text(
                 text = title.uppercase(),
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             content()

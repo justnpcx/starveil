@@ -176,7 +176,7 @@ private fun GroupLabel(text: String) {
     Text(
         text = text.uppercase(),
         style = StarveilType.tech,
-        color = StarveilColors.ink3,
+        color = StarveilColors.ink2,
         modifier = Modifier.padding(
             start = StarveilSpacing.pageMargin,
             end = StarveilSpacing.pageMargin,

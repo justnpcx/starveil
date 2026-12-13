@@ -101,7 +101,7 @@ private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boo
             Text(
                 text = label,
                 style = StarveilType.labelSmall,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.width(36.dp),
@@ -122,7 +122,7 @@ private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boo
             Text(
                 text = rate.unit,
                 style = StarveilType.labelSmall,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -133,7 +133,7 @@ private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boo
         Text(
             text = stringResource(R.string.dashboard_traffic_total, formatBytes(total)),
             style = StarveilType.labelSmall,
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -284,7 +284,7 @@ internal fun UsageTile(
                     Text(
                         text = " " + parts.second,
                         style = StarveilType.techSmall,
-                        color = StarveilColors.ink3,
+                        color = StarveilColors.ink2,
                         maxLines = 1,
                         modifier = Modifier.padding(bottom = 3.dp),
                     )
@@ -322,7 +322,7 @@ internal fun UsageTile(
                     else -> stringResource(R.string.dashboard_usage_no_quota)
                 },
                 style = StarveilType.labelSmall,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -408,7 +408,7 @@ internal fun SessionTile(
             Text(
                 text = formatSessionDuration(elapsed),
                 style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
-                color = if (connected) StarveilColors.ink else StarveilColors.ink3,
+                color = if (connected) StarveilColors.ink else StarveilColors.ink2,
                 maxLines = 1,
                 softWrap = false,
                 // The clock must never clip: a large system font shrinks the
@@ -425,7 +425,7 @@ internal fun SessionTile(
                     formatBytes(if (connected) traffic else 0L),
                 ),
                 style = StarveilType.labelSmall,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -523,7 +523,7 @@ internal fun ExitTile(
                 Text(
                     text = if (address == null) full else middleEllipsis(compressIpv6(full), maxChars),
                     style = StarveilType.numInline.copy(fontSize = font.sp),
-                    color = if (address == null) StarveilColors.ink3 else StarveilColors.ink,
+                    color = if (address == null) StarveilColors.ink2 else StarveilColors.ink,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
@@ -537,7 +537,7 @@ internal fun ExitTile(
                     freshness,
                 ),
                 style = StarveilType.labelSmall,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -625,7 +625,7 @@ private fun RecentChip(node: RecentNodeUi, onClick: () -> Unit, modifier: Modifi
             text = node.health?.emaMs?.let { "$it ms" }
                 ?: stringResource(R.string.dashboard_chip_untested),
             style = StarveilType.techSmall,
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             maxLines = 1,
         )
     }

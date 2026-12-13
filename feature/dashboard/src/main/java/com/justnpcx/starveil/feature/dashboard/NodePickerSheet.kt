@@ -312,7 +312,7 @@ private fun AutoRow(
             Text(
                 text = sub,
                 style = StarveilType.labelSmall,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -341,7 +341,7 @@ private fun PickerSection(title: String, count: Int) {
         Text(
             text = title.uppercase(),
             style = StarveilType.techSmall.copy(letterSpacing = 1.sp),
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -349,7 +349,7 @@ private fun PickerSection(title: String, count: Int) {
         Text(
             text = count.toString(),
             style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             maxLines = 1,
         )
     }

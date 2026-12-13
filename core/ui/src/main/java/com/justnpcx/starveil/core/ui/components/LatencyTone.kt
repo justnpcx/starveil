@@ -17,5 +17,5 @@ fun latencyColor(grade: LatencyGrade): Color = when (grade) {
     LatencyGrade.GOOD -> StarveilColors.ok
     LatencyGrade.FAIR -> StarveilColors.warn
     LatencyGrade.POOR -> StarveilColors.err
-    LatencyGrade.UNKNOWN -> StarveilColors.ink3
+    LatencyGrade.UNKNOWN -> StarveilColors.ink2
 }

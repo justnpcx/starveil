@@ -155,7 +155,7 @@ fun StarveilSearchField(
                 Text(
                     text = placeholder,
                     style = StarveilType.body,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
             }
             BasicTextField(
@@ -210,9 +210,9 @@ fun StarveilGroupHeader(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(
             start = StarveilSpacing.pageMargin,
             end = StarveilSpacing.pageMargin,
-            // 16dp between a group and the one before it: 32 read as a gap in
-            // the page rather than a break between groups.
-            top = StarveilSpacing.md,
+            // 16 + the 16dp caption + 8 = the 40dp group gap; a group break
+            // that also needs a heading is exactly one number.
+            top = StarveilSpacing.lg,
             bottom = StarveilSpacing.sm,
         ),
     )
