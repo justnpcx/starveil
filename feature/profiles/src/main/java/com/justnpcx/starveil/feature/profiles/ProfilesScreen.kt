@@ -138,6 +138,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -224,6 +225,7 @@ fun ProfilesScreen(
     val selectionMode by viewModel.selectionMode.collectAsStateWithLifecycle()
     val probeState by probeViewModel.state.collectAsStateWithLifecycle()
     val subscriptionImport by viewModel.lastSubscriptionImport.collectAsStateWithLifecycle()
+    val linkImport by viewModel.lastLinkImport.collectAsStateWithLifecycle()
     val highlightedNode by viewModel.highlightedNode.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val context = LocalContext.current
@@ -276,6 +278,23 @@ fun ProfilesScreen(
     var clipboardText by remember { mutableStateOf<String?>(null) }
     val clipboardPreview = remember(clipboardText) {
         clipboardText?.let { viewModel.preview(it) }?.takeIf { !it.isEmpty }
+    }
+    // Opening the panel is the one moment the clipboard is read. A payload
+    // that is importable and has not been offered before raises the card; the
+    // hash is stored so a process restart does not raise it again.
+    val scope = rememberCoroutineScope()
+    fun openAddPanel(startsWithSubscription: Boolean) {
+        val payload = readClipboardText(context)
+        scope.launch {
+            val preview = payload?.let { viewModel.preview(it) }
+            val importable = preview != null && !preview.isEmpty
+            val hash = payload?.takeIf { importable }?.let(viewModel::clipboardHash)
+            val seen = hash != null && viewModel.clipboardOfferSeen(hash)
+            clipboardText = if (importable && !seen) payload else null
+            if (hash != null && !seen) viewModel.markClipboardOfferSeen(hash)
+            addPanelStartsWithSubscription = startsWithSubscription
+            addPanel = true
+        }
     }
     var showGroupMenu by remember { mutableStateOf(false) }
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
@@ -476,9 +495,7 @@ fun ProfilesScreen(
                         text = { Text(stringResource(R.string.profiles_add_or_import)) },
                         onClick = {
                             showGroupMenu = false
-                            clipboardText = readClipboardText(context)
-                            addPanelStartsWithSubscription = false
-                            addPanel = true
+                            openAddPanel(startsWithSubscription = false)
                         },
                     )
                     DropdownMenuItem(
@@ -539,16 +556,8 @@ fun ProfilesScreen(
                 // A list with nothing in it says what it is and offers the two
                 // ways in, in the middle of the page.
                 NodesEmptyState(
-                    onAdd = {
-                        clipboardText = readClipboardText(context)
-                        addPanelStartsWithSubscription = false
-                        addPanel = true
-                    },
-                    onImport = {
-                        clipboardText = readClipboardText(context)
-                        addPanelStartsWithSubscription = true
-                        addPanel = true
-                    },
+                    onAdd = { openAddPanel(startsWithSubscription = false) },
+                    onImport = { openAddPanel(startsWithSubscription = true) },
                 )
             } else {
                 // The page has one fixed header: search, groups, Auto. The grid
@@ -713,36 +722,42 @@ fun ProfilesScreen(
         onDismissRequest = {
             addPanel = false
             viewModel.clearSubscriptionImport()
+            viewModel.clearLinkImport()
         },
     ) {
         ProfilesAddPanel(
             clipboard = clipboardPreview,
             previewOf = viewModel::preview,
             subscriptionImport = subscriptionImport,
+            linkImport = linkImport,
+            importing = state.importing,
             startWithSubscription = addPanelStartsWithSubscription,
             onViewSubscription = { groupId ->
                 addPanel = false
                 viewModel.clearSubscriptionImport()
                 viewModel.filterByGroup(groupId)
             },
+            onViewNode = {
+                addPanel = false
+                viewModel.clearLinkImport()
+            },
             onScan = {
                 addPanel = false
                 onScan()
             },
             onClipboard = {
-                addPanel = false
+                // The panel stays open: the result line is where the import
+                // reports back, and closing here hid it. The card goes, so
+                // the same payload is not offered twice.
                 clipboardText?.let(viewModel::importMany)
+                clipboardText = null
             },
             onManual = {
                 addPanel = false
                 onNewNode(ProfileType.VLESS)
             },
-            onImportLinks = { text ->
-                addPanel = false
-                viewModel.importMany(text)
-            },
+            onImportLinks = { text -> viewModel.importMany(text) },
             onImportSubscription = { url, name ->
-                addPanel = false
                 viewModel.importSubscription(url, name)
             },
         )

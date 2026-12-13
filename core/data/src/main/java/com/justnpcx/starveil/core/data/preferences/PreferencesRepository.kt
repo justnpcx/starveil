@@ -173,6 +173,16 @@ interface PreferencesRepository {
     ) = Unit
 
     /**
+     * The last clipboard payload the import panel offered, by SHA-256.
+     *
+     * Stored rather than kept in memory so the same clipboard does not raise
+     * the card again after a process restart — "once" means once.
+     */
+    suspend fun clipboardOfferHash(): String? = null
+
+    suspend fun setClipboardOfferHash(hash: String) = Unit
+
+    /**
      * The daily usage readings for one subscription, oldest first.
      *
      * The default is empty so a fake that never fetches does not have to
@@ -475,6 +485,7 @@ class DataStorePreferencesRepository @Inject constructor(
         val RECENT_NODE_USES = stringSetPreferencesKey("recent_node_uses")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val NODE_SELECTION_MODE = stringPreferencesKey("node_selection_mode")
+        val CLIPBOARD_OFFER_HASH = stringPreferencesKey("clipboard_offer_hash")
     }
 
     override val autoReconnect: Flow<Boolean> = dataStore.data
@@ -657,6 +668,13 @@ class DataStorePreferencesRepository @Inject constructor(
         dataStore.data
             .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
             .map { prefs -> parseUsage(prefs[Keys.SUB_USAGE]) }
+
+    override suspend fun clipboardOfferHash(): String? =
+        dataStore.data.first()[Keys.CLIPBOARD_OFFER_HASH]
+
+    override suspend fun setClipboardOfferHash(hash: String) {
+        dataStore.edit { it[Keys.CLIPBOARD_OFFER_HASH] = hash }
+    }
 
     override suspend fun usageHistory(
         groupId: Long,

@@ -23,6 +23,8 @@
     <string name="scan_done">完成（%1$d）</string>
     <string name="scan_count">已扫 %1$d 个</string>
     <string name="scan_permission">需要相机权限才能扫码。</string>
+    <string name="scan_open_settings">打开系统设置</string>
+    <string name="scan_gallery_empty">这张图片里没有二维码</string>
     <string name="scan_subscription_confirm">这是订阅地址，转为导入订阅？</string>
     <string name="scan_subscription_accept">导入订阅</string>
     <string name="scan_subscription_skip">跳过</string>
@@ -51,6 +53,8 @@
     <string name="add_panel_label_batch">批量导入</string>
     <string name="add_subscription_done">已导入订阅 %1$s · 新增 %2$d 个节点</string>
     <string name="add_view">查看</string>
+    <string name="add_links_done">已导入 %1$d 个节点</string>
+    <string name="add_importing">导入中…</string>
     <string name="add_row_paste">粘贴链接</string>
     <string name="add_row_paste_sub">支持多行，一次多条</string>
     <string name="add_row_subscription">导入订阅</string>

@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -100,6 +101,7 @@ fun QrScannerScreen(
     var torchOn by remember { mutableStateOf(false) }
     var flash by remember { mutableStateOf(false) }
     var pendingSubscription by remember { mutableStateOf<String?>(null) }
+    var galleryHint by remember { mutableStateOf(false) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var granted by remember {
         mutableStateOf(
@@ -191,7 +193,11 @@ fun QrScannerScreen(
         val bitmap = runCatching {
             context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
         }.getOrNull()
-        if (bitmap != null) accept(decodeBitmap(bitmap))
+        val found = bitmap?.let(::decodeBitmap).orEmpty()
+        // A picture without a code is not an error, but silence reads as a
+        // dead button: say what happened.
+        galleryHint = found.isEmpty()
+        if (found.isNotEmpty()) accept(found)
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
@@ -244,6 +250,32 @@ fun QrScannerScreen(
                     Text(
                         text = stringResource(R.string.scan_permission),
                         style = StarveilType.body,
+                        color = Color.White,
+                    )
+                    // A denied permission cannot be asked again from here:
+                    // the way out is the system's app settings.
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.parse("package:" + context.packageName),
+                                    ),
+                                )
+                            }
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.scan_open_settings),
+                            color = StarveilColors.accentText,
+                        )
+                    }
+                }
+                if (galleryHint) {
+                    Text(
+                        text = stringResource(R.string.scan_gallery_empty),
+                        style = StarveilType.label,
                         color = Color.White,
                     )
                 }

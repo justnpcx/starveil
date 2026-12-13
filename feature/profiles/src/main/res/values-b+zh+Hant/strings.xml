@@ -23,6 +23,8 @@
     <string name="scan_done">完成（%1$d）</string>
     <string name="scan_count">已掃 %1$d 個</string>
     <string name="scan_permission">需要相機權限才能掃碼。</string>
+    <string name="scan_open_settings">開啟系統設定</string>
+    <string name="scan_gallery_empty">這張圖片裡沒有 QR Code</string>
     <string name="scan_subscription_confirm">這是訂閱位址，轉為匯入訂閱？</string>
     <string name="scan_subscription_accept">匯入訂閱</string>
     <string name="scan_subscription_skip">跳過</string>
@@ -51,6 +53,8 @@
     <string name="add_panel_label_batch">批次匯入</string>
     <string name="add_subscription_done">已匯入訂閱 %1$s · 新增 %2$d 個節點</string>
     <string name="add_view">檢視</string>
+    <string name="add_links_done">已匯入 %1$d 個節點</string>
+    <string name="add_importing">匯入中…</string>
     <string name="add_row_paste">貼上連結</string>
     <string name="add_row_paste_sub">支援多行，一次多條</string>
     <string name="add_row_subscription">匯入訂閱</string>

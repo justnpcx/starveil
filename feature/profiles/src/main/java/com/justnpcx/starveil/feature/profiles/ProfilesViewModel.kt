@@ -29,6 +29,7 @@ import com.justnpcx.starveil.core.subscription.SubscriptionUpdateOutcome
 import com.justnpcx.starveil.core.subscription.SubscriptionUpdater
 import com.justnpcx.starveil.core.ui.snackbar.UndoBus
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.security.MessageDigest
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -176,6 +177,9 @@ data class SubscriptionImported(
     val count: Int,
 )
 
+/** What a link import left behind, for the panel's result line. */
+data class LinkImported(val count: Int, val nodeId: Long)
+
 data class ShareTarget(
     val name: String,
     val link: String?,
@@ -228,6 +232,10 @@ class ProfilesViewModel @Inject constructor(
      */
     private val subscriptionImport = MutableStateFlow<SubscriptionImported?>(null)
     val lastSubscriptionImport: StateFlow<SubscriptionImported?> = subscriptionImport
+
+    /** The node rows a link import just touched, shown in the panel. */
+    private val linkImport = MutableStateFlow<LinkImported?>(null)
+    val lastLinkImport: StateFlow<LinkImported?> = linkImport
 
     /**
      * The row an import just created or found.
@@ -694,7 +702,11 @@ class ProfilesViewModel @Inject constructor(
             val outcome = importer.importMany(text)
             // The row to point at: what was created, or — when everything was
             // already there — the node that already existed.
-            highlight.value = outcome.addedIds.firstOrNull() ?: outcome.duplicates.firstOrNull()
+            val touched = outcome.addedIds.firstOrNull() ?: outcome.duplicates.firstOrNull()
+            highlight.value = touched
+            if (touched != null && outcome.added > 0) {
+                linkImport.value = LinkImported(count = outcome.added, nodeId = touched)
+            }
             message.value = when {
                 outcome.added > 0 && outcome.failures.isEmpty() ->
                     ProfilesMessage.ImportedNodes(outcome.added)
@@ -743,6 +755,23 @@ class ProfilesViewModel @Inject constructor(
     fun clearSubscriptionImport() {
         subscriptionImport.value = null
     }
+
+    fun clearLinkImport() {
+        linkImport.value = null
+    }
+
+    /** True when this exact clipboard payload has already been offered. */
+    suspend fun clipboardOfferSeen(hash: String): Boolean =
+        preferences.clipboardOfferHash() == hash
+
+    fun markClipboardOfferSeen(hash: String) {
+        viewModelScope.launch { preferences.setClipboardOfferHash(hash) }
+    }
+
+    /** SHA-256 of a clipboard payload, the identity used for "offer once". */
+    fun clipboardHash(text: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(text.toByteArray())
+        .joinToString("") { "%02x".format(it) }
 
     /** Paste a share link, or a subscription URL. */
     fun import(text: String) {

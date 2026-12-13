@@ -67,6 +67,10 @@ internal fun ProfilesAddPanel(
     previewOf: (String) -> LinkPreview,
     /** Set once a subscription has been imported from this panel. */
     subscriptionImport: SubscriptionImported?,
+    /** Set once links have been imported from this panel. */
+    linkImport: LinkImported?,
+    /** An import is in flight; the panel says so instead of looking idle. */
+    importing: Boolean,
     /** Opened from the empty state's "import a subscription". */
     startWithSubscription: Boolean = false,
     onScan: () -> Unit,
@@ -76,6 +80,7 @@ internal fun ProfilesAddPanel(
     onImportLinks: (String) -> Unit,
     onImportSubscription: (url: String, name: String) -> Unit,
     onViewSubscription: (Long) -> Unit,
+    onViewNode: (Long) -> Unit,
 ) {
     var page by remember {
         mutableStateOf(if (startWithSubscription) AddPage.SUBSCRIPTION else AddPage.CHANNELS)
@@ -106,8 +111,16 @@ internal fun ProfilesAddPanel(
                 modifier = Modifier.padding(bottom = StarveilSpacing.md),
             )
 
-            // A subscription import finishes here: the panel stays open and says
-            // what arrived, with the one action that matters next.
+            // An import finishes here: the panel stays open and says what
+            // arrived, with the one action that matters next.
+            if (importing) {
+                Text(
+                    text = stringResource(R.string.add_importing),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                    modifier = Modifier.padding(bottom = StarveilSpacing.md),
+                )
+            }
             if (subscriptionImport != null) {
                 AddResultLine(
                     text = stringResource(
@@ -117,6 +130,13 @@ internal fun ProfilesAddPanel(
                     ),
                     action = stringResource(R.string.add_view),
                     onAction = { onViewSubscription(subscriptionImport.groupId) },
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+            } else if (linkImport != null) {
+                AddResultLine(
+                    text = stringResource(R.string.add_links_done, linkImport.count),
+                    action = stringResource(R.string.add_view),
+                    onAction = { onViewNode(linkImport.nodeId) },
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
             }

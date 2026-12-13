@@ -25,6 +25,8 @@
     <string name="scan_done">Done (%1$d)</string>
     <string name="scan_count">Scanned %1$d</string>
     <string name="scan_permission">Camera access is needed to scan a code.</string>
+    <string name="scan_open_settings">Open settings</string>
+    <string name="scan_gallery_empty">No code found in that picture</string>
     <string name="scan_subscription_confirm">This is a subscription address. Import it as a subscription?</string>
     <string name="scan_subscription_accept">Import subscription</string>
     <string name="scan_subscription_skip">Skip</string>
@@ -53,6 +55,8 @@
     <string name="add_panel_label_batch">Batch import</string>
     <string name="add_subscription_done">Imported %1$s · %2$d new nodes</string>
     <string name="add_view">View</string>
+    <string name="add_links_done">Imported %1$d nodes</string>
+    <string name="add_importing">Importing…</string>
     <string name="add_row_paste">Paste a link</string>
     <string name="add_row_paste_sub">Several at once, one per line</string>
     <string name="add_row_subscription">Import a subscription</string>
