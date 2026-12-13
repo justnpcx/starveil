@@ -104,6 +104,8 @@
     <string name="rules_market_subscribed">已订阅 %1$d 个</string>
     <string name="rules_market_failed">规则包「%1$s」校验失败，未生效。</string>
     <string name="rules_market_close">关闭</string>
+    <string name="rules_pack_action_reject">拦截</string>
+    <string name="rules_pack_action_proxy">代理</string>
     <string name="rules_pack_ads_enhanced">去广告增强</string>
     <string name="rules_pack_anti_tracking">仅反跟踪</string>
     <string name="rules_pack_streaming">流媒体</string>
@@ -122,6 +124,7 @@
     <string name="scenes_empty_body">场景在网络匹配时自动应用路由预设——家里 Wi-Fi，或者移动数据。</string>
     <string name="scenes_delete">删除</string>
     <string name="scenes_active">生效中</string>
+    <string name="scenes_active_at">生效中 · %1$s</string>
     <string name="scenes_group_trigger">触发条件</string>
     <string name="scenes_group_action">动作</string>
     <string name="scenes_group_target">节点</string>

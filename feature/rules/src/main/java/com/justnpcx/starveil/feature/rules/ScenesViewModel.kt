@@ -22,6 +22,12 @@ data class ScenesUiState(
     val groups: List<ProxyGroup> = emptyList(),
     /** The scene that matched last, or 0 when none has. */
     val activeSceneId: Long = 0L,
+    /**
+     * When that scene last rebuilt the tunnel, or 0 when it matched without
+     * changing anything. The badge can then say "active" honestly and add a
+     * time only when there is one.
+     */
+    val activeAppliedAtMs: Long = 0L,
 ) {
     val isEmpty: Boolean get() = scenes.isEmpty()
 }
@@ -42,12 +48,13 @@ class ScenesViewModel @Inject constructor(
 
     // Not a flow on the controller: it is a plain fact written from a service.
     // Two seconds is enough for a badge that changes when a network changes.
-    private val activeScene = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    private data class Applied(val sceneId: Long, val atMs: Long)
+    private val activeScene = kotlinx.coroutines.flow.MutableStateFlow(Applied(0L, 0L))
 
     init {
         viewModelScope.launch {
             while (true) {
-                activeScene.value = applyState.lastSceneId
+                activeScene.value = Applied(applyState.lastSceneId, applyState.lastAppliedAtMs)
                 kotlinx.coroutines.delay(2_000)
             }
         }
@@ -59,7 +66,13 @@ class ScenesViewModel @Inject constructor(
         groups.observeAll(),
         activeScene,
     ) { scenes, nodes, groups, active ->
-        ScenesUiState(scenes = scenes, profiles = nodes, groups = groups, activeSceneId = active)
+        ScenesUiState(
+            scenes = scenes,
+            profiles = nodes,
+            groups = groups,
+            activeSceneId = active.sceneId,
+            activeAppliedAtMs = active.atMs,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

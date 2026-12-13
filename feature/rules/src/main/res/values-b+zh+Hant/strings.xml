@@ -104,6 +104,8 @@
     <string name="rules_market_subscribed">已訂閱 %1$d 個</string>
     <string name="rules_market_failed">規則包「%1$s」驗證失敗，未生效。</string>
     <string name="rules_market_close">關閉</string>
+    <string name="rules_pack_action_reject">攔截</string>
+    <string name="rules_pack_action_proxy">代理</string>
     <string name="rules_pack_ads_enhanced">去廣告增強</string>
     <string name="rules_pack_anti_tracking">僅反追蹤</string>
     <string name="rules_pack_streaming">串流媒體</string>
@@ -122,6 +124,7 @@
     <string name="scenes_empty_body">場景在網路匹配時自動應用路由預設——家裡 Wi-Fi，或者行動數據。</string>
     <string name="scenes_delete">刪除</string>
     <string name="scenes_active">生效中</string>
+    <string name="scenes_active_at">生效中 · %1$s</string>
     <string name="scenes_group_trigger">觸發條件</string>
     <string name="scenes_group_action">動作</string>
     <string name="scenes_group_target">節點</string>

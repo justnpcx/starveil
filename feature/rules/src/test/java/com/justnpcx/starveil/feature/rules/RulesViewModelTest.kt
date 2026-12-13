@@ -96,6 +96,30 @@ class RulesViewModelTest {
     }
 
     @Test
+    fun `per-app routes are counted with the user's rules`() = runBlocking {
+        val preferences = FakePreferences(
+            perApp = mapOf(
+                "com.example.a" to AppRoute.Direct,
+                "com.example.b" to AppRoute.Direct,
+            ),
+        )
+        val viewModel = RulesViewModel(
+            FakeRules(), FakeFlowLog(), preferences, NoRuleSets, NoRulePacks,
+            NoRuleSetUpdates, NoRuleHits,
+        )
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+
+        assertEquals(2, viewModel.uiState.value.perAppRoutes)
+        // The page's count must include them: the config emits one rule each.
+        assertEquals(
+            2,
+            viewModel.uiState.value.effectiveRuleCount - viewModel.uiState.value.presetRules.size,
+        )
+        job.cancel()
+    }
+
+    @Test
     fun `move to top and bottom are one action and renumber`() = runBlocking {
         val repository = FakeRules().apply {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY, order = 0))
@@ -228,7 +252,10 @@ private fun notUsed(): Nothing = throw NotImplementedError("not used by this tes
  * ViewModel, so `notUsed()` is the honest implementation rather than a
  * plausible-looking default that nothing checks.
  */
-private class FakePreferences(initiallyBypass: Boolean = false) : PreferencesRepository {
+private class FakePreferences(
+    initiallyBypass: Boolean = false,
+    perApp: Map<String, AppRoute> = emptyMap(),
+) : PreferencesRepository {
     private val bypass = MutableStateFlow(initiallyBypass)
 
     override val bypassMainland: Flow<Boolean> = bypass
@@ -260,7 +287,7 @@ private class FakePreferences(initiallyBypass: Boolean = false) : PreferencesRep
     override val subscriptionLastSuccessAt: Flow<Long> get() = notUsed()
     override val subscriptionLastFailureAt: Flow<Long> get() = notUsed()
     override val subscriptionLastError: Flow<String?> get() = notUsed()
-    override val perAppRoutes: Flow<Map<String, AppRoute>> get() = notUsed()
+    override val perAppRoutes: Flow<Map<String, AppRoute>> = flowOf(perApp)
 
     override suspend fun setBypassMainland(enabled: Boolean) { bypass.value = enabled }
     override suspend fun setRoutePreset(preset: RoutePreset) { notUsed() }
