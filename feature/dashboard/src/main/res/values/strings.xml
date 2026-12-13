@@ -118,7 +118,9 @@
     <string name="dashboard_tile_session">Session</string>
     <string name="dashboard_tile_switch">Switch ›</string>
     <string name="dashboard_usage_gathering">Gathering…</string>
-    <string name="dashboard_usage_none">No quota reported</string>
+    <string name="dashboard_usage_unlimited">Unlimited</string>
+    <string name="dashboard_usage_no_quota">No quota from the provider</string>
+    <string name="dashboard_usage_today">Today %1$s</string>
     <string name="dashboard_usage_depleted">Depleted</string>
     <string name="dashboard_usage_plenty">Plenty left</string>
     <string name="dashboard_usage_lasts">%1$d days to plan end</string>

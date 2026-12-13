@@ -183,6 +183,13 @@ data class DashboardUiState(
 
     /** What that quota is doing, from the stored daily readings. */
     val forecast: com.justnpcx.starveil.core.model.TrafficForecast? = null,
+
+    /**
+     * What today has used, from the stored daily readings — the number for a
+     * provider that reports traffic but no quota. Null when the readings
+     * cannot say (no history yet).
+     */
+    val todayUsedBytes: Long? = null,
 ) {
     /**
      * What the core draws.
@@ -477,6 +484,19 @@ class DashboardViewModel @Inject constructor(
     }
 
     /**
+     * Today's usage from the stored daily counters, or null when the history
+     * cannot say: the provider's counter only grows, so one day is the
+     * difference between two snapshots and a single reading has no baseline.
+     */
+    private suspend fun todayUsedBytes(groupId: Long): Long? {
+        val history = preferences.usageHistory(groupId)
+        val today = java.time.LocalDate.now().toEpochDay()
+        val todayReading = history.lastOrNull { it.epochDay == today } ?: return null
+        val previous = history.lastOrNull { it.epochDay < today } ?: return null
+        return (todayReading.usedBytes - previous.usedBytes).coerceAtLeast(0L)
+    }
+
+    /**
      * The forecast for one subscription, or null when there is nothing to
      * forecast. Same calculator the profiles page uses, so the two surfaces
      * cannot disagree about the same quota.
@@ -540,14 +560,17 @@ class DashboardViewModel @Inject constructor(
                 // work; it is computed only when the quota or the target
                 // changes, not on every frame.
                 val forecast = info
-                    ?.takeIf { it.totalBytes != null }
+                    ?.takeIf { val total = it.totalBytes; total != null && total > 0L }
                     ?.let { forecastFor(groupId) }
+                // No quota to show a remainder against: what today used is
+                // the honest number instead.
+                val todayUsed = if (info?.totalBytes == null) todayUsedBytes(groupId) else null
                 val nowSeconds = System.currentTimeMillis() / 1_000L
                 val expired = info?.expireEpochSeconds?.let { it <= nowSeconds } == true
                 val exhausted = info?.let {
                     val total = it.totalBytes
                     val used = it.usedBytes
-                    total != null && used != null && used >= total
+                    total != null && total > 0L && used != null && used >= total
                 } == true
                 _uiState.update {
                     it.copy(
@@ -555,6 +578,7 @@ class DashboardViewModel @Inject constructor(
                         forecast = forecast,
                         subscriptionExpired = expired,
                         quotaExhausted = exhausted,
+                        todayUsedBytes = todayUsed,
                     )
                 }
             }

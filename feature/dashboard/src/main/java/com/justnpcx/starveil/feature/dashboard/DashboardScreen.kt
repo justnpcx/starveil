@@ -374,6 +374,7 @@ fun DashboardScreen(
                 UsageTile(
                     info = state.subscriptionUsage,
                     forecast = state.forecast,
+                    todayUsed = state.todayUsedBytes,
                     modifier = Modifier
                         .weight(1f)
                         .height(BENTO_TALL),

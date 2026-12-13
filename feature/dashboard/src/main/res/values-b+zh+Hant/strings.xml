@@ -111,7 +111,9 @@
     <string name="dashboard_tile_session">工作階段</string>
     <string name="dashboard_tile_switch">切換 ›</string>
     <string name="dashboard_usage_gathering">統計中…</string>
-    <string name="dashboard_usage_none">訂閱未提供配額</string>
+    <string name="dashboard_usage_unlimited">無限制</string>
+    <string name="dashboard_usage_no_quota">服務商未回傳配額</string>
+    <string name="dashboard_usage_today">今日 %1$s</string>
     <string name="dashboard_usage_depleted">已用盡</string>
     <string name="dashboard_usage_plenty">用量充足</string>
     <string name="dashboard_usage_lasts">距方案結束 %1$d 天</string>

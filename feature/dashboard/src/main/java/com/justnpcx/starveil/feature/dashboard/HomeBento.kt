@@ -242,22 +242,26 @@ internal fun latencyTone(emaMs: Long?): Color = when {
 }
 
 /**
- * The quota tile: what is left, and what the stored readings say it will do.
- *
- * No quota reported is a state of its own — a subscription without the header
- * must read as "nothing known", never as a zero balance.
+ * The quota tile, in the three states a provider can leave it in: a real
+ * quota (what is left, and what the readings say it will do), no quota at
+ * all (`total=0`, unlimited), and no quota *stated* (today's usage from the
+ * local daily readings, and the small line that says why there is no
+ * remainder). A missing header is never a zero balance.
  */
 @Composable
 internal fun UsageTile(
     info: com.justnpcx.starveil.core.model.SubscriptionUserInfo?,
     forecast: TrafficForecast?,
+    todayUsed: Long?,
     modifier: Modifier = Modifier,
 ) {
     val total = info?.totalBytes
     val used = info?.usedBytes
-    val remaining = if (total != null && used != null) (total - used).coerceAtLeast(0L) else null
+    val hasQuota = total != null && total > 0L
+    val unlimited = total != null && total <= 0L
+    val remaining = if (hasQuota && used != null) (total - used).coerceAtLeast(0L) else null
     val parts = remaining?.let { formatBytesParts(it) }
-    val progress = if (total != null && total > 0L && used != null) {
+    val progress = if (hasQuota && used != null) {
         (used.toDouble() / total.toDouble()).coerceIn(0.0, 1.0).toFloat()
     } else {
         0f
@@ -266,8 +270,8 @@ internal fun UsageTile(
         Column(modifier = Modifier.fillMaxSize()) {
             TileLabel(stringResource(R.string.dashboard_tile_usage))
             Spacer(modifier = Modifier.height(8.dp))
-            if (parts != null) {
-                Row(verticalAlignment = Alignment.Bottom) {
+            when {
+                parts != null -> Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = parts.first,
                         style = StarveilType.numInline,
@@ -275,9 +279,9 @@ internal fun UsageTile(
                         maxLines = 1,
                         softWrap = false,
                         autoSize = TextAutoSize.StepBased(
-                        minFontSize = 10.sp,
-                        maxFontSize = StarveilType.numInline.fontSize,
-                    ),
+                            minFontSize = 10.sp,
+                            maxFontSize = StarveilType.numInline.fontSize,
+                        ),
                     )
                     Text(
                         text = " " + parts.second,
@@ -287,17 +291,38 @@ internal fun UsageTile(
                         modifier = Modifier.padding(bottom = 3.dp),
                     )
                 }
-            } else {
-                Text(
-                    text = "—",
+                unlimited -> Text(
+                    text = stringResource(R.string.dashboard_usage_unlimited),
                     style = StarveilType.numInline,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink,
                     maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = StarveilType.numInline.fontSize,
+                    ),
+                )
+                else -> Text(
+                    text = todayUsed?.let {
+                        stringResource(R.string.dashboard_usage_today, formatBytes(it))
+                    } ?: "—",
+                    style = StarveilType.numInline,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = StarveilType.numInline.fontSize,
+                    ),
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = forecastLine(info, forecast),
+                text = when {
+                    hasQuota -> forecastLine(info, forecast)
+                    unlimited -> ""
+                    else -> stringResource(R.string.dashboard_usage_no_quota)
+                },
                 style = StarveilType.labelSmall,
                 color = StarveilColors.ink3,
                 maxLines = 1,
@@ -325,16 +350,9 @@ internal fun UsageTile(
 
 @Composable
 private fun forecastLine(
-    info: com.justnpcx.starveil.core.model.SubscriptionUserInfo?,
+    info: com.justnpcx.starveil.core.model.SubscriptionUserInfo,
     forecast: TrafficForecast?,
 ): String {
-    if (info?.totalBytes == null) {
-        return if (info == null) {
-            stringResource(R.string.dashboard_usage_gathering)
-        } else {
-            stringResource(R.string.dashboard_usage_none)
-        }
-    }
     return when (forecast) {
         null, TrafficForecast.Gathering -> stringResource(R.string.dashboard_usage_gathering)
         TrafficForecast.Depleted -> stringResource(R.string.dashboard_usage_depleted)
