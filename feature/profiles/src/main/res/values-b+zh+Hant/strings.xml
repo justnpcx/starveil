@@ -51,8 +51,6 @@
     <string name="add_panel_label_batch">批次匯入</string>
     <string name="add_subscription_done">已匯入訂閱 %1$s · 新增 %2$d 個節點</string>
     <string name="add_view">檢視</string>
-    <string name="add_clipboard_bar_title">偵測到剪貼簿中的節點連結</string>
-    <string name="add_clipboard_bar_dismiss">關閉</string>
     <string name="add_row_paste">貼上連結</string>
     <string name="add_row_paste_sub">支援多行，一次多條</string>
     <string name="add_row_subscription">匯入訂閱</string>

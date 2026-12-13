@@ -384,61 +384,6 @@ private fun LinkPreview.describe(): String {
 }
 
 /**
- * The in-page clipboard bar.
- *
- * A bar in the page, not a snackbar: a snackbar sits over the dock and the
- * gesture area, so a suggestion there is both transient and in the way.
- * The bar is dismissed by ×, and by itself once the import succeeds.
- */
-@Composable
-internal fun ClipboardBar(
-    suggestion: ClipboardSuggestion,
-    onImport: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm)
-            .clip(StarveilShapes.card)
-            .background(StarveilColors.selBg)
-            .padding(start = StarveilSpacing.md, end = StarveilSpacing.sm, top = StarveilSpacing.sm, bottom = StarveilSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = StarveilIcons.Clipboard,
-            contentDescription = null,
-            tint = StarveilColors.selInk,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.add_clipboard_bar_title),
-                style = StarveilType.body,
-                color = StarveilColors.selInk,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = suggestion.detail,
-                style = StarveilType.label,
-                color = StarveilColors.selInk.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        StarveilButton(text = stringResource(R.string.add_action_import), onClick = onImport, secondary = true)
-        StarveilIconAction(
-            icon = StarveilIcons.Close,
-            contentDescription = stringResource(R.string.add_clipboard_bar_dismiss),
-            onClick = onDismiss,
-        )
-    }
-}
-
-
-/**
  * The nodes page with nothing on it.
  *
  * Centred, with the brand star drawn as an outline: an empty list is a state,

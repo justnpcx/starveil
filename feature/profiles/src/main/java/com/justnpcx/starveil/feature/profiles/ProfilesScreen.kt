@@ -148,9 +148,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
@@ -226,25 +223,10 @@ fun ProfilesScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val selectionMode by viewModel.selectionMode.collectAsStateWithLifecycle()
     val probeState by probeViewModel.state.collectAsStateWithLifecycle()
-    val clipboardSuggestion by viewModel.clipboardSuggestion.collectAsStateWithLifecycle()
     val subscriptionImport by viewModel.lastSubscriptionImport.collectAsStateWithLifecycle()
     val highlightedNode by viewModel.highlightedNode.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val context = LocalContext.current
-    // The second of the two moments the clipboard is read: the page coming back
-    // to the foreground. Nothing polls, and Android's own "pasted from" notice
-    // is left alone.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.offerClipboard(readClipboardText(context))
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
     // A share link handed to the app. Keyed on the link so a second one while
     // this screen is open is imported too, and reported through the same
     // message channel as a pasted one — there is no second code path.
@@ -613,18 +595,6 @@ fun ProfilesScreen(
                         onClick = { viewModel.setSelectionMode(NodeSelectionMode.AUTO) },
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                }
-                // The clipboard bar sits above the grid: close to the content
-                // it would add. Not while the add panel is up — the panel's
-                // own clipboard card is the same import.
-                if (!addPanel) {
-                    clipboardSuggestion?.let { suggestion ->
-                        ClipboardBar(
-                            suggestion = suggestion,
-                            onImport = viewModel::importClipboardSuggestion,
-                            onDismiss = viewModel::dismissClipboardSuggestion,
-                        )
-                    }
                 }
                 LazyColumn(
                     state = listState,
