@@ -40,8 +40,8 @@ fun PrivacyScreen() {
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
                     bottom = StarveilSpacing.xl,
                 ),
             verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),

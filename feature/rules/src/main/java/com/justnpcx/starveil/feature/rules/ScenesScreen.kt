@@ -214,9 +214,9 @@ fun ScenesScreen(
                     modifier = Modifier.fillMaxSize(),
                     // No disc on this page: the list only has to clear the bar.
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        start = StarveilSpacing.lg,
+                        start = StarveilSpacing.pageMargin,
                         top = StarveilSpacing.lg,
-                        end = StarveilSpacing.lg,
+                        end = StarveilSpacing.pageMargin,
                         bottom = StarveilSpacing.navContentInset,
                     ),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
