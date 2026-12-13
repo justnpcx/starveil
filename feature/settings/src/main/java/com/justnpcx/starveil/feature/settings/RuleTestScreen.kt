@@ -347,7 +347,7 @@ class RuleTestViewModel @Inject constructor(
             com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
             path?.let { com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.path(it) },
             kernelFailure,
-        ) + environment.scan()
+        ) + environment.scan(ownTunnelActive = tunnelControl.isUp())
         val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
             findings,
             com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,
@@ -1128,7 +1128,10 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
         StarveilDivider(startInset = StarveilSpacing.lg)
         // The long tail — rules in force that never matched, and counts whose
         // rule is gone — is one tap away. A page that lists everything is a
-        // page nobody reads to the end.
+        // page nobody reads to the end. With nothing in the tail the row is
+        // not drawn: "Show all 0" was a door into an empty room.
+        val tailSize = state.zeroHit.size + state.unmapped.size
+        if (tailSize > 0) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1148,7 +1151,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                     } else {
                         R.string.diagnostics_hits_more
                     },
-                    state.zeroHit.size + state.unmapped.size,
+                    tailSize,
                 ),
                 style = StarveilType.label,
                 color = StarveilColors.ink2,
@@ -1161,6 +1164,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                 modifier = Modifier.size(16.dp),
             )
         }
+        }
         if (hitsExpanded) {
         Column(
             modifier = Modifier.padding(
@@ -1171,6 +1175,10 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
             ),
             verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
         ) {
+            // No rules in force means there is no "never matched" fact to
+            // state: the old empty sentence claimed every enabled rule had
+            // matched when there were none.
+            if (state.knownLabels.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.diagnostics_hits_zero_title),
                 style = StarveilType.label,
@@ -1190,6 +1198,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                         color = StarveilColors.ink2,
                     )
                 }
+            }
             }
             if (state.unmapped.isNotEmpty()) {
                 Text(

@@ -8,6 +8,46 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed
+
+- **One ruler for every control.** A primary action is 52dp of solid confirm,
+  a secondary is 48dp outlined, a text action owns 48dp of touch, and a chip is
+  36dp tall with a 48dp target. Segmented controls and matcher tiles are the
+  same 48dp, and selection no longer bolds, so nothing shifts when it changes.
+  A switch row is one 56dp line and the whole row toggles; the sentence that
+  used to sit under it is the group's footnote. Motion follows the system:
+  switches tick, the preset dot grows, a reordered rule slides, and the rules
+  card animates its height.
+- **Every page starts on 24dp, and cards sit on two named gaps.** Scenes, the
+  editor's form and save bar, privacy and per-app were still on 16dp or on no
+  margin at all. Cards are 12dp apart within a group and 40dp across a group
+  boundary, from tokens rather than from a number typed at the call site. The
+  third ink level is gone: text is ink or ink2.
+- **The rules page is three captioned groups.** Mode, Rule sets and More each
+  carry a caption; More's market, per-app and configured-count entries are one
+  card each with their explanation as a footnote; market pack rows are one
+  56dp line; the block-ads footnote now says the switch blocks advertising
+  domains while the Ads and telemetry pack adds analytics and crash reporting.
+- **Diagnostics are five captioned cards.** Rule test, Doctor, Services, Rule
+  hits and DNS each sit under a group caption; service results are words in the
+  page's language with the time they were measured. The Doctor no longer
+  reports Starveil's own tunnel as another VPN, and a connection row is two
+  layers instead of three.
+- **The editor trims what the keyboard leaves behind.** SNI, fingerprint,
+  reality short id, transport path/host/service/mode and the comma-separated
+  lists are trimmed before they reach the model, and an unknown obfs type is a
+  field error rather than a value written back into the config.
+- **Smaller corrections across pages.** Settings search follows the split
+  groups; latency uses one grade and one colour on every surface; the exit tile
+  no longer borrows the node's country; the node menu has icons and one heading
+  instead of two; the privacy page describes what the app actually sends.
+
+### Fixed
+
+- **"Show all 0" no longer opens an empty room.** The rule-hit tail's expander
+  is drawn only when it has something to show, and the never-matched sentence
+  is not printed when there are no rules in force.
+
 ## [0.9.42] — 2026-12-13
 
 ### Changed
@@ -141,15 +181,16 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **Every shadow and scrim is warm black.** `#201D19`, never `#000000`: pure
   black under a porcelain page reads as a hole rather than as depth. The light
   divider deepened to `#D8D2C8` and `ContrastTest` now guards it at 1.3:1.
-- **The first screen is the page.** Home no longer scrolls; the stack is sized
-  to the window and the status slot keeps its height, so a notice appearing
-  does not push the two cards down. All five exit states are the same height,
-  including "not connected", which now uses the same block instead of a
-  separate two-line layout.
+- **The first screen is the page.** Home's stack is sized to the window and the
+  status slot keeps its height, so a notice appearing does not push the two
+  cards down. Scrolling is attached unconditionally and only moves when the
+  content overflows. All five exit states are the same height, including "not
+  connected", which now uses the same block instead of a separate two-line
+  layout.
 - **Motion has an off switch.** The system's animation scales are read and
   observed, not cached: with "remove animations" on, the dock's tint, the
   segment's tint, card press, page transitions, the first-show stagger, the
-  skeleton shimmer and the core's halo, breath and bloom are all cuts. Press
+  skeleton shimmer and the core's halo and bloom are all cuts. Press
   feedback is one scale everywhere: 0.97.
 - **The type scale is the only scale.** The sizes that repeated became tokens
   (`numHero`, `techSmall`, `labelSmall`, `rowTitle`) and the rest snapped to the

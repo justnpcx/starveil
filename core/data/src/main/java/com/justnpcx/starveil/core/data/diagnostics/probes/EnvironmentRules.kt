@@ -12,6 +12,8 @@ import com.justnpcx.starveil.core.data.diagnostics.doctor.Severity
 data class EnvironmentSignals(
     /** The device's default route is a VPN. It may or may not be ours. */
     val vpnActive: Boolean = false,
+    /** The VPN on the default route is this app's own tunnel. */
+    val ownTunnelActive: Boolean = false,
     /** The private DNS resolver in force, or null when it is off/opportunistic. */
     val privateDnsHost: String? = null,
     /** Non-default host mappings in /system/etc/hosts. */
@@ -29,7 +31,9 @@ data class EnvironmentSignals(
 object EnvironmentRules {
 
     fun evaluate(signals: EnvironmentSignals): List<Finding> = buildList {
-        if (signals.vpnActive) {
+        // Our own tunnel is the default route all day; reporting it as "another
+        // VPN holds the tunnel" made the doctor cry wolf on every run.
+        if (signals.vpnActive && !signals.ownTunnelActive) {
             add(
                 Finding(
                     id = "env-vpn",
