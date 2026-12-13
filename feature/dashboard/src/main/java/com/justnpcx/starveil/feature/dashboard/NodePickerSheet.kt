@@ -56,6 +56,7 @@ import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.NodeChoiceSection
+import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import com.justnpcx.starveil.core.ui.components.latencyColor
@@ -287,40 +288,13 @@ private fun AutoRow(
             .padding(horizontal = StarveilSpacing.md, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(StarveilColors.card),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = StarveilIcons.Bolt,
-                contentDescription = null,
-                tint = StarveilColors.accent,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm + 2.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.dashboard_picker_auto),
-                style = StarveilType.body.copy(fontWeight = FontWeight.SemiBold),
-                color = StarveilColors.ink,
-                maxLines = 1,
-            )
-            Text(
-                text = sub,
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (auto) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            StarveilSelectedBadge(size = 20.dp)
-        }
+        StarveilAutoRow(
+            title = stringResource(R.string.dashboard_picker_auto),
+            subtitle = sub,
+            selected = auto,
+            iconSize = 36.dp,
+            badgeSize = 20.dp,
+        )
     }
 }
 
