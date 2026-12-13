@@ -230,6 +230,33 @@ class EditorFormTest {
     }
 
     @Test
+    fun `an unknown obfs type is rejected, not written back`() {
+        val form = validForm(ProfileType.HYSTERIA2)
+            .copy(obfsType = "plain", obfsPassword = "opw")
+
+        assertEquals(EditorError.INVALID_FORMAT, form.validate()[EditorField.OBFS_TYPE])
+        assertNull(form.toProfile())
+    }
+
+    @Test
+    fun `tls and transport fields are trimmed before they are saved`() {
+        val form = validForm(ProfileType.VLESS).copy(
+            sni = " example.com ",
+            fingerprint = " chrome ",
+            transport = TransportType.WS,
+            transportPath = " /ws ",
+            transportHost = " cdn.example.com ",
+        )
+
+        val settings = form.toProfile()!!.settings as com.justnpcx.starveil.core.model.VlessSettings
+
+        assertEquals("example.com", settings.tls?.sni)
+        assertEquals("chrome", settings.tls?.fingerprint)
+        assertEquals("/ws", settings.transport.path)
+        assertEquals("cdn.example.com", settings.transport.host)
+    }
+
+    @Test
     fun `tuic keeps its two enums`() {
         val form = validForm(ProfileType.TUIC).copy(
             tuicCongestion = TuicCongestionControl.BBR,

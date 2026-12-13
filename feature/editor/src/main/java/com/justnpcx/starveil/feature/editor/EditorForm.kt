@@ -238,6 +238,11 @@ data class EditorForm(
         if (obfsPassword.isNotBlank() && obfsType.isBlank()) {
             errors[EditorField.OBFS_TYPE] = EditorError.REQUIRED
         }
+        // A closed set: a profile imported with an unknown type must not be
+        // written back into a config the core cannot read.
+        if (obfsType.isNotBlank() && obfsType.trim() !in OBFS_TYPES) {
+            errors[EditorField.OBFS_TYPE] = EditorError.INVALID_FORMAT
+        }
         if (realityShortId.isNotBlank() && !validShortId(realityShortId.trim())) {
             errors[EditorField.REALITY_SHORT_ID] = EditorError.INVALID_FORMAT
         }
@@ -346,19 +351,19 @@ data class EditorForm(
 
         SecurityMode.TLS -> TlsOptions(
             security = SecurityMode.TLS,
-            sni = sni.ifBlank { null },
-            fingerprint = fingerprint.ifBlank { null },
+            sni = sni.trim().ifBlank { null },
+            fingerprint = fingerprint.trim().ifBlank { null },
             allowInsecure = allowInsecure,
         )
 
         SecurityMode.REALITY -> TlsOptions(
             security = SecurityMode.REALITY,
-            sni = sni.ifBlank { null },
-            fingerprint = fingerprint.ifBlank { null },
+            sni = sni.trim().ifBlank { null },
+            fingerprint = fingerprint.trim().ifBlank { null },
             allowInsecure = allowInsecure,
             reality = RealityOptions(
                 publicKey = realityPublicKey.trim(),
-                shortId = realityShortId.ifBlank { null },
+                shortId = realityShortId.trim().ifBlank { null },
                 mlKem = realityMlKem,
             ),
         )
@@ -369,16 +374,17 @@ data class EditorForm(
 
         transport == TransportType.GRPC -> TransportOptions(
             type = TransportType.GRPC,
-            serviceName = transportServiceName.ifBlank { null },
+            serviceName = transportServiceName.trim().ifBlank { null },
         )
 
         // ws / http / xhttp: path plus an optional host.
         else -> TransportOptions(
             type = transport,
-            path = transportPath.ifBlank { null },
-            host = transportHost.ifBlank { null },
+            path = transportPath.trim().ifBlank { null },
+            host = transportHost.trim().ifBlank { null },
             // Only xhttp has a mode; null leaves the core to choose.
-            mode = transportMode.takeIf { transport == TransportType.XHTTP },
+            mode = transportMode?.trim()?.ifBlank { null }
+                ?.takeIf { transport == TransportType.XHTTP },
         )
     }
 
@@ -480,6 +486,7 @@ data class EditorForm(
 private val VLESS_FLOWS = setOf("xtls-rprx-vision", "xtls-rprx-vision-udp443")
 
 private val VMESS_SECURITIES = setOf("auto", "none", "zero", "aes-128-gcm", "chacha20-poly1305")
+private val OBFS_TYPES = setOf("salamander", "gecko")
 
 private val SS_METHODS = setOf(
     "aes-128-gcm",
