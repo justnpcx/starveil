@@ -1,21 +1,21 @@
 # 30 · I 轮（UI/交互全量修复 + G 轮偏差 + 内核 1.14.9）执行记录
 
 > 任务书：UI/交互全量修复 + G 轮偏差 + sing-box 1.14.9 内核同步（2026-12-13 最终版）。
-> 基线 `d9679c5`（0.9.41 已发版）。I1–I4 与 I6-1 已并入 main（`180ed0d`，PR #96）；I4 最后一项在 PR #97；I5 大部分已落地、残项见下表；I7 计划 `feat/kernel-1.14.9`。
+> 基线 `d9679c5`（0.9.41 已发版）。I1–I4 与 I6-1 已并入 main（`72bb64e`，PR #97）；I5 收尾在 PR #98；I6/I7 残项见下表。
 > **不发版、不改版本号。** 已落地项勿重做，剩余按 I 号顺序做。
 > 注：任务书引用的 `starveil-ui-audit-20261213/REPORT.md` 与 11 场景原型在本机不存在，本轮按任务书正文执行；如后续补档，规格以原型为准、裁决以任务书为准。
 
-## 下一次会话从这里开始（I5 残项）
+## 下一次会话从这里开始（I6 残项）
 
 ```
-仓库 /root/Starveil。main 已含 I1–I4 与 I6-1；I4 最后一项（规则页副标题严版）在
-PR #97（fix/i4-subtitles，head bbbb325）。下一步：
-1. 合并 PR #97（若已合并则跳过）。
-2. 从 main 开新分支做 I5 残项：规则 animateItem（需把规则行拆成 LazyColumn item，
-   与「一卡一组」冲突，先定形态）；边距 24 全页 sweep；TextButton 类控件。
-3. 然后 I6 残项（P1 CHANGELOG；P2 全部；P3 死代码/未用 import/编辑器 trim/obfsType/
-   T3 body 上限/单测补口/CI actions 升版）。
-4. I7 单独分支 feat/kernel-1.14.9（fork replay 6 补丁、三 ABI 构建与体积对比、回归清单）。
+仓库 /root/Starveil。main 已含 I1–I5（I5 收尾在 PR #98，head 12d8ec4）。下一步：
+1. 合并 PR #98（若已合并则跳过）。
+2. I6 P1：CHANGELOG 修订（0.9.42 之后到 I 轮结束的条目）。
+3. I6 P2：Doctor 文案、MANUAL、环境扫描、去广告双层、连接行压 2 层、Auto 行共用、
+   规则三卡标题、诊断零命中。
+4. I6 P3：约 215 处未用 import、编辑器 trim/obfsType、T3 body 上限、单测补口、
+   CI actions 升版。
+5. I7 单独分支 feat/kernel-1.14.9（fork replay 6 补丁、三 ABI 构建与体积对比、回归清单）。
 每项独立 commit，message 写项号；编译+单测+checkTranslations 后推分支等 CI。
 全部完成前不发版（最新 tag v0.9.42）。
 ```
@@ -84,6 +84,8 @@ PR #97（fix/i4-subtitles，head bbbb325）。下一步：
 | **I6-2（部分）** | `1ca4c3f` + `b476d77` | 节点菜单每行补图标、去掉重复的「Manage」标题；出口地区不再拿节点国家冒充（无出口 IP GeoIP 时显示无地区） |
 | **I4-2/4-5** | `4d910f3` + `bb43dba` | 卡间距 token（12/40）；隐私页按实际出站/权限/开关位置改写（出口探测、时钟、规则集版本、更新检查、Sentry；相机/位置权限；设置→隐私） |
 | **I4-3（续）** | `bbbb325` | 规则页副标题严版：更多三入口（市场/按应用/生效计数）各成一卡、56dp 单行、值右置、说明入卡内脚注；市场规则包行零副标题 56dp；Block ads 脚注移出行外（修 `bb7b149` 把它塞进 Row 的错位） |
+| **I5-3（续）** | `5727edd` | 规则重排 `animateBounds`（LookaheadScope，行与分隔线带 key；不拆 LazyColumn，保住一卡一组） |
+| **I5-4（续）** | `12d8ec4` | 边距 24 全页 sweep：场景列表 16→24、编辑器表单/保存栏 16→24、隐私 16→24、分应用卡片 0→24（文字 16→24） |
 
 单测：`:core:model`（含 0 语义新例）、`:feature:dashboard`、`:app`、`:feature:settings` 全绿；`checkTranslations` 1023 条全翻译。
 
@@ -94,7 +96,7 @@ PR #97（fix/i4-subtitles，head bbbb325）。下一步：
 
 | **I3 残项** | 分应用路由数未进「已配置」计数（需规则页注入 per-app 仓库）；场景生效感知提示缺数据源；市场详情层未逐项核对；自建空态/删除口径核查为已一致（全部确认弹层），未改 |
 | **I4 残项** | 无（副标题严版已补到规则页更多卡与市场弹层；其余 I4 项已完成） |
-| **I5 残项** | 规则真正的 `animateItem`（需把规则行拆成 LazyColumn item，与「一卡一组」冲突，未做）；边距 24 全页 sweep；TextButton 类控件未动；失败提示纪律已核查 |
+| **I5 残项** | TextButton 类控件未动（对话框确认/取消仍是 M3 默认尺）；失败提示纪律已核查 |
 | **I6 残项** | P1 的 CHANGELOG 修订；P2 全部；P3（死代码/未用 import 约 215 处、编辑器 trim/obfsType 闭集、T3 body 上限、单测补口、CI actions 升版） |
 | **I7** | sing-box 1.14.9 未开工（fork replay 6 补丁、内核指针/watcher、三 ABI 体积对比、回归清单） |
 
