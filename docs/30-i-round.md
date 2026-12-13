@@ -1,21 +1,23 @@
 # 30 · I 轮（UI/交互全量修复 + G 轮偏差 + 内核 1.14.9）执行记录
 
 > 任务书：UI/交互全量修复 + G 轮偏差 + sing-box 1.14.9 内核同步（2026-12-13 最终版）。
-> 基线 `d9679c5`（0.9.41 已发版）。I1–I4 与 I6-1 已并入 main（`72bb64e`，PR #97）；I5 收尾在 PR #98；I6/I7 残项见下表。
+> 基线 `d9679c5`（0.9.41 已发版）。I1–I5 已并入 main（`724a05c`，PR #98）；I6 第一批在 PR #99；I6 残项与 I7 见下表。
 > **不发版、不改版本号。** 已落地项勿重做，剩余按 I 号顺序做。
 > 注：任务书引用的 `starveil-ui-audit-20261213/REPORT.md` 与 11 场景原型在本机不存在，本轮按任务书正文执行；如后续补档，规格以原型为准、裁决以任务书为准。
 
-## 下一次会话从这里开始（I6 残项）
+## 下一次会话从这里开始（I6 残项 + I7）
 
 ```
-仓库 /root/Starveil。main 已含 I1–I5（I5 收尾在 PR #98，head 12d8ec4）。下一步：
-1. 合并 PR #98（若已合并则跳过）。
-2. I6 P1：CHANGELOG 修订（0.9.42 之后到 I 轮结束的条目）。
-3. I6 P2：Doctor 文案、MANUAL、环境扫描、去广告双层、连接行压 2 层、Auto 行共用、
-   规则三卡标题、诊断零命中。
-4. I6 P3：约 215 处未用 import、编辑器 trim/obfsType、T3 body 上限、单测补口、
-   CI actions 升版。
-5. I7 单独分支 feat/kernel-1.14.9（fork replay 6 补丁、三 ABI 构建与体积对比、回归清单）。
+仓库 /root/Starveil。main 已含 I1–I5；I6 第一批在 PR #99（fix/i6-round）。
+下一步：
+1. 合并 PR #99（若已合并则跳过）。
+2. I6 P2 残项：Doctor findings/remedies 文案进 string resource（中英）；MANUAL 显条目；
+   Auto 行组件共用（ProfilesScreen 的 AutoRow 是死代码，picker 的 AutoRow 与
+   profiles 的 AutoCard 内容重复）。
+3. I6 P3 残项：死代码清理（FontScale、ExitRow、UsageBanner、BeginnerCard、AutoRow、
+   NewSceneDialog、StarveilInnerCard、ConnectionCore 双观察者、未用 import 约 215 处）；
+   T3 body 上限复核+单测；单测补口（chips 截断、搜索索引、用量三态）。
+4. I7 单独分支 feat/kernel-1.14.9（fork replay 6 补丁、三 ABI 构建与体积对比、回归清单）。
 每项独立 commit，message 写项号；编译+单测+checkTranslations 后推分支等 CI。
 全部完成前不发版（最新 tag v0.9.42）。
 ```
@@ -86,8 +88,19 @@
 | **I4-3（续）** | `bbbb325` | 规则页副标题严版：更多三入口（市场/按应用/生效计数）各成一卡、56dp 单行、值右置、说明入卡内脚注；市场规则包行零副标题 56dp；Block ads 脚注移出行外（修 `bb7b149` 把它塞进 Row 的错位） |
 | **I5-3（续）** | `5727edd` | 规则重排 `animateBounds`（LookaheadScope，行与分隔线带 key；不拆 LazyColumn，保住一卡一组） |
 | **I5-4（续）** | `12d8ec4` | 边距 24 全页 sweep：场景列表 16→24、编辑器表单/保存栏 16→24、隐私 16→24、分应用卡片 0→24（文字 16→24） |
+| **I6-P1** | `4bd8245` | CHANGELOG `[Unreleased]` 补齐 0.9.42 之后全部改动；删「首页不滚」「呼吸环」两条过期描述 |
+| **I6-P2（批）** | `f086517`…`43d0edc` | Doctor 不把自家隧道当别的 VPN（`EnvironmentSignals.ownTunnelActive`）；诊断尾无内容不显「Show all 0」、无规则时不谎称全部命中；规则三卡组标题（Mode/Rule sets/More settings）；去广告双层文案区分；连接行压 2 层 |
+| **I6-P3（批）** | `a514cb3` + `a06e949` + `43d0edc` | 编辑器全字段 trim（SNI/指纹/shortId/传输 path/host/service）+ obfsType 闭集；CI actions 升版（checkout v7 / setup-java v6 / setup-android v4 / upload-artifact v7 / gh-release v3；setup-gradle 留 v5 避开 v6 商业许可） |
 
 单测：`:core:model`（含 0 语义新例）、`:feature:dashboard`、`:app`、`:feature:settings` 全绿；`checkTranslations` 1023 条全翻译。
+
+## 任务书 §7 原文（I6 P1/P2/P3，便于交接）
+
+> P1：①诊断包 secrets 走统一 `secretValues()` 含节点密码/UUID，补单测断言 bundle 不含密码；②CHANGELOG 修订（补 G7/G8、删活环/首页不滚/copy(fontSize) 过期条目，docs/26/27/02 对齐）；③设置搜索索引与拆组同步（DNS/隐私等可搜）；④延迟 pill 可用率全处同一分档函数（节点页/弹层/首页同色）。
+> P2：Doctor 文案 string resource 中英、MANUAL 显条目、环境扫描不误报自家隧道；去广告双层文案区分；出口地区名实相符（不拿节点国家冒充）、LAST 灰显；节点菜单标题去重补图标；连接行压 2 层；Auto 行组件共用；规则三卡分组标题；诊断零命中 Top5 或 docs 注明裁定。
+> P3：死代码清理（FontScale、ExitRow、UsageBanner、BeginnerCard、AutoRow、NewSceneDialog、StarveilInnerCard、ConnectionCore 双观察者、未用 import 约 215 处，lint 干净）；编辑器 trim 全覆盖、obfsType 闭集；T3 body 上限复核+单测；单测补口（chips 截断、搜索索引、用量三态）；CI actions 升版消 Node20 弃用。
+
+**诊断零命中裁定**：保留「全部列出 + 折叠」形态，不做 Top5——该段默认折叠，展开即是要看全量；只修了「Show all 0」与无规则时的假命题。已按任务书允许的「docs 注明裁定」处理。
 
 ## 剩余（按 I 号）
 
@@ -97,7 +110,7 @@
 | **I3 残项** | 分应用路由数未进「已配置」计数（需规则页注入 per-app 仓库）；场景生效感知提示缺数据源；市场详情层未逐项核对；自建空态/删除口径核查为已一致（全部确认弹层），未改 |
 | **I4 残项** | 无（副标题严版已补到规则页更多卡与市场弹层；其余 I4 项已完成） |
 | **I5 残项** | TextButton 类控件未动（对话框确认/取消仍是 M3 默认尺）；失败提示纪律已核查 |
-| **I6 残项** | P1 的 CHANGELOG 修订；P2 全部；P3（死代码/未用 import 约 215 处、编辑器 trim/obfsType 闭集、T3 body 上限、单测补口、CI actions 升版） |
+| **I6 残项** | P2：Doctor findings/remedies 文案进 string resource（中英）、MANUAL 显条目、Auto 行组件共用；P3：死代码/未用 import 约 215 处、T3 body 上限+单测、单测补口（chips/搜索索引/用量三态）。P1 与其余 P2/P3 已落地 |
 | **I7** | sing-box 1.14.9 未开工（fork replay 6 补丁、内核指针/watcher、三 ABI 体积对比、回归清单） |
 
 ## 已知偏差
