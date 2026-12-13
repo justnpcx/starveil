@@ -304,4 +304,13 @@
     <string name="services_run">檢查服務</string>
     <string name="services_running">檢查中…</string>
     <string name="services_disconnected">未連線：檢查需經通道撥號，暫不可用。</string>
+    <string name="services_status_available">可用</string>
+    <string name="services_status_restricted">受限</string>
+    <string name="services_status_blocked">被拒絕</string>
+    <string name="services_status_timeout">逾時</string>
+    <string name="services_status_failed">失敗</string>
+    <string name="services_status_region">地區不支援</string>
+    <string name="services_status_vpn">被識別為 VPN</string>
+    <string name="services_status_unavailable">不可用</string>
+    <string name="services_checked_at">檢測於 %1$s</string>
 </resources>
