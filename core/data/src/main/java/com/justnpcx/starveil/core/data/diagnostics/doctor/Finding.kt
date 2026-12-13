@@ -43,6 +43,11 @@ data class Remedy(
  *
  * [id] is stable so a dismissed finding stays dismissed across a re-check;
  * [remedyId] may be null for a finding that is informational only.
+ *
+ * [args] are the values a translated sentence needs (minutes, a status code, a
+ * host, a count). The English [title] and [cause] stay as the report's text;
+ * the screen renders the same fact from its id and these args, so the doctor
+ * speaks the page's language without the report becoming locale-dependent.
  */
 data class Finding(
     val id: String,
@@ -50,4 +55,5 @@ data class Finding(
     val title: String,
     val cause: String,
     val remedyId: String? = null,
+    val args: List<String> = emptyList(),
 )

@@ -44,6 +44,7 @@ class ProbesTest {
         assertEquals(Severity.CRITICAL, finding!!.severity)
         assertEquals(ProbeFindings.REMEDY_OPEN_DATE, finding.remedyId)
         assertTrue(finding.cause.contains("5 min behind"))
+        assertEquals(listOf("5", "behind"), finding.args)
     }
 
     @Test
@@ -52,6 +53,7 @@ class ProbesTest {
             ClockProbe.classify(1_000_000 - 300_000, 1_000_000),
         )
         assertTrue(finding!!.cause.contains("5 min ahead"))
+        assertEquals(listOf("5", "ahead"), finding.args)
     }
 
     @Test
@@ -76,6 +78,7 @@ class ProbesTest {
         assertEquals(Severity.CRITICAL, finding!!.severity)
         assertEquals(ProbeFindings.REMEDY_SIGN_IN, finding.remedyId)
         assertTrue(finding.cause.contains("200"))
+        assertEquals(listOf("200"), finding.args)
     }
 
     @Test
@@ -152,6 +155,11 @@ class ProbesTest {
             findings.first { it.id == "env-battery" }.remedyId,
         )
         assertTrue(findings.first { it.id == "env-hosts" }.title.contains("3"))
+        assertEquals(
+            listOf("dns.example.net"),
+            findings.first { it.id == "env-private-dns" }.args,
+        )
+        assertEquals(listOf("3"), findings.first { it.id == "env-hosts" }.args)
     }
 
     @Test

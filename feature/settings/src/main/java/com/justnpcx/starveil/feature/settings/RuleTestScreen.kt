@@ -686,7 +686,7 @@ fun RuleTestScreen(
                             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = finding.severity.name,
+                                    text = severityLabel(finding.severity),
                                     style = StarveilType.techSmall,
                                     color = when (finding.severity) {
                                         com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.CRITICAL ->
@@ -698,13 +698,13 @@ fun RuleTestScreen(
                                 )
                                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                                 Text(
-                                    text = finding.title,
+                                    text = findingTitle(finding),
                                     style = StarveilType.headline,
                                     color = StarveilColors.ink,
                                 )
                             }
                             Text(
-                                text = finding.cause,
+                                text = findingCause(finding),
                                 style = StarveilType.label,
                                 color = StarveilColors.ink2,
                             )
@@ -723,7 +723,7 @@ fun RuleTestScreen(
                             }
                             if (remedy != null && intent != null) {
                                 Text(
-                                    text = remedy.title,
+                                    text = remedyTitle(remedy),
                                     style = StarveilType.label,
                                     color = StarveilColors.accent,
                                     modifier = Modifier
@@ -745,7 +745,7 @@ fun RuleTestScreen(
                                 // answer: hiding it left a finding with no way
                                 // out at all.
                                 Text(
-                                    text = remedy.title,
+                                    text = remedyTitle(remedy),
                                     style = StarveilType.label,
                                     color = StarveilColors.ink2,
                                     modifier = Modifier.padding(top = StarveilSpacing.xs),

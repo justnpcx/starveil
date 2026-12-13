@@ -92,6 +92,7 @@ object ProbeFindings {
             title = "The device clock is wrong",
             cause = "It is $minutes min $direction the server; TLS handshakes will fail",
             remedyId = REMEDY_OPEN_DATE,
+            args = listOf(minutes.toString(), if (skew > 0) "behind" else "ahead"),
         )
     }
 
@@ -105,6 +106,7 @@ object ProbeFindings {
             title = "A captive portal is intercepting traffic",
             cause = "The check answered $status instead of 204",
             remedyId = REMEDY_SIGN_IN,
+            args = listOf(status),
         )
     }
 
