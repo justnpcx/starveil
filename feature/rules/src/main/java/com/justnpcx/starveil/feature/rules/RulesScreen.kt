@@ -228,6 +228,8 @@ fun RulesScreen(
                         presetRules = state.presetRules,
                         userRuleCount = state.enabledUserRules,
                         subscribedPacks = state.subscribedPacks,
+                        failedPacks = if (state.rulePackFailure != null) 1 else 0,
+                        siteLocks = siteLockUi.rows.size,
                         onOpenMarket = { showMarket = true },
                         onOpenPerApp = onOpenPerApp,
                     )
@@ -1143,6 +1145,10 @@ private fun MoreCard(
     presetRules: List<PresetRule>,
     userRuleCount: Int,
     subscribedPacks: Set<String>,
+    /** Subscribed packs whose file failed verification: not in the config. */
+    failedPacks: Int,
+    /** Site locks add one reject rule each. */
+    siteLocks: Int,
     onOpenMarket: () -> Unit,
     onOpenPerApp: () -> Unit,
 ) {
@@ -1163,7 +1169,9 @@ private fun MoreCard(
         // What the kernel will actually be told: a preset that could not
         // download its files degrades at connect time. A count now, not a
         // list — the list was the third place this page counted rules.
-        val systemRules = presetRules.size + subscribedPacks.size
+        val systemRules = presetRules.size +
+            (subscribedPacks.size - failedPacks).coerceAtLeast(0) +
+            siteLocks
         EntryRow(
             title = stringResource(R.string.rules_effective_count_title),
             description = if (userRuleCount == 0) {
