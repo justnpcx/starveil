@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
 
 /**
  * The one empty state.
@@ -29,18 +32,56 @@ fun EmptyState(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
+    /** Centred copy, for a block that fills a page or a card. */
+    centered: Boolean = false,
+    /** One example line, in the mono face, above the action. */
+    example: String? = null,
+    /** Draw the block on a card of its own. */
+    card: Boolean = false,
+    /** A mark above the title: a star, an icon. */
+    leading: (@Composable () -> Unit)? = null,
+    /** The way out: a button, or two. */
+    action: (@Composable () -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(StarveilSpacing.lg),
-        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val content: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(StarveilSpacing.lg),
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        ) {
+            if (leading != null) {
+                leading()
+            }
+            Text(
+                text = title,
+                style = StarveilType.headline,
+                color = StarveilColors.ink,
+                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+            )
+            Text(
+                text = body,
+                style = StarveilType.label,
+                color = StarveilColors.ink2,
+                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+            )
+            if (example != null) {
+                Text(
+                    text = example,
+                    style = StarveilType.tech,
+                    color = StarveilColors.accentText,
+                    textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                )
+            }
+            action?.invoke()
+        }
+    }
+    if (card) {
+        StarveilCard(modifier = modifier.fillMaxWidth(), content = { content() })
+    } else {
+        androidx.compose.foundation.layout.Box(modifier = modifier.fillMaxWidth()) {
+            content()
+        }
     }
 }

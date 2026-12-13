@@ -410,55 +410,23 @@ private fun RoutePreset.labelRes(): Int = when (this) {
  */
 @Composable
 private fun ColumnScope.SceneEmptyState(onCreate: () -> Unit) {
-    // Weight, not fillMaxSize: the permission card above may be showing, and
-    // the empty state centres in what is left rather than pushing past it.
-    Column(
+    EmptyState(
+        title = stringResource(R.string.scenes_empty_title),
+        body = stringResource(R.string.scenes_empty_body),
         modifier = Modifier
             .fillMaxWidth()
             .weight(1f)
             .padding(StarveilSpacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                // fillMaxWidth, or the column shrinks to its widest child and
-                // sits at the card's left: on a phone the body wraps and fills
-                // the width so the centring looks right, on a television the
-                // body is one line and the whole block drifts left.
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(StarveilSpacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.scenes_empty_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                Text(
-                    text = stringResource(R.string.scenes_empty_body),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                Text(
-                    text = stringResource(R.string.scenes_empty_example),
-                    style = StarveilType.tech,
-                    color = StarveilColors.accentText,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.lg))
-                StarveilButton(
-                    text = stringResource(R.string.scenes_empty_action),
-                    onClick = onCreate,
-                )
-            }
-        }
-    }
+        centered = true,
+        example = stringResource(R.string.scenes_empty_example),
+        card = true,
+        action = {
+            StarveilButton(
+                text = stringResource(R.string.scenes_empty_action),
+                onClick = onCreate,
+            )
+        },
+    )
 }
 
 /**
