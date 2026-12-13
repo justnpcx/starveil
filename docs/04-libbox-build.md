@@ -7,13 +7,13 @@ built from the Starveil fork and consumed as an Android AAR.
 
 | | |
 |---|---|
-| Upstream | `SagerNet/sing-box`, tag **`v1.14.8`** |
-| Fork | `justnpcx/sing-box`, branch **`starveil-1.14.8`** |
-| Pinned commit | **`6ae604201`** |
-| Reported version | **`1.14.8-6ae604201`** |
+| Upstream | `SagerNet/sing-box`, tag **`v1.14.9`** |
+| Fork | `justnpcx/sing-box`, branch **`starveil-1.14.9`** |
+| Pinned commit | **`f52692ea6`** |
+| Reported version | **`1.14.9-f52692ea6`** |
 | Local tree | `$SINGBOX_DIR` |
 
-The branch is upstream v1.14.8 plus six commits, and nothing else. They are the
+The branch is upstream v1.14.9 plus six commits, and nothing else. They are the
 same six patch commits every shipping line carries. When upstream changes a
 file they touch, the patch is adapted rather than dropped, and the adaptation
 is recorded in `CHANGELOG.md`:
@@ -36,7 +36,7 @@ the 2026-11-01 incident below, so the split is written down here.
 |---|---|---|---|
 | `testing` | Mirror of upstream `SagerNet/sing-box`; the only entry point for upstream sync | Track upstream verbatim | Carry Starveil patches |
 | `starveil-1.14.x` | Patch source line: the four patch themes (six commits) are developed and kept here; every version line is replayed from it | Receive new patch commits; serve as the replay source | Be built for shipping; be merged into from upstream |
-| `starveil-1.14.8` | Shipping pinned line: upstream `v1.14.8` plus the six commits | Be the only line the build script and the checked-in `libbox.aar` take source from | Receive new work; be rebased or moved |
+| `starveil-1.14.9` | Shipping pinned line: upstream `v1.14.9` plus the six commits | Be the only line the build script and the checked-in `libbox.aar` take source from | Receive new work; be rebased or moved |
 
 Two rules follow from that table:
 
@@ -72,7 +72,7 @@ it, and the answer was that almost none of it was ours to keep: see
 
 | Component | Version | Why pinned |
 |---|---|---|
-| Go | **1.26.8** | 1.14.8's `go.mod` requires `go 1.26.0` |
+| Go | **1.26.8** | 1.14.9's `go.mod` requires `go 1.26.0` |
 | gomobile / gobind | **v0.1.13** (`github.com/sagernet/gomobile`) | the fork's `make lib_install` |
 | Android NDK | **28.2.13676358 (r28)** | the fork's CI uses `ndk-version: r28`; see gotcha 2 |
 | JDK | 17 | `build_libbox` calls `checkJavaVersion()` and requires `openjdk 17` |
@@ -99,10 +99,10 @@ Produces, in the fork tree:
 
 | Artifact | API | ABIs | Tags | sha256 | Size |
 |---|---|---|---|---|---|
-| `libbox.aar` (checked in) | 24 | arm64-v8a, armeabi-v7a, x86_64 | the `LIBBOX_TAGS` list below | `b224f18e37b604ba0355df8c3777071f4d90e575c5eeafa1c467610c66068591` | 58.5 MB |
+| `libbox.aar` (checked in) | 24 | arm64-v8a, armeabi-v7a, x86_64 | the `LIBBOX_TAGS` list below | `1baaabf5cf8d675f3a5227c83533538a4717a4959a1fc8e34cd051565f8223b0` | 58.6 MB |
 
 The hash is of the file actually consumed, not of a build that was thrown away:
-`core/kernel/libs/libbox.aar`, built from `starveil-1.14.8@6ae604201` with all
+`core/kernel/libs/libbox.aar`, built from `starveil-1.14.9@f52692ea6` with all
 three ABIs. A rebuild changes the AAR contents and therefore the hash — update
 this line in the same change that replaces the file, or the document starts
 lying about the binary the app ships.
