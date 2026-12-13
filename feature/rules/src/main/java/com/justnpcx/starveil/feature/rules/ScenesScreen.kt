@@ -42,7 +42,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +80,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Scenes: the network decides which policy is in force.
@@ -172,7 +172,7 @@ fun ScenesScreen(
                             color = StarveilColors.ink2,
                             modifier = Modifier.padding(top = StarveilSpacing.xs),
                         )
-                        TextButton(
+                        StarveilTextButton(
                             onClick = {
                                 requestLocation.launch(
                                     arrayOf(
@@ -240,7 +240,7 @@ fun ScenesScreen(
             title = { Text(stringResource(R.string.scenes_delete_title)) },
             text = { Text(stringResource(R.string.scenes_delete_body, scene.name)) },
             confirmButton = {
-                TextButton(
+                StarveilTextButton(
                     onClick = {
                         viewModel.delete(scene.id)
                         pendingDelete = null
@@ -248,7 +248,7 @@ fun ScenesScreen(
                 ) { Text(stringResource(R.string.scenes_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
+                StarveilTextButton(onClick = { pendingDelete = null }) {
                     Text(stringResource(R.string.scenes_cancel))
                 }
             },
@@ -637,7 +637,7 @@ private fun SceneSheet(
                         )
                     },
                 )
-                TextButton(onClick = onDismiss) {
+                StarveilTextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.scenes_cancel))
                 }
             }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * The three switches a Chinese ROM needs before it will let a VPN live.
@@ -175,7 +175,7 @@ private fun KeepAliveRow(
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(top = StarveilSpacing.xs),
             )
-            TextButton(onClick = onAction, modifier = Modifier.padding(top = StarveilSpacing.xs)) {
+            StarveilTextButton(onClick = onAction, modifier = Modifier.padding(top = StarveilSpacing.xs)) {
                 Text(action)
             }
         }

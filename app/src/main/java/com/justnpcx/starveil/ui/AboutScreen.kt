@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +59,7 @@ import com.justnpcx.starveil.core.data.update.UpdateInstaller
 import com.justnpcx.starveil.feature.settings.R as SettingsR
 import com.justnpcx.starveil.feature.settings.SettingsViewModel
 import com.justnpcx.starveil.feature.settings.UpdateUiState
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * About: the mark, the name, and the four things a version is asked about.
@@ -389,7 +389,7 @@ private fun TextDialog(title: String, body: String, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.about_close))
             }
         },

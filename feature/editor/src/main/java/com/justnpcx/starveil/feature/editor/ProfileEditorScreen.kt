@@ -45,7 +45,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +63,7 @@ import com.justnpcx.starveil.core.model.XhttpMode
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * The node editor, shared by all seven protocols.
@@ -100,7 +100,7 @@ fun ProfileEditorScreen(
                     )
                 },
                 navigationIcon = {
-                    TextButton(onClick = onDone) { Text(stringResource(R.string.editor_cancel)) }
+                    StarveilTextButton(onClick = onDone) { Text(stringResource(R.string.editor_cancel)) }
                 },
             )
         },
@@ -766,7 +766,7 @@ private fun PasteLinkRow(
                 color = StarveilColors.accent,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onUndo) { Text(stringResource(R.string.editor_paste_undo)) }
+            StarveilTextButton(onClick = onUndo) { Text(stringResource(R.string.editor_paste_undo)) }
         }
         return
     }
