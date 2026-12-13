@@ -61,7 +61,7 @@ fun RuleHitsScreen(
             horizontalInset = StarveilSpacing.none,
         )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            if (state.top.isEmpty()) {
+            if (state.hits.isEmpty()) {
                 Text(
                     text = stringResource(R.string.diagnostics_hits_top_empty),
                     style = StarveilType.label,
@@ -83,7 +83,7 @@ fun RuleHitsScreen(
                         style = StarveilType.label,
                         color = StarveilColors.ink2,
                     )
-                    state.top.forEach { hit ->
+                    state.hits.forEach { hit ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
