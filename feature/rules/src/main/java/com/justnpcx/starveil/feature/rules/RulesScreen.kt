@@ -101,6 +101,7 @@ import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilPageHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
+import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -535,23 +536,16 @@ private fun RuleRow(
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            StarveilTextAction(
                 text = stringResource(R.string.rules_edit),
-                style = StarveilType.label,
-                color = StarveilColors.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(role = Role.Button, onClick = onEdit)
-                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                onClick = onEdit,
+                horizontalPadding = StarveilSpacing.sm,
             )
-            Text(
+            StarveilTextAction(
                 text = stringResource(R.string.rules_delete),
-                style = StarveilType.label,
+                onClick = onDelete,
                 color = StarveilColors.ink2,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(role = Role.Button, onClick = onDelete)
-                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                horizontalPadding = StarveilSpacing.sm,
             )
             // The arrows move one place; a rule at the bottom of a long list
             // needs nineteen of them. These two are the one-action version,
@@ -673,14 +667,11 @@ private fun FlowSection(
                 modifier = Modifier.weight(1f),
             )
             if (records.isNotEmpty()) {
-                Text(
+                StarveilTextAction(
                     text = stringResource(R.string.rules_flow_view_all, records.size),
-                    style = StarveilType.label,
+                    onClick = onOpenAll,
                     color = StarveilColors.ink2,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(StarveilSpacing.xs))
-                        .clickable(role = Role.Button, onClick = onOpenAll)
-                        .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                    horizontalPadding = StarveilSpacing.sm,
                 )
             }
         }
@@ -1301,50 +1292,6 @@ private fun PresetRow(
 /** Where a preset row's text starts: the card's padding, the mark, the gap. */
 private val TEXT_COLUMN_INSET = 48.dp
 
-/**
- * What a new user gets before they touch anything.
- *
- * Not a modal and not a separate screen: it sits at the top of the rules page,
- * says what is already in force in three lines, and gets out of the way with
- * one tap. The controls underneath stay live — this is an explanation, not a
- * mode the app enforces.
- */
-@Composable
-private fun BeginnerCard(onCustomize: () -> Unit) {
-    StarveilCard {
-        Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-            Text(
-                text = stringResource(R.string.rules_beginner_title),
-                style = StarveilType.headline,
-                color = StarveilColors.ink,
-            )
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            listOf(
-                R.string.rules_beginner_domestic,
-                R.string.rules_beginner_abroad,
-                R.string.rules_beginner_ads,
-            ).forEach { line ->
-                Text(
-                    text = "· " + stringResource(line),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier.padding(vertical = 2.dp),
-                )
-            }
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            Text(
-                text = stringResource(R.string.rules_beginner_customize),
-                style = StarveilType.label,
-                color = StarveilColors.accentText,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(role = Role.Button, onClick = onCustomize)
-                    .padding(vertical = StarveilSpacing.xs),
-            )
-        }
-    }
-}
-
 /** How long a freshly created rule stays highlighted. */
 private const val HIGHLIGHT_MS = 1200L
 
@@ -1472,14 +1419,10 @@ private fun SiteLocksCard(
                 color = StarveilColors.ink,
                 modifier = Modifier.weight(1f),
             )
-            Text(
+            StarveilTextAction(
                 text = stringResource(R.string.site_lock_add),
-                style = StarveilType.label,
-                color = StarveilColors.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(role = Role.Button, onClick = onAdd)
-                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                onClick = onAdd,
+                horizontalPadding = StarveilSpacing.sm,
             )
         }
         if (ui.applying) {
@@ -1538,23 +1481,16 @@ private fun SiteLocksCard(
                             color = StarveilColors.ink,
                             modifier = Modifier.weight(1f),
                         )
-                        Text(
+                        StarveilTextAction(
                             text = stringResource(R.string.site_lock_edit),
-                            style = StarveilType.label,
-                            color = StarveilColors.accent,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable(role = Role.Button) { onEdit(row.lock) }
-                                .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                            onClick = { onEdit(row.lock) },
+                            horizontalPadding = StarveilSpacing.sm,
                         )
-                        Text(
+                        StarveilTextAction(
                             text = stringResource(R.string.site_lock_delete),
-                            style = StarveilType.label,
+                            onClick = { onRemove(row.lock.id) },
                             color = StarveilColors.ink2,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable(role = Role.Button) { onRemove(row.lock.id) }
-                                .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                            horizontalPadding = StarveilSpacing.sm,
                         )
                     }
                     Text(
