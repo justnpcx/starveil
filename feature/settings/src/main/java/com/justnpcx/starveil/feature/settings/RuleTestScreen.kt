@@ -347,7 +347,7 @@ class RuleTestViewModel @Inject constructor(
             com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.portal(portal),
             path?.let { com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.path(it) },
             kernelFailure,
-        ) + environment.scan()
+        ) + environment.scan(ownTunnelActive = tunnelControl.isUp())
         val report = com.justnpcx.starveil.core.data.diagnostics.doctor.DiagnosticReport.of(
             findings,
             com.justnpcx.starveil.core.data.diagnostics.probes.ProbeFindings.REMEDIES,

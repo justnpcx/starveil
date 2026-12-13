@@ -31,11 +31,16 @@ class EnvironmentScanner @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
 
-    open suspend fun scan(): List<Finding> = withContext(Dispatchers.IO) {
-        EnvironmentRules.evaluate(readSignals())
-    }
+    /**
+     * [ownTunnelActive] comes from the caller that owns the tunnel: the
+     * platform only says "a VPN is the default route", not whose.
+     */
+    open suspend fun scan(ownTunnelActive: Boolean = false): List<Finding> =
+        withContext(Dispatchers.IO) {
+            EnvironmentRules.evaluate(readSignals(ownTunnelActive))
+        }
 
-    private fun readSignals(): EnvironmentSignals {
+    private fun readSignals(ownTunnelActive: Boolean): EnvironmentSignals {
         val manager = context.getSystemService(ConnectivityManager::class.java)
         val network = manager?.activeNetwork
         val capabilities = network?.let { manager.getNetworkCapabilities(it) }
@@ -59,6 +64,7 @@ class EnvironmentScanner @Inject constructor(
 
         return EnvironmentSignals(
             vpnActive = vpnActive,
+            ownTunnelActive = ownTunnelActive,
             privateDnsHost = privateDnsHost,
             hostsEntries = countHostsEntries(),
             batteryOptimized = batteryOptimized,

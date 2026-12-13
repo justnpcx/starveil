@@ -121,6 +121,14 @@ class ProbesTest {
     }
 
     @Test
+    fun `our own tunnel is not reported as another vpn`() {
+        val findings = EnvironmentRules.evaluate(
+            EnvironmentSignals(vpnActive = true, ownTunnelActive = true),
+        )
+        assertTrue(findings.isEmpty())
+    }
+
+    @Test
     fun `private dns, hosts and battery are warnings with a way out`() {
         val findings = EnvironmentRules.evaluate(
             EnvironmentSignals(
