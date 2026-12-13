@@ -971,29 +971,40 @@ fun ProfilesScreen(
                     health = state.health[profile.id],
                 )
                 NodeMenuSectionTitle(stringResource(R.string.profiles_menu_operations))
-                NodeMenuRow(stringResource(R.string.profiles_row_edit)) {
+                NodeMenuRow(
+                    text = stringResource(R.string.profiles_row_edit),
+                    icon = StarveilIcons.Pencil,
+                ) {
                     rowMenu = null
                     onEditNode(profile.type, profile.id)
                 }
-                NodeMenuRow(stringResource(R.string.profiles_row_probe)) {
+                NodeMenuRow(
+                    text = stringResource(R.string.profiles_row_probe),
+                    icon = StarveilIcons.Bolt,
+                ) {
                     rowMenu = null
                     probeViewModel.run(profile)
                 }
                 NodeMenuSectionTitle(stringResource(R.string.profiles_menu_manage))
                 NodeMenuRow(
-                    stringResource(
+                    text = stringResource(
                         if (profile.favorite) R.string.profiles_favorite_remove else R.string.profiles_favorite_add,
                     ),
+                    icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
                 ) {
                     rowMenu = null
                     viewModel.toggleFavorite(profile)
                 }
-                NodeMenuRow(stringResource(R.string.profiles_row_share)) {
+                NodeMenuRow(
+                    text = stringResource(R.string.profiles_row_share),
+                    icon = StarveilIcons.External,
+                ) {
                     rowMenu = null
                     viewModel.shareNode(profile)
                 }
                 NodeMenuRow(
                     text = stringResource(R.string.profiles_row_chain),
+                    icon = StarveilIcons.Link,
                     trailing = {
                         Text(
                             text = chainState,
@@ -1007,13 +1018,19 @@ fun ProfilesScreen(
                     rowMenu = null
                     chainingProfile = profile
                 }
-                NodeMenuRow(stringResource(R.string.profiles_row_move)) {
+                NodeMenuRow(
+                    text = stringResource(R.string.profiles_row_move),
+                    icon = StarveilIcons.Swap,
+                ) {
                     rowMenu = null
                     movingProfile = profile
                 }
-                NodeMenuSectionTitle(stringResource(R.string.profiles_menu_manage))
+                // No second "Manage" heading: the one above already covers
+                // this group, and a repeated heading reads as a new section.
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 NodeMenuRow(
                     text = stringResource(R.string.profiles_delete, profile.name),
+                    icon = StarveilIcons.Close,
                     destructive = true,
                 ) {
                     rowMenu = null
@@ -2641,12 +2658,14 @@ private fun StarveilSheetRow(
 @Composable
 private fun NodeMenuRow(
     text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     destructive: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     StarveilSheetRow(
         text = text,
+        icon = icon,
         destructive = destructive,
         showDivider = false,
         trailing = trailing,
