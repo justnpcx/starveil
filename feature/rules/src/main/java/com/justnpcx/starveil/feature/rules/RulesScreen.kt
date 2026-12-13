@@ -34,7 +34,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -63,7 +62,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.data.ruleset.RulePackFailure
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
@@ -165,25 +163,9 @@ fun RulesScreen(
         onDispose { topBar?.content = null }
     }
 
-    // A rule set that failed its hash check leaves the preset out of the
-    // config, which otherwise looks like the switch doing nothing. Said once,
-    // when it happens, and left in the Logs screen afterwards.
-    val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val ruleSetFailure = state.ruleSetFailure
-    LaunchedEffect(ruleSetFailure) {
-        if (ruleSetFailure != null) {
-            snackbar.showSnackbar(context.getString(R.string.rules_ruleset_failed))
-        }
-    }
-    val packFailure = state.rulePackFailure
-    LaunchedEffect(packFailure) {
-        if (packFailure != null) {
-            snackbar.showSnackbar(
-                context.getString(R.string.rules_market_failed, packTitle(context, packFailure.id)),
-            )
-        }
-    }
+    // A failed rule set or pack says so in its own card. It used to be a
+    // snackbar as well — fired again on every entry, because the failure is
+    // stored — and the card already carries the red line.
 
     if (state.loading) {
         RulesLoadingState()
@@ -305,10 +287,6 @@ fun RulesScreen(
             }
         }
 
-        StarveilSnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 
     if (showLockDialog || editingLock != null) {
