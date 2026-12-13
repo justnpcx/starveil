@@ -72,6 +72,7 @@ import com.justnpcx.starveil.core.model.Rule
 import com.justnpcx.starveil.core.model.RoutePreset
 import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RulePack
+import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
@@ -210,6 +211,7 @@ fun RulesScreen(
                     MoreCard(
                         presetRules = state.presetRules,
                         userRuleCount = state.enabledUserRules,
+                        perAppRoutes = state.perAppRoutes,
                         subscribedPacks = state.subscribedPacks,
                         failedPacks = if (state.rulePackFailure != null) 1 else 0,
                         siteLocks = siteLockUi.rows.size,
@@ -438,6 +440,21 @@ private fun RuleMarketDialog(
                             color = StarveilColors.ink,
                             modifier = Modifier.weight(1f),
                         )
+                        // What the pack does, not just its name: a reject pack
+                        // blocks, a proxy pack sends through the tunnel. The
+                        // market is a detail layer, so the effect belongs here.
+                        Text(
+                            text = stringResource(
+                                if (pack.action == RulePackAction.REJECT) {
+                                    R.string.rules_pack_action_reject
+                                } else {
+                                    R.string.rules_pack_action_proxy
+                                },
+                            ),
+                            style = StarveilType.techSmall,
+                            color = StarveilColors.ink2,
+                        )
+                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                         StarveilSwitch(
                             checked = pack.id in subscribed,
                             onCheckedChange = { onToggle(pack.id, it) },
@@ -1146,6 +1163,8 @@ private fun RuleSetsCard(
 private fun MoreCard(
     presetRules: List<PresetRule>,
     userRuleCount: Int,
+    /** Apps routed individually: each one is a rule in the config too. */
+    perAppRoutes: Int,
     subscribedPacks: Set<String>,
     /** Subscribed packs whose file failed verification: not in the config. */
     failedPacks: Int,
@@ -1160,6 +1179,9 @@ private fun MoreCard(
     val systemRules = presetRules.size +
         (subscribedPacks.size - failedPacks).coerceAtLeast(0) +
         siteLocks
+    // Per-app routes are the user's rules too: the config emits one per app,
+    // so the count and its "of yours" share both have to include them.
+    val userRules = userRuleCount + perAppRoutes
     // One card per entry: each answers a different question, and each keeps its
     // one-line explanation under its own row. Three rows in one card could only
     // have shared one footnote, which would have said nothing about any of them.
@@ -1182,16 +1204,16 @@ private fun MoreCard(
         StarveilCard {
             EntryRow(
                 title = stringResource(R.string.rules_effective_count_title),
-                value = (systemRules + userRuleCount).toString(),
+                value = (systemRules + userRules).toString(),
             )
             GroupFootnote(
-                if (userRuleCount == 0) {
+                if (userRules == 0) {
                     stringResource(R.string.rules_effective_count_system, systemRules)
                 } else {
                     stringResource(
                         R.string.rules_effective_count_breakdown,
                         systemRules,
-                        userRuleCount,
+                        userRules,
                     )
                 },
             )

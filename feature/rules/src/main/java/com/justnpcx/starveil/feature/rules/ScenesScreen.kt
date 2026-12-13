@@ -221,6 +221,11 @@ fun ScenesScreen(
                                 showDialog = true
                             },
                             active = scene.id == state.activeSceneId,
+                            appliedAtMs = if (scene.id == state.activeSceneId) {
+                                state.activeAppliedAtMs
+                            } else {
+                                0L
+                            },
                             onDelete = { pendingDelete = scene },
                         )
                     }
@@ -279,6 +284,8 @@ private fun SceneCard(
     profiles: List<Profile>,
     groups: List<ProxyGroup>,
     active: Boolean = false,
+    /** When the active scene last rebuilt the tunnel; 0 when it did not. */
+    appliedAtMs: Long = 0L,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -291,8 +298,18 @@ private fun SceneCard(
                 Text(text = scene.name, style = StarveilType.headline, color = StarveilColors.ink)
                 if (active) {
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    val time = if (appliedAtMs > 0L) {
+                        android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+                            .format(java.util.Date(appliedAtMs))
+                    } else {
+                        null
+                    }
                     Text(
-                        text = stringResource(R.string.scenes_active).uppercase(),
+                        text = if (time != null) {
+                            stringResource(R.string.scenes_active_at, time).uppercase()
+                        } else {
+                            stringResource(R.string.scenes_active).uppercase()
+                        },
                         style = StarveilType.techSmall,
                         color = StarveilColors.ok,
                     )

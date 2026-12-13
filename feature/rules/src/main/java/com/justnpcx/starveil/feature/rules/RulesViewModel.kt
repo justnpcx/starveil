@@ -67,6 +67,14 @@ data class RulesUiState(
     /** A subscribed pack whose file could not be verified; it is not in force. */
     val rulePackFailure: RulePackFailure? = null,
     /**
+     * Apps with a per-app route.
+     *
+     * They are rules the kernel is told to emit, so the configured count on
+     * the same page has to include them; leaving them out made the page
+     * disagree with the config it described.
+     */
+    val perAppRoutes: Int = 0,
+    /**
      * Counts from the kernel's connection stream, keyed by (rule text,
      * outbound). Empty until the first flush, which is honest: nothing has been
      * counted yet.
@@ -115,7 +123,8 @@ data class RulesUiState(
     val enabledUserRules: Int get() = rules.count { it.enabled }
 
     /** What the page claims is in force, across the preset, packs and rules. */
-    val effectiveRuleCount: Int get() = presetRules.size + subscribedPacks.size + enabledUserRules
+    val effectiveRuleCount: Int
+        get() = presetRules.size + subscribedPacks.size + enabledUserRules + perAppRoutes
 }
 
 /** One rule the preset emits, for the transparency list. */
@@ -216,6 +225,8 @@ class RulesViewModel @Inject constructor(
                 rulePackFailure = packFailure,
                 beginnerMode = beginner,
             )
+        }.combine(preferences.perAppRoutes) { state, routes ->
+            state.copy(perAppRoutes = routes.size)
         }.combine(ruleHits.observeAll()) { state, hits ->
             // Keyed here rather than in the screen: the screen shows one
             // number per row and must not be the place where a rule is joined
