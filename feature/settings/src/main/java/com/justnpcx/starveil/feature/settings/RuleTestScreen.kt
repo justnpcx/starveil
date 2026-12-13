@@ -1221,6 +1221,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                 }
             }
         }
+        }
     }
 
     if (confirmReset) {
