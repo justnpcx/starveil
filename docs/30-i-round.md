@@ -1,19 +1,19 @@
 # 30 · I 轮（UI/交互全量修复 + G 轮偏差 + 内核 1.14.9）执行记录
 
 > 任务书：UI/交互全量修复 + G 轮偏差 + sing-box 1.14.9 内核同步（2026-12-13 最终版）。
-> 基线 `d9679c5`（0.9.41 已发版）。I1–I6 与 I3/I5 残项已并入 main（`29865049`，PR #105）；I6 测试收尾在 `fix/i6-tests`；只剩 I7。
+> 基线 `d9679c5`（0.9.41 已发版）。I1–I6 与 I3/I5 残项已并入 main（`d243cacf`，PR #106）；I7 内核同步在 `feat/kernel-1.14.9`。
 > **不发版、不改版本号。** 已落地项勿重做，剩余按 I 号顺序做。
 > 注：任务书引用的 `starveil-ui-audit-20261213/REPORT.md` 与 11 场景原型在本机不存在，本轮按任务书正文执行；如后续补档，规格以原型为准、裁决以任务书为准。
 
-## 下一次会话从这里开始（只剩 I7）
+## 下一次会话从这里开始（I 轮收尾）
 
 ```
-仓库 /root/Starveil。main 已含 I1–I6 与 I3/I5 残项；I6 测试收尾在 PR（fix/i6-tests）。
+仓库 /root/Starveil。I1–I6 与 I3/I5 残项已并入 main；I7 内核同步在 PR
+（feat/kernel-1.14.9）。
 下一步：
-1. 合并 I6 测试 PR（若已合并则跳过）。
-2. I7 单独分支 feat/kernel-1.14.9（fork replay 6 补丁、三 ABI 构建与体积对比、回归清单）。
+1. 合并 I7 内核 PR（若已合并则跳过）。
+2. I 轮全部完成；发版仍是单独决定（最新 tag v0.9.42，.kernel-version 已到 1.14.9）。
 每项独立 commit，message 写项号；编译+单测+checkTranslations 后推分支等 CI。
-全部完成前不发版（最新 tag v0.9.42）。
 ```
 
 ## I5 任务书原文（起手依据）
@@ -92,6 +92,7 @@
 | **I3 残项** | 本次提交 | 分应用路由计入「已配置」（含「自建」份额，补单测）；场景激活标记补最后应用时间（`SceneApplyState.lastAppliedAtMs`）；市场包行显示 Block/Proxy 动作，五个包逐项核对 |
 | **I5-1（TextButton）** | 本次提交 | 新增 `StarveilTextButton`（48dp 触摸、label 字、accent/ink2 内容色）；全 App 56 处 M3 `TextButton` 全部迁移，M3 导入清零 |
 | **I6-P3（T3/单测）** | 本次提交 | 正文阅读宽度上限 640dp（隐私页居中，TV 上不再整屏铺满），补 token 单测；设置搜索匹配规则抽成 `settingsMatches` 并补单测；用量三态与 chips 截断经核查已有测试覆盖 |
+| **I7** | `e734cb2e` | sing-box 1.14.8 → 1.14.9：六补丁在 `starveil-1.14.9` 上 replay 全部干净（`f52692ea6`，报告 `1.14.9-f52692ea6`）；三 ABI 重建并合并 AAR（sha256 `1baaabf5…`，58.6 MB）；arm64 `libbox.so` +28 KB（+0.05%）；补 `PlatformInterface.underAppStore()=false`；`.kernel-version` → 1.14.9 |
 
 单测：`:core:model`（含 0 语义新例）、`:feature:dashboard`、`:app`、`:feature:settings` 全绿；`checkTranslations` 1023 条全翻译。
 
@@ -112,7 +113,7 @@
 | **I4 残项** | 无（副标题严版已补到规则页更多卡与市场弹层；其余 I4 项已完成） |
 | **I5 残项** | 无（TextButton 类控件已并入按钮标尺；失败提示纪律已核查） |
 | **I6 残项** | 无（T3 阅读宽度、搜索匹配单测已补；用量三态与 chips 截断已有测试） |
-| **I7** | sing-box 1.14.9 未开工（fork replay 6 补丁、内核指针/watcher、三 ABI 体积对比、回归清单） |
+| **I7** | 无（已完成，待 PR 合并） |
 
 ## 已知偏差
 
