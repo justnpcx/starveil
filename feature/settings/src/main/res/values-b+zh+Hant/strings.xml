@@ -161,6 +161,7 @@
     <string name="diagnostics_exit_probe_failed">出口探測失敗：%1$s（%2$s）</string>
     <string name="settings_dns_metrics_title">DNS 取樣</string>
     <string name="settings_group_reconnect">重連</string>
+    <string name="settings_group_reconnect_note">掉線時自動連到次佳節點。除非開啟「切換節點時中斷連線」，已開啟的連線會留在舊節點上。</string>
     <string name="settings_group_dns">DNS</string>
     <string name="settings_group_privacy">隱私</string>
     <string name="settings_group_background">背景</string>

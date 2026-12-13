@@ -375,10 +375,7 @@ fun SettingsScreen(
         SettingsCard {
             // The card used to start with "Off", which is an answer to a
             // question the card never asked.
-            CardHeader(
-                title = stringResource(R.string.kill_switch_title),
-                description = stringResource(R.string.kill_switch_card_desc),
-            )
+            CardHeader(title = stringResource(R.string.kill_switch_title))
             StarveilDivider(startInset = StarveilSpacing.lg)
             KillSwitchMode.entries.forEach { mode ->
                 RadioOption(
@@ -417,6 +414,7 @@ fun SettingsScreen(
                 )
             }
         }
+            GroupFootnote(stringResource(R.string.kill_switch_card_desc))
         }
 
         // ---- Reconnect -----------------------------------------------------
@@ -428,15 +426,13 @@ fun SettingsScreen(
         SettingsCard {
             SwitchRow(
                 title = stringResource(R.string.auto_reconnect_title),
-                description = stringResource(R.string.auto_reconnect_desc),
-                checked = state.autoReconnect,
+                                checked = state.autoReconnect,
                 onCheckedChange = viewModel::setAutoReconnect,
             )
             StarveilDivider(startInset = StarveilSpacing.lg)
             SwitchRow(
                 title = stringResource(R.string.auto_switch_title),
-                description = stringResource(R.string.auto_switch_desc),
-                checked = state.autoSwitchOnDrop,
+                                checked = state.autoSwitchOnDrop,
                 onCheckedChange = viewModel::setAutoSwitchOnDrop,
             )
             StarveilDivider(startInset = StarveilSpacing.lg)
@@ -445,11 +441,11 @@ fun SettingsScreen(
             // expect unless they are deliberately starting over.
             SwitchRow(
                 title = stringResource(R.string.settings_interrupt_title),
-                description = stringResource(R.string.settings_interrupt_desc),
-                checked = state.interruptOnNodeSwitch,
+                                checked = state.interruptOnNodeSwitch,
                 onCheckedChange = viewModel::setInterruptOnNodeSwitch,
             )
         }
+            GroupFootnote(stringResource(R.string.settings_group_reconnect_note))
         }
 
         // ---- DNS -----------------------------------------------------------
@@ -461,11 +457,11 @@ fun SettingsScreen(
         SettingsCard {
             SwitchRow(
                 title = stringResource(R.string.settings_dns_metrics_title),
-                description = stringResource(R.string.settings_dns_metrics_desc),
-                checked = state.dnsMetricsEnabled,
+                                checked = state.dnsMetricsEnabled,
                 onCheckedChange = viewModel::setDnsMetricsEnabled,
             )
         }
+            GroupFootnote(stringResource(R.string.settings_dns_metrics_desc))
         }
 
         // ---- Background ----------------------------------------------------
@@ -532,18 +528,18 @@ fun SettingsScreen(
                 // reachable on its own.
                 SwitchRow(
                     title = stringResource(R.string.settings_subscription_proxy_title),
-                    description = stringResource(R.string.settings_subscription_proxy_desc),
-                    checked = state.subscriptionViaProxy,
+                                        checked = state.subscriptionViaProxy,
                     onCheckedChange = viewModel::setSubscriptionViaProxy,
                 )
             }
+
+            GroupFootnote(stringResource(R.string.settings_subscription_proxy_desc))
 
             StarveilGroupHeader(stringResource(R.string.settings_group_local_api))
             SettingsCard {
                 SwitchRow(
                     title = stringResource(R.string.settings_local_api_title),
-                    description = stringResource(R.string.settings_local_api_desc, LocalApi.address),
-                    checked = state.localApiEnabled,
+                                        checked = state.localApiEnabled,
                     onCheckedChange = viewModel::setLocalApiEnabled,
                 )
                 if (state.localApiEnabled) {
@@ -609,6 +605,8 @@ fun SettingsScreen(
                     }
                 }
             }
+            GroupFootnote(stringResource(R.string.settings_local_api_desc, LocalApi.address))
+
             if (showPrivacy) {
             StarveilGroupHeader(stringResource(R.string.settings_group_privacy))
             SettingsCard {
@@ -617,8 +615,7 @@ fun SettingsScreen(
                 if (crashReportingAvailable) {
                     SwitchRow(
                         title = stringResource(R.string.crash_reports_title),
-                        description = stringResource(R.string.crash_reports_desc),
-                        checked = state.crashReports,
+                                                checked = state.crashReports,
                         onCheckedChange = viewModel::setCrashReports,
                     )
                     StarveilDivider(startInset = StarveilSpacing.lg)
@@ -628,6 +625,7 @@ fun SettingsScreen(
                     onClick = onOpenPrivacy,
                 )
             }
+            GroupFootnote(stringResource(R.string.crash_reports_desc))
             }
         }
 
@@ -917,33 +915,49 @@ private fun RadioOption(
     }
 }
 
+/**
+ * A group's one-line explanation, under its card.
+ *
+ * The ruling: a switch row has no subtitle; the reason a group exists is
+ * stated once, in the small grey line under it, not repeated on every row.
+ */
+@Composable
+private fun GroupFootnote(text: String) {
+    Text(
+        text = text,
+        style = StarveilType.tech,
+        color = StarveilColors.ink2,
+        modifier = Modifier.padding(
+            start = StarveilSpacing.pageMargin,
+            end = StarveilSpacing.pageMargin,
+            top = StarveilSpacing.xs,
+        ),
+    )
+}
+
 @Composable
 private fun SwitchRow(
     title: String,
-    description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.md,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
+                top = StarveilSpacing.sm,
+                bottom = StarveilSpacing.sm,
             ),
-        // The switch sits on the title's line, not halfway down the description.
-        verticalAlignment = Alignment.Top,
+        // One line, one rhythm: a switch row says what it is, and the why is
+        // the group's footnote.
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
-            Text(
-                text = description,
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-            )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         // The whole row is the target, so the switch itself is not one: it
@@ -1021,7 +1035,7 @@ private fun openSystemVpnSettings(context: Context) {
  * reader has to reverse-engineer; the settings that matter each get a heading.
  */
 @Composable
-private fun CardHeader(title: String, description: String) {
+private fun CardHeader(title: String, description: String? = null) {
     Column(
         modifier = Modifier.padding(
             start = StarveilSpacing.lg,
@@ -1032,6 +1046,8 @@ private fun CardHeader(title: String, description: String) {
         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
     ) {
         Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
-        Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
+        if (description != null) {
+            Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
+        }
     }
 }
