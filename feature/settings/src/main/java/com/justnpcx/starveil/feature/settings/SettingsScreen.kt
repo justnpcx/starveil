@@ -154,8 +154,7 @@ fun SettingsScreen(
     // disconnect" and searching that word should still find it.
     var query by remember { mutableStateOf("") }
     val q = query.trim()
-    fun matches(texts: List<String>): Boolean =
-        q.isBlank() || texts.any { it.contains(q, ignoreCase = true) }
+    val matches: (List<String>) -> Boolean = { texts -> settingsMatches(texts, q) }
 
     val showGeneral = matches(
         listOf(
@@ -1030,4 +1029,16 @@ private fun CardHeader(title: String, description: String? = null) {
             Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
         }
     }
+}
+
+/**
+ * Whether a group's searchable texts answer [query].
+ *
+ * The index itself is a list of the group's labels and the words people type
+ * for it; this is the matching rule, kept out of the composable so the case,
+ * whitespace and empty-query behaviour can be tested without a screen.
+ */
+internal fun settingsMatches(texts: List<String>, query: String): Boolean {
+    val q = query.trim()
+    return q.isBlank() || texts.any { it.contains(q, ignoreCase = true) }
 }

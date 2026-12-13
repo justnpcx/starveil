@@ -1,15 +1,20 @@
 package com.justnpcx.starveil.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -31,31 +36,39 @@ fun PrivacyScreen() {
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    bottom = StarveilSpacing.xl,
-                ),
-            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+        // Prose, so it gets the reading measure and is centred: on a TV the
+        // page is wide enough that a full-width paragraph is unreadable.
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Text(
-                text = stringResource(R.string.privacy_intro),
-                style = StarveilType.body,
-                color = StarveilColors.ink,
-            )
-            PolicySection(R.string.privacy_data_title, R.string.privacy_data_body)
-            PolicySection(R.string.privacy_crash_title, R.string.privacy_crash_body)
-            PolicySection(R.string.privacy_storage_title, R.string.privacy_storage_body)
-            PolicySection(R.string.privacy_network_title, R.string.privacy_network_body)
-            PolicySection(R.string.privacy_permissions_title, R.string.privacy_permissions_body)
-            PolicySection(R.string.privacy_backup_title, R.string.privacy_backup_body)
-            PolicySection(R.string.privacy_removal_title, R.string.privacy_removal_body)
-            PolicySection(R.string.privacy_contact_title, R.string.privacy_contact_body)
+            Column(
+                modifier = Modifier
+                    .widthIn(max = StarveilSpacing.readingWidth)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        bottom = StarveilSpacing.xl,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+            ) {
+                Text(
+                    text = stringResource(R.string.privacy_intro),
+                    style = StarveilType.body,
+                    color = StarveilColors.ink,
+                )
+                PolicySection(R.string.privacy_data_title, R.string.privacy_data_body)
+                PolicySection(R.string.privacy_crash_title, R.string.privacy_crash_body)
+                PolicySection(R.string.privacy_storage_title, R.string.privacy_storage_body)
+                PolicySection(R.string.privacy_network_title, R.string.privacy_network_body)
+                PolicySection(R.string.privacy_permissions_title, R.string.privacy_permissions_body)
+                PolicySection(R.string.privacy_backup_title, R.string.privacy_backup_body)
+                PolicySection(R.string.privacy_removal_title, R.string.privacy_removal_body)
+                PolicySection(R.string.privacy_contact_title, R.string.privacy_contact_body)
+            }
         }
     }
 }

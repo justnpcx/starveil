@@ -48,6 +48,16 @@ object StarveilSpacing {
     val navContentInset = 12.dp
 
     /**
+     * The widest a column of prose may get.
+     *
+     * On a phone this never binds (360dp is narrower); on a 1080p TV the page
+     * is ~960dp wide, and a policy paragraph set across all of it is a line
+     * nobody can track back to its start. Long-form pages cap their text
+     * column at this measure and centre it.
+     */
+    val readingWidth = 640.dp
+
+    /**
      * The only two gaps allowed between cards.
      *
      * [cardGap] is between two cards of the same group; [groupGap] is from a

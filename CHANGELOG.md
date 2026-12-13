@@ -15,9 +15,9 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   36dp tall with a 48dp target. Segmented controls and matcher tiles are the
   same 48dp, and selection no longer bolds, so nothing shifts when it changes.
   A switch row is one 56dp line and the whole row toggles; the sentence that
-  used to sit under it is the group's footnote. Motion follows the system:
-  switches tick, the preset dot grows, a reordered rule slides, and the rules
-  card animates its height.
+  used to sit under it is the group's footnote. Dialog text buttons join the
+  same ruler at 48dp. Motion follows the system: switches tick, the preset dot
+  grows, a reordered rule slides, and the rules card animates its height.
 - **Every page starts on 24dp, and cards sit on two named gaps.** Scenes, the
   editor's form and save bar, privacy and per-app were still on 16dp or on no
   margin at all. Cards are 12dp apart within a group and 40dp across a group
@@ -33,6 +33,11 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   page's language with the time they were measured. The Doctor no longer
   reports Starveil's own tunnel as another VPN, and a connection row is two
   layers instead of three.
+- **The Doctor speaks the page's language.** Findings, remedies and severity
+  labels come from resources by stable id, with the values a sentence needs
+  (minutes and direction, a status code, a host, a count) carried alongside;
+  the copyable report stays English. A manual remedy is its own "To do" entry
+  rather than the tail of the cause sentence.
 - **The editor trims what the keyboard leaves behind.** SNI, fingerprint,
   reality short id, transport path/host/service/mode and the comma-separated
   lists are trimmed before they reach the model, and an unknown obfs type is a
@@ -40,7 +45,17 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **Smaller corrections across pages.** Settings search follows the split
   groups; latency uses one grade and one colour on every surface; the exit tile
   no longer borrows the node's country; the node menu has icons and one heading
-  instead of two; the privacy page describes what the app actually sends.
+  instead of two; the privacy page describes what the app actually sends and
+  keeps its prose on a 640dp reading measure.
+- **The configured count tells the whole truth.** Per-app routes join the rules
+  in force (and the "of yours" share); the active scene says when it last
+  rebuilt the tunnel; market pack rows say whether they block or proxy. The
+  dashboard picker and the nodes page share one Auto row, and a dead third copy
+  is gone.
+- **The build carries less dead weight.** FontScale and its DataStore plumbing,
+  ExitRow, UsageBanner, NewSceneDialog and 223 unused imports are removed; the
+  connection core reads the theme's single animation-scale observer instead of
+  opening a second one. Lint reports no errors.
 
 ### Fixed
 
