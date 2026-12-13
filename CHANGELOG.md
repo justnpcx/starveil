@@ -8,6 +8,58 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.42] — 2026-12-13
+
+### Changed
+
+- **The home page reads like an instrument.** The traffic line is two centred
+  148dp columns with a fixed slot for the rate and one for its unit, so a
+  changing number cannot move the column; the cumulative bytes sit under it
+  with the direction spelled out. One recent node takes the whole 48dp row
+  and two split it. The ring has a word for all nineteen faces — "no node"
+  and "clock wrong" no longer read as "disconnected" — and the read-out says
+  what a tap will do. The quota tile has the three states a provider can
+  leave it in: a remainder with a forecast, "unlimited" when it reports
+  `total=0`, and today's usage with "no quota from the provider" when it
+  states traffic but no allowance. The session tile stops calling itself
+  Connected while it is not.
+- **One node list everywhere, and the nodes page stops reading the
+  clipboard.** The home picker, site locks, per-app rules and the scene
+  editor share a searchable list; the search appears only when there are
+  more than eight rows, and a selected row shows its check even when a
+  latency pill is present. Rows that would read the same get a port,
+  protocol or ordinal suffix. The clipboard is only read when the import
+  panel opens, and only once per payload across restarts. An import no
+  longer closes the panel: it reports "Imported · View", and an import in
+  flight says so. Search also matches protocol, country and group name.
+- **The rules page draws a skeleton before it draws a policy.** A failed rule
+  set no longer leaves a mode looking selected; the count says "configured"
+  and includes site locks while subtracting a failed pack; the rule editor
+  distinguishes new, loading and gone, normalises domain case, and asks
+  before dropping edits. Site locks can be edited in place, and their preset
+  chips light when the lock already carries the set.
+- **Settings and diagnostics tell the truth about themselves.** Backup is its
+  own group of rows with the explanation as a footnote; the hub's dividers
+  start where the rows' text starts; export says it is building; the about
+  page reads the running kernel instead of a hardcoded version. Service
+  results are words in the page's language and carry the time they were
+  measured, and the diagnostic bundle's secret list now includes each
+  node's UUID, password and private key.
+
+### Fixed
+
+- **The log copy and DNS export saw the first frame.** Both top-bar actions
+  were registered once, so a page opened empty kept its button disabled after
+  lines arrived. They are re-registered every composition, and the DNS
+  button's "Copied" returns after 1.5s.
+- **Rows stopped moving under the reader.** A connection row reserved no slot
+  for its close button, so it grew when one appeared; the logs list now
+  shifts by the number of prepended lines when the reader is scrolled away
+  from the top.
+- **The scene sheet has a grip**, and its Wi-Fi chip is no longer drawn
+  selected while disabled — "any Wi-Fi" works without the location
+  permission, so the chip stays enabled and only the names need it.
+
 ## [0.9.41] — 2026-12-13
 
 ### Changed
