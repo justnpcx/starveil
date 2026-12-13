@@ -293,6 +293,7 @@
     <string name="doctor_fixed">已執行 %1$d 項修復，隧道已驗證。</string>
     <string name="doctor_fix_broken">已執行 %1$d 項修復，但流量仍不通。</string>
     <string name="doctor_copy_report">複製自檢報告</string>
+    <string name="doctor_copied">已複製</string>
     <string name="doctor_findings_more">顯示全部 %1$d 項</string>
     <string name="doctor_findings_fewer">收合</string>
     <string name="diagnostics_hits_more">從未命中 / 未對應（%1$d）</string>

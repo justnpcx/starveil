@@ -802,18 +802,43 @@ fun RuleTestScreen(
                     // device's node addresses and credentials.
                     doctor.report?.let { report ->
                         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                        Text(
-                            text = stringResource(R.string.doctor_copy_report),
-                            style = StarveilType.label,
-                            color = StarveilColors.accent,
+                        // The confirmation is the icon turning into a check for
+                        // 1.5s, the same grammar as every other copy action.
+                        var copied by remember { mutableStateOf(false) }
+                        LaunchedEffect(copied) {
+                            if (copied) {
+                                kotlinx.coroutines.delay(1_500)
+                                copied = false
+                            }
+                        }
+                        Row(
                             modifier = Modifier
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(StarveilSpacing.xs))
                                 .clickable(role = Role.Button) {
                                     context.getSystemService(ClipboardManager::class.java)
                                         ?.setPrimaryClip(ClipData.newPlainText("Starveil", report))
-                                }
-                                .padding(vertical = StarveilSpacing.xs),
-                        )
+                                    copied = true
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (copied) R.string.doctor_copied else R.string.doctor_copy_report,
+                                ),
+                                style = StarveilType.label,
+                                color = if (copied) StarveilColors.ok else StarveilColors.accent,
+                            )
+                            if (copied) {
+                                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                                Icon(
+                                    imageVector = StarveilIcons.Check,
+                                    contentDescription = null,
+                                    tint = StarveilColors.ok,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
