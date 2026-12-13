@@ -29,7 +29,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +65,7 @@ import com.justnpcx.starveil.core.ui.util.rememberNetworkAvailable
 import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlin.math.round
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Dashboard — the cockpit. Tap the core to connect/disconnect.
@@ -453,7 +453,7 @@ private fun FailureDetailsDialog(notice: DashboardNotice, onDismiss: () -> Unit)
             }
         },
         confirmButton = {
-            TextButton(
+            StarveilTextButton(
                 onClick = {
                     val clipboard = context.getSystemService(ClipboardManager::class.java)
                     clipboard?.setPrimaryClip(ClipData.newPlainText("Starveil", text))
@@ -464,7 +464,7 @@ private fun FailureDetailsDialog(notice: DashboardNotice, onDismiss: () -> Unit)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.dashboard_failure_close))
             }
         },

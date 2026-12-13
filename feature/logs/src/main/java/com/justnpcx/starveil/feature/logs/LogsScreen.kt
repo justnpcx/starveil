@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +43,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -87,7 +87,7 @@ fun LogsScreen(
         // frame's empty list and stayed disabled after lines arrived.
         SideEffect {
             topBar?.content = {
-                TextButton(
+                StarveilTextButton(
                     enabled = state.lines.isNotEmpty(),
                     onClick = {
                         writeClipboard(context, exportText(state.lines), "Starveil logs")

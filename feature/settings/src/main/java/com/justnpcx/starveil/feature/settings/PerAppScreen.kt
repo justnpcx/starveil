@@ -21,7 +21,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -42,6 +41,7 @@ import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Choose where each app's traffic goes.
@@ -267,7 +267,7 @@ private fun TargetDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.per_app_close))
             }
         },

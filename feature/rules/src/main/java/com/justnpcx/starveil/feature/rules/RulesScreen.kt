@@ -31,7 +31,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -105,6 +104,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Rules — the routing table, in the order it is evaluated.
@@ -345,7 +345,7 @@ fun RulesScreen(
             title = { Text(stringResource(R.string.rules_delete)) },
             text = { Text("${kindLabel(rule.matcher.kind)}: ${rule.matcher.value}") },
             confirmButton = {
-                TextButton(
+                StarveilTextButton(
                     onClick = {
                         viewModel.delete(rule)
                         pendingDelete = null
@@ -355,7 +355,7 @@ fun RulesScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
+                StarveilTextButton(onClick = { pendingDelete = null }) {
                     Text(stringResource(R.string.rules_cancel))
                 }
             },
@@ -464,7 +464,7 @@ private fun RuleMarketDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.rules_market_close))
             }
         },
@@ -850,7 +850,7 @@ private fun AllFlowDialog(
                             color = StarveilColors.ink2,
                         )
                     }
-                    TextButton(onClick = onDismiss) {
+                    StarveilTextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.rules_flow_close))
                     }
                 }
@@ -1719,7 +1719,7 @@ private fun NewSiteLockDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            StarveilTextButton(
                 onClick = { selected?.let { onSave(normalized, it) } },
                 enabled = normalized.isNotEmpty() && !invalid && !duplicate && selected != null,
             ) {
@@ -1727,7 +1727,7 @@ private fun NewSiteLockDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) }
+            StarveilTextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) }
         },
     )
 }

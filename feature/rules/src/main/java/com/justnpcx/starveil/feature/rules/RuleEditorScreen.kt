@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +48,7 @@ import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Creating or editing one rule, as a page.
@@ -264,7 +264,7 @@ fun RuleEditorScreen(
             title = { Text(stringResource(R.string.rules_discard_title)) },
             text = { Text(stringResource(R.string.rules_discard_body)) },
             confirmButton = {
-                TextButton(
+                StarveilTextButton(
                     onClick = {
                         confirmDiscard = false
                         onDone()
@@ -274,7 +274,7 @@ fun RuleEditorScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDiscard = false }) {
+                StarveilTextButton(onClick = { confirmDiscard = false }) {
                     Text(stringResource(R.string.rules_discard_keep))
                 }
             },

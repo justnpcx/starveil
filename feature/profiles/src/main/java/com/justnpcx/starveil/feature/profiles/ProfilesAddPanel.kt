@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +41,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.readClipboardText
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * The add panel's content on the nodes page.
@@ -343,7 +343,7 @@ private fun ClipboardImportDialog(
                         color = StarveilColors.ink2,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(
+                    StarveilTextButton(
                         onClick = {
                             // Empty clipboard is not an error: the field simply
                             // stays as it was.
@@ -363,7 +363,7 @@ private fun ClipboardImportDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            StarveilTextButton(
                 enabled = text.isNotBlank(),
                 onClick = { onImport(text) },
             ) {
@@ -371,7 +371,7 @@ private fun ClipboardImportDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.add_cancel))
             }
         },
