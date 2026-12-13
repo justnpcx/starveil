@@ -292,9 +292,14 @@ private fun ConnectionRow(
             )
         }
         Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+        // Two layers, not three: the domain and the rule that caught it are
+        // one subject, so they share a line with the node and the counters.
+        val subject = listOf(row.label, row.rule)
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = row.label,
+                text = subject,
                 style = StarveilType.body,
                 color = StarveilColors.ink,
                 maxLines = 1,
@@ -309,17 +314,6 @@ private fun ConnectionRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(0.7f, fill = false),
-            )
-        }
-        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = row.rule.ifBlank { stringResource(R.string.connections_rule_none) },
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(
