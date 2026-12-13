@@ -451,40 +451,33 @@ fun SettingsScreen(
         // The one card whose buttons leave the app: a file out and a file back
         // in. Everything above it is a setting; this is a transfer.
         if (showBackup) {
+            // Its own group, with rows rather than a card that repeats its
+            // own title: export and restore open a dialog or a file picker,
+            // they are not switches inside a settings card.
+            StarveilGroupHeader(stringResource(R.string.backup_title))
             SettingsCard {
-                CardHeader(
-                    title = stringResource(R.string.backup_title),
-                    description = stringResource(R.string.backup_explainer),
+                EntryRow(
+                    title = stringResource(R.string.backup_export),
+                    onClick = { askingForExport = true },
                 )
-                // Two outline buttons, not two words in a paragraph: export and
-                // restore are this card's primary actions, and a bare text link
-                // is how a secondary action is drawn.
-                Row(
-                    modifier = Modifier.padding(
-                        start = StarveilSpacing.lg,
-                        end = StarveilSpacing.lg,
-                        top = StarveilSpacing.xs,
-                        bottom = StarveilSpacing.md,
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                ) {
-                    // Equal halves of the card. Two buttons sized to their own
-                    // text sat in the left half of a wide card and read as a
-                    // group that had failed to centre itself.
-                    StarveilButton(
-                        text = stringResource(R.string.backup_export),
-                        secondary = true,
-                        onClick = { askingForExport = true },
-                        modifier = Modifier.weight(1f),
-                    )
-                    StarveilButton(
-                        text = stringResource(R.string.backup_restore),
-                        secondary = true,
-                        onClick = { openBackup.launch(arrayOf("application/octet-stream", "*/*")) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                StarveilDivider(startInset = StarveilSpacing.lg)
+                EntryRow(
+                    title = stringResource(R.string.backup_restore),
+                    onClick = { openBackup.launch(arrayOf("application/octet-stream", "*/*")) },
+                )
             }
+            // The one-line explanation, as the group's footnote rather than
+            // a second title inside the card.
+            Text(
+                text = stringResource(R.string.backup_explainer),
+                style = StarveilType.tech,
+                color = StarveilColors.ink3,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.xs,
+                ),
+            )
         }
 
         // ---- Advanced ------------------------------------------------------
