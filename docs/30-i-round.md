@@ -79,6 +79,7 @@ I4 只剩结构性残项：组间距 token、副标题严版、隐私文案核�
 | **I5-2** | `1c3bd7c` | 去广告 / 市场包 / 自建规则三处开关行整行可切换 |
 | **I5-3（部分）** | `70d8b73` | 所有 StarveilSwitch 轻震动（确认/关闭，减动效门控）；**模式圆点滑动、animateItem、行高动画、行点击震动未做** |
 | **I5-2（续）** | `9d09aaa` + `1643094` | `StarveilTextAction`（48dp 触摸）新增；设置 LinkText、规则编辑/删除/查看全部/锁增删改、首页诊断入口、Doctor 展开与泄漏检查、规则命中重置全部迁移；顺带删掉无调用的新手卡 |
+| **I5-3（续）** | 本次提交 | 预设圆点缩放淡入（减动效门控）；规则卡 `animateContentSize`；预设行/规则行点击轻震动 |
 
 单测：`:core:model`（含 0 语义新例）、`:feature:dashboard`、`:app`、`:feature:settings` 全绿；`checkTranslations` 1023 条全翻译。
 
@@ -89,7 +90,7 @@ I4 只剩结构性残项：组间距 token、副标题严版、隐私文案核�
 
 | **I3 残项** | 分应用路由数未进「已配置」计数（需规则页注入 per-app 仓库）；场景生效感知提示缺数据源；市场详情层未逐项核对；自建空态/删除口径核查为已一致（全部确认弹层），未改 |
 | **I4 残项** | 设置组间距 token 化（12/40 两档，需重构分组容器）；副标题严版全页逐行过；隐私文案名实核对；诊断五卡组标题；EmptyState 三套合一；ink 三级 |
-| **I5 残项** | 文字链迁移已完成（TextButton 类控件未动）；模式圆点滑动、规则 animateItem、行高动画；行点击的轻震动；边距 24 全页 sweep；失败提示纪律已核查（dashboard/connections/profiles 均为一次性事件） |
+| **I5 残项** | 规则真正的 `animateItem`（需把规则行拆成 LazyColumn item，与「一卡一组」冲突，未做）；边距 24 全页 sweep；TextButton 类控件未动；失败提示纪律已核查 |
 | **I6 残项** | P1 其余（CHANGELOG 修订、设置搜索索引、延迟 pill 统一分档）；P2 全部；P3（死代码/未用 import 约 215 处、编辑器 trim/obfsType 闭集、T3 body 上限、单测补口、CI actions 升版） |
 | **I7** | sing-box 1.14.9 未开工（fork replay 6 补丁、内核指针/watcher、三 ABI 体积对比、回归清单） |
 
