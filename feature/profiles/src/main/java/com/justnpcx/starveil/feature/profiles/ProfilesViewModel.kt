@@ -316,7 +316,9 @@ class ProfilesViewModel @Inject constructor(
         // Favorites come first — "pin", not just "bookmark". The sort is
         // stable, so the order inside each half is the one the list already
         // had.
-        val visible = inGroup.filterBy(query).sortedByDescending { it.favorite }
+        val visible = inGroup.filterBy(query) { id ->
+            groupList.firstOrNull { it.id == id }?.name
+        }.sortedByDescending { it.favorite }
         val activeGroups = groupList.filter { group ->
             if (group.subscriptionUrl != null) return@filter false
             val region = group.region
@@ -871,18 +873,25 @@ class ProfilesViewModel @Inject constructor(
 }
 
 /**
- * The nodes whose name or server contains [query], ignoring case.
+ * The nodes whose name, address, protocol, country or group matches [query],
+ * ignoring case.
  *
- * [Profile.displayName] is not used: the flag is decoration, and a user
- * searching for a country types its name, which the display name carries but
- * so does the stored one. Matching the server as well is what makes `1.2.3`
- * find a node by its address.
+ * [Profile.displayName] is not used: the flag is decoration. Matching the
+ * server is what makes `1.2.3` find a node by its address; the protocol and
+ * the group are what a person types when the name is opaque. The group name
+ * is passed in because a profile only carries its group's id.
  */
-private fun List<Profile>.filterBy(query: String): List<Profile> {
+private fun List<Profile>.filterBy(
+    query: String,
+    groupName: (Long) -> String?,
+): List<Profile> {
     val needle = query.trim()
     if (needle.isEmpty()) return this
     return filter { profile ->
         profile.name.contains(needle, ignoreCase = true) ||
-            profile.server.contains(needle, ignoreCase = true)
+            profile.server.contains(needle, ignoreCase = true) ||
+            profile.type.name.contains(needle, ignoreCase = true) ||
+            profile.country?.contains(needle, ignoreCase = true) == true ||
+            groupName(profile.groupId)?.contains(needle, ignoreCase = true) == true
     }
 }

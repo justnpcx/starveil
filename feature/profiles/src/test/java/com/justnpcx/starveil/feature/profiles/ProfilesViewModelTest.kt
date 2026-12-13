@@ -231,6 +231,45 @@ class ProfilesViewModelTest {
     }
 
     @Test
+    fun `search matches protocol, country and group name`() = runBlocking {
+        // A node's name is often opaque; the protocol, the country and the
+        // group are the words a person actually types.
+        val profiles = FakeProfiles(
+            mutableListOf(
+                profile(ONE, "one").copy(
+                    type = ProfileType.TROJAN,
+                    country = "JP",
+                    groupId = 5L,
+                ),
+                profile(TWO, "two").copy(country = "US", groupId = 6L),
+            ),
+        )
+        val groups = FakeGroups(
+            listOf(
+                ProxyGroup(id = 5L, name = "Tokyo fast"),
+                ProxyGroup(id = 6L, name = "Home"),
+            ),
+        )
+        val viewModel = viewModel(profiles, FakePreferences(ONE), groups = groups)
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+
+        viewModel.setQuery("trojan")
+        yield()
+        assertEquals(listOf(ONE), viewModel.uiState.value.profiles.map { it.id })
+
+        viewModel.setQuery("jp")
+        yield()
+        assertEquals(listOf(ONE), viewModel.uiState.value.profiles.map { it.id })
+
+        viewModel.setQuery("tokyo")
+        yield()
+        assertEquals(listOf(ONE), viewModel.uiState.value.profiles.map { it.id })
+
+        job.cancel()
+    }
+
+    @Test
     fun `search ignores case`() = runBlocking {
         val profiles = FakeProfiles(mutableListOf(profile(ONE, "HONGKONG")))
         val viewModel = viewModel(profiles, FakePreferences(ONE))
