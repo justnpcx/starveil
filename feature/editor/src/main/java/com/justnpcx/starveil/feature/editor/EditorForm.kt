@@ -383,8 +383,7 @@ data class EditorForm(
             path = transportPath.trim().ifBlank { null },
             host = transportHost.trim().ifBlank { null },
             // Only xhttp has a mode; null leaves the core to choose.
-            mode = transportMode?.trim()?.ifBlank { null }
-                ?.takeIf { transport == TransportType.XHTTP },
+            mode = transportMode.takeIf { transport == TransportType.XHTTP },
         )
     }
 
