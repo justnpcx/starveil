@@ -298,7 +298,7 @@
     <string name="doctor_body">Checks the clock and the network for problems that break a tunnel.</string>
     <string name="doctor_run">Run check</string>
     <string name="doctor_running">Checking…</string>
-    <string name="doctor_clean">No problem found.</string>
+    <string name="doctor_clean">No problems found.</string>
 
     <string name="doctor_fix">Fix everything</string>
     <string name="doctor_fixing">Fixing…</string>
@@ -308,6 +308,61 @@
     <string name="doctor_copied">Copied</string>
     <string name="doctor_findings_more">Show all %1$d findings</string>
     <string name="doctor_findings_fewer">Show fewer</string>
+
+    <!-- Doctor findings, by stable id; the report keeps its English text. -->
+    <string name="doctor_severity_critical">Critical</string>
+    <string name="doctor_severity_warning">Warning</string>
+    <string name="doctor_severity_info">Info</string>
+
+    <string name="doctor_finding_clock_title">The device clock is wrong</string>
+    <string name="doctor_finding_clock_behind">It is %1$s min behind the server; TLS handshakes will fail</string>
+    <string name="doctor_finding_clock_ahead">It is %1$s min ahead of the server; TLS handshakes will fail</string>
+    <string name="doctor_finding_portal_title">A captive portal is intercepting traffic</string>
+    <string name="doctor_finding_portal_cause">The check answered %1$s instead of 204</string>
+    <string name="doctor_finding_path_title">Traffic does not leave through the tunnel</string>
+    <string name="doctor_finding_vpn_title">A VPN is the device\'s active route</string>
+    <string name="doctor_finding_vpn_cause">If Starveil is not the one, another app holds the tunnel</string>
+    <string name="doctor_finding_private_dns_title">Private DNS is on</string>
+    <string name="doctor_finding_private_dns_cause">DNS-over-TLS to %1$s can bypass the tunnel\'s own resolver</string>
+    <string name="doctor_finding_hosts_title">The hosts file overrides %1$s names</string>
+    <string name="doctor_finding_hosts_cause">Those names resolve locally, inside and outside the tunnel</string>
+    <string name="doctor_finding_battery_title">Battery optimisation is on</string>
+    <string name="doctor_finding_battery_cause">The OS may freeze the tunnel in the background</string>
+
+    <string name="doctor_kernel_server_dns_title">The node\'s address did not resolve</string>
+    <string name="doctor_kernel_server_dns_cause">The kernel could not resolve the server name</string>
+    <string name="doctor_kernel_refused_title">The node refused the connection</string>
+    <string name="doctor_kernel_refused_cause">The server is up but is not listening on that port</string>
+    <string name="doctor_kernel_timeout_title">The node did not answer in time</string>
+    <string name="doctor_kernel_timeout_cause">Nothing answered before the deadline</string>
+    <string name="doctor_kernel_reset_title">The connection was reset</string>
+    <string name="doctor_kernel_reset_cause">The peer closed the connection mid-handshake</string>
+    <string name="doctor_kernel_tls_title">The TLS handshake failed</string>
+    <string name="doctor_kernel_tls_cause">Certificate, SNI or the clock</string>
+    <string name="doctor_kernel_auth_title">The node rejected the credentials</string>
+    <string name="doctor_kernel_auth_cause">The password, UUID or method does not match the server</string>
+    <string name="doctor_kernel_udp_title">UDP is blocked on this path</string>
+    <string name="doctor_kernel_udp_cause">QUIC or UDP is filtered on this network</string>
+    <string name="doctor_kernel_no_upstream_title">No outbound could carry the traffic</string>
+    <string name="doctor_kernel_no_upstream_cause">The routing rules left nothing to send through</string>
+    <string name="doctor_kernel_tunnel_taken_title">The system took the tunnel away</string>
+    <string name="doctor_kernel_tunnel_taken_cause">Another VPN or the system revoked it</string>
+    <string name="doctor_kernel_port_taken_title">The tunnel\'s port is already in use</string>
+    <string name="doctor_kernel_port_taken_cause">Another process holds the local port</string>
+    <string name="doctor_kernel_core_blocked_title">The core was not allowed to start</string>
+    <string name="doctor_kernel_core_blocked_cause">The OS refused the tunnel or its socket</string>
+    <string name="doctor_kernel_unknown_title">The tunnel failed</string>
+    <string name="doctor_kernel_unknown_cause">The kernel did not name a reason</string>
+
+    <string name="doctor_remedy_restart">Restart the core</string>
+    <string name="doctor_remedy_open_date">Open date and time settings</string>
+    <string name="doctor_remedy_sign_in">Sign in to the network</string>
+    <string name="doctor_remedy_edit_node">Check the node\'s address and credentials</string>
+    <string name="doctor_remedy_check_network">Check the network</string>
+    <string name="doctor_remedy_open_vpn">Open VPN settings</string>
+    <string name="doctor_remedy_open_network">Open network settings</string>
+    <string name="doctor_remedy_review_hosts">Review the hosts file</string>
+    <string name="doctor_remedy_open_battery">Allow background running</string>
     <string name="diagnostics_hits_more">Never matched or unmapped (%1$d)</string>
     <string name="diagnostics_hits_less">Hide never matched and unmapped</string>
 

@@ -297,6 +297,61 @@
     <string name="doctor_copied">已複製</string>
     <string name="doctor_findings_more">顯示全部 %1$d 項</string>
     <string name="doctor_findings_fewer">收合</string>
+
+    <!-- Doctor findings, by stable id；報告正文保持英文。 -->
+    <string name="doctor_severity_critical">嚴重</string>
+    <string name="doctor_severity_warning">警告</string>
+    <string name="doctor_severity_info">提示</string>
+
+    <string name="doctor_finding_clock_title">裝置時鐘不準</string>
+    <string name="doctor_finding_clock_behind">比伺服器慢 %1$s 分鐘，TLS 握手會失敗</string>
+    <string name="doctor_finding_clock_ahead">比伺服器快 %1$s 分鐘，TLS 握手會失敗</string>
+    <string name="doctor_finding_portal_title">有強制入口網頁在攔截流量</string>
+    <string name="doctor_finding_portal_cause">檢查傳回了 %1$s，而不是 204</string>
+    <string name="doctor_finding_path_title">流量沒有從隧道出去</string>
+    <string name="doctor_finding_vpn_title">有 VPN 佔用了裝置預設路由</string>
+    <string name="doctor_finding_vpn_cause">如果佔用者不是 Starveil，就是別的應用握著隧道</string>
+    <string name="doctor_finding_private_dns_title">私人 DNS 已開啟</string>
+    <string name="doctor_finding_private_dns_cause">到 %1$s 的 DNS-over-TLS 會繞過隧道自己的解析器</string>
+    <string name="doctor_finding_hosts_title">hosts 檔案覆蓋了 %1$s 個網域</string>
+    <string name="doctor_finding_hosts_cause">這些網域在隧道內外都走本機解析</string>
+    <string name="doctor_finding_battery_title">電池優化已開啟</string>
+    <string name="doctor_finding_battery_cause">系統可能在背景凍結隧道</string>
+
+    <string name="doctor_kernel_server_dns_title">節點位址無法解析</string>
+    <string name="doctor_kernel_server_dns_cause">核心無法解析伺服器網域</string>
+    <string name="doctor_kernel_refused_title">節點拒絕了連線</string>
+    <string name="doctor_kernel_refused_cause">伺服器在線，但該連接埠沒有監聽</string>
+    <string name="doctor_kernel_timeout_title">節點沒有及時回應</string>
+    <string name="doctor_kernel_timeout_cause">逾時前沒有任何回應</string>
+    <string name="doctor_kernel_reset_title">連線被重設</string>
+    <string name="doctor_kernel_reset_cause">對端在握手途中關閉了連線</string>
+    <string name="doctor_kernel_tls_title">TLS 握手失敗</string>
+    <string name="doctor_kernel_tls_cause">憑證、SNI 或時鐘問題</string>
+    <string name="doctor_kernel_auth_title">節點拒絕了憑證</string>
+    <string name="doctor_kernel_auth_cause">密碼、UUID 或加密方式與伺服器不一致</string>
+    <string name="doctor_kernel_udp_title">目前線路封了 UDP</string>
+    <string name="doctor_kernel_udp_cause">目前網路過濾了 QUIC 或 UDP</string>
+    <string name="doctor_kernel_no_upstream_title">沒有可用的出口承載流量</string>
+    <string name="doctor_kernel_no_upstream_cause">路由規則沒有留下任何出口</string>
+    <string name="doctor_kernel_tunnel_taken_title">系統收走了隧道</string>
+    <string name="doctor_kernel_tunnel_taken_cause">另一個 VPN 或系統收回了隧道</string>
+    <string name="doctor_kernel_port_taken_title">隧道連接埠已被佔用</string>
+    <string name="doctor_kernel_port_taken_cause">另一個程序佔用了本機連接埠</string>
+    <string name="doctor_kernel_core_blocked_title">核心不被允許啟動</string>
+    <string name="doctor_kernel_core_blocked_cause">系統拒絕了隧道或其通訊端</string>
+    <string name="doctor_kernel_unknown_title">隧道啟動失敗</string>
+    <string name="doctor_kernel_unknown_cause">核心沒有給出原因</string>
+
+    <string name="doctor_remedy_restart">重啟核心</string>
+    <string name="doctor_remedy_open_date">開啟日期與時間設定</string>
+    <string name="doctor_remedy_sign_in">登入網路</string>
+    <string name="doctor_remedy_edit_node">檢查節點位址與憑證</string>
+    <string name="doctor_remedy_check_network">檢查網路</string>
+    <string name="doctor_remedy_open_vpn">開啟 VPN 設定</string>
+    <string name="doctor_remedy_open_network">開啟網路設定</string>
+    <string name="doctor_remedy_review_hosts">檢查 hosts 檔案</string>
+    <string name="doctor_remedy_open_battery">允許背景執行</string>
     <string name="diagnostics_hits_more">從未命中 / 未對應（%1$d）</string>
     <string name="diagnostics_hits_less">收合未命中與未對應</string>
 

@@ -53,6 +53,7 @@ object EnvironmentRules {
                     title = "Private DNS is on",
                     cause = "DNS-over-TLS to $host can bypass the tunnel's own resolver",
                     remedyId = ProbeFindings.REMEDY_OPEN_NETWORK,
+                    args = listOf(host),
                 ),
             )
         }
@@ -64,6 +65,7 @@ object EnvironmentRules {
                     title = "The hosts file overrides " + signals.hostsEntries + " names",
                     cause = "Those names resolve locally, inside and outside the tunnel",
                     remedyId = ProbeFindings.REMEDY_REVIEW_HOSTS,
+                    args = listOf(signals.hostsEntries.toString()),
                 ),
             )
         }
