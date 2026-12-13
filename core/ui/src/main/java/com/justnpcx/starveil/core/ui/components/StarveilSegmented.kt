@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
@@ -58,7 +57,7 @@ fun StarveilSegmented(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .clip(CircleShape)
             .background(StarveilColors.segBg)
             .padding(4.dp),
@@ -95,9 +94,10 @@ fun StarveilSegmented(
                 ) {
                     Text(
                         text = label,
-                        style = StarveilType.body.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        ),
+                        // No weight change on selection: a bolder label is a
+                        // wider label, and the row would re-measure on every
+                        // tap. The pill and the ink carry the selection.
+                        style = StarveilType.body,
                         color = tint,
                         maxLines = 1,
                     )

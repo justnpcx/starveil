@@ -327,7 +327,7 @@ private fun MatcherTile(
 ) {
     Box(
         modifier = modifier
-            .height(64.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) StarveilColors.selBg else StarveilColors.card)
             .border(
