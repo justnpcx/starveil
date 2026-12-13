@@ -355,6 +355,7 @@
     <string name="doctor_kernel_unknown_cause">The kernel did not name a reason</string>
 
     <string name="doctor_remedy_restart">Restart the core</string>
+    <string name="doctor_remedy_manual">To do</string>
     <string name="doctor_remedy_open_date">Open date and time settings</string>
     <string name="doctor_remedy_sign_in">Sign in to the network</string>
     <string name="doctor_remedy_edit_node">Check the node\'s address and credentials</string>

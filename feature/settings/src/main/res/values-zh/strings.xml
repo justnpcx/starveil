@@ -343,6 +343,7 @@
     <string name="doctor_kernel_unknown_cause">内核没有给出原因</string>
 
     <string name="doctor_remedy_restart">重启内核</string>
+    <string name="doctor_remedy_manual">待办</string>
     <string name="doctor_remedy_open_date">打开日期与时间设置</string>
     <string name="doctor_remedy_sign_in">登录网络</string>
     <string name="doctor_remedy_edit_node">检查节点地址与凭据</string>

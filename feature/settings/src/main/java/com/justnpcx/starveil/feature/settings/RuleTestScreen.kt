@@ -742,14 +742,27 @@ fun RuleTestScreen(
                                 com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.MANUAL
                             ) {
                                 // Advice is not a link, but it is still the
-                                // answer: hiding it left a finding with no way
-                                // out at all.
-                                Text(
-                                    text = remedyTitle(remedy),
-                                    style = StarveilType.label,
-                                    color = StarveilColors.ink2,
+                                // answer. It gets its own entry, with the same
+                                // kind of tag the severity line uses, so it
+                                // reads as a step rather than as the tail of
+                                // the cause sentence.
+                                Row(
                                     modifier = Modifier.padding(top = StarveilSpacing.xs),
-                                )
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.doctor_remedy_manual),
+                                        style = StarveilType.techSmall,
+                                        color = StarveilColors.ink2,
+                                    )
+                                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                                    Text(
+                                        text = remedyTitle(remedy),
+                                        style = StarveilType.label,
+                                        color = StarveilColors.ink,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                             }
                         }
                     }
