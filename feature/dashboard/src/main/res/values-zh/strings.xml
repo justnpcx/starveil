@@ -140,7 +140,6 @@
     <string name="dashboard_usage_early">将提前 %1$d 天用完</string>
     <string name="dashboard_session_traffic">本次 %1$s</string>
     <string name="dashboard_exit_meta">%1$s · %2$s</string>
-    <string name="dashboard_exit_region_none">—</string>
     <string name="dashboard_fresh_now">刚刚</string>
     <string name="dashboard_fresh_seconds">%1$d 秒前</string>
     <string name="dashboard_fresh_minutes">%1$d 分钟前</string>

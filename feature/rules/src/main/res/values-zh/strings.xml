@@ -12,7 +12,7 @@
     <string name="add_action_create">创建</string>
     <string name="rules_title">规则</string>
     <string name="rules_empty_title">还没有自建规则</string>
-    <string name="rules_empty_body">点右下角 + 添加规则：让匹配的流量直连、阻断，或指定节点。</string>
+    <string name="rules_empty_body">点列表上方的「添加」新建规则：让匹配的流量直连、阻断，或指定节点。</string>
 
     <string name="rules_kind_domain">域名</string>
     <string name="rules_kind_domain_suffix">域名后缀</string>
@@ -32,6 +32,9 @@
     <string name="rules_action_label">动作</string>
     <string name="rules_effective_count_title">已配置规则</string>
     <string name="rules_flow_title">最近流向</string>
+    <string name="rules_flow_empty_title">还没有连接</string>
+    <string name="rules_flow_summary">直连 %1$d · 代理 %2$d</string>
+    <string name="rules_flow_summary_empty">还没有流向</string>
     <string name="rules_flow_empty">还没有流量经过。内核做出判定后会显示在这里。</string>
     <string name="rules_flow_view_all">查看全部（%1$d）</string>
     <string name="rules_flow_group">→ %1$s × %2$d</string>
@@ -54,6 +57,7 @@
     <string name="rules_ruleset_group">规则集</string>
     <string name="rules_more">更多设置</string>
     <string name="rules_cancel">取消</string>
+    <string name="rules_rules_group">自建规则</string>
     <string name="rules_new">新建规则</string>
 
     <string name="rules_beginner_title">新手模式</string>
@@ -119,6 +123,7 @@
     <string name="rules_scenes_desc">按当前网络自动切换策略。</string>
     <string name="scenes_title">场景</string>
     <string name="scenes_back">返回</string>
+    <string name="scenes_group">自建场景</string>
     <string name="scenes_add">新建场景</string>
     <string name="scenes_empty_title">还没有场景</string>
     <string name="scenes_empty_body">场景在网络匹配时自动应用路由预设——家里 Wi-Fi，或者移动数据。</string>

@@ -349,6 +349,17 @@ interface PreferencesRepository {
 
     suspend fun setThemeMode(mode: ThemeMode) = Unit
 
+    /**
+     * OLED: a true-black page in the dark table.
+     *
+     * Stored beside the mode rather than as a fourth mode: "Night, pure black"
+     * is Night with one property changed, and making it a mode would make the
+     * segmented control mean two different things.
+     */
+    val pureBlack: Flow<Boolean> get() = kotlinx.coroutines.flow.flowOf(false)
+
+    suspend fun setPureBlack(enabled: Boolean) = Unit
+
     /** Whether the picker may move the selected node. Persisted. */
     val nodeSelectionMode: Flow<NodeSelectionMode>
         get() = kotlinx.coroutines.flow.flowOf(NodeSelectionMode.AUTO)
@@ -476,6 +487,7 @@ class DataStorePreferencesRepository @Inject constructor(
         val LAST_SESSION_STARTED_AT = longPreferencesKey("last_session_started_at")
         val RECENT_NODE_USES = stringSetPreferencesKey("recent_node_uses")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val PURE_BLACK = booleanPreferencesKey("pure_black")
         val NODE_SELECTION_MODE = stringPreferencesKey("node_selection_mode")
         val CLIPBOARD_OFFER_HASH = stringPreferencesKey("clipboard_offer_hash")
     }
@@ -500,6 +512,14 @@ class DataStorePreferencesRepository @Inject constructor(
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    override val pureBlack: Flow<Boolean> = dataStore.data
+        .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
+        .map { prefs -> prefs[Keys.PURE_BLACK] ?: false }
+
+    override suspend fun setPureBlack(enabled: Boolean) {
+        dataStore.edit { it[Keys.PURE_BLACK] = enabled }
     }
 
     override val nodeSelectionMode: Flow<NodeSelectionMode> = dataStore.data

@@ -39,6 +39,8 @@ data class SettingsUiState(
     val interruptOnNodeSwitch: Boolean = false,
     /** Light, dark, or follow the system. */
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** OLED: a true-black page in the dark table. Ignored in the day table. */
+    val pureBlack: Boolean = false,
     /**
      * The core's own version string, e.g. 1.14.4-e15eab12. Empty until the first
      * read lands. The About page shows it.
@@ -111,6 +113,10 @@ class SettingsViewModel @Inject constructor(
     /** Persist the appearance choice. The whole app re-themes above this. */
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { preferences.setThemeMode(mode) }
+    }
+
+    fun setPureBlack(enabled: Boolean) {
+        viewModelScope.launch { preferences.setPureBlack(enabled) }
     }
 
     fun setDnsMetricsEnabled(enabled: Boolean) {
@@ -223,7 +229,8 @@ class SettingsViewModel @Inject constructor(
     private val appearanceState = combine(
         preferences.themeMode,
         preferences.dnsMetricsEnabled,
-    ) { theme, dns -> theme to dns }
+        preferences.pureBlack,
+    ) { theme, dns, black -> Triple(theme, dns, black) }
 
     private val preferencesState = combine(
         preferences.killSwitchMode,
@@ -240,6 +247,7 @@ class SettingsViewModel @Inject constructor(
             killSwitchMode = mode,
             themeMode = appearance.first,
             dnsMetricsEnabled = appearance.second,
+            pureBlack = appearance.third,
             autoReconnect = reconnect.first,
             autoSwitchOnDrop = reconnect.second,
             interruptOnNodeSwitch = reconnect.third,

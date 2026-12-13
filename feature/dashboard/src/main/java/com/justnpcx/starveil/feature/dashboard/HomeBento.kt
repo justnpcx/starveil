@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.model.NodeHealth
 import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.latencyGrade
@@ -486,6 +487,10 @@ internal fun ExitTile(
         ExitCardMode.LAST -> state.lastExit?.address
         else -> null
     }
+    // The region is a GeoIP fact about the exit address; when there is none,
+    // the device's own region stands in (the same fallback the flag rule
+    // uses). A bare dash is not a place and is never drawn.
+    val regionLabel = region ?: remember { CountryFlags.deviceRegionLabel() }
     val freshness = when (mode) {
         ExitCardMode.LIVE -> freshnessOf(state.exit?.atEpochMs)
         ExitCardMode.NOT_MEASURED -> stringResource(R.string.dashboard_exit_measuring)
@@ -532,11 +537,11 @@ internal fun ExitTile(
             }
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = stringResource(
-                    R.string.dashboard_exit_meta,
-                    region ?: stringResource(R.string.dashboard_exit_region_none),
-                    freshness,
-                ),
+                text = if (regionLabel == null) {
+                    freshness
+                } else {
+                    stringResource(R.string.dashboard_exit_meta, regionLabel, freshness)
+                },
                 style = StarveilType.labelSmall,
                 color = StarveilColors.ink2,
                 maxLines = 1,

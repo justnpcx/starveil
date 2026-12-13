@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,10 +23,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +40,7 @@ import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
+import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -171,8 +178,11 @@ fun LogsScreen(
                 // Keyed on the line's own id. A key built from the timestamp and
                 // the text is not unique — sing-box can log the same line twice
                 // in one millisecond — and a duplicate key throws.
-                    items(state.lines, key = { it.seq }) { line ->
+                    itemsIndexed(state.lines, key = { _, line -> line.seq }) { index, line ->
                         LogRow(line)
+                        if (index < state.lines.lastIndex) {
+                            StarveilDivider(startInset = 0.dp, endInset = 0.dp)
+                        }
                     }
                 }
             }
@@ -180,30 +190,47 @@ fun LogsScreen(
     }
 }
 
+/**
+ * One line, in three fixed columns: time, level, message.
+ *
+ * The time is the narrowest column and never grows (HH:mm:ss, monospace); the
+ * level is one letter in its own slot so a WARN row does not shift the text
+ * column; the message owns the rest and is the only thing allowed to wrap,
+ * with its continuation lines starting at the same left edge. A data row on
+ * this page is a log line, not a table cell: wrapping is the point.
+ */
 @Composable
 private fun LogRow(line: AppLogLine) {
-    Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = StarveilSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        verticalAlignment = Alignment.Top,
+    ) {
         Text(
             text = TIME_FORMAT.format(Instant.ofEpochMilli(line.timestampMs).atZone(ZoneId.systemDefault())),
             style = StarveilType.log,
+            fontFamily = FontFamily.Monospace,
             color = StarveilColors.ink2,
+            maxLines = 1,
+            modifier = Modifier.width(64.dp),
         )
         Text(
             // The level is a letter, not a badge: a coloured block behind a
             // one-character label is a stripe of colour down the page.
             text = line.level.name.take(1),
             style = StarveilType.log,
+            fontFamily = FontFamily.Monospace,
             color = line.level.colour(),
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(14.dp),
         )
-        Spacer(modifier = Modifier.width(StarveilSpacing.xs))
         Text(
             text = line.message,
             style = StarveilType.log,
             color = StarveilColors.ink2,
-            // The reason a connection failed is at the END of the line, so a
-            // tight cap hides exactly the part being looked for.
-            maxLines = 6,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
     }

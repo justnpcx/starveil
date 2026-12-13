@@ -13,6 +13,8 @@
     <string name="font_standard">标准</string>
     <string name="font_large">较大</string>
     <string name="font_largest">最大</string>
+    <string name="appearance_pure_black">纯黑（OLED）</string>
+    <string name="appearance_pure_black_desc">仅在夜间模式下生效。</string>
     <string name="appearance_system">跟随系统</string>
     <string name="appearance_light">白天</string>
     <string name="appearance_dark">黑夜</string>
@@ -82,7 +84,7 @@
     <string name="settings_subscription_proxy_title">通过隧道更新订阅</string>
     <string name="settings_subscription_proxy_desc">给本机网络到不了的订阅地址用。需要先连上隧道；关闭时直接连接。</string>
     <string name="settings_local_api_title">本地 API</string>
-    <string name="settings_local_api_desc">仅监听本机（%1$s），每个请求都要带 Token。</string>
+    <string name="settings_local_api_desc">兼容 Clash；每个请求都要带下方 Token。</string>
     <string name="settings_local_api_address">正在监听 %1$s，其他设备无法访问。</string>
     <string name="settings_local_api_copy">复制 Token</string>
     <string name="settings_local_api_reset">重置 Token</string>
@@ -165,8 +167,6 @@
     <string name="settings_group_dns">DNS</string>
     <string name="settings_group_privacy">隐私</string>
     <string name="settings_group_background">后台</string>
-    <string name="settings_group_subscription">订阅更新</string>
-    <string name="settings_group_local_api">本地 API</string>
     <string name="settings_local_api_show">显示令牌</string>
     <string name="settings_local_api_hide">隐藏令牌</string>
     <string name="settings_privacy_policy_title">隐私政策</string>
@@ -276,6 +276,8 @@
     <string name="diagnostics_hits_reset">重置计数</string>
     <string name="diagnostics_hits_reset_confirm_title">重置计数？</string>
     <string name="diagnostics_hits_reset_confirm_body">所有计数清零，统计窗口从现在重新开始。</string>
+    <string name="diagnostics_hits_summary">命中最多 %1$s · %2$d 次</string>
+    <string name="diagnostics_hits_summary_empty">尚无命中记录</string>
     <string name="diagnostics_hits_scope">只统计本应用运行期间看到的连接，不记录目标地址。</string>
 
     <!-- CD-2：切换目标时打断已有连接。 -->

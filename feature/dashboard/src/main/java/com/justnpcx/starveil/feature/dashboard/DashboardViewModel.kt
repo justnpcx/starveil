@@ -619,9 +619,22 @@ class DashboardViewModel @Inject constructor(
             // user action, because both keys change in the same edit, so the
             // target is compared by identity and duplicates are dropped.
             preferences.connectionTarget.collect { target ->
-                _uiState.update {
-                    it.copy(
-                        selectedNodeName = targetLabel(target),
+                val label = targetLabel(target)
+                _uiState.update { state ->
+                    // A target that is still stored must never be drawn as
+                    // "no node": a deleted node clears the preference first
+                    // (see ProfilesViewModel), so a null label against a
+                    // non-None target can only be a transient lookup miss —
+                    // and overwriting a good name with null is how the home
+                    // page came to say "No node selected" while the tunnel
+                    // was still up on that very node.
+                    val keep = when {
+                        label != null -> label
+                        target == ConnectionTarget.None -> null
+                        else -> state.selectedNodeName
+                    }
+                    state.copy(
+                        selectedNodeName = keep,
                         selectedNodeId = (target as? ConnectionTarget.Node)?.id,
                     )
                 }
@@ -1327,9 +1340,16 @@ class DashboardViewModel @Inject constructor(
                 front.displayName() + " → " + node.displayName()
             } else {
                 node?.displayName()
+                    // The picker already holds the list the user is looking
+                    // at; a name from it is better than a transient "none".
+                    ?: _uiState.value.pickerNodes
+                        .firstOrNull { it.profile.id == target.id }
+                        ?.profile
+                        ?.displayName()
             }
         }
         is ConnectionTarget.Group -> groups.getById(target.id)?.name
+            ?: _uiState.value.pickerGroups.firstOrNull { it.id == target.id }?.name
         ConnectionTarget.None -> null
     }
 

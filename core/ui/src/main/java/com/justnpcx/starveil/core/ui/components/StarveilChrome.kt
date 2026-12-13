@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.R
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -201,20 +202,45 @@ fun StarveilSearchField(
  * into a group, and a page that captions everything has no groups.
  */
 @Composable
-fun StarveilGroupHeader(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text.uppercase(),
-        style = StarveilType.tech,
-        color = StarveilColors.ink2,
-        modifier = modifier.padding(
-            start = StarveilSpacing.pageMargin,
-            end = StarveilSpacing.pageMargin,
-            // 16 + the 16dp caption + 8 = the 40dp group gap; a group break
-            // that also needs a heading is exactly one number.
-            top = StarveilSpacing.lg,
-            bottom = StarveilSpacing.sm,
-        ),
-    )
+fun StarveilGroupHeader(
+    text: String,
+    modifier: Modifier = Modifier,
+    /**
+     * The block's one add entry, at the caption's right end.
+     *
+     * A page with several kinds of object used to grow a page-level + plus a
+     * text link inside one card plus a button in its empty state. One block,
+     * one door: the caption owns it, and it is a 48dp text action like every
+     * other text link.
+     */
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    /** 0 when the caller's list already applies the page margin. */
+    horizontalInset: Dp = StarveilSpacing.pageMargin,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = horizontalInset,
+                end = horizontalInset,
+                // 16 + the 16dp caption + 8 = the 40dp group gap; a group break
+                // that also needs a heading is exactly one number.
+                top = StarveilSpacing.lg,
+                bottom = StarveilSpacing.sm,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text.uppercase(),
+            style = StarveilType.tech,
+            color = StarveilColors.ink2,
+            modifier = Modifier.weight(1f),
+        )
+        if (actionLabel != null && onAction != null) {
+            StarveilTextAction(text = actionLabel, onClick = onAction)
+        }
+    }
 }
 
 /**

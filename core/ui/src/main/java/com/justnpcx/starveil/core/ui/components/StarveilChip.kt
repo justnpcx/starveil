@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,9 @@ private val IN_USE_DOT = 6.dp
 
 /** The platform's minimum touch target. */
 private val MIN_TOUCH_TARGET = 48.dp
+
+/** The capsule's visual height, the same on every page. */
+private val CHIP_HEIGHT = 36.dp
 
 /**
  * What a chip is sitting on.
@@ -89,17 +93,18 @@ fun StarveilChip(
         else -> StarveilColors.ink2
     }
 
-    Surface(
+    // The touch target and the chip are two sizes on purpose: the capsule is
+    // 36dp (the ruler every chip on every page follows), and the target is the
+    // 48dp a finger needs. The outer box owns the click and the 48dp, the
+    // Surface draws the 36dp capsule inside it — a Surface whose own modifier
+    // carried both would paint 48dp of colour and read as a button.
+    Box(
         modifier = modifier
-            // Material's 48dp minimum applies to its own components, not to a
-            // raw Surface; the chip's padding alone came out around 40dp.
             .heightIn(min = MIN_TOUCH_TARGET)
             // Clip before the click, or the ripple is drawn into the bounds
-            // rectangle: the surface is a capsule, but the press indicator is
+            // rectangle: the target is a capsule, but the press indicator is
             // not, and its four corners show as a grey block wider than the
-            // chip. The shape has to be on the modifier chain, not only on the
-            // Surface — a Surface clips its own background, not its children's
-            // drawing, and the ripple is drawn by the click modifier above it.
+            // chip.
             .clip(CircleShape)
             .combinedClickable(
                 enabled = enabled,
@@ -111,34 +116,37 @@ fun StarveilChip(
                 this.selected = isSelected
                 if (description != null) this.stateDescription = description
             },
-        shape = CircleShape,
-        color = fill,
-        border = BorderStroke(1.dp, edge),
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(
-                horizontal = StarveilSpacing.lg,
-                vertical = StarveilSpacing.sm,
-            ),
+        Surface(
+            modifier = Modifier.height(CHIP_HEIGHT),
+            shape = CircleShape,
+            color = fill,
+            border = BorderStroke(1.dp, edge),
         ) {
-            if (inUse) {
-                // A dot rather than another chip colour: "selected" here means
-                // "the list is filtered to this group", which is a different
-                // thing from "the tunnel goes through it".
-                Box(
-                    modifier = Modifier
-                        .size(IN_USE_DOT)
-                        .clip(CircleShape)
-                        .background(StarveilColors.ok),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = StarveilSpacing.lg),
+            ) {
+                if (inUse) {
+                    // A dot rather than another chip colour: "selected" here
+                    // means "the list is filtered to this group", which is a
+                    // different thing from "the tunnel goes through it".
+                    Box(
+                        modifier = Modifier
+                            .size(IN_USE_DOT)
+                            .clip(CircleShape)
+                            .background(StarveilColors.ok),
+                    )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                }
+                Text(
+                    text = label,
+                    style = StarveilType.label,
+                    color = content,
+                    maxLines = 1,
                 )
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             }
-            Text(
-                text = label,
-                style = StarveilType.label,
-                color = content,
-            )
         }
     }
 }

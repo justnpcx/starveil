@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.core.model
 
+import java.util.Locale
+
 /**
  * Flags from ISO codes.
  *
@@ -18,6 +20,27 @@ object CountryFlags {
         // boxes.
         return buildString {
             code.forEach { letter -> appendCodePoint(REGIONAL_INDICATOR_A + (letter - 'A')) }
+        }
+    }
+
+    /**
+     * The device's own region, as a label: `🇺🇸 United States`.
+     *
+     * The fallback the flag rule asks for when a place cannot be resolved.
+     * The system knows the country it was set up for, not where it is — a
+     * language-only locale has no answer, and then there is no label rather
+     * than a made-up one. The flag is drawn only when there is a code.
+     */
+    fun deviceRegionLabel(locale: Locale = Locale.getDefault()): String? {
+        val code = locale.country
+            ?.takeIf { it.length == 2 && it.all { letter -> letter in 'A'..'Z' } }
+            ?: return null
+        val name = Locale("", code).getDisplayCountry(locale)
+        val mark = flag(code)
+        return when {
+            name.isBlank() -> mark
+            mark == null -> name
+            else -> "$mark $name"
         }
     }
 
