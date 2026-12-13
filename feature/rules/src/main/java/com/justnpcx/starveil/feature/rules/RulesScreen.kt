@@ -1130,13 +1130,18 @@ private fun RuleSetsCard(
                     style = StarveilType.headline,
                     color = StarveilColors.ink,
                 )
-                Text(
-                    text = stringResource(R.string.rules_block_ads_desc),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
             }
             StarveilSwitch(checked = blockAds, onCheckedChange = onToggleAds)
+            Text(
+                text = stringResource(R.string.rules_block_ads_desc),
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.md,
+                    bottom = StarveilSpacing.md,
+                ),
+            )
         }
     }
 }
