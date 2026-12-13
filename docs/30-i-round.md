@@ -81,6 +81,7 @@ I4 只剩结构性残项：组间距 token、副标题严版、隐私文案核�
 | **I5-2（续）** | `9d09aaa` + `1643094` | `StarveilTextAction`（48dp 触摸）新增；设置 LinkText、规则编辑/删除/查看全部/锁增删改、首页诊断入口、Doctor 展开与泄漏检查、规则命中重置全部迁移；顺带删掉无调用的新手卡 |
 | **I5-3（续）** | 本次提交 | 预设圆点缩放淡入（减动效门控）；规则卡 `animateContentSize`；预设行/规则行点击轻震动 |
 | **I6-1（续）** | `4cbd3eb` + `d5bc618` | 延迟分档统一（`LatencyGrade` + `latencyColor`，首页/弹层/节点卡同色，不可靠快读不当绿）；设置搜索索引随拆组拆分（DNS/重连/隐私各自可搜，空结果判定同步） |
+| **I6-2（部分）** | `1ca4c3f` + `b476d77` | 节点菜单每行补图标、去掉重复的「Manage」标题；出口地区不再拿节点国家冒充（无出口 IP GeoIP 时显示无地区） |
 
 单测：`:core:model`（含 0 语义新例）、`:feature:dashboard`、`:app`、`:feature:settings` 全绿；`checkTranslations` 1023 条全翻译。
 
