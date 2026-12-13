@@ -1,0 +1,53 @@
+package com.justnpcx.starveil.core.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
+
+/**
+ * A text link: an accent word with a 48dp target.
+ *
+ * The app had a private copy of this in three features, each with its own
+ * height and colour. The touch target is the whole point — a 12.5sp word is a
+ * 9mm miss on a phone — so it is 48dp tall here and callers cannot shrink it.
+ *
+ * [enabled] false keeps the word in place and drops the accent, rather than
+ * removing a control and re-flowing the row.
+ */
+@Composable
+fun StarveilTextAction(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    color: Color = StarveilColors.accent,
+    style: TextStyle = StarveilType.label,
+    alignment: Alignment = Alignment.CenterStart,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(StarveilSpacing.xs))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = alignment,
+    ) {
+        Text(
+            text = text,
+            style = style,
+            color = if (enabled) color else StarveilColors.ink3,
+        )
+    }
+}
