@@ -51,6 +51,8 @@ I1–I3 已完成；I4 已做 1/2(备份)/4(Hub)/5(内核)/7(连接行·日志�
 | **I4-7（部分）** | `e840cf0` + `563f739` | 连接行关闭槽常驻不跳高；日志滚离顶部时按新增条数保持阅读位；场景 Sheet 加拖拽柄；Wi-Fi chip 不再「选中但禁用」 |
 | **I4-6（部分）** | `a5ba952` | Doctor 复制报告：48dp 触摸 + 1.5s「已复制」+ 勾；**服务中文枚举/旧结果时间/五卡组标题未做** |
 | **I6-1** | `3f7f53d` | 诊断包 secrets 改用 `Profile.secretValues()`（含 UUID/密码/私钥），新增 VLESS/Trojan/WireGuard 单测 |
+| **I4-6（续）** | `43de69a` | 服务状态八态中英枚举（不再打印 AVAILABLE/DISALLOWED_ISP）；结果行标「检测于 HH:mm」 |
+| **I4-4（续）** | `674c857` | 语言行补左右内边距；保活页 24dp 页边距 |
 
 单测：`:core:model`（含 0 语义新例）、`:feature:dashboard`、`:app`、`:feature:settings` 全绿；`checkTranslations` 997 条全翻译。
 
