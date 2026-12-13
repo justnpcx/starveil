@@ -12,6 +12,7 @@ import com.justnpcx.starveil.core.data.repository.ProfileRepository
 import com.justnpcx.starveil.core.data.repository.RuleRepository
 import com.justnpcx.starveil.core.kernel.KernelBridge
 import com.justnpcx.starveil.core.kernel.LogStream
+import com.justnpcx.starveil.core.model.secretValues
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,11 +92,12 @@ class DiagnosticExportViewModel @Inject constructor(
                 perAppDirectCount = preferences.perAppRoutes.first().size,
                 dnsMetricsEnabled = preferences.dnsMetricsEnabled.first(),
                 logLines = logLines,
-                // The exact values this device must never publish. Servers,
-                // subscription URLs and the API token are the three that the
-                // shapes alone cannot reliably catch.
+                // The exact values this device must never publish. Every
+                // profile contributes through the model's own list — server,
+                // UUID, password, private key — so a protocol added later is
+                // covered by its settings type rather than by this call site.
                 secrets = buildList {
-                    nodeList.forEach { add(it.server) }
+                    nodeList.forEach { addAll(it.secretValues()) }
                     groupList.forEach { group -> group.subscriptionUrl?.let { add(it) } }
                     if (token.isNotBlank()) add(token)
                 },
