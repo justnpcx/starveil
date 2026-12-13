@@ -1575,7 +1575,9 @@ private fun GroupTab(
     val shape = CircleShape
     Row(
         modifier = Modifier
-            .height(34.dp)
+            .height(48.dp)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(vertical = 7.dp)
             .clip(shape)
             .background(if (selected) StarveilColors.accent else StarveilColors.card)
             .border(
@@ -1583,7 +1585,6 @@ private fun GroupTab(
                 if (selected) StarveilColors.accent else StarveilColors.glassBorder,
                 shape,
             )
-            .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -1962,7 +1963,7 @@ private fun LatencyPill(reading: LatencyReading) {
     }
 }
 
-/** A 34dp circular action for the tabs row and a section header. */
+/** A 34dp action with a 48dp touch target, for the tabs row and a header. */
 @Composable
 private fun SmallAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -1973,19 +1974,25 @@ private fun SmallAction(
 ) {
     Box(
         modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(StarveilColors.card)
-            .border(1.dp, StarveilColors.glassBorder, CircleShape)
+            .size(48.dp)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(size * 0.47f),
-        )
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(StarveilColors.card)
+                .border(1.dp, StarveilColors.glassBorder, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(size * 0.47f),
+            )
+        }
     }
 }
 
@@ -2331,7 +2338,7 @@ private fun SearchFilterBar(
         placeholder = stringResource(R.string.profiles_search_hint),
         trailing = {
             Box {
-                IconButton(onClick = onOpenFilter, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onOpenFilter, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = StarveilIcons.Filter,
                         contentDescription = stringResource(
