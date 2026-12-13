@@ -52,7 +52,7 @@ fun StarveilTextAction(
         Text(
             text = text,
             style = style,
-            color = if (enabled) color else StarveilColors.ink3,
+            color = if (enabled) color else StarveilColors.ink2,
         )
     }
 }

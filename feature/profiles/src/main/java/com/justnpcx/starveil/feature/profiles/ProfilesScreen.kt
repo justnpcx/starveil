@@ -845,7 +845,7 @@ fun ProfilesScreen(
                 Text(
                     text = stringResource(R.string.profiles_group_menu_body, group.profileIds.size),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                     modifier = Modifier.padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
@@ -1009,7 +1009,7 @@ fun ProfilesScreen(
                         Text(
                             text = chainState,
                             style = StarveilType.label,
-                            color = StarveilColors.ink3,
+                            color = StarveilColors.ink2,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1324,7 +1324,7 @@ private fun ShareDialog(target: ShareTarget, onDismiss: () -> Unit) {
                     Text(
                         text = stringResource(R.string.profiles_share_no_front),
                         style = StarveilType.label,
-                        color = StarveilColors.ink3,
+                        color = StarveilColors.ink2,
                     )
                 }
             }
@@ -1623,7 +1623,7 @@ private fun GroupTab(
             color = if (selected) {
                 StarveilColors.onAccent.copy(alpha = 0.72f)
             } else {
-                StarveilColors.ink3
+                StarveilColors.ink2
             },
             maxLines = 1,
         )
@@ -1652,26 +1652,26 @@ private fun ActiveGroupCaption(group: ProxyGroup?, count: Int) {
             Text(
                 text = "·",
                 style = StarveilType.techSmall,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
             )
             Text(
                 text = stringResource(group.mode.labelRes()).uppercase(),
                 style = StarveilType.techSmall.copy(letterSpacing = 0.6.sp),
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
             )
         }
         Text(
             text = "·",
             style = StarveilType.techSmall,
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             maxLines = 1,
         )
         Text(
             text = count.toString(),
             style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             maxLines = 1,
         )
     }
@@ -1740,7 +1740,7 @@ private fun AutoCard(
                 Text(
                     text = sub,
                     style = StarveilType.labelSmall,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1778,20 +1778,20 @@ private fun GroupSectionHeader(
             Text(
                 text = stringResource(section.group.mode.labelRes()).uppercase(),
                 style = StarveilType.techSmall.copy(letterSpacing = 0.6.sp),
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
             )
         }
         Text(
             text = "·",
             style = StarveilType.techSmall,
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             maxLines = 1,
         )
         Text(
             text = section.nodes.size.toString(),
             style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             maxLines = 1,
         )
         Spacer(modifier = Modifier.weight(1f))
@@ -1888,7 +1888,7 @@ private fun NodeCard(
                     tint = if (profile.favorite) {
                         StarveilColors.hubSettings.ink
                     } else {
-                        StarveilColors.ink3
+                        StarveilColors.ink2
                     },
                 )
                 CardIconButton(
@@ -1907,7 +1907,7 @@ private fun NodeCard(
                 Text(
                     text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
                     style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -2444,7 +2444,7 @@ private fun FilterSheet(
                         text = stringResource(R.string.profiles_filter_clear),
                         style = StarveilType.label,
                         color = if (filter is NodeFilter.All) {
-                            StarveilColors.ink3
+                            StarveilColors.ink2
                         } else {
                             StarveilColors.accentText
                         },
@@ -2678,7 +2678,7 @@ private fun NodeMenuSectionTitle(text: String) {
     Text(
         text = text.uppercase(),
         style = StarveilType.tech,
-        color = StarveilColors.ink3,
+        color = StarveilColors.ink2,
         modifier = Modifier.padding(
             start = StarveilSpacing.pageMargin,
             end = StarveilSpacing.pageMargin,
@@ -2753,7 +2753,7 @@ private fun UsageBanner(
                     is com.justnpcx.starveil.core.model.TrafficForecast.Early,
                     -> StarveilColors.warn
 
-                    else -> StarveilColors.ink3
+                    else -> StarveilColors.ink2
                 },
                 modifier = Modifier.padding(top = 2.dp),
             )
@@ -2863,7 +2863,7 @@ private fun StagedProbeDialog(state: StagedProbeUiState, onDismiss: () -> Unit) 
                         Text(
                             text = stringResource(R.string.profiles_probe_scope),
                             style = StarveilType.tech,
-                            color = StarveilColors.ink3,
+                            color = StarveilColors.ink2,
                         )
                     }
                 }
@@ -2900,7 +2900,7 @@ private fun StageRow(stage: ProbeStage, outcome: StageOutcome, ms: Long, note: S
             color = when (outcome) {
                 StageOutcome.OK -> StarveilColors.ok
                 StageOutcome.TIMEOUT, StageOutcome.FAILED -> StarveilColors.errText
-                StageOutcome.SKIPPED -> StarveilColors.ink3
+                StageOutcome.SKIPPED -> StarveilColors.ink2
             },
             modifier = Modifier.weight(1f),
         )

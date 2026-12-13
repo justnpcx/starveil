@@ -512,7 +512,7 @@ private fun SceneSheet(
                     .padding(top = StarveilSpacing.sm, bottom = StarveilSpacing.xs)
                     .size(width = 36.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(StarveilColors.ink3.copy(alpha = 0.35f)),
+                    .background(StarveilColors.ink2.copy(alpha = 0.35f)),
             )
         },
     ) {
@@ -544,7 +544,7 @@ private fun SceneSheet(
                 Text(
                     text = stringResource(R.string.scenes_group_trigger).uppercase(),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
                 StarveilTextField(
                     value = name,
@@ -617,7 +617,7 @@ private fun SceneSheet(
                 Text(
                     text = stringResource(R.string.scenes_group_action).uppercase(),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
                 listOf(
                     RoutePreset.BYPASS_MAINLAND,
@@ -634,7 +634,7 @@ private fun SceneSheet(
                 Text(
                     text = stringResource(R.string.scenes_group_target).uppercase(),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
                 // One searchable list for every "which node?" in the app. The
                 // targets that are not nodes — keeping the current one, and

@@ -59,7 +59,7 @@ fun StarveilButton(
             else -> StarveilColors.card
         },
         contentColor = when {
-            !enabled -> StarveilColors.ink3
+            !enabled -> StarveilColors.ink2
             confirm -> StarveilColors.selInk
             else -> StarveilColors.ink
         },
@@ -107,7 +107,7 @@ fun StarveilButton(
         modifier = modifier.heightIn(min = 48.dp),
         shape = CircleShape,
         color = if (enabled) StarveilColors.card else StarveilColors.segBg,
-        contentColor = if (enabled) StarveilColors.ink else StarveilColors.ink3,
+        contentColor = if (enabled) StarveilColors.ink else StarveilColors.ink2,
         border = BorderStroke(
             1.dp,
             if (enabled) StarveilColors.glassBorder else StarveilColors.hairline,

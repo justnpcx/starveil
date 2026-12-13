@@ -524,7 +524,7 @@ private fun RuleRow(
             Text(
                 text = "#$position",
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 modifier = Modifier.width(ORDER_COLUMN_WIDTH),
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -573,7 +573,7 @@ private fun RuleRow(
             Text(
                 text = stringResource(R.string.rules_move_top),
                 style = StarveilType.label,
-                color = if (canMoveUp) StarveilColors.accent else StarveilColors.ink3.copy(alpha = 0.4f),
+                color = if (canMoveUp) StarveilColors.accent else StarveilColors.ink2.copy(alpha = 0.4f),
                 modifier = Modifier
                     .clip(RoundedCornerShape(StarveilSpacing.xs))
                     .clickable(enabled = canMoveUp, role = Role.Button, onClick = onMoveTop)
@@ -582,7 +582,7 @@ private fun RuleRow(
             Text(
                 text = stringResource(R.string.rules_move_bottom),
                 style = StarveilType.label,
-                color = if (canMoveDown) StarveilColors.accent else StarveilColors.ink3.copy(alpha = 0.4f),
+                color = if (canMoveDown) StarveilColors.accent else StarveilColors.ink2.copy(alpha = 0.4f),
                 modifier = Modifier
                     .clip(RoundedCornerShape(StarveilSpacing.xs))
                     .clickable(enabled = canMoveDown, role = Role.Button, onClick = onMoveBottom)
@@ -594,14 +594,14 @@ private fun RuleRow(
                 contentDescription = stringResource(R.string.rules_move_up),
                 onClick = onMoveUp,
                 enabled = canMoveUp,
-                tint = if (canMoveUp) StarveilColors.ink2 else StarveilColors.ink3.copy(alpha = 0.4f),
+                tint = if (canMoveUp) StarveilColors.ink2 else StarveilColors.ink2.copy(alpha = 0.4f),
             )
             StarveilIconAction(
                 icon = StarveilIcons.Down,
                 contentDescription = stringResource(R.string.rules_move_down),
                 onClick = onMoveDown,
                 enabled = canMoveDown,
-                tint = if (canMoveDown) StarveilColors.ink2 else StarveilColors.ink3.copy(alpha = 0.4f),
+                tint = if (canMoveDown) StarveilColors.ink2 else StarveilColors.ink2.copy(alpha = 0.4f),
             )
         }
     }
@@ -631,7 +631,7 @@ private fun FallbackRow(position: Int, action: RuleAction) {
         Text(
             text = "#$position",
             style = StarveilType.tech,
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             modifier = Modifier.width(ORDER_COLUMN_WIDTH),
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -1072,7 +1072,7 @@ private fun ModeCard(
         Text(
             text = stringResource(R.string.rules_lan_footnote),
             style = StarveilType.labelSmall,
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
             modifier = Modifier.padding(
                 start = TEXT_COLUMN_INSET,
                 end = StarveilSpacing.lg,
@@ -1252,7 +1252,7 @@ private fun EntryRow(
         Icon(
             imageVector = StarveilIcons.Chevron,
             contentDescription = null,
-            tint = StarveilColors.ink3,
+            tint = StarveilColors.ink2,
             modifier = Modifier.size(18.dp),
         )
         }
@@ -1296,7 +1296,7 @@ private fun PresetRow(
                     .clip(CircleShape)
                     .border(
                         1.5.dp,
-                        if (selected) StarveilColors.accent else StarveilColors.ink3,
+                        if (selected) StarveilColors.accent else StarveilColors.ink2,
                         CircleShape,
                     ),
             )
@@ -1376,7 +1376,7 @@ private fun RuleSetVersionRow(
         RulesViewModel.RuleSetStatus.State.Updated,
         -> StarveilColors.ok
         RulesViewModel.RuleSetStatus.State.Failed -> StarveilColors.err
-        else -> StarveilColors.ink3
+        else -> StarveilColors.ink2
     }
     Column(
         modifier = Modifier
@@ -1405,7 +1405,7 @@ private fun RuleSetVersionRow(
                     if (checking) R.string.rules_version_checking else R.string.rules_version_check,
                 ),
                 style = StarveilType.label,
-                color = if (checking) StarveilColors.ink3 else StarveilColors.accent,
+                color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
                 modifier = Modifier
                     .clip(RoundedCornerShape(StarveilSpacing.xs))
                     .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
@@ -1605,7 +1605,7 @@ private fun NewSiteLockDialog(
                 Text(
                     text = stringResource(R.string.site_lock_presets),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
                 Row(
                     modifier = Modifier

@@ -66,7 +66,7 @@ fun ChainProxySheet(
             Text(
                 text = stringResource(R.string.core_chain_exit, exit.name),
                 style = StarveilType.label,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(
@@ -102,7 +102,7 @@ fun ChainProxySheet(
                 Text(
                     text = stringResource(R.string.core_chain_no_candidates),
                     style = StarveilType.label,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                     modifier = Modifier.padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
@@ -169,7 +169,7 @@ private fun ChainRow(
     val tint = when {
         destructive -> StarveilColors.errText
         enabled -> StarveilColors.accent
-        else -> StarveilColors.ink3
+        else -> StarveilColors.ink2
     }
     Column {
         StarveilDivider(startInset = StarveilSpacing.pageMargin, endInset = StarveilSpacing.pageMargin)
@@ -194,7 +194,7 @@ private fun ChainRow(
                 Text(
                     text = title,
                     style = StarveilType.body,
-                    color = if (enabled) StarveilColors.ink else StarveilColors.ink3,
+                    color = if (enabled) StarveilColors.ink else StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -202,7 +202,7 @@ private fun ChainRow(
                     Text(
                         text = subtitle,
                         style = StarveilType.label,
-                        color = StarveilColors.ink3,
+                        color = StarveilColors.ink2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

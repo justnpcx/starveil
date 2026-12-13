@@ -180,7 +180,7 @@ fun DnsLogScreen(
             Text(
                 text = stringResource(R.string.dns_log_footer),
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
@@ -241,7 +241,7 @@ private fun EntryRow(entry: DnsEntry) {
                     Instant.ofEpochMilli(entry.atMs).atZone(ZoneId.systemDefault()),
                 ),
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(
@@ -264,7 +264,7 @@ private fun EntryRow(entry: DnsEntry) {
             Text(
                 text = entry.resolver.ifBlank { stringResource(R.string.dns_log_resolver_unknown) },
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -272,7 +272,7 @@ private fun EntryRow(entry: DnsEntry) {
                 style = StarveilType.tech,
                 color = when (entry.outcome) {
                     DnsOutcome.DOH, DnsOutcome.CACHE -> StarveilColors.ok
-                    DnsOutcome.LITERAL -> StarveilColors.ink3
+                    DnsOutcome.LITERAL -> StarveilColors.ink2
                     DnsOutcome.FALLBACK -> StarveilColors.warn
                     DnsOutcome.FAILED -> StarveilColors.errText
                 },

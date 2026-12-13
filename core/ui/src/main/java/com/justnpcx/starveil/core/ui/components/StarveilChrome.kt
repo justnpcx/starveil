@@ -155,7 +155,7 @@ fun StarveilSearchField(
                 Text(
                     text = placeholder,
                     style = StarveilType.body,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
             }
             BasicTextField(

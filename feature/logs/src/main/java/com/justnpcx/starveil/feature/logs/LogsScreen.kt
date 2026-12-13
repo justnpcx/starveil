@@ -187,7 +187,7 @@ private fun LogRow(line: AppLogLine) {
         Text(
             text = TIME_FORMAT.format(Instant.ofEpochMilli(line.timestampMs).atZone(ZoneId.systemDefault())),
             style = StarveilType.log,
-            color = StarveilColors.ink3,
+            color = StarveilColors.ink2,
         )
         Text(
             // The level is a letter, not a badge: a coloured block behind a
@@ -227,7 +227,7 @@ private fun exportText(lines: List<AppLogLine>): String =
 /** The level as a word colour: DEBUG dim, INFO secondary, WARN amber, ERROR red. */
 @Composable
 private fun AppLogLevel.colour(): Color = when (this) {
-    AppLogLevel.DEBUG -> StarveilColors.ink3
+    AppLogLevel.DEBUG -> StarveilColors.ink2
     AppLogLevel.INFO -> StarveilColors.ink2
     AppLogLevel.WARN -> StarveilColors.warn
     AppLogLevel.ERROR -> StarveilColors.errText

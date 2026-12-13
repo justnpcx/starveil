@@ -583,7 +583,7 @@ fun RuleTestScreen(
                 Text(
                     text = stringResource(R.string.rule_test_scope),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 Row(
@@ -702,7 +702,7 @@ fun RuleTestScreen(
                                             StarveilColors.err
                                         com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.WARNING ->
                                             StarveilColors.warn
-                                        else -> StarveilColors.ink3
+                                        else -> StarveilColors.ink2
                                     },
                                 )
                                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
@@ -970,7 +970,7 @@ fun RuleTestScreen(
                         Text(
                             text = result.latencyMs.toString() + " ms",
                             style = StarveilType.techSmall,
-                            color = StarveilColors.ink3,
+                            color = StarveilColors.ink2,
                         )
                     }
                 }
@@ -983,7 +983,7 @@ fun RuleTestScreen(
                                 .format(java.util.Date(services.checkedAtMs)),
                         ),
                         style = StarveilType.tech,
-                        color = StarveilColors.ink3,
+                        color = StarveilColors.ink2,
                     )
                 }
             }
@@ -1098,13 +1098,13 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
             Text(
                 text = stringResource(R.string.diagnostics_hits_scope),
                 style = StarveilType.label,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
             )
             state.windowStart?.let { start ->
                 Text(
                     text = stringResource(R.string.diagnostics_hits_since, windowLabel(start)),
                     style = StarveilType.tech,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
             }
         }
@@ -1128,7 +1128,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                 Text(
                     text = stringResource(R.string.diagnostics_hits_top_empty),
                     style = StarveilType.label,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
             } else {
                 state.top.forEach { hit ->
@@ -1180,7 +1180,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
             Icon(
                 imageVector = StarveilIcons.Chevron,
                 contentDescription = null,
-                tint = StarveilColors.ink3,
+                tint = StarveilColors.ink2,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -1203,14 +1203,14 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                 Text(
                     text = stringResource(R.string.diagnostics_hits_zero_empty),
                     style = StarveilType.label,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink2,
                 )
             } else {
                 state.zeroHit.forEach { label ->
                     Text(
                         text = label,
                         style = StarveilType.tech,
-                        color = StarveilColors.ink3,
+                        color = StarveilColors.ink2,
                     )
                 }
             }
@@ -1230,7 +1230,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
                             hit.count,
                         ),
                         style = StarveilType.tech,
-                        color = StarveilColors.ink3,
+                        color = StarveilColors.ink2,
                     )
                 }
             }

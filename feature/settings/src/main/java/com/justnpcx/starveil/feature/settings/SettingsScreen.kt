@@ -507,7 +507,7 @@ fun SettingsScreen(
             Text(
                 text = stringResource(R.string.backup_explainer),
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
@@ -822,7 +822,7 @@ private fun EntryRow(
         Icon(
             imageVector = StarveilIcons.Chevron,
             contentDescription = null,
-            tint = StarveilColors.ink3,
+            tint = StarveilColors.ink2,
             modifier = Modifier.size(18.dp),
         )
     }
@@ -890,7 +890,7 @@ private fun RadioOption(
                     .clip(CircleShape)
                     .border(
                         1.5.dp,
-                        if (selected) StarveilColors.accent else StarveilColors.ink3,
+                        if (selected) StarveilColors.accent else StarveilColors.ink2,
                         CircleShape,
                     ),
             )

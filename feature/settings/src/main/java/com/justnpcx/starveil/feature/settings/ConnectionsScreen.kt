@@ -269,7 +269,7 @@ private fun ConnectionRow(
             Text(
                 text = ConnectionsFormat.clock(row.startedAtMs, nowMs),
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(
@@ -286,7 +286,7 @@ private fun ConnectionRow(
                     if (row.open) R.string.connections_status_open else R.string.connections_status_closed,
                 ),
                 style = StarveilType.tech,
-                color = if (row.open) StarveilColors.ok else StarveilColors.ink3,
+                color = if (row.open) StarveilColors.ok else StarveilColors.ink2,
                 maxLines = 1,
             )
         }
@@ -315,7 +315,7 @@ private fun ConnectionRow(
             Text(
                 text = row.rule.ifBlank { stringResource(R.string.connections_rule_none) },
                 style = StarveilType.tech,
-                color = StarveilColors.ink3,
+                color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),

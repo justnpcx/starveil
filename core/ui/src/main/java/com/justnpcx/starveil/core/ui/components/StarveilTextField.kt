@@ -56,7 +56,7 @@ fun StarveilTextField(
         supportingText = supportingText?.let { text -> { Text(text) } },
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = StarveilColors.accent,
-            unfocusedBorderColor = StarveilColors.ink3,
+            unfocusedBorderColor = StarveilColors.ink2,
             focusedLabelColor = StarveilColors.accentText,
             unfocusedLabelColor = StarveilColors.ink2,
             cursorColor = StarveilColors.accent,

@@ -142,9 +142,6 @@ data class StarveilPalette(
     /** @deprecated Use [line]. */
     val divider: Color get() = line
 
-    /** @deprecated Tertiary text is the secondary grade; use [ink2]. */
-    val ink3: Color get() = ink2
-
     /** @deprecated Accent text is the accent; use [accent]. */
     val accentText: Color get() = accent
 
