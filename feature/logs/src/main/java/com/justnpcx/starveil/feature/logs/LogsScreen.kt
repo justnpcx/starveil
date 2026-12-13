@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +81,11 @@ fun LogsScreen(
         // exports: a row of its own only pushed the list down.
         val topBar = LocalTopBarActions.current
         DisposableEffect(topBar) {
+            onDispose { topBar?.content = null }
+        }
+        // Re-assigned every composition: a bar filled once captured the first
+        // frame's empty list and stayed disabled after lines arrived.
+        SideEffect {
             topBar?.content = {
                 TextButton(
                     enabled = state.lines.isNotEmpty(),
@@ -95,7 +101,6 @@ fun LogsScreen(
                     )
                 }
             }
-            onDispose { topBar?.content = null }
         }
 
         StarveilSearchField(

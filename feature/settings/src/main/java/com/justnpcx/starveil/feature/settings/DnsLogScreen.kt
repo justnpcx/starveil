@@ -24,10 +24,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -74,6 +77,18 @@ fun DnsLogScreen(
     // rather than in a second header of its own.
     val topBar = LocalTopBarActions.current
     DisposableEffect(topBar) {
+        onDispose { topBar?.content = null }
+    }
+    // "Copied" is a 1.5s acknowledgement, not a new permanent label.
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1_500)
+            copied = false
+        }
+    }
+    // Re-assigned every composition: the first frame's sample count used to
+    // leave the export disabled after samples arrived.
+    SideEffect {
         topBar?.content = {
             TextButton(
                 enabled = state.snapshot.samples > 0,
@@ -86,7 +101,6 @@ fun DnsLogScreen(
                 )
             }
         }
-        onDispose { topBar?.content = null }
     }
 
     Scaffold(
