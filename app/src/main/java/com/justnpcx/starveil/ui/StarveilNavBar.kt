@@ -1,10 +1,13 @@
 package com.justnpcx.starveil.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -145,10 +149,10 @@ fun StarveilNavBar(
 /**
  * One destination.
  *
- * No press indication: a ripple, a slot-sized highlight or a pill flashing
- * under the finger is the exact defect this bar was changed twice to remove.
- * The only moving part is the selection pill, and it moves when the selection
- * changes, not when a finger lands.
+ * No ripple, no slot-sized highlight: the feedback is the app-wide 0.97
+ * press scale — enough to say "this took the tap", nothing that flashes a
+ * pill under the finger. The selection pill still moves only when the
+ * selection changes.
  */
 @Composable
 private fun RowScope.NavItem(
@@ -165,12 +169,24 @@ private fun RowScope.NavItem(
         animationSpec = StarveilMotion.stateTransition(LocalAnimationsEnabled.current),
         label = "dock-tint",
     )
+    val animations = LocalAnimationsEnabled.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (animations && pressed) StarveilMotion.PRESSED_SCALE else 1f,
+        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
+        label = "dock-press",
+    )
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Tab,
                 onClick = onClick,
