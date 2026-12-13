@@ -68,7 +68,6 @@ import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
-import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.components.StarveilTextField

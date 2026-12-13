@@ -1,19 +1,9 @@
 package com.justnpcx.starveil.feature.profiles
 
-import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.ui.graphics.Brush
-import com.justnpcx.starveil.core.ui.theme.StarveilBrand
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
@@ -22,7 +12,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
@@ -33,10 +22,8 @@ import com.justnpcx.starveil.core.subscription.ImportFailure
 import com.justnpcx.starveil.core.subscription.SubscriptionFailure
 import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.model.NodeHealth
-import com.justnpcx.starveil.core.model.NodeRegions
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.NodeStatus
-import com.justnpcx.starveil.core.ui.components.LatencySparkline
 import com.justnpcx.starveil.core.ui.components.NodeHealthChart
 import com.justnpcx.starveil.core.ui.components.CardTone
 import com.justnpcx.starveil.core.ui.components.StarveilCard
@@ -52,14 +39,12 @@ import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -71,7 +56,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -82,12 +66,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.drawBehind
-import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -102,7 +80,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -115,17 +92,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -154,8 +126,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import com.justnpcx.starveil.core.model.ProbeStage
 import com.justnpcx.starveil.core.model.StageNote
 import com.justnpcx.starveil.core.model.StageOutcome
@@ -164,10 +134,7 @@ import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.ProxyGroup
-import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
 import com.justnpcx.starveil.core.ui.components.EmptyState
-import com.justnpcx.starveil.core.ui.components.MessageBanner
-import com.justnpcx.starveil.core.ui.components.rememberAppearance
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.HubTone
@@ -2605,101 +2572,6 @@ private fun NodeMenuGroupSeparator() {
 @Composable
 private fun AddSheetRow(title: String, onClick: () -> Unit) {
     StarveilSheetRow(text = title, onClick = onClick)
-}
-
-/**
- * The quota the subscription reported, when the provider reports one.
- *
- * A line, not a card: it is a fact about the subscription, not a section. It
- * disappears entirely when the header was missing or unreadable — a "no data"
- * banner would be a permanent apology for something the user cannot act on.
- */
-@Composable
-private fun UsageBanner(
-    info: com.justnpcx.starveil.core.model.SubscriptionUserInfo,
-    forecast: com.justnpcx.starveil.core.model.TrafficForecast? = null,
-    modifier: Modifier = Modifier,
-) {
-    val days = info.daysLeft(System.currentTimeMillis() / 1000L)
-    val parts = buildList {
-        val used = info.usedBytes
-        val total = info.totalBytes
-        when {
-            used != null && total != null ->
-                add(stringResource(R.string.profiles_usage_of, formatBytes(used), formatBytes(total)))
-            used != null -> add(stringResource(R.string.profiles_usage_used, formatBytes(used)))
-            total != null -> add(stringResource(R.string.profiles_usage_total, formatBytes(total)))
-        }
-        if (days != null) add(stringResource(R.string.profiles_usage_days, days))
-    }
-    if (parts.isEmpty() && forecast == null) return
-    Column(
-        modifier = modifier.padding(
-            start = StarveilSpacing.pageMargin,
-            end = StarveilSpacing.pageMargin,
-            top = StarveilSpacing.sm,
-        ),
-    ) {
-        if (parts.isNotEmpty()) {
-            Text(
-                text = parts.joinToString(" · "),
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-            )
-        }
-        if (forecast != null) {
-            Text(
-                text = forecastLine(forecast),
-                style = StarveilType.label,
-                color = when (forecast) {
-                    com.justnpcx.starveil.core.model.TrafficForecast.Depleted,
-                    is com.justnpcx.starveil.core.model.TrafficForecast.Early,
-                    -> StarveilColors.warn
-
-                    else -> StarveilColors.ink2
-                },
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-    }
-}
-
-/** One sentence per state; the arithmetic already happened in the calculator. */
-@Composable
-private fun forecastLine(forecast: com.justnpcx.starveil.core.model.TrafficForecast): String {
-    val dayFormat = remember { java.time.format.DateTimeFormatter.ofPattern("MM-dd") }
-    fun day(epochDay: Long): String =
-        java.time.LocalDate.ofEpochDay(epochDay).format(dayFormat)
-    return when (forecast) {
-        com.justnpcx.starveil.core.model.TrafficForecast.Gathering ->
-            stringResource(R.string.profiles_forecast_gathering)
-        com.justnpcx.starveil.core.model.TrafficForecast.Depleted ->
-            stringResource(R.string.profiles_forecast_depleted)
-        com.justnpcx.starveil.core.model.TrafficForecast.Plenty ->
-            stringResource(R.string.profiles_forecast_plenty)
-        com.justnpcx.starveil.core.model.TrafficForecast.Lasts ->
-            stringResource(R.string.profiles_forecast_lasts)
-        is com.justnpcx.starveil.core.model.TrafficForecast.Until ->
-            stringResource(R.string.profiles_forecast_until, day(forecast.day))
-        is com.justnpcx.starveil.core.model.TrafficForecast.Early ->
-            stringResource(R.string.profiles_forecast_early, forecast.days, day(forecast.day))
-    }
-}
-
-/** Bytes in the shortest unit that keeps one decimal. */
-private fun formatBytes(bytes: Long): String {
-    val units = listOf("B", "KB", "MB", "GB", "TB")
-    var value = bytes.toDouble()
-    var unit = 0
-    while (value >= 1024 && unit < units.lastIndex) {
-        value /= 1024
-        unit++
-    }
-    return if (unit == 0 || value >= 100) {
-        "${value.toLong()} ${units[unit]}"
-    } else {
-        String.format(java.util.Locale.US, "%.1f %s", value, units[unit])
-    }
 }
 
 /**

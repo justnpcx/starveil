@@ -123,10 +123,6 @@
     <string name="profiles_copied">已复制</string>
     <string name="profiles_no_search_body">没有节点的名称或地址包含「%1$s」。</string>
     <string name="profiles_no_matches_title">该分组内没有节点</string>
-    <string name="profiles_usage_of">已用 %1$s / %2$s</string>
-    <string name="profiles_usage_used">已用 %1$s</string>
-    <string name="profiles_usage_total">共 %1$s</string>
-    <string name="profiles_usage_days">剩余 %1$d 天</string>
     <string name="profiles_timed_out_hidden">%1$d 个超时 · 显示</string>
     <string name="profiles_timed_out_shown">收起 %1$d 个超时节点</string>
     <string name="profiles_no_matches_body">换一个分组，或导入订阅。</string>
@@ -241,7 +237,6 @@
     <string name="profiles_auto_picked">已自动选择 %1$s</string>
     <string name="profiles_auto_current">当前：%1$s · %2$d ms</string>
     <string name="profiles_auto_current_plain">当前：%1$s</string>
-    <string name="profiles_auto_on">已启用自动选择</string>
     <string name="profiles_filter_open">筛选节点</string>
     <string name="profiles_filter_active">已启用筛选</string>
     <string name="profiles_filter_title">筛选</string>
@@ -255,11 +250,4 @@
 
     <string name="profiles_tab_all">全部</string>
     <string name="profiles_node_actions">节点操作</string>
-
-    <string name="profiles_forecast_gathering">预测：历史数据还不够</string>
-    <string name="profiles_forecast_depleted">预测：余量已用完</string>
-    <string name="profiles_forecast_plenty">预测：用量很低</string>
-    <string name="profiles_forecast_lasts">预测：能用到套餐结束</string>
-    <string name="profiles_forecast_until">预测：大约 %1$s 用完</string>
-    <string name="profiles_forecast_early">预测：会提前 %1$d 天用完（%2$s）</string>
 </resources>

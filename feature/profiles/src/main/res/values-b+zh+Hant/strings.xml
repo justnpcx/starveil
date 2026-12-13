@@ -123,10 +123,6 @@
     <string name="profiles_copied">已複製</string>
     <string name="profiles_no_search_body">沒有節點的名稱或位址包含「%1$s」。</string>
     <string name="profiles_no_matches_title">該分組內沒有節點</string>
-    <string name="profiles_usage_of">已用 %1$s / %2$s</string>
-    <string name="profiles_usage_used">已用 %1$s</string>
-    <string name="profiles_usage_total">共 %1$s</string>
-    <string name="profiles_usage_days">剩餘 %1$d 天</string>
     <string name="profiles_timed_out_hidden">%1$d 個逾時 · 顯示</string>
     <string name="profiles_timed_out_shown">收起 %1$d 個逾時節點</string>
     <string name="profiles_no_matches_body">換一個分組，或匯入訂閱。</string>
@@ -241,7 +237,6 @@
     <string name="profiles_auto_picked">已自動選擇 %1$s</string>
     <string name="profiles_auto_current">目前：%1$s · %2$d ms</string>
     <string name="profiles_auto_current_plain">目前：%1$s</string>
-    <string name="profiles_auto_on">已啟用自動選擇</string>
     <string name="profiles_filter_open">篩選節點</string>
     <string name="profiles_filter_active">已啟用篩選</string>
     <string name="profiles_filter_title">篩選</string>
@@ -255,11 +250,4 @@
 
     <string name="profiles_tab_all">全部</string>
     <string name="profiles_node_actions">節點操作</string>
-
-    <string name="profiles_forecast_gathering">預測：歷史資料還不夠</string>
-    <string name="profiles_forecast_depleted">預測：餘量已用完</string>
-    <string name="profiles_forecast_plenty">預測：用量很低</string>
-    <string name="profiles_forecast_lasts">預測：能用到方案結束</string>
-    <string name="profiles_forecast_until">預測：大約 %1$s 用完</string>
-    <string name="profiles_forecast_early">預測：會提前 %1$d 天用完（%2$s）</string>
 </resources>
