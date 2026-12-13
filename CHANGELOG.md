@@ -48,6 +48,9 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **A screenshot baseline for the design system** in day, night and pure black
   (Robolectric, compared on every test run), plus `scripts/ui-screenshot.sh`
   for recording and comparing full pages on a device.
+- **Tests stage Robolectric's SDK jars through Gradle** and run offline, with a
+  mirror as the fallback. CI no longer depends on `repo1.maven.org` at test
+  time, which rate-limits and turned into five red tests on the first run.
 
 ## [0.9.43] — 2026-12-13
 

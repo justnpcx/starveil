@@ -12,6 +12,55 @@ plugins {
     alias(libs.plugins.baselineprofile) apply false
 }
 
+/**
+ * Robolectric's SDK jars, fetched by Gradle instead of by Robolectric.
+ *
+ * Robolectric resolves `android-all-instrumented` with its own HTTP client at
+ * test time, straight from `repo1.maven.org`. That host rate-limits (HTTP 429)
+ * and the failure lands inside a test as `AssertionError at
+ * MavenArtifactFetcher`, which reads like a broken assertion. CI run
+ * 49177444348 failed exactly this way: 34 × 429, five tests red, no code at
+ * fault.
+ *
+ * Here the same artifacts are ordinary Gradle dependencies: they resolve from
+ * the settings repositories (`repo.maven.apache.org`, cached by setup-gradle)
+ * and are copied into one directory. Every Test task points Robolectric at
+ * that directory and runs offline, so a test can never wait on Maven Central.
+ *
+ * Two versions because the suite uses two SDKs: tests pinned to 34 ask for the
+ * Android 14 jar, and the rest inherit `targetSdk = 35` and ask for 15. A new
+ * SDK in a test needs its jar added here; Robolectric's offline error names the
+ * missing file, which is the intended way to notice.
+ */
+// One configuration per SDK: both jars are the same module coordinate with
+// different versions, so a single configuration resolves to one of them (Gradle
+// upgrades 14 to 15) and Robolectric would then be missing the other.
+fun robolectricSdkConfiguration(name: String, version: String) =
+    configurations.create(name) {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        dependencies.add(project.dependencies.create("org.robolectric:android-all-instrumented:$version"))
+    }
+
+val robolectricSdk14 = robolectricSdkConfiguration(
+    "robolectricSdk14",
+    "14-robolectric-10818077-i7",
+)
+val robolectricSdk15 = robolectricSdkConfiguration(
+    "robolectricSdk15",
+    "15-robolectric-12650502-i7",
+)
+
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+
+val prepareRobolectricDeps = tasks.register<Copy>("prepareRobolectricDeps") {
+    group = "verification"
+    description = "Stages Robolectric's SDK jars so tests never fetch them at runtime."
+    from(robolectricSdk14)
+    from(robolectricSdk15)
+    into(robolectricDepsDir)
+}
+
 // The performance tests print their measurement (CONFIGBUILD_500_NODES_MS, and
 // whatever comes after it). Without this Gradle swallows stdout, so the number
 // only ever appears when the assertion fails — too late to see a regression
@@ -24,6 +73,20 @@ subprojects {
         // The screenshot baseline lives in the repository, not in a module's
         // build directory; a test needs one stable way to find the root.
         systemProperty("starveil.rootDir", rootDir.absolutePath)
+        // See the comment on robolectricSdkJars: no runtime download, no 429.
+        dependsOn(prepareRobolectricDeps)
+        systemProperty("robolectric.offline", "true")
+        systemProperty(
+            "robolectric.dependency.dir",
+            robolectricDepsDir.get().asFile.absolutePath,
+        )
+        // Inert while offline is true, and deliberately so: if a future test
+        // needs an SDK that has not been staged yet, the fallback is a mirror
+        // rather than the host that rate-limits. Flip offline off knowingly.
+        systemProperty(
+            "robolectric.dependency.repo.url",
+            "https://maven.aliyun.com/repository/public",
+        )
     }
 }
 
