@@ -42,7 +42,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +75,7 @@ import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Settings — theme, the Kill Switch three-way choice, and the leak self-check.
@@ -645,7 +645,7 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.backup_result_title)) },
                 text = { Text(message.text()) },
                 confirmButton = {
-                    TextButton(onClick = viewModel::clearBackupMessage) {
+                    StarveilTextButton(onClick = viewModel::clearBackupMessage) {
                         Text(stringResource(R.string.per_app_close))
                     }
                 },
@@ -658,7 +658,7 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings_local_api_reset_title)) },
                 text = { Text(stringResource(R.string.settings_local_api_reset_body)) },
                 confirmButton = {
-                    TextButton(
+                    StarveilTextButton(
                         onClick = {
                             viewModel.resetApiToken()
                             confirmingTokenReset = false
@@ -668,7 +668,7 @@ fun SettingsScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmingTokenReset = false }) {
+                    StarveilTextButton(onClick = { confirmingTokenReset = false }) {
                         Text(stringResource(R.string.settings_cancel))
                     }
                 },
@@ -711,7 +711,7 @@ private fun PassphraseDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            StarveilTextButton(
                 enabled = value.length >= MIN_PASSPHRASE,
                 onClick = { onConfirm(value.toCharArray()) },
             ) {
@@ -719,7 +719,7 @@ private fun PassphraseDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.per_app_close))
             }
         },

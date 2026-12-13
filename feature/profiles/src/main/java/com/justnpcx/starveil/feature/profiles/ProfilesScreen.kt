@@ -101,7 +101,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.SnackbarDuration
@@ -140,6 +139,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.HubTone
 import com.justnpcx.starveil.core.ui.util.readClipboardText
 import com.justnpcx.starveil.core.ui.util.writeClipboard
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /** How long a transient message stays on screen. */
 private const val MESSAGE_VISIBLE_MS = 2_500L
@@ -510,7 +510,7 @@ fun ProfilesScreen(
                         title = { Text(stringResource(R.string.profiles_group_by_region)) },
                         text = { Text(message.text()) },
                         confirmButton = {
-                            TextButton(onClick = viewModel::dismissMessage) {
+                            StarveilTextButton(onClick = viewModel::dismissMessage) {
                                 Text(stringResource(R.string.profiles_dialog_ok))
                             }
                         },
@@ -1026,7 +1026,7 @@ fun ProfilesScreen(
                 }
             },
             confirmButton = {
-                TextButton(
+                StarveilTextButton(
                     onClick = {
                         viewModel.deleteWithUndo(profile)
                         nodeToDelete = null
@@ -1039,7 +1039,7 @@ fun ProfilesScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { nodeToDelete = null }) {
+                StarveilTextButton(onClick = { nodeToDelete = null }) {
                     Text(stringResource(R.string.profiles_group_cancel))
                 }
             },
@@ -1093,7 +1093,7 @@ fun ProfilesScreen(
             },
             confirmButton = {
                 if (isSubscription || isRegion || empty) {
-                    TextButton(
+                    StarveilTextButton(
                         onClick = {
                             viewModel.deleteGroup(group, deleteProfiles = isSubscription)
                             groupToDelete = null
@@ -1105,7 +1105,7 @@ fun ProfilesScreen(
                         )
                     }
                 } else {
-                    TextButton(
+                    StarveilTextButton(
                         onClick = {
                             viewModel.deleteGroup(group, deleteProfiles = true)
                             groupToDelete = null
@@ -1121,7 +1121,7 @@ fun ProfilesScreen(
             dismissButton = {
                 Row {
                     if (!isSubscription && !isRegion && !empty) {
-                        TextButton(
+                        StarveilTextButton(
                             onClick = {
                                 viewModel.deleteGroup(group, deleteProfiles = false)
                                 groupToDelete = null
@@ -1130,7 +1130,7 @@ fun ProfilesScreen(
                             Text(stringResource(R.string.profiles_group_delete_keep))
                         }
                     }
-                    TextButton(onClick = { groupToDelete = null }) {
+                    StarveilTextButton(onClick = { groupToDelete = null }) {
                         Text(stringResource(R.string.profiles_group_cancel))
                     }
                 }
@@ -1160,7 +1160,7 @@ fun ProfilesScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
                     // "No group" first: taking a node back out is as common as
                     // putting it in, and a node from a share link starts there.
-                    TextButton(
+                    StarveilTextButton(
                         onClick = {
                             viewModel.moveToGroup(profile, null)
                             movingProfile = null
@@ -1169,7 +1169,7 @@ fun ProfilesScreen(
                         Text(stringResource(R.string.profiles_group_none))
                     }
                     state.groups.forEach { group ->
-                        TextButton(
+                        StarveilTextButton(
                             onClick = {
                                 viewModel.moveToGroup(profile, group.id)
                                 movingProfile = null
@@ -1182,7 +1182,7 @@ fun ProfilesScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { movingProfile = null }) {
+                StarveilTextButton(onClick = { movingProfile = null }) {
                     Text(stringResource(R.string.profiles_group_cancel))
                 }
             },
@@ -1213,12 +1213,12 @@ private fun GroupNameDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
+            StarveilTextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
                 Text(stringResource(R.string.profiles_group_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.profiles_group_cancel))
             }
         },
@@ -1256,7 +1256,7 @@ private fun ShareDialog(target: ShareTarget, onDismiss: () -> Unit) {
                         style = StarveilType.label,
                         color = StarveilColors.ink2,
                     )
-                    TextButton(
+                    StarveilTextButton(
                         onClick = {
                             writeClipboard(context, link, "Starveil node")
                             copied = true
@@ -1270,7 +1270,7 @@ private fun ShareDialog(target: ShareTarget, onDismiss: () -> Unit) {
                     }
                 }
                 target.json?.let { json ->
-                    TextButton(
+                    StarveilTextButton(
                         onClick = {
                             writeClipboard(context, json, "Starveil sing-box config")
                             copiedJson = true
@@ -1298,7 +1298,7 @@ private fun ShareDialog(target: ShareTarget, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.profiles_group_cancel))
             }
         },
@@ -2309,7 +2309,7 @@ private fun FilterSheet(
                     color = StarveilColors.ink,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onClear, enabled = filter !is NodeFilter.All) {
+                StarveilTextButton(onClick = onClear, enabled = filter !is NodeFilter.All) {
                     Text(
                         text = stringResource(R.string.profiles_filter_clear),
                         style = StarveilType.label,
@@ -2645,7 +2645,7 @@ private fun StagedProbeDialog(state: StagedProbeUiState, onDismiss: () -> Unit) 
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            StarveilTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.profiles_dialog_ok))
             }
         },

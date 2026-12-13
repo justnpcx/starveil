@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +50,7 @@ fun MessageBanner(
                 modifier = Modifier.weight(1f),
             )
             onDismiss?.let { dismiss ->
-                TextButton(onClick = dismiss) {
+                StarveilTextButton(onClick = dismiss) {
                     Text(stringResource(R.string.core_message_dismiss))
                 }
             }

@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +72,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.util.concurrent.Executors
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * The scanner: full screen, and it does not close on the first code.
@@ -253,7 +253,7 @@ fun QrScannerScreen(
                     )
                     // A denied permission cannot be asked again from here:
                     // the way out is the system's app settings.
-                    TextButton(
+                    StarveilTextButton(
                         onClick = {
                             runCatching {
                                 context.startActivity(

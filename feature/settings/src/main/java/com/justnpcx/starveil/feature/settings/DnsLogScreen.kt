@@ -18,7 +18,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +47,7 @@ import com.justnpcx.starveil.core.ui.util.writeClipboard
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -86,7 +86,7 @@ fun DnsLogScreen(
     // leave the export disabled after samples arrived.
     SideEffect {
         topBar?.content = {
-            TextButton(
+            StarveilTextButton(
                 enabled = state.snapshot.samples > 0,
                 onClick = { previewing = true },
             ) {
@@ -140,7 +140,7 @@ fun DnsLogScreen(
                         // No refresh button: the view model ticks every two
                         // seconds while the page is open, so the one control
                         // that mattered was the one that clears.
-                        TextButton(onClick = viewModel::clear) {
+                        StarveilTextButton(onClick = viewModel::clear) {
                             Text(stringResource(R.string.dns_log_clear))
                         }
                     }
@@ -205,7 +205,7 @@ fun DnsLogScreen(
                 }
             },
             confirmButton = {
-                TextButton(
+                StarveilTextButton(
                     onClick = {
                         writeClipboard(context, state.exportText, "Starveil DNS log")
                         previewing = false
@@ -216,7 +216,7 @@ fun DnsLogScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { previewing = false }) {
+                StarveilTextButton(onClick = { previewing = false }) {
                     Text(stringResource(R.string.dns_log_cancel))
                 }
             },

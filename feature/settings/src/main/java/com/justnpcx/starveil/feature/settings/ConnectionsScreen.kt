@@ -19,7 +19,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +47,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.util.Locale
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * The live connection table.
@@ -113,7 +113,7 @@ fun ConnectionsScreen(
                 // only fail is not offered.
                 if (state.rows.any { it.open }) {
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    TextButton(onClick = { confirmCloseAll = true }) {
+                    StarveilTextButton(onClick = { confirmCloseAll = true }) {
                         Text(
                             text = stringResource(R.string.connections_close_all),
                             style = StarveilType.label,
@@ -214,7 +214,7 @@ fun ConnectionsScreen(
             title = { Text(stringResource(R.string.connections_close_all_confirm_title)) },
             text = { Text(stringResource(R.string.connections_close_all_confirm_body)) },
             confirmButton = {
-                TextButton(
+                StarveilTextButton(
                     onClick = {
                         confirmCloseAll = false
                         viewModel.closeAll()
@@ -227,7 +227,7 @@ fun ConnectionsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmCloseAll = false }) {
+                StarveilTextButton(onClick = { confirmCloseAll = false }) {
                     Text(text = stringResource(R.string.settings_cancel))
                 }
             },
