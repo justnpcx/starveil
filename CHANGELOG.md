@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.43] — 2026-12-13
+
 ### Changed
 
 - **Kernel sync:** sing-box 1.14.8 → 1.14.9. The six Starveil patches replayed
