@@ -30,7 +30,7 @@
     <string name="rules_match_label">匹配</string>
     <string name="rules_value_label">值</string>
     <string name="rules_action_label">動作</string>
-    <string name="rules_effective_count_title">生效規則</string>
+    <string name="rules_effective_count_title">已設定規則</string>
     <string name="rules_flow_title">最近流向</string>
     <string name="rules_flow_empty">還沒有流量經過。核心做出判定後會顯示在這裡。</string>
     <string name="rules_flow_view_all">檢視全部（%1$d）</string>
@@ -44,6 +44,11 @@
     <string name="rules_flow_no_match_title">沒有匹配的連線</string>
     <string name="rules_flow_no_match_body">試試更短的關鍵字。</string>
     <string name="rules_save">儲存</string>
+    <string name="rules_discard_title">放棄修改？</string>
+    <string name="rules_discard_body">這條規則的修改尚未儲存。</string>
+    <string name="rules_discard_action">放棄</string>
+    <string name="rules_discard_keep">繼續編輯</string>
+    <string name="rules_editor_unavailable">這條規則已不存在。</string>
     <string name="rules_field_value">匹配值</string>
     <string name="rules_more">更多設定</string>
     <string name="rules_cancel">取消</string>
@@ -60,6 +65,7 @@
     <string name="rules_move_up">上移</string>
     <string name="rules_move_down">下移</string>
     <string name="rules_preset_title">繞過中國大陸</string>
+    <string name="rules_mode_not_in_force">規則集驗證失敗，此模式未生效。</string>
     <string name="rules_preset_desc">中國大陸網站直連，其餘走代理</string>
     <string name="rules_preset_unavailable">規則檔案未就緒，連線時不啟用</string>
     <string name="rules_preset_proxy_title">全域代理</string>
@@ -69,8 +75,8 @@
     <string name="rules_block_ads_title">去廣告</string>
     <string name="rules_block_ads_desc">攔截廣告網域，可與上面的任一預設疊加。</string>
     <string name="rules_lan_footnote">區域網路直連在以上每個模式下都生效。</string>
-    <string name="rules_effective_count">目前生效 %1$d 條規則（%2$d 條系統 + %3$d 條自建）</string>
-    <string name="rules_effective_count_system">目前生效 %1$d 條系統規則</string>
+    <string name="rules_effective_count">已設定 %1$d 條規則（系統 %2$d，自建 %3$d）</string>
+    <string name="rules_effective_count_system">已設定 %1$d 條系統規則</string>
     <string name="rules_effective_expand">展開</string>
     <string name="rules_effective_collapse">收起</string>
     <string name="rules_effective_ads">廣告網域 → 阻斷</string>
@@ -175,6 +181,7 @@
     <string name="site_lock_node_search">搜尋節點</string>
     <string name="site_lock_node_empty">沒有符合的節點</string>
     <string name="site_lock_delete">刪除</string>
+    <string name="site_lock_edit">編輯</string>
     <string name="site_lock_invalid">%1$s 已不存在——這些站點被封鎖</string>
     <string name="site_lock_applying">正在把鎖定套用到目前通道…</string>
     <string name="site_lock_presets">預設</string>

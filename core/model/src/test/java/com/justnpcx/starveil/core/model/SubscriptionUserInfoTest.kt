@@ -35,6 +35,14 @@ class SubscriptionUserInfoTest {
     }
 
     @Test
+    fun `total zero is unlimited and expire zero is no expiry`() {
+        val info = parseSubscriptionUserInfo("upload=100; download=200; total=0; expire=0")
+        assertEquals("0 means no quota, not \"nothing stated\"", 0L, info?.totalBytes)
+        assertNull("0 means never expires", info?.expireEpochSeconds)
+        assertEquals(300L, info?.usedBytes)
+    }
+
+    @Test
     fun `separators and spacing are tolerated`() {
         val info = parseSubscriptionUserInfo(" upload = 10 ;download=20, total=30 ")
         assertEquals(10L, info?.uploadBytes)

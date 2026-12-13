@@ -29,6 +29,15 @@ class SiteLockRepository @Inject constructor(
 
     suspend fun remove(id: Long) = dao.delete(id)
 
+    /** Rewrites one lock in place; its id (and therefore its order) stays. */
+    suspend fun update(id: Long, lock: SiteLock) = dao.update(
+        id = id,
+        domains = encodeDomains(lock.domains),
+        name = lock.nodeName,
+        server = lock.nodeServer,
+        port = lock.nodePort,
+    )
+
     private fun toModel(row: SiteLockEntity) = SiteLock(
         id = row.id,
         domains = decodeDomains(row.domains),

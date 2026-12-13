@@ -47,6 +47,7 @@
     <string name="per_app_group_all">All apps</string>
     <string name="per_app_explainer">Each app can follow the tunnel, leave the device directly, or use a specific node. This is applied when the tunnel is built, so it takes effect from the next connection.</string>
     <string name="per_app_search">Search apps</string>
+    <string name="per_app_node_search">Search nodes</string>
     <string name="per_app_empty">No apps match.</string>
     <string name="per_app_target_default">Tunnel default</string>
     <string name="per_app_target_direct">Direct</string>
@@ -303,6 +304,7 @@
     <string name="doctor_fixed">Applied %1$d fix(es); the tunnel verifies.</string>
     <string name="doctor_fix_broken">Applied %1$d fix(es); traffic still does not pass.</string>
     <string name="doctor_copy_report">Copy check report</string>
+    <string name="doctor_copied">Copied</string>
     <string name="doctor_findings_more">Show all %1$d findings</string>
     <string name="doctor_findings_fewer">Show fewer</string>
     <string name="diagnostics_hits_more">Never matched or unmapped (%1$d)</string>

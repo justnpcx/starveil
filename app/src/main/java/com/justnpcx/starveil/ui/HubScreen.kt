@@ -78,6 +78,7 @@ fun HubScreen(
 ) {
     val context = LocalContext.current
     val bundle by exportViewModel.bundle.collectAsStateWithLifecycle()
+    val building by exportViewModel.building.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -95,7 +96,7 @@ fun HubScreen(
                 subtitle = stringResource(R.string.hub_diagnostics_sub),
                 onClick = onOpenDiagnostics,
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = HUB_DIVIDER_INSET)
             // Blue, like the log row below it: a connection list is the same
             // kind of object as a log — a stream of what happened, read after
             // the fact — and the two are read together.
@@ -106,7 +107,7 @@ fun HubScreen(
                 subtitle = stringResource(R.string.hub_connections_sub),
                 onClick = onOpenConnections,
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = HUB_DIVIDER_INSET)
             HubRow(
                 icon = StarveilIcons.List,
                 tone = StarveilColors.hubLogs,
@@ -114,7 +115,7 @@ fun HubScreen(
                 subtitle = stringResource(R.string.hub_logs_sub),
                 onClick = onOpenLogs,
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = HUB_DIVIDER_INSET)
             // Green, like the self-check: the bundle is that check's output —
             // the same numbers, written down so they can be attached to a
             // report.
@@ -122,7 +123,11 @@ fun HubScreen(
                 icon = StarveilIcons.External,
                 tone = StarveilColors.hubDiagnostics,
                 title = stringResource(R.string.hub_export_title),
-                subtitle = stringResource(R.string.hub_export_sub),
+                subtitle = if (building) {
+                    stringResource(R.string.hub_export_building)
+                } else {
+                    stringResource(R.string.hub_export_sub)
+                },
                 onClick = { exportViewModel.build(BuildConfig.VERSION_NAME) },
             )
         }
@@ -140,7 +145,7 @@ fun HubScreen(
                 subtitle = stringResource(R.string.hub_settings_sub),
                 onClick = onOpenSettings,
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = HUB_DIVIDER_INSET)
             HubRow(
                 icon = StarveilIcons.Scenes,
                 tone = StarveilColors.hubScenes,
@@ -148,7 +153,7 @@ fun HubScreen(
                 subtitle = stringResource(R.string.hub_scenes_sub),
                 onClick = onOpenScenes,
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = HUB_DIVIDER_INSET)
             HubAboutRow(
                 title = stringResource(R.string.nav_about),
                 subtitle = stringResource(R.string.hub_about_sub),
@@ -171,6 +176,9 @@ fun HubScreen(
         )
     }
 }
+
+/** The row's text starts after 16dp padding, the 40dp bed and 12dp spacer. */
+private val HUB_DIVIDER_INSET = StarveilSpacing.lg + 40.dp + StarveilSpacing.md
 
 /** One destination: a tinted square, its name, what is behind it, a chevron. */
 @Composable

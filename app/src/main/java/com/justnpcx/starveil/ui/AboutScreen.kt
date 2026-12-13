@@ -88,10 +88,13 @@ fun AboutScreen(
         }
     }
 
+    // Read from the running kernel. The old fallback was a hardcoded 1.14.8,
+    // which outlived the kernel it named; a dash is honest until the query
+    // answers.
     val kernel = state.kernelVersion
         .takeIf { it.isNotBlank() }
         ?.substringBefore('-')
-        ?: "1.14.8"
+        ?: "—"
 
     Column(
         modifier = Modifier

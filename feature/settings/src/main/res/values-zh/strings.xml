@@ -46,6 +46,7 @@
     <string name="per_app_group_all">全部应用</string>
     <string name="per_app_explainer">每个应用都可以跟随隧道、直接出设备，或使用指定节点。该设置在建隧道时应用，因此下次连接才生效。</string>
     <string name="per_app_search">搜索应用</string>
+    <string name="per_app_node_search">搜索节点</string>
     <string name="per_app_empty">没有匹配的应用。</string>
     <string name="per_app_target_default">隧道默认</string>
     <string name="per_app_target_direct">直连</string>
@@ -291,6 +292,7 @@
     <string name="doctor_fixed">已执行 %1$d 项修复，隧道已验证。</string>
     <string name="doctor_fix_broken">已执行 %1$d 项修复，但流量仍不通。</string>
     <string name="doctor_copy_report">复制自检报告</string>
+    <string name="doctor_copied">已复制</string>
     <string name="doctor_findings_more">显示全部 %1$d 项</string>
     <string name="doctor_findings_fewer">收起</string>
     <string name="diagnostics_hits_more">从未命中 / 未映射（%1$d）</string>

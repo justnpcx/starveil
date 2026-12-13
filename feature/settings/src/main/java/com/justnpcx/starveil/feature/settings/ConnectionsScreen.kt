@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,6 +48,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -94,7 +96,7 @@ fun ConnectionsScreen(
     // No bar of its own: the shell draws the title and the arrow back.
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { StarveilSnackbarHost(snackbar) },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             Row(
@@ -329,14 +331,18 @@ private fun ConnectionRow(
                 color = StarveilColors.ink2,
                 maxLines = 1,
             )
+            // The close slot is always reserved: a row that grows when its
+            // button appears pushes every row below it.
+            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             if (onClose != null) {
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
                 StarveilIconAction(
                     icon = StarveilIcons.Close,
                     contentDescription = stringResource(R.string.connections_close_action),
                     onClick = onClose,
                     tint = StarveilColors.ink2,
                 )
+            } else {
+                Spacer(modifier = Modifier.size(48.dp))
             }
         }
     }

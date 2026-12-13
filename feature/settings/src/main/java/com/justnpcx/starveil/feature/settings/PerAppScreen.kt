@@ -74,8 +74,8 @@ fun PerAppScreen(
                 style = StarveilType.label,
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
                     top = StarveilSpacing.sm,
                     bottom = StarveilSpacing.sm,
                 ),
@@ -86,7 +86,7 @@ fun PerAppScreen(
                 label = stringResource(R.string.per_app_search),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = StarveilSpacing.lg),
+                    .padding(horizontal = StarveilSpacing.pageMargin),
             )
 
             when {
@@ -117,9 +117,11 @@ fun PerAppScreen(
                         if (configured.isNotEmpty()) {
                             item(key = "h-configured") {
                                 GroupLabel(
+                                    // The count is every configured package,
+                                    // not just the ones this search shows.
                                     text = stringResource(
                                         R.string.per_app_group_configured,
-                                        configured.size,
+                                        state.routes.size,
                                     ),
                                 )
                             }
@@ -261,7 +263,7 @@ private fun TargetDialog(
                     profiles = nodes,
                     isSelected = { selected == AppRoute.Node(it.id) },
                     onSelect = { onSelect(AppRoute.Node(it.id)) },
-                    searchLabel = stringResource(R.string.per_app_search),
+                    searchLabel = stringResource(R.string.per_app_node_search),
                     emptyText = stringResource(R.string.per_app_empty),
                     height = 260.dp,
                 )

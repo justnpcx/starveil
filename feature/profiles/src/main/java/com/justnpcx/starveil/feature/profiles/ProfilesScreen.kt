@@ -138,6 +138,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -148,9 +149,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
@@ -226,25 +224,11 @@ fun ProfilesScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val selectionMode by viewModel.selectionMode.collectAsStateWithLifecycle()
     val probeState by probeViewModel.state.collectAsStateWithLifecycle()
-    val clipboardSuggestion by viewModel.clipboardSuggestion.collectAsStateWithLifecycle()
     val subscriptionImport by viewModel.lastSubscriptionImport.collectAsStateWithLifecycle()
+    val linkImport by viewModel.lastLinkImport.collectAsStateWithLifecycle()
     val highlightedNode by viewModel.highlightedNode.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val context = LocalContext.current
-    // The second of the two moments the clipboard is read: the page coming back
-    // to the foreground. Nothing polls, and Android's own "pasted from" notice
-    // is left alone.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.offerClipboard(readClipboardText(context))
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
     // A share link handed to the app. Keyed on the link so a second one while
     // this screen is open is imported too, and reported through the same
     // message channel as a pasted one — there is no second code path.
@@ -294,6 +278,23 @@ fun ProfilesScreen(
     var clipboardText by remember { mutableStateOf<String?>(null) }
     val clipboardPreview = remember(clipboardText) {
         clipboardText?.let { viewModel.preview(it) }?.takeIf { !it.isEmpty }
+    }
+    // Opening the panel is the one moment the clipboard is read. A payload
+    // that is importable and has not been offered before raises the card; the
+    // hash is stored so a process restart does not raise it again.
+    val scope = rememberCoroutineScope()
+    fun openAddPanel(startsWithSubscription: Boolean) {
+        val payload = readClipboardText(context)
+        scope.launch {
+            val preview = payload?.let { viewModel.preview(it) }
+            val importable = preview != null && !preview.isEmpty
+            val hash = payload?.takeIf { importable }?.let(viewModel::clipboardHash)
+            val seen = hash != null && viewModel.clipboardOfferSeen(hash)
+            clipboardText = if (importable && !seen) payload else null
+            if (hash != null && !seen) viewModel.markClipboardOfferSeen(hash)
+            addPanelStartsWithSubscription = startsWithSubscription
+            addPanel = true
+        }
     }
     var showGroupMenu by remember { mutableStateOf(false) }
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
@@ -494,9 +495,7 @@ fun ProfilesScreen(
                         text = { Text(stringResource(R.string.profiles_add_or_import)) },
                         onClick = {
                             showGroupMenu = false
-                            clipboardText = readClipboardText(context)
-                            addPanelStartsWithSubscription = false
-                            addPanel = true
+                            openAddPanel(startsWithSubscription = false)
                         },
                     )
                     DropdownMenuItem(
@@ -557,16 +556,8 @@ fun ProfilesScreen(
                 // A list with nothing in it says what it is and offers the two
                 // ways in, in the middle of the page.
                 NodesEmptyState(
-                    onAdd = {
-                        clipboardText = readClipboardText(context)
-                        addPanelStartsWithSubscription = false
-                        addPanel = true
-                    },
-                    onImport = {
-                        clipboardText = readClipboardText(context)
-                        addPanelStartsWithSubscription = true
-                        addPanel = true
-                    },
+                    onAdd = { openAddPanel(startsWithSubscription = false) },
+                    onImport = { openAddPanel(startsWithSubscription = true) },
                 )
             } else {
                 // The page has one fixed header: search, groups, Auto. The grid
@@ -613,18 +604,6 @@ fun ProfilesScreen(
                         onClick = { viewModel.setSelectionMode(NodeSelectionMode.AUTO) },
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                }
-                // The clipboard bar sits above the grid: close to the content
-                // it would add. Not while the add panel is up — the panel's
-                // own clipboard card is the same import.
-                if (!addPanel) {
-                    clipboardSuggestion?.let { suggestion ->
-                        ClipboardBar(
-                            suggestion = suggestion,
-                            onImport = viewModel::importClipboardSuggestion,
-                            onDismiss = viewModel::dismissClipboardSuggestion,
-                        )
-                    }
                 }
                 LazyColumn(
                     state = listState,
@@ -677,6 +656,7 @@ fun ProfilesScreen(
                             )
                             is NodeGridEntry.Card -> NodeCard(
                                 profile = entry.profile,
+                                nameSuffix = disambiguators[entry.profile.id],
                                 health = state.health[entry.profile.id],
                                 selected = entry.profile.id == state.selectedId,
                                 highlighted = entry.profile.id == highlightedNode,
@@ -743,36 +723,42 @@ fun ProfilesScreen(
         onDismissRequest = {
             addPanel = false
             viewModel.clearSubscriptionImport()
+            viewModel.clearLinkImport()
         },
     ) {
         ProfilesAddPanel(
             clipboard = clipboardPreview,
             previewOf = viewModel::preview,
             subscriptionImport = subscriptionImport,
+            linkImport = linkImport,
+            importing = state.importing,
             startWithSubscription = addPanelStartsWithSubscription,
             onViewSubscription = { groupId ->
                 addPanel = false
                 viewModel.clearSubscriptionImport()
                 viewModel.filterByGroup(groupId)
             },
+            onViewNode = {
+                addPanel = false
+                viewModel.clearLinkImport()
+            },
             onScan = {
                 addPanel = false
                 onScan()
             },
             onClipboard = {
-                addPanel = false
+                // The panel stays open: the result line is where the import
+                // reports back, and closing here hid it. The card goes, so
+                // the same payload is not offered twice.
                 clipboardText?.let(viewModel::importMany)
+                clipboardText = null
             },
             onManual = {
                 addPanel = false
                 onNewNode(ProfileType.VLESS)
             },
-            onImportLinks = { text ->
-                addPanel = false
-                viewModel.importMany(text)
-            },
+            onImportLinks = { text -> viewModel.importMany(text) },
             onImportSubscription = { url, name ->
-                addPanel = false
                 viewModel.importSubscription(url, name)
             },
         )
@@ -1378,6 +1364,8 @@ private fun looksImportable(text: String): Boolean =
  */
 @Composable
 private fun ProfilesMessage.text(): String = when (this) {
+    is ProfilesMessage.AutoPicked ->
+        stringResource(R.string.profiles_auto_picked, name)
     is ProfilesMessage.AddedNode -> stringResource(R.string.profiles_msg_added, name)
     is ProfilesMessage.ImportedNodes ->
         if (dropped == 0) {
@@ -1587,7 +1575,9 @@ private fun GroupTab(
     val shape = CircleShape
     Row(
         modifier = Modifier
-            .height(34.dp)
+            .height(48.dp)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(vertical = 7.dp)
             .clip(shape)
             .background(if (selected) StarveilColors.accent else StarveilColors.card)
             .border(
@@ -1595,7 +1585,6 @@ private fun GroupTab(
                 if (selected) StarveilColors.accent else StarveilColors.glassBorder,
                 shape,
             )
-            .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -1686,7 +1675,7 @@ private fun AutoCard(
     val auto = mode == NodeSelectionMode.AUTO
     val sub = when {
         !auto -> stringResource(R.string.profiles_auto_manual)
-        currentLabel == null -> stringResource(R.string.profiles_auto_current_none)
+        currentLabel == null -> stringResource(R.string.profiles_auto_picking)
         currentMs != null -> stringResource(R.string.profiles_auto_current, currentLabel, currentMs)
         else -> stringResource(R.string.profiles_auto_current_plain, currentLabel)
     }
@@ -1809,6 +1798,8 @@ private fun GroupSectionHeader(
 @Composable
 private fun NodeCard(
     profile: Profile,
+    /** ":443", "VLESS" or "#2" when another row would read the same. */
+    nameSuffix: String? = null,
     health: NodeHealth?,
     selected: Boolean,
     highlighted: Boolean,
@@ -1854,7 +1845,7 @@ private fun NodeCard(
                     ink = profile.type.protocolTextColor(),
                 )
                 Text(
-                    text = profile.name,
+                    text = profile.name + nameSuffix.orEmpty(),
                     style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                     maxLines = 1,
@@ -1862,14 +1853,25 @@ private fun NodeCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (selected) StarveilSelectedBadge(size = 16.dp)
-                if (profile.favorite) {
-                    CardIconButton(
-                        icon = StarveilIcons.Star,
-                        contentDescription = stringResource(R.string.profiles_favorite_remove),
-                        onClick = onFavorite,
-                        tint = StarveilColors.hubSettings.ink,
-                    )
-                }
+                // The star is on every row, filled or not: an action that
+                // only appears after it has been used is an action nobody
+                // finds.
+                CardIconButton(
+                    icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
+                    contentDescription = stringResource(
+                        if (profile.favorite) {
+                            R.string.profiles_favorite_remove
+                        } else {
+                            R.string.profiles_favorite_add
+                        },
+                    ),
+                    onClick = onFavorite,
+                    tint = if (profile.favorite) {
+                        StarveilColors.hubSettings.ink
+                    } else {
+                        StarveilColors.ink3
+                    },
+                )
                 CardIconButton(
                     icon = StarveilIcons.More,
                     contentDescription = stringResource(R.string.profiles_node_actions),
@@ -1972,7 +1974,7 @@ private fun LatencyPill(reading: LatencyReading) {
     }
 }
 
-/** A 34dp circular action for the tabs row and a section header. */
+/** A 34dp action with a 48dp touch target, for the tabs row and a header. */
 @Composable
 private fun SmallAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -1983,19 +1985,25 @@ private fun SmallAction(
 ) {
     Box(
         modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(StarveilColors.card)
-            .border(1.dp, StarveilColors.glassBorder, CircleShape)
+            .size(48.dp)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(size * 0.47f),
-        )
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(StarveilColors.card)
+                .border(1.dp, StarveilColors.glassBorder, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(size * 0.47f),
+            )
+        }
     }
 }
 
@@ -2341,7 +2349,7 @@ private fun SearchFilterBar(
         placeholder = stringResource(R.string.profiles_search_hint),
         trailing = {
             Box {
-                IconButton(onClick = onOpenFilter, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onOpenFilter, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = StarveilIcons.Filter,
                         contentDescription = stringResource(

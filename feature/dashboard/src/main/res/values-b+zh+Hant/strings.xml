@@ -4,11 +4,6 @@
     <string name="dashboard_no_node_hint">在「節點」頁選擇一個。</string>
 
     <!-- The core's accessibility description: state + what tapping does. -->
-    <string name="dashboard_core_disconnected">連線狀態：未連線。點按連線。</string>
-    <string name="dashboard_core_connecting">連線狀態：連線中。請稍候。</string>
-    <string name="dashboard_core_connected">連線狀態：已連線。點按斷開。</string>
-    <string name="dashboard_core_blocked">連線狀態：已阻斷。點按重試。</string>
-    <string name="dashboard_core_warning">連線狀態：已連線，但有警告。點按斷開。</string>
 
     <string name="dashboard_no_node">未選擇節點</string>
     <string name="dashboard_state_disconnected">未連線</string>
@@ -16,6 +11,29 @@
     <string name="dashboard_state_connected">已連線</string>
     <string name="dashboard_state_blocked">阻斷中</string>
     <string name="dashboard_state_warning">有警告</string>
+    <string name="dashboard_state_no_target">未選節點</string>
+    <string name="dashboard_state_no_servers">無節點</string>
+    <string name="dashboard_state_verifying">驗證中</string>
+    <string name="dashboard_state_recovering">恢復中</string>
+    <string name="dashboard_state_waiting_network">等待網路</string>
+    <string name="dashboard_state_offline">無網路</string>
+    <string name="dashboard_state_vpn_denied">未授權</string>
+    <string name="dashboard_state_vpn_taken">VPN 被佔用</string>
+    <string name="dashboard_state_vpn_lost">VPN 已中斷</string>
+    <string name="dashboard_state_direct">直連</string>
+    <string name="dashboard_state_portal">入口網站攔截</string>
+    <string name="dashboard_state_clock_skew">時鐘不準</string>
+    <string name="dashboard_state_expired">已過期</string>
+    <string name="dashboard_state_quota_exhausted">配額用盡</string>
+    <string name="dashboard_core_desc">連線狀態：%1$s。%2$s</string>
+    <string name="dashboard_action_desc_connect">點按連線。</string>
+    <string name="dashboard_action_desc_disconnect">點按中斷。</string>
+    <string name="dashboard_action_desc_retry">點按重試。</string>
+    <string name="dashboard_action_desc_wait">此刻沒有可用操作。</string>
+    <string name="dashboard_action_desc_open_nodes">點按開啟節點。</string>
+    <string name="dashboard_action_desc_open_diagnostics">點按開啟診斷。</string>
+    <string name="dashboard_action_desc_open_settings">點按開啟設定。</string>
+    <string name="dashboard_action_desc_open_vpn_settings">點按開啟 VPN 設定。</string>
     <string name="dashboard_speed_down">↓ 下行</string>
     <string name="dashboard_speed_up">↑ 上行</string>
     <string name="dashboard_speed_total">累計 %1$s</string>
@@ -108,10 +126,12 @@
 
     <!-- G1 磁貼 -->
     <string name="dashboard_tile_usage">訂閱用量</string>
-    <string name="dashboard_tile_session">已連線</string>
+    <string name="dashboard_tile_session">工作階段</string>
     <string name="dashboard_tile_switch">切換 ›</string>
     <string name="dashboard_usage_gathering">統計中…</string>
-    <string name="dashboard_usage_none">訂閱未提供配額</string>
+    <string name="dashboard_usage_unlimited">無限制</string>
+    <string name="dashboard_usage_no_quota">服務商未回傳配額</string>
+    <string name="dashboard_usage_today">今日 %1$s</string>
     <string name="dashboard_usage_depleted">已用盡</string>
     <string name="dashboard_usage_plenty">用量充足</string>
     <string name="dashboard_usage_lasts">距方案結束 %1$d 天</string>
@@ -129,6 +149,9 @@
     <string name="dashboard_exit_last_short">上次工作階段</string>
     <string name="dashboard_ip_copied">已複製 IP</string>
     <string name="dashboard_chip_untested">—</string>
+    <string name="dashboard_traffic_down">下行</string>
+    <string name="dashboard_traffic_up">上行</string>
+    <string name="dashboard_traffic_total">累計 %1$s</string>
     <string name="dashboard_picker_manual_sub">目前手動選擇，點按切回自動</string>
     <string name="dashboard_picker_auto_sub">已依延遲自動選擇</string>
     <string name="dashboard_picker_auto_sub_named">已依延遲自動選擇 — %1$s · %2$d ms</string>

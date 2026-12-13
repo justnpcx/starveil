@@ -23,6 +23,8 @@
     <string name="scan_done">完成（%1$d）</string>
     <string name="scan_count">已扫 %1$d 个</string>
     <string name="scan_permission">需要相机权限才能扫码。</string>
+    <string name="scan_open_settings">打开系统设置</string>
+    <string name="scan_gallery_empty">这张图片里没有二维码</string>
     <string name="scan_subscription_confirm">这是订阅地址，转为导入订阅？</string>
     <string name="scan_subscription_accept">导入订阅</string>
     <string name="scan_subscription_skip">跳过</string>
@@ -51,8 +53,8 @@
     <string name="add_panel_label_batch">批量导入</string>
     <string name="add_subscription_done">已导入订阅 %1$s · 新增 %2$d 个节点</string>
     <string name="add_view">查看</string>
-    <string name="add_clipboard_bar_title">检测到剪贴板中的节点链接</string>
-    <string name="add_clipboard_bar_dismiss">关闭</string>
+    <string name="add_links_done">已导入 %1$d 个节点</string>
+    <string name="add_importing">导入中…</string>
     <string name="add_row_paste">粘贴链接</string>
     <string name="add_row_paste_sub">支持多行，一次多条</string>
     <string name="add_row_subscription">导入订阅</string>
@@ -116,6 +118,9 @@
     <string name="profiles_search_hint">搜索名称或地址</string>
     <string name="profiles_search_clear">清除搜索</string>
     <string name="profiles_no_search_title">没有匹配的节点</string>
+    <string name="profiles_clear_search">清除搜索</string>
+    <string name="profiles_copy_address">复制地址</string>
+    <string name="profiles_copied">已复制</string>
     <string name="profiles_no_search_body">没有节点的名称或地址包含「%1$s」。</string>
     <string name="profiles_no_matches_title">该分组内没有节点</string>
     <string name="profiles_usage_of">已用 %1$s / %2$s</string>
@@ -232,6 +237,8 @@
     <string name="profiles_auto_title">自动选最快</string>
     <string name="profiles_auto_manual">点按切回自动选择</string>
     <string name="profiles_auto_current_none">尚未选中节点</string>
+    <string name="profiles_auto_picking">自动挑选最快的节点</string>
+    <string name="profiles_auto_picked">已自动选择 %1$s</string>
     <string name="profiles_auto_current">当前：%1$s · %2$d ms</string>
     <string name="profiles_auto_current_plain">当前：%1$s</string>
     <string name="profiles_auto_on">已启用自动选择</string>

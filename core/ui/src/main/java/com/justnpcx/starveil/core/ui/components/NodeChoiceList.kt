@@ -28,6 +28,9 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
+/** Below this many rows the list is short enough to read without a filter. */
+private const val SEARCH_THRESHOLD = 8
+
 /** One titled band of the list: a folder, or the ungrouped remainder. */
 data class NodeChoiceSection(val title: String, val profiles: List<Profile>)
 
@@ -71,13 +74,19 @@ fun NodeChoiceList(
         }
     }
 
+    // A filter over six rows is furniture; over a subscription it is the
+    // difference between scrolling and typing. It appears when it earns its
+    // line.
+    val searchable = profiles.size > SEARCH_THRESHOLD || query.isNotBlank()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs)) {
-        StarveilTextField(
-            value = query,
-            onValueChange = { query = it },
-            label = searchLabel,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (searchable) {
+            StarveilTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = searchLabel,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (searching && matches.isEmpty() && header == null) {
             Text(
                 text = emptyText,
@@ -204,7 +213,10 @@ private fun NodeChoiceRow(
         }
         if (trailing != null) {
             trailing(profile)
-        } else if (selected && leading == null) {
+        }
+        // The reading is not the selection: a row can show both the latency
+        // and the check.
+        if (selected && leading == null) {
             StarveilSelectedBadge(size = 18.dp)
         }
     }

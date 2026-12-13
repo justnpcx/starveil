@@ -29,9 +29,9 @@ import com.justnpcx.starveil.core.subscription.SubscriptionUpdateOutcome
 import com.justnpcx.starveil.core.subscription.SubscriptionUpdater
 import com.justnpcx.starveil.core.ui.snackbar.UndoBus
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.security.MessageDigest
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
-import java.security.MessageDigest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -153,6 +153,9 @@ sealed interface ProfilesMessage {
     /** A deleted or refreshed-away front was cleared, and the exit is direct now. */
     data class FrontInvalidated(val exitName: String) : ProfilesMessage
 
+    /** The automatic pick ran, so a tap on Auto is never silent. */
+    data class AutoPicked(val name: String) : ProfilesMessage
+
     /** Nothing in the node names could be recognised as a region. */
     data object NoRegionsFound : ProfilesMessage
 
@@ -177,13 +180,8 @@ data class SubscriptionImported(
     val count: Int,
 )
 
-/** A clipboard payload worth offering: what it holds, and how much of it. */
-data class ClipboardSuggestion(
-    val text: String,
-    val nodeCount: Int,
-    /** "host:port", or the subscription URL when that is what it holds. */
-    val detail: String,
-)
+/** What a link import left behind, for the panel's result line. */
+data class LinkImported(val count: Int, val nodeId: Long)
 
 data class ShareTarget(
     val name: String,
@@ -229,18 +227,6 @@ class ProfilesViewModel @Inject constructor(
     private val share = MutableStateFlow<ShareTarget?>(null)
 
     /**
-     * A clipboard payload the page is offering to import.
-     *
-     * Kept out of [ProfilesUiState] on purpose: it is not part of the list, and
-     * folding it into the six-way combine would re-run the whole list pipeline
-     * every time the clipboard changes.
-     */
-    private val clipboard = MutableStateFlow<ClipboardSuggestion?>(null)
-
-    /** The flow the nodes page reads for the in-page clipboard bar. */
-    val clipboardSuggestion: StateFlow<ClipboardSuggestion?> = clipboard
-
-    /**
      * The last subscription imported from the panel.
      *
      * The panel stays open after a subscription import — a subscription is a
@@ -249,6 +235,10 @@ class ProfilesViewModel @Inject constructor(
      */
     private val subscriptionImport = MutableStateFlow<SubscriptionImported?>(null)
     val lastSubscriptionImport: StateFlow<SubscriptionImported?> = subscriptionImport
+
+    /** The node rows a link import just touched, shown in the panel. */
+    private val linkImport = MutableStateFlow<LinkImported?>(null)
+    val lastLinkImport: StateFlow<LinkImported?> = linkImport
 
     /**
      * The row an import just created or found.
@@ -262,14 +252,6 @@ class ProfilesViewModel @Inject constructor(
     fun clearHighlight() {
         highlight.value = null
     }
-
-    /**
-     * The last payload offered, by hash.
-     *
-     * "Offer once" is the rule: the same clipboard content must not raise the
-     * bar again on every resume, and a dismissed bar must stay dismissed.
-     */
-    private var offeredClipboardHash: String? = null
 
     init {
         viewModelScope.launch {
@@ -345,7 +327,9 @@ class ProfilesViewModel @Inject constructor(
         // Favorites come first — "pin", not just "bookmark". The sort is
         // stable, so the order inside each half is the one the list already
         // had.
-        val visible = inGroup.filterBy(query).sortedByDescending { it.favorite }
+        val visible = inGroup.filterBy(query) { id ->
+            groupList.firstOrNull { it.id == id }?.name
+        }.sortedByDescending { it.favorite }
         val activeGroups = groupList.filter { group ->
             if (group.subscriptionUrl != null) return@filter false
             val region = group.region
@@ -441,41 +425,6 @@ class ProfilesViewModel @Inject constructor(
     }
 
     /** The hint has been read (or a long-press made it moot). */
-    /**
-     * Offers [text] as an import if it parses and has not been offered before.
-     *
-     * Called from the two foreground moments the design allows — the add panel
-     * opening and the page resuming — and never from a timer. A null or
-     * unparseable clipboard is not an error: it just means no bar.
-     */
-    fun offerClipboard(text: String?) {
-        val payload = text?.takeIf { it.isNotBlank() } ?: return
-        val hash = MessageDigest.getInstance("SHA-256")
-            .digest(payload.toByteArray())
-            .joinToString("") { "%02x".format(it) }
-        if (hash == offeredClipboardHash) return
-        val preview = importer.preview(payload)
-        if (preview.isEmpty) return
-        offeredClipboardHash = hash
-        clipboard.value = ClipboardSuggestion(
-            text = payload,
-            nodeCount = preview.nodes.size,
-            detail = preview.nodes.firstOrNull()?.let { it.server + ":" + it.port }
-                ?: preview.subscriptionUrl.orEmpty(),
-        )
-    }
-
-    fun dismissClipboardSuggestion() {
-        clipboard.value = null
-    }
-
-    /** Imports what the bar offered and clears it. */
-    fun importClipboardSuggestion() {
-        val suggestion = clipboard.value ?: return
-        clipboard.value = null
-        importMany(suggestion.text)
-    }
-
     fun dismissNodeHint() {
         viewModelScope.launch { preferences.markNodeHintSeen() }
     }
@@ -756,7 +705,11 @@ class ProfilesViewModel @Inject constructor(
             val outcome = importer.importMany(text)
             // The row to point at: what was created, or — when everything was
             // already there — the node that already existed.
-            highlight.value = outcome.addedIds.firstOrNull() ?: outcome.duplicates.firstOrNull()
+            val touched = outcome.addedIds.firstOrNull() ?: outcome.duplicates.firstOrNull()
+            highlight.value = touched
+            if (touched != null && outcome.added > 0) {
+                linkImport.value = LinkImported(count = outcome.added, nodeId = touched)
+            }
             message.value = when {
                 outcome.added > 0 && outcome.failures.isEmpty() ->
                     ProfilesMessage.ImportedNodes(outcome.added)
@@ -805,6 +758,23 @@ class ProfilesViewModel @Inject constructor(
     fun clearSubscriptionImport() {
         subscriptionImport.value = null
     }
+
+    fun clearLinkImport() {
+        linkImport.value = null
+    }
+
+    /** True when this exact clipboard payload has already been offered. */
+    suspend fun clipboardOfferSeen(hash: String): Boolean =
+        preferences.clipboardOfferHash() == hash
+
+    fun markClipboardOfferSeen(hash: String) {
+        viewModelScope.launch { preferences.setClipboardOfferHash(hash) }
+    }
+
+    /** SHA-256 of a clipboard payload, the identity used for "offer once". */
+    fun clipboardHash(text: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(text.toByteArray())
+        .joinToString("") { "%02x".format(it) }
 
     /** Paste a share link, or a subscription URL. */
     fun import(text: String) {
@@ -935,18 +905,25 @@ class ProfilesViewModel @Inject constructor(
 }
 
 /**
- * The nodes whose name or server contains [query], ignoring case.
+ * The nodes whose name, address, protocol, country or group matches [query],
+ * ignoring case.
  *
- * [Profile.displayName] is not used: the flag is decoration, and a user
- * searching for a country types its name, which the display name carries but
- * so does the stored one. Matching the server as well is what makes `1.2.3`
- * find a node by its address.
+ * [Profile.displayName] is not used: the flag is decoration. Matching the
+ * server is what makes `1.2.3` find a node by its address; the protocol and
+ * the group are what a person types when the name is opaque. The group name
+ * is passed in because a profile only carries its group's id.
  */
-private fun List<Profile>.filterBy(query: String): List<Profile> {
+private fun List<Profile>.filterBy(
+    query: String,
+    groupName: (Long) -> String?,
+): List<Profile> {
     val needle = query.trim()
     if (needle.isEmpty()) return this
     return filter { profile ->
         profile.name.contains(needle, ignoreCase = true) ||
-            profile.server.contains(needle, ignoreCase = true)
+            profile.server.contains(needle, ignoreCase = true) ||
+            profile.type.name.contains(needle, ignoreCase = true) ||
+            profile.country?.contains(needle, ignoreCase = true) == true ||
+            groupName(profile.groupId)?.contains(needle, ignoreCase = true) == true
     }
 }

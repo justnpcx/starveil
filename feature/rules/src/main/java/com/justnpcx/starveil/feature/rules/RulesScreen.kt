@@ -34,7 +34,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -63,7 +62,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.data.ruleset.RulePackFailure
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
@@ -82,6 +80,8 @@ import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.EmptyState
@@ -144,6 +144,7 @@ fun RulesScreen(
     var showAllFlow by remember { mutableStateOf(false) }
     var flowExpanded by remember { mutableStateOf(false) }
     var showLockDialog by remember { mutableStateOf(false) }
+    var editingLock by remember { mutableStateOf<com.justnpcx.starveil.core.model.SiteLock?>(null) }
     val siteLockUi by siteLockViewModel.state.collectAsStateWithLifecycle()
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
     // not replay its entrance.
@@ -162,24 +163,13 @@ fun RulesScreen(
         onDispose { topBar?.content = null }
     }
 
-    // A rule set that failed its hash check leaves the preset out of the
-    // config, which otherwise looks like the switch doing nothing. Said once,
-    // when it happens, and left in the Logs screen afterwards.
-    val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val ruleSetFailure = state.ruleSetFailure
-    LaunchedEffect(ruleSetFailure) {
-        if (ruleSetFailure != null) {
-            snackbar.showSnackbar(context.getString(R.string.rules_ruleset_failed))
-        }
-    }
-    val packFailure = state.rulePackFailure
-    LaunchedEffect(packFailure) {
-        if (packFailure != null) {
-            snackbar.showSnackbar(
-                context.getString(R.string.rules_market_failed, packTitle(context, packFailure.id)),
-            )
-        }
+    // A failed rule set or pack says so in its own card. It used to be a
+    // snackbar as well — fired again on every entry, because the failure is
+    // stored — and the card already carries the red line.
+
+    if (state.loading) {
+        RulesLoadingState()
+        return
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -202,6 +192,7 @@ fun RulesScreen(
                 item(key = PRESET_KEY) {
                     ModeCard(
                         preset = state.preset,
+                        failed = state.ruleSetFailure != null,
                         onSelect = viewModel::setPreset,
                     )
                 }
@@ -219,6 +210,8 @@ fun RulesScreen(
                         presetRules = state.presetRules,
                         userRuleCount = state.enabledUserRules,
                         subscribedPacks = state.subscribedPacks,
+                        failedPacks = if (state.rulePackFailure != null) 1 else 0,
+                        siteLocks = siteLockUi.rows.size,
                         onOpenMarket = { showMarket = true },
                         onOpenPerApp = onOpenPerApp,
                     )
@@ -287,26 +280,38 @@ fun RulesScreen(
                     SiteLocksCard(
                         ui = siteLockUi,
                         onAdd = { showLockDialog = true },
+                        onEdit = { lock -> editingLock = lock },
                         onRemove = siteLockViewModel::remove,
                     )
                 }
             }
         }
 
-        StarveilSnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 
-    if (showLockDialog) {
+    if (showLockDialog || editingLock != null) {
+        val editing = editingLock
         NewSiteLockDialog(
             profiles = siteLockUi.profiles,
-            existingDomains = siteLockUi.rows.flatMap { it.lock.domains }.toSet(),
-            onDismiss = { showLockDialog = false },
-            onSave = { domains, node ->
+            // Editing a lock must not count its own domains as duplicates.
+            existingDomains = siteLockUi.rows
+                .filter { it.lock.id != editing?.id }
+                .flatMap { it.lock.domains }
+                .toSet(),
+            initial = editing,
+            onDismiss = {
                 showLockDialog = false
-                siteLockViewModel.add(domains, node)
+                editingLock = null
+            },
+            onSave = { domains, node ->
+                val id = editing?.id
+                showLockDialog = false
+                editingLock = null
+                if (id == null) {
+                    siteLockViewModel.add(domains, node)
+                } else {
+                    siteLockViewModel.update(id, domains, node)
+                }
             },
         )
     }
@@ -352,7 +357,6 @@ fun RulesScreen(
             onDismiss = { showAllFlow = false },
             // Reserved for Tap-to-Route (docs/16): the row is already the
             // target, so the gesture does not have to be invented later.
-            onRecordClick = { },
         )
     }
 }
@@ -737,14 +741,13 @@ private fun FlowGroupRow(group: FlowGroup) {
  * unreadable, so while the list is scrolling it shows the snapshot taken when
  * the scroll began and picks the live feed back up when it stops.
  *
- * Rows are already clickable; the handler is empty until Tap-to-Route lands
- * (docs/16), so the gesture does not have to be retrofitted later.
+ * Rows are not clickable: Tap-to-Route (docs/16) has not landed, and a row
+ * that ripples and does nothing is worse than a row that is plainly text.
  */
 @Composable
 private fun AllFlowDialog(
     records: List<FlowRecord>,
     onDismiss: () -> Unit,
-    onRecordClick: (FlowRecord) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     Dialog(
@@ -843,7 +846,7 @@ private fun AllFlowDialog(
                         ),
                     ) {
                         items(filtered, key = { it.connectionId }) { record ->
-                            DenseFlowRow(record, onClick = { onRecordClick(record) })
+                            DenseFlowRow(record)
                         }
                     }
                 }
@@ -854,11 +857,10 @@ private fun AllFlowDialog(
 
 /** One line: time, what was asked for, which rule, where it went. */
 @Composable
-private fun DenseFlowRow(record: FlowRecord, onClick: () -> Unit) {
+private fun DenseFlowRow(record: FlowRecord) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
@@ -958,31 +960,87 @@ internal fun actionLabel(action: RuleAction): String = stringResource(
     },
 )
 
+/**
+ * The first frame: the page's three cards, drawn as blocks.
+ *
+ * Rendering the real cards while the database is still opening showed a
+ * policy and a rule set the kernel had not been told about yet — a fake state
+ * that lasted a frame and was indistinguishable from the real one.
+ */
+@Composable
+private fun RulesLoadingState() {
+    val alpha = rememberSkeletonAlpha()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+    ) {
+        StarveilCard {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                StarveilSkeletonBlock(alpha, Modifier.width(120.dp).height(14.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
+            }
+        }
+        StarveilCard {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                StarveilSkeletonBlock(alpha, Modifier.width(90.dp).height(14.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(36.dp))
+            }
+        }
+        StarveilCard {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                StarveilSkeletonBlock(alpha, Modifier.width(140.dp).height(14.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(72.dp))
+            }
+        }
+    }
+}
+
 /** 「模式」：three choices, one in force. */
 @Composable
 private fun ModeCard(
     preset: RoutePreset,
+    /** The rule set failed verification, so no mode is actually in force. */
+    failed: Boolean,
     onSelect: (RoutePreset) -> Unit,
 ) {
     StarveilCard {
+        if (failed) {
+            Text(
+                text = stringResource(R.string.rules_mode_not_in_force),
+                style = StarveilType.label,
+                color = StarveilColors.errText,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.lg,
+                    top = StarveilSpacing.md,
+                ),
+            )
+        }
         PresetRow(
             title = stringResource(R.string.rules_preset_title),
             description = stringResource(R.string.rules_preset_desc),
-            selected = preset == RoutePreset.BYPASS_MAINLAND,
+            selected = !failed && preset == RoutePreset.BYPASS_MAINLAND,
             onSelect = { onSelect(RoutePreset.BYPASS_MAINLAND) },
         )
         StarveilDivider(startInset = TEXT_COLUMN_INSET)
         PresetRow(
             title = stringResource(R.string.rules_preset_proxy_title),
             description = stringResource(R.string.rules_preset_proxy_desc),
-            selected = preset == RoutePreset.GLOBAL_PROXY,
+            selected = !failed && preset == RoutePreset.GLOBAL_PROXY,
             onSelect = { onSelect(RoutePreset.GLOBAL_PROXY) },
         )
         StarveilDivider(startInset = TEXT_COLUMN_INSET)
         PresetRow(
             title = stringResource(R.string.rules_preset_direct_title),
             description = stringResource(R.string.rules_preset_direct_desc),
-            selected = preset == RoutePreset.GLOBAL_DIRECT,
+            selected = !failed && preset == RoutePreset.GLOBAL_DIRECT,
             onSelect = { onSelect(RoutePreset.GLOBAL_DIRECT) },
         )
         // The built-in LAN rule, as a footnote to the group it belongs to:
@@ -1062,6 +1120,10 @@ private fun MoreCard(
     presetRules: List<PresetRule>,
     userRuleCount: Int,
     subscribedPacks: Set<String>,
+    /** Subscribed packs whose file failed verification: not in the config. */
+    failedPacks: Int,
+    /** Site locks add one reject rule each. */
+    siteLocks: Int,
     onOpenMarket: () -> Unit,
     onOpenPerApp: () -> Unit,
 ) {
@@ -1082,7 +1144,9 @@ private fun MoreCard(
         // What the kernel will actually be told: a preset that could not
         // download its files degrades at connect time. A count now, not a
         // list — the list was the third place this page counted rules.
-        val systemRules = presetRules.size + subscribedPacks.size
+        val systemRules = presetRules.size +
+            (subscribedPacks.size - failedPacks).coerceAtLeast(0) +
+            siteLocks
         EntryRow(
             title = stringResource(R.string.rules_effective_count_title),
             description = if (userRuleCount == 0) {
@@ -1370,6 +1434,7 @@ private fun RuleSetVersionRow(
 private fun SiteLocksCard(
     ui: SiteLockUi,
     onAdd: () -> Unit,
+    onEdit: (com.justnpcx.starveil.core.model.SiteLock) -> Unit,
     onRemove: (Long) -> Unit,
 ) {
     StarveilCard {
@@ -1457,6 +1522,15 @@ private fun SiteLocksCard(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
+                            text = stringResource(R.string.site_lock_edit),
+                            style = StarveilType.label,
+                            color = StarveilColors.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                .clickable(role = Role.Button) { onEdit(row.lock) }
+                                .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                        )
+                        Text(
                             text = stringResource(R.string.site_lock_delete),
                             style = StarveilType.label,
                             color = StarveilColors.ink2,
@@ -1491,11 +1565,24 @@ private fun SiteLocksCard(
 private fun NewSiteLockDialog(
     profiles: List<com.justnpcx.starveil.core.model.Profile>,
     existingDomains: Set<String>,
+    initial: com.justnpcx.starveil.core.model.SiteLock? = null,
     onDismiss: () -> Unit,
     onSave: (List<String>, com.justnpcx.starveil.core.model.Profile) -> Unit,
 ) {
-    var domains by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<com.justnpcx.starveil.core.model.Profile?>(null) }
+    var domains by remember(initial) {
+        mutableStateOf(initial?.domains?.joinToString(", ").orEmpty())
+    }
+    var selected by remember(initial) {
+        mutableStateOf(
+            initial?.let { lock ->
+                profiles.firstOrNull {
+                    it.name == lock.nodeName &&
+                        it.server == lock.nodeServer &&
+                        it.port == lock.nodePort
+                }
+            },
+        )
+    }
     val parsed = domains.split(',', '\n', ' ').map { it.trim() }.filter { it.isNotEmpty() }
     val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
     val invalid = parsed.isNotEmpty() && normalized.size != parsed.size
@@ -1533,7 +1620,7 @@ private fun NewSiteLockDialog(
                     com.justnpcx.starveil.core.model.SiteLockPresets.ALL.forEach { preset ->
                         StarveilChip(
                             label = preset.label,
-                            selected = false,
+                            selected = preset.targets.all { it in normalized },
                             onClick = {
                                 domains = (parsed + preset.targets)
                                     .distinct()

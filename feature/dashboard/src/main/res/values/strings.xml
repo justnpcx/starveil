@@ -4,12 +4,7 @@
     <string name="dashboard_no_node_hint">Pick one on the Nodes tab.</string>
 
     <!-- The core's accessibility description: state + what tapping does. -->
-    <string name="dashboard_core_disconnected">Connection state: disconnected. Tap to connect.</string>
-    <string name="dashboard_core_connecting">Connection state: connecting. Please wait.</string>
-    <string name="dashboard_core_connected">Connection state: connected. Tap to disconnect.</string>
-    <string name="dashboard_core_blocked">Connection state: blocked. Tap to try again.</string>
     <!-- The tunnel is up, but the self-check found traffic escaping. -->
-    <string name="dashboard_core_warning">Connection state: connected with a warning. Tap to disconnect.</string>
 
     <!--
       The dashboard's notices. These lived as Kotlin string constants in the
@@ -22,6 +17,29 @@
     <string name="dashboard_state_connected">Connected</string>
     <string name="dashboard_state_blocked">Blocked</string>
     <string name="dashboard_state_warning">Warning</string>
+    <string name="dashboard_state_no_target">No node</string>
+    <string name="dashboard_state_no_servers">No nodes</string>
+    <string name="dashboard_state_verifying">Verifying</string>
+    <string name="dashboard_state_recovering">Recovering</string>
+    <string name="dashboard_state_waiting_network">Waiting</string>
+    <string name="dashboard_state_offline">Offline</string>
+    <string name="dashboard_state_vpn_denied">No permission</string>
+    <string name="dashboard_state_vpn_taken">VPN in use</string>
+    <string name="dashboard_state_vpn_lost">VPN lost</string>
+    <string name="dashboard_state_direct">Direct</string>
+    <string name="dashboard_state_portal">Portal</string>
+    <string name="dashboard_state_clock_skew">Clock wrong</string>
+    <string name="dashboard_state_expired">Expired</string>
+    <string name="dashboard_state_quota_exhausted">Quota spent</string>
+    <string name="dashboard_core_desc">Connection state: %1$s. %2$s</string>
+    <string name="dashboard_action_desc_connect">Tap to connect.</string>
+    <string name="dashboard_action_desc_disconnect">Tap to disconnect.</string>
+    <string name="dashboard_action_desc_retry">Tap to retry.</string>
+    <string name="dashboard_action_desc_wait">No action right now.</string>
+    <string name="dashboard_action_desc_open_nodes">Tap to open nodes.</string>
+    <string name="dashboard_action_desc_open_diagnostics">Tap to open diagnostics.</string>
+    <string name="dashboard_action_desc_open_settings">Tap to open settings.</string>
+    <string name="dashboard_action_desc_open_vpn_settings">Tap to open VPN settings.</string>
     <string name="dashboard_speed_down">↓ DOWN</string>
     <string name="dashboard_speed_up">↑ UP</string>
     <string name="dashboard_speed_total">total %1$s</string>
@@ -115,10 +133,12 @@
 
     <!-- G1 bento tiles -->
     <string name="dashboard_tile_usage">Subscription</string>
-    <string name="dashboard_tile_session">Connected</string>
+    <string name="dashboard_tile_session">Session</string>
     <string name="dashboard_tile_switch">Switch ›</string>
     <string name="dashboard_usage_gathering">Gathering…</string>
-    <string name="dashboard_usage_none">No quota reported</string>
+    <string name="dashboard_usage_unlimited">Unlimited</string>
+    <string name="dashboard_usage_no_quota">No quota from the provider</string>
+    <string name="dashboard_usage_today">Today %1$s</string>
     <string name="dashboard_usage_depleted">Depleted</string>
     <string name="dashboard_usage_plenty">Plenty left</string>
     <string name="dashboard_usage_lasts">%1$d days to plan end</string>
@@ -136,6 +156,9 @@
     <string name="dashboard_exit_last_short">last session</string>
     <string name="dashboard_ip_copied">IP copied</string>
     <string name="dashboard_chip_untested">—</string>
+    <string name="dashboard_traffic_down">Down</string>
+    <string name="dashboard_traffic_up">Up</string>
+    <string name="dashboard_traffic_total">Total %1$s</string>
     <string name="dashboard_picker_manual_sub">Manual pick now; tap to go back to auto</string>
     <string name="dashboard_picker_auto_sub">Picked by latency automatically</string>
     <string name="dashboard_picker_auto_sub_named">Picked by latency — %1$s · %2$d ms</string>

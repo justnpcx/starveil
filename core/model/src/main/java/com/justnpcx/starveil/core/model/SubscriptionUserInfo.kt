@@ -39,9 +39,11 @@ data class SubscriptionUserInfo(
  * Parses the header, or null when it says nothing usable.
  *
  * Tolerant on purpose: separators may be `;` or `,`, spaces are optional,
- * unknown keys are ignored, and a value that is not a positive number is
- * dropped rather than turned into 0. A malformed header is not an error —
- * the subscription itself is fine.
+ * unknown keys are ignored, and a value that is not a non-negative number is
+ * dropped rather than turned into 0. Two zeros are meaningful: `total=0` is
+ * "no quota" in the providers that speak it (unlimited), and `expire=0` is
+ * "no expiry" — so one is kept and the other becomes null. A malformed header
+ * is not an error — the subscription itself is fine.
  */
 fun parseSubscriptionUserInfo(header: String?): SubscriptionUserInfo? {
     if (header.isNullOrBlank()) return null
@@ -51,7 +53,7 @@ fun parseSubscriptionUserInfo(header: String?): SubscriptionUserInfo? {
             if (i <= 0) return@mapNotNull null
             val key = part.substring(0, i).trim().lowercase()
             val raw = part.substring(i + 1).trim()
-            val value = raw.toLongOrNull()?.takeIf { it > 0L }
+            val value = raw.toLongOrNull()?.takeIf { it >= 0L }
             if (value == null) null else key to value
         }
         .toMap()
@@ -60,7 +62,9 @@ fun parseSubscriptionUserInfo(header: String?): SubscriptionUserInfo? {
         uploadBytes = fields["upload"],
         downloadBytes = fields["download"],
         totalBytes = fields["total"],
-        expireEpochSeconds = fields["expire"],
+        // expire=0 is the widespread "never expires" marker, not a date in
+        // 1970: the store keeps it as "no expiry".
+        expireEpochSeconds = fields["expire"]?.takeIf { it > 0L },
     )
     return if (info.uploadBytes == null && info.downloadBytes == null &&
         info.totalBytes == null && info.expireEpochSeconds == null

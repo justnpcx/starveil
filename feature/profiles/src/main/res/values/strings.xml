@@ -25,6 +25,8 @@
     <string name="scan_done">Done (%1$d)</string>
     <string name="scan_count">Scanned %1$d</string>
     <string name="scan_permission">Camera access is needed to scan a code.</string>
+    <string name="scan_open_settings">Open settings</string>
+    <string name="scan_gallery_empty">No code found in that picture</string>
     <string name="scan_subscription_confirm">This is a subscription address. Import it as a subscription?</string>
     <string name="scan_subscription_accept">Import subscription</string>
     <string name="scan_subscription_skip">Skip</string>
@@ -53,8 +55,8 @@
     <string name="add_panel_label_batch">Batch import</string>
     <string name="add_subscription_done">Imported %1$s · %2$d new nodes</string>
     <string name="add_view">View</string>
-    <string name="add_clipboard_bar_title">Node link on the clipboard</string>
-    <string name="add_clipboard_bar_dismiss">Dismiss</string>
+    <string name="add_links_done">Imported %1$d nodes</string>
+    <string name="add_importing">Importing…</string>
     <string name="add_row_paste">Paste a link</string>
     <string name="add_row_paste_sub">Several at once, one per line</string>
     <string name="add_row_subscription">Import a subscription</string>
@@ -122,6 +124,9 @@
     <string name="profiles_search_hint">Search name or address</string>
     <string name="profiles_search_clear">Clear search</string>
     <string name="profiles_no_search_title">Nothing matches</string>
+    <string name="profiles_clear_search">Clear search</string>
+    <string name="profiles_copy_address">Copy address</string>
+    <string name="profiles_copied">Copied</string>
     <string name="profiles_no_search_body">No node has “%1$s” in its name or address.</string>
     <string name="profiles_no_matches_title">No nodes in this group</string>
     <string name="profiles_usage_of">Used %1$s of %2$s</string>
@@ -242,6 +247,8 @@
     <string name="profiles_auto_title">Auto — fastest</string>
     <string name="profiles_auto_manual">Tap to go back to auto</string>
     <string name="profiles_auto_current_none">No node picked yet</string>
+    <string name="profiles_auto_picking">Picks the fastest node</string>
+    <string name="profiles_auto_picked">Auto picked %1$s</string>
     <string name="profiles_auto_current">Now: %1$s · %2$d ms</string>
     <string name="profiles_auto_current_plain">Now: %1$s</string>
     <string name="profiles_auto_on">Automatic selection on</string>

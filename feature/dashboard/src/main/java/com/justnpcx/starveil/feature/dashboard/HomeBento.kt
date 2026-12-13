@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,71 +64,75 @@ internal val BENTO_SHORT = 92.dp
 @Composable
 internal fun CompactTrafficRow(state: DashboardUiState, modifier: Modifier = Modifier) {
     val dim = state.coreState == ConnectionState.DISCONNECTED
-    val down = formatRateParts(state.stats.downlinkRate)
-    val up = formatRateParts(state.stats.uplinkRate)
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.lg),
+        horizontalArrangement = Arrangement.Center,
     ) {
         CompactTraffic(
-            arrow = "↓",
-            rate = down,
+            label = stringResource(R.string.dashboard_traffic_down),
+            rate = formatRateParts(state.stats.downlinkRate),
             total = state.stats.downlinkBytes,
             dim = dim,
-            modifier = Modifier.weight(1f),
         )
         CompactTraffic(
-            arrow = "↑",
-            rate = up,
+            label = stringResource(R.string.dashboard_traffic_up),
+            rate = formatRateParts(state.stats.uplinkRate),
             total = state.stats.uplinkBytes,
             dim = dim,
-            modifier = Modifier.weight(1f),
         )
     }
 }
 
+/**
+ * One direction, in a 148dp column: a label, a fixed slot for the number and a
+ * fixed slot for its unit — so a changing rate cannot move the column — then
+ * the cumulative bytes centred under it.
+ */
 @Composable
-private fun CompactTraffic(
-    arrow: String,
-    rate: RateParts,
-    total: Long,
-    dim: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
+private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boolean) {
+    Column(
+        modifier = Modifier.width(148.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = label,
+                style = StarveilType.labelSmall,
+                color = StarveilColors.ink3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(36.dp),
+            )
+            Text(
+                text = rate.value,
+                style = StarveilType.headline.copy(fontFeatureSettings = "tnum"),
+                color = if (dim) StarveilColors.ink2 else StarveilColors.ink,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.End,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 10.sp,
+                    maxFontSize = StarveilType.headline.fontSize,
+                ),
+                modifier = Modifier.width(58.dp),
+            )
+            Text(
+                text = rate.unit,
+                style = StarveilType.labelSmall,
+                color = StarveilColors.ink3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .width(40.dp)
+                    .padding(start = 3.dp, bottom = 2.dp),
+            )
+        }
         Text(
-            text = arrow,
-            style = StarveilType.label,
-            color = StarveilColors.ink3,
-            modifier = Modifier.padding(bottom = 2.dp),
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = rate.value,
-            style = StarveilType.headline.copy(fontFeatureSettings = "tnum"),
-            color = if (dim) StarveilColors.ink2 else StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            softWrap = false,
-        )
-        Text(
-            text = " " + rate.unit,
+            text = stringResource(R.string.dashboard_traffic_total, formatBytes(total)),
             style = StarveilType.labelSmall,
             color = StarveilColors.ink3,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            softWrap = false,
-            modifier = Modifier.padding(bottom = 2.dp),
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = formatBytes(total),
-            style = StarveilType.labelSmall,
-            color = StarveilColors.ink3,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            softWrap = false,
-            modifier = Modifier.padding(bottom = 2.dp),
         )
     }
 }
@@ -236,22 +242,26 @@ internal fun latencyTone(emaMs: Long?): Color = when {
 }
 
 /**
- * The quota tile: what is left, and what the stored readings say it will do.
- *
- * No quota reported is a state of its own — a subscription without the header
- * must read as "nothing known", never as a zero balance.
+ * The quota tile, in the three states a provider can leave it in: a real
+ * quota (what is left, and what the readings say it will do), no quota at
+ * all (`total=0`, unlimited), and no quota *stated* (today's usage from the
+ * local daily readings, and the small line that says why there is no
+ * remainder). A missing header is never a zero balance.
  */
 @Composable
 internal fun UsageTile(
     info: com.justnpcx.starveil.core.model.SubscriptionUserInfo?,
     forecast: TrafficForecast?,
+    todayUsed: Long?,
     modifier: Modifier = Modifier,
 ) {
     val total = info?.totalBytes
     val used = info?.usedBytes
-    val remaining = if (total != null && used != null) (total - used).coerceAtLeast(0L) else null
+    val hasQuota = total != null && total > 0L
+    val unlimited = total != null && total <= 0L
+    val remaining = if (hasQuota && used != null) (total - used).coerceAtLeast(0L) else null
     val parts = remaining?.let { formatBytesParts(it) }
-    val progress = if (total != null && total > 0L && used != null) {
+    val progress = if (hasQuota && used != null) {
         (used.toDouble() / total.toDouble()).coerceIn(0.0, 1.0).toFloat()
     } else {
         0f
@@ -260,15 +270,18 @@ internal fun UsageTile(
         Column(modifier = Modifier.fillMaxSize()) {
             TileLabel(stringResource(R.string.dashboard_tile_usage))
             Spacer(modifier = Modifier.height(8.dp))
-            if (parts != null) {
-                Row(verticalAlignment = Alignment.Bottom) {
+            when {
+                parts != null -> Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = parts.first,
                         style = StarveilType.numInline,
                         color = StarveilColors.ink,
                         maxLines = 1,
                         softWrap = false,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp),
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 10.sp,
+                            maxFontSize = StarveilType.numInline.fontSize,
+                        ),
                     )
                     Text(
                         text = " " + parts.second,
@@ -278,17 +291,38 @@ internal fun UsageTile(
                         modifier = Modifier.padding(bottom = 3.dp),
                     )
                 }
-            } else {
-                Text(
-                    text = "—",
+                unlimited -> Text(
+                    text = stringResource(R.string.dashboard_usage_unlimited),
                     style = StarveilType.numInline,
-                    color = StarveilColors.ink3,
+                    color = StarveilColors.ink,
                     maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = StarveilType.numInline.fontSize,
+                    ),
+                )
+                else -> Text(
+                    text = todayUsed?.let {
+                        stringResource(R.string.dashboard_usage_today, formatBytes(it))
+                    } ?: "—",
+                    style = StarveilType.numInline,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = StarveilType.numInline.fontSize,
+                    ),
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = forecastLine(info, forecast),
+                text = when {
+                    hasQuota -> forecastLine(info, forecast)
+                    unlimited -> ""
+                    else -> stringResource(R.string.dashboard_usage_no_quota)
+                },
                 style = StarveilType.labelSmall,
                 color = StarveilColors.ink3,
                 maxLines = 1,
@@ -316,16 +350,9 @@ internal fun UsageTile(
 
 @Composable
 private fun forecastLine(
-    info: com.justnpcx.starveil.core.model.SubscriptionUserInfo?,
+    info: com.justnpcx.starveil.core.model.SubscriptionUserInfo,
     forecast: TrafficForecast?,
 ): String {
-    if (info?.totalBytes == null) {
-        return if (info == null) {
-            stringResource(R.string.dashboard_usage_gathering)
-        } else {
-            stringResource(R.string.dashboard_usage_none)
-        }
-    }
     return when (forecast) {
         null, TrafficForecast.Gathering -> stringResource(R.string.dashboard_usage_gathering)
         TrafficForecast.Depleted -> stringResource(R.string.dashboard_usage_depleted)
@@ -388,7 +415,10 @@ internal fun SessionTile(
                 softWrap = false,
                 // The clock must never clip: a large system font shrinks the
                 // number rather than cut the seconds off it.
-                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp),
+                autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = StarveilType.numInline.fontSize,
+                    ),
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
@@ -555,11 +585,13 @@ internal fun RecentChips(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
     ) {
+        // One recent node takes the whole row; two split it. Both are 48dp
+        // tall, which is the step below the 92/104dp tiles.
         nodes.take(2).forEach { node ->
             RecentChip(
                 node = node,
                 onClick = { onSelect(node.profile.id) },
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -572,18 +604,24 @@ private fun RecentChip(node: RecentNodeUi, onClick: () -> Unit, modifier: Modifi
             .clip(StarveilShapes.chip)
             .background(StarveilColors.card)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = middleEllipsis(node.profile.displayName(), 16),
-            style = StarveilType.label,
-            color = StarveilColors.ink,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            // The name is cut to the space it actually has, in the middle:
+            // both ends of a node name identify it, the middle repeats.
+            val fontScale = LocalDensity.current.fontScale
+            val maxChars = (maxWidth.value / (7.6f * fontScale)).toInt().coerceAtLeast(4)
+            Text(
+                text = middleEllipsis(node.profile.displayName(), maxChars),
+                style = StarveilType.label,
+                color = StarveilColors.ink,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = node.health?.emaMs?.let { "$it ms" }

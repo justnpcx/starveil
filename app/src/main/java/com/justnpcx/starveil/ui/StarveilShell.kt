@@ -160,7 +160,15 @@ private fun StarveilTopBar(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = if (showBack) StarveilSpacing.xs else StarveilSpacing.md),
+                // The title hangs on the page margin, the same 24dp the
+                // pages use: a title inset differently reads as a bug.
+                .padding(
+                    start = if (showBack) {
+                        StarveilSpacing.xs
+                    } else {
+                        StarveilSpacing.pageMargin - StarveilSpacing.xs
+                    },
+                ),
         ) {
             Text(
                 text = title,

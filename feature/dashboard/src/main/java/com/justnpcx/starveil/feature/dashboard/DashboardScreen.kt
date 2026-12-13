@@ -8,6 +8,7 @@ import android.provider.Settings
 import com.justnpcx.starveil.feature.dashboard.power.PowerAction
 import com.justnpcx.starveil.feature.dashboard.power.PowerFace
 import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
+import com.justnpcx.starveil.feature.dashboard.power.PowerState
 import com.justnpcx.starveil.feature.dashboard.power.resolvePowerFace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -278,27 +279,19 @@ fun DashboardScreen(
                         PowerAction.OPEN_VPN_SETTINGS -> R.string.dashboard_action_vpn_settings
                     },
                 ),
-                label = stringResource(
-                    when (state.coreState) {
-                        ConnectionState.DISCONNECTED -> R.string.dashboard_state_disconnected
-                        ConnectionState.CONNECTING -> R.string.dashboard_state_connecting
-                        ConnectionState.CONNECTED -> R.string.dashboard_state_connected
-                        ConnectionState.BLOCKED -> R.string.dashboard_state_blocked
-                        ConnectionState.WARNING -> R.string.dashboard_state_warning
-                    },
-                ),
+                // One word per face: 19 of them, so the ring never says
+                // "disconnected" about "no node" or "clock wrong".
+                label = stringResource(face.state.wordRes()),
                 onClick = { runAction(face.primary) },
                 // The core is the screen's primary control, so its description
-                // carries both the state and what tapping does (§6.1).
+                // carries both the state and what tapping does (§6.1) — and
+                // what tapping does is the face's action, not a guess.
                 contentDescription = stringResource(
-                    when (state.coreState) {
-                        ConnectionState.DISCONNECTED -> R.string.dashboard_core_disconnected
-                        ConnectionState.CONNECTING -> R.string.dashboard_core_connecting
-                        ConnectionState.CONNECTED -> R.string.dashboard_core_connected
-                        ConnectionState.WARNING -> R.string.dashboard_core_warning
-                        ConnectionState.BLOCKED -> R.string.dashboard_core_blocked
-                    },
+                    R.string.dashboard_core_desc,
+                    stringResource(face.state.wordRes()),
+                    stringResource(face.primary.actionDescRes()),
                 ),
+                enabled = face.primary != PowerAction.WAIT,
             )
 
             CompactTrafficRow(
@@ -374,6 +367,7 @@ fun DashboardScreen(
                 UsageTile(
                     info = state.subscriptionUsage,
                     forecast = state.forecast,
+                    todayUsed = state.todayUsedBytes,
                     modifier = Modifier
                         .weight(1f)
                         .height(BENTO_TALL),
@@ -691,6 +685,41 @@ private fun healthClause(latencyMs: Long?): String =
 
 
 /** A rate split so the number and its unit can be sized independently. */
+/** The ring's one word, per face. */
+private fun PowerState.wordRes(): Int = when (this) {
+    PowerState.NO_TARGET -> R.string.dashboard_state_no_target
+    PowerState.NO_SERVERS -> R.string.dashboard_state_no_servers
+    PowerState.STARTING -> R.string.dashboard_state_connecting
+    PowerState.VERIFYING -> R.string.dashboard_state_verifying
+    PowerState.ON -> R.string.dashboard_state_connected
+    PowerState.BROKEN -> R.string.dashboard_state_warning
+    PowerState.RECOVERING -> R.string.dashboard_state_recovering
+    PowerState.WAITING_NETWORK -> R.string.dashboard_state_waiting_network
+    PowerState.OFFLINE -> R.string.dashboard_state_offline
+    PowerState.VPN_DENIED -> R.string.dashboard_state_vpn_denied
+    PowerState.VPN_TAKEN -> R.string.dashboard_state_vpn_taken
+    PowerState.VPN_LOST -> R.string.dashboard_state_vpn_lost
+    PowerState.BLOCKED -> R.string.dashboard_state_blocked
+    PowerState.DIRECT -> R.string.dashboard_state_direct
+    PowerState.PORTAL -> R.string.dashboard_state_portal
+    PowerState.CLOCK_SKEW -> R.string.dashboard_state_clock_skew
+    PowerState.EXPIRED -> R.string.dashboard_state_expired
+    PowerState.QUOTA_EXHAUSTED -> R.string.dashboard_state_quota_exhausted
+    PowerState.OFF -> R.string.dashboard_state_disconnected
+}
+
+/** What a tap on the ring would do, said out loud. */
+private fun PowerAction.actionDescRes(): Int = when (this) {
+    PowerAction.CONNECT -> R.string.dashboard_action_desc_connect
+    PowerAction.DISCONNECT -> R.string.dashboard_action_desc_disconnect
+    PowerAction.RETRY -> R.string.dashboard_action_desc_retry
+    PowerAction.WAIT -> R.string.dashboard_action_desc_wait
+    PowerAction.OPEN_NODES -> R.string.dashboard_action_desc_open_nodes
+    PowerAction.OPEN_DIAGNOSTICS -> R.string.dashboard_action_desc_open_diagnostics
+    PowerAction.OPEN_SETTINGS -> R.string.dashboard_action_desc_open_settings
+    PowerAction.OPEN_VPN_SETTINGS -> R.string.dashboard_action_desc_open_vpn_settings
+}
+
 internal data class RateParts(val value: String, val unit: String)
 
 internal fun formatRateParts(bytesPerSecond: Long): RateParts =
