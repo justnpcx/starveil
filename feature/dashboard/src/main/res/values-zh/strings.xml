@@ -4,11 +4,6 @@
     <string name="dashboard_no_node_hint">在「节点」页选择一个。</string>
 
     <!-- The core's accessibility description: state + what tapping does. -->
-    <string name="dashboard_core_disconnected">连接状态：未连接。点按连接。</string>
-    <string name="dashboard_core_connecting">连接状态：连接中。请稍候。</string>
-    <string name="dashboard_core_connected">连接状态：已连接。点按断开。</string>
-    <string name="dashboard_core_blocked">连接状态：已阻断。点按重试。</string>
-    <string name="dashboard_core_warning">连接状态：已连接，但有警告。点按断开。</string>
 
     <string name="dashboard_no_node">未选择节点</string>
     <string name="dashboard_state_disconnected">未连接</string>
@@ -16,6 +11,29 @@
     <string name="dashboard_state_connected">已连接</string>
     <string name="dashboard_state_blocked">阻断中</string>
     <string name="dashboard_state_warning">有警告</string>
+    <string name="dashboard_state_no_target">未选节点</string>
+    <string name="dashboard_state_no_servers">无节点</string>
+    <string name="dashboard_state_verifying">验证中</string>
+    <string name="dashboard_state_recovering">恢复中</string>
+    <string name="dashboard_state_waiting_network">等待网络</string>
+    <string name="dashboard_state_offline">无网络</string>
+    <string name="dashboard_state_vpn_denied">未授权</string>
+    <string name="dashboard_state_vpn_taken">VPN 被占用</string>
+    <string name="dashboard_state_vpn_lost">VPN 已断开</string>
+    <string name="dashboard_state_direct">直连</string>
+    <string name="dashboard_state_portal">门户拦截</string>
+    <string name="dashboard_state_clock_skew">时钟不准</string>
+    <string name="dashboard_state_expired">已过期</string>
+    <string name="dashboard_state_quota_exhausted">配额用尽</string>
+    <string name="dashboard_core_desc">连接状态：%1$s。%2$s</string>
+    <string name="dashboard_action_desc_connect">点按连接。</string>
+    <string name="dashboard_action_desc_disconnect">点按断开。</string>
+    <string name="dashboard_action_desc_retry">点按重试。</string>
+    <string name="dashboard_action_desc_wait">此刻没有可用操作。</string>
+    <string name="dashboard_action_desc_open_nodes">点按打开节点。</string>
+    <string name="dashboard_action_desc_open_diagnostics">点按打开诊断。</string>
+    <string name="dashboard_action_desc_open_settings">点按打开设置。</string>
+    <string name="dashboard_action_desc_open_vpn_settings">点按打开 VPN 设置。</string>
     <string name="dashboard_speed_down">↓ 下行</string>
     <string name="dashboard_speed_up">↑ 上行</string>
     <string name="dashboard_speed_total">累计 %1$s</string>

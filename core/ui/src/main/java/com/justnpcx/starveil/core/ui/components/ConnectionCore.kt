@@ -117,6 +117,8 @@ fun ConnectionCore(
     bottomTrim: Dp = 0.dp,
     /** A connect or disconnect is in flight. */
     busy: Boolean = false,
+    /** False when a tap would do nothing — the core must not look tappable. */
+    enabled: Boolean = true,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var resumed by remember {
@@ -204,7 +206,7 @@ fun ConnectionCore(
                 scaleY = pressScale
             }
             .clickable(
-                enabled = !busy,
+                enabled = enabled && !busy,
                 interactionSource = interaction,
                 indication = null,
             ) { onClick() },
