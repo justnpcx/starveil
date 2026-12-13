@@ -146,6 +146,7 @@ fun RulesScreen(
     var showAllFlow by remember { mutableStateOf(false) }
     var flowExpanded by remember { mutableStateOf(false) }
     var showLockDialog by remember { mutableStateOf(false) }
+    var editingLock by remember { mutableStateOf<com.justnpcx.starveil.core.model.SiteLock?>(null) }
     val siteLockUi by siteLockViewModel.state.collectAsStateWithLifecycle()
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
     // not replay its entrance.
@@ -294,6 +295,7 @@ fun RulesScreen(
                     SiteLocksCard(
                         ui = siteLockUi,
                         onAdd = { showLockDialog = true },
+                        onEdit = { lock -> editingLock = lock },
                         onRemove = siteLockViewModel::remove,
                     )
                 }
@@ -306,14 +308,29 @@ fun RulesScreen(
         )
     }
 
-    if (showLockDialog) {
+    if (showLockDialog || editingLock != null) {
+        val editing = editingLock
         NewSiteLockDialog(
             profiles = siteLockUi.profiles,
-            existingDomains = siteLockUi.rows.flatMap { it.lock.domains }.toSet(),
-            onDismiss = { showLockDialog = false },
-            onSave = { domains, node ->
+            // Editing a lock must not count its own domains as duplicates.
+            existingDomains = siteLockUi.rows
+                .filter { it.lock.id != editing?.id }
+                .flatMap { it.lock.domains }
+                .toSet(),
+            initial = editing,
+            onDismiss = {
                 showLockDialog = false
-                siteLockViewModel.add(domains, node)
+                editingLock = null
+            },
+            onSave = { domains, node ->
+                val id = editing?.id
+                showLockDialog = false
+                editingLock = null
+                if (id == null) {
+                    siteLockViewModel.add(domains, node)
+                } else {
+                    siteLockViewModel.update(id, domains, node)
+                }
             },
         )
     }
@@ -1419,6 +1436,7 @@ private fun RuleSetVersionRow(
 private fun SiteLocksCard(
     ui: SiteLockUi,
     onAdd: () -> Unit,
+    onEdit: (com.justnpcx.starveil.core.model.SiteLock) -> Unit,
     onRemove: (Long) -> Unit,
 ) {
     StarveilCard {
@@ -1506,6 +1524,15 @@ private fun SiteLocksCard(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
+                            text = stringResource(R.string.site_lock_edit),
+                            style = StarveilType.label,
+                            color = StarveilColors.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                .clickable(role = Role.Button) { onEdit(row.lock) }
+                                .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
+                        )
+                        Text(
                             text = stringResource(R.string.site_lock_delete),
                             style = StarveilType.label,
                             color = StarveilColors.ink2,
@@ -1540,11 +1567,24 @@ private fun SiteLocksCard(
 private fun NewSiteLockDialog(
     profiles: List<com.justnpcx.starveil.core.model.Profile>,
     existingDomains: Set<String>,
+    initial: com.justnpcx.starveil.core.model.SiteLock? = null,
     onDismiss: () -> Unit,
     onSave: (List<String>, com.justnpcx.starveil.core.model.Profile) -> Unit,
 ) {
-    var domains by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<com.justnpcx.starveil.core.model.Profile?>(null) }
+    var domains by remember(initial) {
+        mutableStateOf(initial?.domains?.joinToString(", ").orEmpty())
+    }
+    var selected by remember(initial) {
+        mutableStateOf(
+            initial?.let { lock ->
+                profiles.firstOrNull {
+                    it.name == lock.nodeName &&
+                        it.server == lock.nodeServer &&
+                        it.port == lock.nodePort
+                }
+            },
+        )
+    }
     val parsed = domains.split(',', '\n', ' ').map { it.trim() }.filter { it.isNotEmpty() }
     val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
     val invalid = parsed.isNotEmpty() && normalized.size != parsed.size
@@ -1582,7 +1622,7 @@ private fun NewSiteLockDialog(
                     com.justnpcx.starveil.core.model.SiteLockPresets.ALL.forEach { preset ->
                         StarveilChip(
                             label = preset.label,
-                            selected = false,
+                            selected = preset.targets.all { it in normalized },
                             onClick = {
                                 domains = (parsed + preset.targets)
                                     .distinct()

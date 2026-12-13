@@ -110,6 +110,30 @@ class SiteLockViewModel @Inject constructor(
         }
     }
 
+    /** Replaces a lock's domains and node, keeping its place in the list. */
+    fun update(id: Long, domains: List<String>, node: Profile) {
+        val cleaned = domains.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleaned.isEmpty()) return
+        viewModelScope.launch {
+            applying.value = true
+            try {
+                locks.update(
+                    id,
+                    SiteLock(
+                        id = id,
+                        domains = cleaned,
+                        nodeName = node.name,
+                        nodeServer = node.server,
+                        nodePort = node.port,
+                    ),
+                )
+                reapplier.reapply()
+            } finally {
+                applying.value = false
+            }
+        }
+    }
+
     fun remove(id: Long) {
         viewModelScope.launch {
             applying.value = true

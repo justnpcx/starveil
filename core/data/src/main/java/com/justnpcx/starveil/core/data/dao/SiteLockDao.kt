@@ -20,4 +20,10 @@ interface SiteLockDao {
 
     @Query("DELETE FROM site_lock WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query(
+        "UPDATE site_lock SET domains = :domains, nodeName = :name, " +
+            "nodeServer = :server, nodePort = :port WHERE id = :id",
+    )
+    suspend fun update(id: Long, domains: String, name: String, server: String, port: Int)
 }
