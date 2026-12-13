@@ -80,8 +80,8 @@
     <string name="rules_block_ads_title">Block ads</string>
     <string name="rules_block_ads_desc">Reject advertising domains. Stacks with any preset above.</string>
     <string name="rules_lan_footnote">Local network always goes direct, in every preset above.</string>
-    <string name="rules_effective_count">%1$d rules configured (%2$d system, %3$d of yours)</string>
-    <string name="rules_effective_count_system">%1$d system rules configured</string>
+    <string name="rules_effective_count_system">%1$d system rules</string>
+    <string name="rules_effective_count_breakdown">%1$d system · %2$d of yours</string>
     <string name="rules_effective_expand">Show</string>
     <string name="rules_effective_collapse">Hide</string>
     <string name="rules_effective_ads">Advertising domains → block</string>
@@ -109,15 +109,10 @@
     <string name="rules_market_failed">Pack “%1$s” failed verification and is not in force.</string>
     <string name="rules_market_close">Close</string>
     <string name="rules_pack_ads_enhanced">Ads and telemetry</string>
-    <string name="rules_pack_ads_enhanced_desc">Advertising plus app analytics and crash reporting.</string>
     <string name="rules_pack_anti_tracking">Telemetry only</string>
-    <string name="rules_pack_anti_tracking_desc">App analytics and error reporting, without blocking ads.</string>
     <string name="rules_pack_streaming">Streaming</string>
-    <string name="rules_pack_streaming_desc">Netflix, Disney+, HBO, Spotify and games outside the mainland, through the tunnel.</string>
     <string name="rules_pack_developer">Developer</string>
-    <string name="rules_pack_developer_desc">GitHub, npm, PyPI, Docker and distro mirrors.</string>
     <string name="rules_pack_ai">AI services</string>
-    <string name="rules_pack_ai_desc">AI services outside the mainland, through the tunnel.</string>
     <string name="rules_effective_pack">%1$s → %2$s</string>
     <string name="rules_per_app_title">Per-app routing</string>
     <string name="rules_per_app_desc">Send individual apps direct, or through a specific node.</string>

@@ -75,8 +75,8 @@
     <string name="rules_block_ads_title">去广告</string>
     <string name="rules_block_ads_desc">拦截广告域名，可与上面的任一预设叠加。</string>
     <string name="rules_lan_footnote">局域网直连在以上每个模式下都生效。</string>
-    <string name="rules_effective_count">已配置 %1$d 条规则（系统 %2$d，自建 %3$d）</string>
-    <string name="rules_effective_count_system">已配置 %1$d 条系统规则</string>
+    <string name="rules_effective_count_system">%1$d 条系统规则</string>
+    <string name="rules_effective_count_breakdown">%1$d 条系统 · %2$d 条自建</string>
     <string name="rules_effective_expand">展开</string>
     <string name="rules_effective_collapse">收起</string>
     <string name="rules_effective_ads">广告域名 → 阻断</string>
@@ -103,15 +103,10 @@
     <string name="rules_market_failed">规则包「%1$s」校验失败，未生效。</string>
     <string name="rules_market_close">关闭</string>
     <string name="rules_pack_ads_enhanced">去广告增强</string>
-    <string name="rules_pack_ads_enhanced_desc">广告，加上应用遥测与崩溃上报。</string>
     <string name="rules_pack_anti_tracking">仅反跟踪</string>
-    <string name="rules_pack_anti_tracking_desc">只拦应用遥测与错误上报，不拦广告。</string>
     <string name="rules_pack_streaming">流媒体</string>
-    <string name="rules_pack_streaming_desc">Netflix、Disney+、HBO、Spotify 与海外游戏走代理。</string>
     <string name="rules_pack_developer">开发者</string>
-    <string name="rules_pack_developer_desc">GitHub、npm、PyPI、Docker 与各发行版镜像。</string>
     <string name="rules_pack_ai">AI 服务</string>
-    <string name="rules_pack_ai_desc">海外 AI 服务走代理。</string>
     <string name="rules_effective_pack">%1$s → %2$s</string>
     <string name="rules_per_app_title">分应用路由</string>
     <string name="rules_per_app_desc">让单个应用直连，或走指定节点。</string>
