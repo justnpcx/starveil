@@ -66,6 +66,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
@@ -564,14 +565,9 @@ fun RuleTestScreen(
         // ---- Rule test -----------------------------------------------------
         // First card on the page, and the input is the first thing in it: this
         // is what the page is for, and it used to sit third behind two cards.
+        StarveilGroupHeader(stringResource(R.string.diagnostics_card_check_title))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.diagnostics_card_check_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                 Text(
                     text = stringResource(R.string.rule_test_intro),
                     style = StarveilType.label,
@@ -656,14 +652,9 @@ fun RuleTestScreen(
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- Doctor --------------------------------------------------------
+        StarveilGroupHeader(stringResource(R.string.doctor_title))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.doctor_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                 Text(
                     text = stringResource(R.string.doctor_body),
                     style = StarveilType.label,
@@ -912,14 +903,9 @@ fun RuleTestScreen(
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- Services ------------------------------------------------------
+        StarveilGroupHeader(stringResource(R.string.services_title))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.services_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                 Text(
                     text = stringResource(R.string.services_body),
                     style = StarveilType.label,
@@ -991,19 +977,15 @@ fun RuleTestScreen(
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- Rule hits -----------------------------------------------------
+        StarveilGroupHeader(stringResource(R.string.diagnostics_hits_title))
         RuleHitsCard(state = hits, onReset = viewModel::resetHits)
 
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- DNS -----------------------------------------------------------
+        StarveilGroupHeader(stringResource(R.string.diagnostics_card_dns_title))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.diagnostics_card_dns_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                 Text(
                     text = stringResource(R.string.settings_dns_metrics_desc),
                     style = StarveilType.label,
@@ -1073,12 +1055,7 @@ private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.diagnostics_hits_title),
-                style = StarveilType.headline,
-                color = StarveilColors.ink,
-                modifier = Modifier.weight(1f),
-            )
+            Spacer(modifier = Modifier.weight(1f))
             if (state.hits.isNotEmpty()) {
                 StarveilTextAction(
                     text = stringResource(R.string.diagnostics_hits_reset),
