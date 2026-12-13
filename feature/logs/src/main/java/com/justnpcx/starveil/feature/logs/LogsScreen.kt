@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -143,7 +144,21 @@ fun LogsScreen(
                 body = stringResource(R.string.logs_no_matches_body),
             )
 
-            else -> LazyColumn(
+            else -> {
+                // A reader who has scrolled into the log keeps their place:
+                // new lines arrive at the top, so the index they are reading
+                // moves by exactly that many.
+                val listState = rememberLazyListState()
+                var previousCount by remember { mutableIntStateOf(state.lines.size) }
+                LaunchedEffect(state.lines.size) {
+                    val added = state.lines.size - previousCount
+                    previousCount = state.lines.size
+                    if (added > 0 && listState.firstVisibleItemIndex > 0) {
+                        listState.scrollToItem(listState.firstVisibleItemIndex + added)
+                    }
+                }
+                LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 // No row rules and no spacing between lines: the line height is
                 // the rhythm, and a divider every 19dp would be a stripe.
@@ -157,8 +172,9 @@ fun LogsScreen(
                 // Keyed on the line's own id. A key built from the timestamp and
                 // the text is not unique — sing-box can log the same line twice
                 // in one millisecond — and a duplicate key throws.
-                items(state.lines, key = { it.seq }) { line ->
-                    LogRow(line)
+                    items(state.lines, key = { it.seq }) { line ->
+                        LogRow(line)
+                    }
                 }
             }
         }
