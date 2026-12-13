@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -51,7 +50,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
  *
  * Cards do not nest. A card inside a card is two edges for one grouping, and
  * the inner one always looks like a mistake. A smaller object inside a card is
- * a [StarveilInnerCard] or a tinted block, not a second card.
+ * a tinted block, not a second card.
  */
 /** The three faces a card may wear. A tinted card is still a card, not a new colour. */
 enum class CardTone { BASE, SELECTED, HIGHLIGHT, ACCENT }

@@ -1,7 +1,6 @@
 package com.justnpcx.starveil.feature.dashboard
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.justnpcx.starveil.core.data.preferences.ConnectionTarget
 import com.justnpcx.starveil.core.data.preferences.ExitSnapshot
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
@@ -20,7 +19,6 @@ import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.STICKINESS_MARGIN
 import com.justnpcx.starveil.core.model.pickerPolicySummary
-import com.justnpcx.starveil.core.model.RecommendationReason
 import com.justnpcx.starveil.core.model.RoutePreset
 import com.justnpcx.starveil.core.model.WEIGHT_FULL
 import com.justnpcx.starveil.core.model.displayName

@@ -35,22 +35,3 @@ enum class NodeSelectionMode {
             entries.firstOrNull { it.name == value } ?: AUTO
     }
 }
-/**
- * Three text sizes.
- *
- * A multiplier on the type scale rather than a second scale: every token keeps
- * its shape and only the size moves, so a screen that fits at standard still
- * fits at large — and the one layout that cannot give (the home page's
- * one-screen promise) is allowed to scroll rather than to clip a word.
- */
-enum class FontScale(val factor: Float) {
-    STANDARD(1f),
-    LARGE(1.08f),
-    LARGEST(1.16f),
-    ;
-
-    companion object {
-        fun fromStorage(value: String?): FontScale =
-            entries.firstOrNull { it.name == value } ?: STANDARD
-    }
-}

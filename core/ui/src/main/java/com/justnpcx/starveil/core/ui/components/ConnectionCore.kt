@@ -1,17 +1,12 @@
 package com.justnpcx.starveil.core.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,7 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -46,7 +40,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -60,16 +53,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilBrand
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** Connection states. The core's visuals are a pure function of this state. */
 enum class ConnectionState {
@@ -136,11 +124,13 @@ fun ConnectionCore(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val animationsEnabled = rememberAnimationsEnabled()
-    val live = resumed && animationsEnabled
+    // The theme already observes the system's animation scales and provides
+    // the result; reading the local is what keeps this component from opening
+    // a second content observer of its own.
+    val animations = LocalAnimationsEnabled.current
+    val live = resumed && animations
     val spinning = live && (state == ConnectionState.CONNECTING || busy)
     val alive = live && (state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING || busy)
-    val animations = LocalAnimationsEnabled.current
 
     // Connecting: the bright arc that travels around the ring.
     val spin = remember { Animatable(0f) }

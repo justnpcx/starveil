@@ -8,7 +8,6 @@ import com.justnpcx.starveil.core.data.update.UpdateDownloadPort
 import com.justnpcx.starveil.core.data.update.UpdateInfo
 import com.justnpcx.starveil.core.data.preferences.ConnectionTarget
 import com.justnpcx.starveil.core.data.crypto.LocalApiTokenStore
-import com.justnpcx.starveil.core.data.geo.DnsMetrics
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
 import com.justnpcx.starveil.core.data.repository.GroupRepository
 import com.justnpcx.starveil.core.data.repository.ProfileRepository

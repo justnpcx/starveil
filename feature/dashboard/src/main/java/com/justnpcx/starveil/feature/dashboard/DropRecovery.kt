@@ -10,7 +10,6 @@ import com.justnpcx.starveil.core.model.AutoPick
 import com.justnpcx.starveil.core.model.NodeCandidate
 import com.justnpcx.starveil.core.model.NodePicker
 import com.justnpcx.starveil.core.model.NodeRecommendation
-import com.justnpcx.starveil.core.model.NodeRegion
 import com.justnpcx.starveil.core.model.NodeRegions
 import com.justnpcx.starveil.core.model.decide
 import com.justnpcx.starveil.core.model.nodeHealthOf

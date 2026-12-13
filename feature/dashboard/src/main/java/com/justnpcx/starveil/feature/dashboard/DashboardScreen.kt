@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.VpnService
 import android.provider.Settings
 import com.justnpcx.starveil.feature.dashboard.power.PowerAction
-import com.justnpcx.starveil.feature.dashboard.power.PowerFace
 import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
 import com.justnpcx.starveil.feature.dashboard.power.PowerState
 import com.justnpcx.starveil.feature.dashboard.power.resolvePowerFace
@@ -18,27 +17,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -57,21 +44,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.justnpcx.starveil.core.data.preferences.ExitSnapshot
-import com.justnpcx.starveil.core.kernel.TrafficStats
-import com.justnpcx.starveil.core.model.NodeHealth
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.model.RecommendationReason
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
@@ -80,24 +59,13 @@ import com.justnpcx.starveil.core.ui.components.ConnectionCore
 import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.ui.components.ConnectionState
-import com.justnpcx.starveil.core.ui.components.StarveilCard
-import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
-import com.justnpcx.starveil.core.ui.icons.StarveilIcons
-import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
-import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.rememberNetworkAvailable
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.round
-import kotlin.math.roundToInt
 
 /**
  * Dashboard — the cockpit. Tap the core to connect/disconnect.
@@ -537,69 +505,6 @@ internal fun exitCardMode(
     hasLast -> ExitCardMode.LAST
     else -> ExitCardMode.NONE
 }
-
-/**
- * The exit, in every state, as one figure.
- *
- * The address is the page's proof that traffic leaves where it should, so it
- * gets the size. The round trip and the session age are one line beneath it:
- * they answer "is it good right now", which is a caption to the address rather
- * than three equal facts. A stopped tunnel shows the last session's address in
- * secondary ink under a clock, never the live block's grammar — the two must
- * not be mistakable at a glance.
- */
-
-/** The live marker on the IP block: a lit dot and the word. */
-
-/** A session's age, as the block says it: minutes under an hour, then h/m. */
-
-/**
- * The clock the session block reads. Fifteen seconds is enough for a figure
- * that only changes once a minute, and it keeps the ticker off the frame path.
- */
-
-
-
-
-/** One labelled fact on the exit card: the name on the left, the value right. */
-@Composable
-private fun ExitRow(
-    label: String,
-    value: String,
-    muted: Boolean = false,
-    padding: Dp = StarveilSpacing.lg,
-    rowPadding: Dp = StarveilSpacing.md,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = padding, vertical = rowPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = StarveilType.label,
-            color = StarveilColors.ink2,
-            maxLines = 1,
-        )
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
-        Text(
-            text = value,
-            style = StarveilType.tech,
-            // Grey is the text's colour, not the card's opacity: a 45% card
-            // fade made the latency unreadable on device.
-            color = if (muted) StarveilColors.ink2 else StarveilColors.ink,
-            // Two lines only when a large font makes one impossible: an
-            // ellipsised clock is a clipped clock, and the session time is the
-            // row's whole point. At the standard size this never wraps.
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
 
 /**
  * A notice as the user reads it.
