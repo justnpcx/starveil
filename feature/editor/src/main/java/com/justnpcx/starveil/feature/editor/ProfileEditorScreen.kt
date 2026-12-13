@@ -40,7 +40,12 @@ import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -274,7 +279,6 @@ private fun BasicFields(
     errors: Map<EditorField, EditorError>,
     onChange: (EditorForm) -> Unit,
 ) {
-    Section(stringResource(R.string.editor_section_basic))
     Field(
         label = R.string.editor_field_name,
         value = form.name,
@@ -638,18 +642,46 @@ private fun Field(
 ) {
     // The focus target is looked up from the label, so a field can be scrolled
     // to and focused without threading a requester through every call site.
-    val requester = fieldFor(label)?.let { LocalFieldFocus.current[it] }
+    val field = fieldFor(label)
+    val requester = field?.let { LocalFieldFocus.current[it] }
+    // The keyboard should match the value: a port is digits, and a password
+    // is masked. Everything else keeps the text keyboard.
+    val numeric = field in NUMERIC_FIELDS
+    val secret = field in SECRET_FIELDS
     StarveilTextField(
         value = value,
         onValueChange = onValueChange,
         label = stringResource(label),
         isError = error != null,
         supportingText = error?.let { stringResource(it.messageRes()) },
+        visualTransformation = if (secret) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text,
+            imeAction = ImeAction.Next,
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier),
     )
 }
+
+private val NUMERIC_FIELDS = setOf(
+    EditorField.PORT,
+    EditorField.ALTER_ID,
+    EditorField.UP_MBPS,
+    EditorField.DOWN_MBPS,
+    EditorField.WG_PEER_PORT,
+    EditorField.WG_MTU,
+)
+
+private val SECRET_FIELDS = setOf(
+    EditorField.PASSWORD,
+    EditorField.OBFS_PASSWORD,
+)
 
 /** Which field a given label renders, for the focus lookup. */
 private fun fieldFor(label: Int): EditorField? = when (label) {
@@ -887,7 +919,11 @@ private fun <T> ChipRow(
     onSelect: (T) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        // A chip row can be longer than the card: scroll it rather than clip
+        // the last option at the card's edge.
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
     ) {
         options.forEach { option ->
