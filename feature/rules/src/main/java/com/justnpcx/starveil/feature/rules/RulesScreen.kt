@@ -403,7 +403,14 @@ private fun RuleMarketDialog(
                     )
                 }
                 packs.forEach { pack ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Switch) {
+                                onToggle(pack.id, pack.id !in subscribed)
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = packTitle(LocalContext.current, pack.id),
@@ -481,12 +488,17 @@ private fun RuleRow(
             .background(if (highlighted) StarveilColors.selBg else Color.Transparent),
     ) {
         Row(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.md,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.xs,
-            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                // The row toggles; the edit and delete actions stay their own
+                // controls below it.
+                .clickable(role = Role.Switch) { onToggle(!rule.enabled) }
+                .padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.md,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.xs,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1089,12 +1101,17 @@ private fun RuleSetsCard(
         }
         StarveilDivider(startInset = StarveilSpacing.lg)
         Row(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.md,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
-            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                // The whole row toggles: a switch is a state readout, not the
+                // only place a finger may land.
+                .clickable(role = Role.Switch) { onToggleAds(!blockAds) }
+                .padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.md,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.md,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
