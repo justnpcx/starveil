@@ -35,6 +35,7 @@
     <string name="hub_connections_sub">谁连了哪里、命中哪条规则、走的哪个节点</string>
     <string name="hub_export_title">导出完整诊断包</string>
     <string name="hub_export_sub">版本、内核、DNS 统计、泄漏自检与最近日志，分享前先预览</string>
+    <string name="hub_export_building">正在生成诊断包…</string>
     <string name="hub_scenes_sub">自动化预设与场景切换</string>
     <string name="hub_logs_sub">连接日志与最近流向</string>
     <string name="hub_diagnostics_title">诊断自检</string>

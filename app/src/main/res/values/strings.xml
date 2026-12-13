@@ -44,6 +44,7 @@
     <string name="hub_connections_sub">Who connected where, and which rule matched</string>
     <string name="hub_export_title">Export full bundle</string>
     <string name="hub_export_sub">Version, kernel, DNS stats, leak check and recent logs, previewed before sharing</string>
+    <string name="hub_export_building">Building the bundle…</string>
     <string name="hub_scenes_sub">Presets and scene switching</string>
     <string name="hub_logs_sub">Log and recent flows</string>
     <string name="hub_diagnostics_title">Diagnostics</string>

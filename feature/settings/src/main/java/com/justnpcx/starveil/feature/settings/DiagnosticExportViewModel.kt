@@ -50,8 +50,16 @@ class DiagnosticExportViewModel @Inject constructor(
     /** The text to preview, or null while nothing has been built. */
     val bundle: StateFlow<String?> = _bundle.asStateFlow()
 
+    private val _building = MutableStateFlow(false)
+
+    /** True while the bundle is being assembled, so the row can say so. */
+    val building: StateFlow<Boolean> = _building.asStateFlow()
+
     fun build(appVersion: String) {
+        if (_building.value) return
         viewModelScope.launch {
+            _building.value = true
+            try {
             val nodeList = profiles.observeAll().first()
             val groupList = groups.observeAll().first()
             val ruleList = rules.observeAllOrdered().first()
@@ -93,6 +101,9 @@ class DiagnosticExportViewModel @Inject constructor(
                 },
             )
             _bundle.value = DiagnosticBundle.build(input)
+            } finally {
+                _building.value = false
+            }
         }
     }
 
