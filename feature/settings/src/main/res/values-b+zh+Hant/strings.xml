@@ -344,6 +344,7 @@
     <string name="doctor_kernel_unknown_cause">核心沒有給出原因</string>
 
     <string name="doctor_remedy_restart">重啟核心</string>
+    <string name="doctor_remedy_manual">待辦</string>
     <string name="doctor_remedy_open_date">開啟日期與時間設定</string>
     <string name="doctor_remedy_sign_in">登入網路</string>
     <string name="doctor_remedy_edit_node">檢查節點位址與憑證</string>
