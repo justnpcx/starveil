@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.41] — 2026-12-13
+
 ### Changed
 
 - **The home page is a bento grid.** Four tiles and a chips row replace the
