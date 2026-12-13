@@ -300,9 +300,11 @@ internal fun UsageTile(
                     ),
                 )
                 else -> Text(
+                    // No header and no baseline yet: say that the reading is
+                    // missing. A bare dash is a value that looks measured.
                     text = todayUsed?.let {
                         stringResource(R.string.dashboard_usage_today, formatBytes(it))
-                    } ?: "—",
+                    } ?: stringResource(R.string.dashboard_usage_today_none),
                     style = StarveilType.numInline,
                     color = StarveilColors.ink,
                     maxLines = 1,
