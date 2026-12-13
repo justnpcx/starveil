@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,14 +42,16 @@ fun StarveilButton(
     modifier: Modifier = Modifier,
     secondary: Boolean = false,
     enabled: Boolean = true,
-    /** A form's confirm action: selBg fill, selInk label. */
+    /** A form's confirm action: selBg fill, selInk label, 52dp tall. */
     confirm: Boolean = false,
+    /** A half-card button: 15dp corners rather than a capsule. */
+    wide: Boolean = false,
 ) {
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = CircleShape,
+        modifier = modifier.heightIn(min = if (confirm) 52.dp else 48.dp),
+        shape = if (wide) RoundedCornerShape(15.dp) else CircleShape,
         color = when {
             !enabled -> StarveilColors.segBg
             confirm -> StarveilColors.selBg
@@ -71,11 +74,14 @@ fun StarveilButton(
     ) {
         Box(
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = if (confirm) 52.dp else 48.dp)
                 .padding(horizontal = StarveilSpacing.xl, vertical = StarveilSpacing.md),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = text, style = StarveilType.label)
+            Text(
+                text = text,
+                style = if (confirm) StarveilType.button else StarveilType.label,
+            )
         }
     }
 }

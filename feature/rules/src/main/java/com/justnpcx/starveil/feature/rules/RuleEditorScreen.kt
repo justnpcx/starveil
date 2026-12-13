@@ -243,12 +243,14 @@ fun RuleEditorScreen(
             StarveilButton(
                 text = stringResource(R.string.rules_cancel),
                 secondary = true,
+                wide = true,
                 onClick = { close() },
                 modifier = Modifier.weight(1f),
             )
             StarveilButton(
                 text = stringResource(R.string.rules_save),
                 confirm = true,
+                wide = true,
                 enabled = !unavailable,
                 onClick = { save() },
                 modifier = Modifier.weight(1f),

@@ -92,6 +92,19 @@ object StarveilType {
         lineHeight = 21.sp,
     )
 
+    /**
+     * A primary button's label.
+     *
+     * One step above [label]: the confirm action is the one thing a form is
+     * for, and it carries the only 15sp text in the system.
+     */
+    val button = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+    )
+
     /** The line under a heading. */
     val label = TextStyle(
         fontFamily = SansFamily,
