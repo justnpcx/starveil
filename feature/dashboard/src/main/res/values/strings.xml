@@ -115,7 +115,7 @@
 
     <!-- G1 bento tiles -->
     <string name="dashboard_tile_usage">Subscription</string>
-    <string name="dashboard_tile_session">Connected</string>
+    <string name="dashboard_tile_session">Session</string>
     <string name="dashboard_tile_switch">Switch ›</string>
     <string name="dashboard_usage_gathering">Gathering…</string>
     <string name="dashboard_usage_none">No quota reported</string>
@@ -136,6 +136,9 @@
     <string name="dashboard_exit_last_short">last session</string>
     <string name="dashboard_ip_copied">IP copied</string>
     <string name="dashboard_chip_untested">—</string>
+    <string name="dashboard_traffic_down">Down</string>
+    <string name="dashboard_traffic_up">Up</string>
+    <string name="dashboard_traffic_total">Total %1$s</string>
     <string name="dashboard_picker_manual_sub">Manual pick now; tap to go back to auto</string>
     <string name="dashboard_picker_auto_sub">Picked by latency automatically</string>
     <string name="dashboard_picker_auto_sub_named">Picked by latency — %1$s · %2$d ms</string>
