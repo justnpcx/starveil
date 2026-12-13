@@ -379,7 +379,6 @@ fun RulesScreen(
             onDismiss = { showAllFlow = false },
             // Reserved for Tap-to-Route (docs/16): the row is already the
             // target, so the gesture does not have to be invented later.
-            onRecordClick = { },
         )
     }
 }
@@ -764,14 +763,13 @@ private fun FlowGroupRow(group: FlowGroup) {
  * unreadable, so while the list is scrolling it shows the snapshot taken when
  * the scroll began and picks the live feed back up when it stops.
  *
- * Rows are already clickable; the handler is empty until Tap-to-Route lands
- * (docs/16), so the gesture does not have to be retrofitted later.
+ * Rows are not clickable: Tap-to-Route (docs/16) has not landed, and a row
+ * that ripples and does nothing is worse than a row that is plainly text.
  */
 @Composable
 private fun AllFlowDialog(
     records: List<FlowRecord>,
     onDismiss: () -> Unit,
-    onRecordClick: (FlowRecord) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     Dialog(
@@ -870,7 +868,7 @@ private fun AllFlowDialog(
                         ),
                     ) {
                         items(filtered, key = { it.connectionId }) { record ->
-                            DenseFlowRow(record, onClick = { onRecordClick(record) })
+                            DenseFlowRow(record)
                         }
                     }
                 }
@@ -881,11 +879,10 @@ private fun AllFlowDialog(
 
 /** One line: time, what was asked for, which rule, where it went. */
 @Composable
-private fun DenseFlowRow(record: FlowRecord, onClick: () -> Unit) {
+private fun DenseFlowRow(record: FlowRecord) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
