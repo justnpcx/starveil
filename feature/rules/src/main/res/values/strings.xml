@@ -53,6 +53,8 @@
     <string name="rules_discard_keep">Keep editing</string>
     <string name="rules_editor_unavailable">This rule is no longer here.</string>
     <string name="rules_field_value">Match value</string>
+    <string name="rules_mode_group">Mode</string>
+    <string name="rules_ruleset_group">Rule sets</string>
     <string name="rules_more">More settings</string>
     <string name="rules_cancel">Cancel</string>
     <string name="rules_new">New rule</string>

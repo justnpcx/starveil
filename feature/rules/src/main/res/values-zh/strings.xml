@@ -50,6 +50,8 @@
     <string name="rules_discard_keep">继续编辑</string>
     <string name="rules_editor_unavailable">这条规则已不存在。</string>
     <string name="rules_field_value">匹配值</string>
+    <string name="rules_mode_group">模式</string>
+    <string name="rules_ruleset_group">规则集</string>
     <string name="rules_more">更多设置</string>
     <string name="rules_cancel">取消</string>
     <string name="rules_new">新建规则</string>

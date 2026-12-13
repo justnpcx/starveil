@@ -202,12 +202,18 @@ fun RulesScreen(
                 // One card per question: what the policy is, what it routes
                 // by, and where the rest of the entries live. The mega-card
                 // this replaces made six subjects one screenful of rows.
+                item(key = "mode-header") {
+                    GroupTitle(stringResource(R.string.rules_mode_group))
+                }
                 item(key = PRESET_KEY) {
                     ModeCard(
                         preset = state.preset,
                         failed = state.ruleSetFailure != null,
                         onSelect = viewModel::setPreset,
                     )
+                }
+                item(key = "rulesets-header") {
+                    GroupTitle(stringResource(R.string.rules_ruleset_group))
                 }
                 item(key = "rule-sets") {
                     RuleSetsCard(
@@ -217,6 +223,9 @@ fun RulesScreen(
                         ruleSetStatus = ruleSetStatus,
                         onCheckRuleSets = viewModel::checkRuleSets,
                     )
+                }
+                item(key = "more-header") {
+                    GroupTitle(stringResource(R.string.rules_more))
                 }
                 item(key = "more") {
                     MoreCard(
@@ -1263,6 +1272,22 @@ private fun EntryRow(
             )
         }
     }
+}
+
+/**
+ * A group caption above a card.
+ *
+ * The list already owns the 24dp page margin, so this caption only adds the
+ * air above it; the list's own 12dp gap is what separates it from the card.
+ */
+@Composable
+private fun GroupTitle(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = StarveilType.tech,
+        color = StarveilColors.ink2,
+        modifier = Modifier.padding(top = StarveilSpacing.lg),
+    )
 }
 
 /**
