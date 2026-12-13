@@ -114,7 +114,7 @@ fun ProfileEditorScreen(
                     type.displayName(),
                 ),
                 color = StarveilColors.ink,
-                modifier = Modifier.padding(padding).padding(StarveilSpacing.lg),
+                modifier = Modifier.padding(padding).padding(StarveilSpacing.pageMargin),
             )
             return@Scaffold
         }
@@ -131,7 +131,7 @@ fun ProfileEditorScreen(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(StarveilSpacing.lg),
+                        .padding(StarveilSpacing.pageMargin),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                 ) {
                     // One card per question, like the rest of the app: quick
@@ -846,7 +846,7 @@ private fun SaveBar(missing: EditorField?, saving: Boolean, onSave: () -> Unit) 
             .fillMaxWidth()
             .background(StarveilColors.card)
             .navigationBarsPadding()
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
+            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
     ) {

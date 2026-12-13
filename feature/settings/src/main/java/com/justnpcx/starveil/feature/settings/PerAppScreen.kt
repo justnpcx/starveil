@@ -101,7 +101,7 @@ fun PerAppScreen(
                     text = stringResource(R.string.per_app_empty),
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
-                    modifier = Modifier.padding(StarveilSpacing.lg),
+                    modifier = Modifier.padding(StarveilSpacing.pageMargin),
                 )
 
                 else -> {
@@ -126,7 +126,7 @@ fun PerAppScreen(
                                 )
                             }
                             item(key = "configured") {
-                                StarveilCard {
+                                StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
                                     configured.forEachIndexed { index, app ->
                                         if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
                                         AppRow(
@@ -142,7 +142,7 @@ fun PerAppScreen(
                             GroupLabel(text = stringResource(R.string.per_app_group_all))
                         }
                         item(key = "all") {
-                            StarveilCard {
+                            StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
                                 others.forEachIndexed { index, app ->
                                     if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
                                     AppRow(
