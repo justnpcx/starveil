@@ -46,4 +46,14 @@ object StarveilSpacing {
 
     /** The air a page keeps between its last row and the bar. */
     val navContentInset = 12.dp
+
+    /**
+     * The only two gaps allowed between cards.
+     *
+     * [cardGap] is between two cards of the same group; [groupGap] is from a
+     * group's last card to the next group's first card. A screen that wants a
+     * third value is a screen with a grouping problem, not a spacing one.
+     */
+    val cardGap = 12.dp
+    val groupGap = 40.dp
 }
