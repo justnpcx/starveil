@@ -75,7 +75,12 @@ fun KeepAliveScreen() {
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(StarveilSpacing.lg),
+                .padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.lg,
+                    bottom = StarveilSpacing.lg,
+                ),
             verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
         ) {
             Text(
