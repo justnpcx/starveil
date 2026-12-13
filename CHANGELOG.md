@@ -138,6 +138,18 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ### Fixed
 
+- **The switch sheet's rows are inset again.** The shared node list has no
+  margin of its own, so the home picker's rows ran edge to edge and the
+  latency pill sat on the screen border. The picker pads the list the way the
+  rows used to pad themselves.
+- **Tiles keep their text at a large system font.** Labels ellipsize instead
+  of cutting mid-word, the session clock and the quota number shrink to fit,
+  and the node name and exit address budget their room by the font scale —
+  at 1.3× "Subscription", "Connected" and the seconds column were being cut.
+- **Global direct no longer claims a dead node.** With the preset that
+  forwards nothing, silence is the preset working; the "connected, but
+  nothing has gone through" warning now only fires when the tunnel is meant
+  to carry traffic.
 - **The service check measures the tunnel, not the phone.** Its requests now
   leave through the kernel's loopback SOCKS inbound, and the button is disabled
   while nothing is connected. Before, the app's own sockets were outside its

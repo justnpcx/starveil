@@ -1149,6 +1149,10 @@ class DashboardViewModel @Inject constructor(
      */
     private fun startTrafficWatch() {
         trafficWatchJob?.cancel()
+        // Under Global direct nothing is *supposed* to go through the node, so
+        // silence is the preset working rather than a node failing — the
+        // "connected, but nothing has gone through" warning must not fire.
+        if (_uiState.value.presetDirect) return
         trafficWatch.arm(System.currentTimeMillis())
         trafficWatchJob = scope.launch {
             while (isActive && trafficWatch.isArmed) {
