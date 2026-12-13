@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateBounds
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -46,6 +48,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -61,6 +64,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -129,6 +133,7 @@ import kotlinx.coroutines.flow.drop
  * goes. With no rules everything falls through to the proxy (the route's
  * `final`), which is the honest default for a proxy client.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun RulesScreen(
     /** Opens the per-app routing screen, which lives with the other settings. */
@@ -249,37 +254,55 @@ fun RulesScreen(
                 } else {
                     // The user's own rules are one list, so they are one card.
                     // A card per rule was a stack of boxes with a box inside.
+                    // animateBounds rather than LazyColumn's animateItem: the
+                    // rows stay in this card, and the lookahead scope still
+                    // gives each one a position to slide from when it moves.
                     item(key = "rules") {
-                        StarveilCard(modifier = Modifier.animateContentSize()) {
-                            state.rules.forEachIndexed { index, rule ->
-                                if (index > 0) {
-                                    StarveilDivider(startInset = StarveilSpacing.lg)
+                        LookaheadScope {
+                            StarveilCard(modifier = Modifier.animateContentSize()) {
+                                state.rules.forEachIndexed { index, rule ->
+                                    if (index > 0) {
+                                        key("divider-${rule.id}") {
+                                            StarveilDivider(
+                                                modifier = Modifier.animateBounds(this@LookaheadScope),
+                                                startInset = StarveilSpacing.lg,
+                                            )
+                                        }
+                                    }
+                                    key(rule.id) {
+                                        RuleRow(
+                                            modifier = Modifier.animateBounds(this@LookaheadScope),
+                                            rule = rule,
+                                            position = index + 1,
+                                            hits = state.hitsFor(rule),
+                                            highlighted = rule.id == highlight,
+                                            canMoveUp = index > 0,
+                                            canMoveDown = index < state.rules.lastIndex,
+                                            onToggle = { viewModel.setEnabled(rule, it) },
+                                            onEdit = { onOpenRuleEditor(rule.id) },
+                                            onDelete = { pendingDelete = rule },
+                                            onMoveUp = { viewModel.move(rule, up = true) },
+                                            onMoveDown = { viewModel.move(rule, up = false) },
+                                            onMoveTop = { viewModel.moveToTop(rule) },
+                                            onMoveBottom = { viewModel.moveToBottom(rule) },
+                                        )
+                                    }
                                 }
-                                RuleRow(
-                                    rule = rule,
-                                    position = index + 1,
-                                    hits = state.hitsFor(rule),
-                                    highlighted = rule.id == highlight,
-                                    canMoveUp = index > 0,
-                                    canMoveDown = index < state.rules.lastIndex,
-                                    onToggle = { viewModel.setEnabled(rule, it) },
-                                    onEdit = { onOpenRuleEditor(rule.id) },
-                                    onDelete = { pendingDelete = rule },
-                                    onMoveUp = { viewModel.move(rule, up = true) },
-                                    onMoveDown = { viewModel.move(rule, up = false) },
-                                    onMoveTop = { viewModel.moveToTop(rule) },
-                                    onMoveBottom = { viewModel.moveToBottom(rule) },
+                                // The rule that is always there and never shown as a
+                                // row: whatever falls through every rule above goes
+                                // to the preset's own action. Without it the list
+                                // reads as if unmatched traffic vanished.
+                                key("divider-fallback") {
+                                    StarveilDivider(
+                                        modifier = Modifier.animateBounds(this@LookaheadScope),
+                                        startInset = StarveilSpacing.lg,
+                                    )
+                                }
+                                FallbackRow(
+                                    position = state.rules.size + 1,
+                                    action = state.fallbackAction(),
                                 )
                             }
-                            // The rule that is always there and never shown as a
-                            // row: whatever falls through every rule above goes
-                            // to the preset's own action. Without it the list
-                            // reads as if unmatched traffic vanished.
-                            StarveilDivider(startInset = StarveilSpacing.lg)
-                            FallbackRow(
-                                position = state.rules.size + 1,
-                                action = state.fallbackAction(),
-                            )
                         }
                     }
                 }
@@ -458,6 +481,7 @@ private fun packTitle(context: android.content.Context, id: String): String {
 
 @Composable
 private fun RuleRow(
+    modifier: Modifier = Modifier,
     rule: Rule,
     position: Int,
     /** Matches in the current window; 0 is a fact, not "unknown". */
@@ -477,7 +501,7 @@ private fun RuleRow(
     val animations = LocalAnimationsEnabled.current
     val haptics = LocalHapticFeedback.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(StarveilShapes.card)
             .background(if (highlighted) StarveilColors.selBg else Color.Transparent),
