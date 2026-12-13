@@ -1853,14 +1853,25 @@ private fun NodeCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (selected) StarveilSelectedBadge(size = 16.dp)
-                if (profile.favorite) {
-                    CardIconButton(
-                        icon = StarveilIcons.Star,
-                        contentDescription = stringResource(R.string.profiles_favorite_remove),
-                        onClick = onFavorite,
-                        tint = StarveilColors.hubSettings.ink,
-                    )
-                }
+                // The star is on every row, filled or not: an action that
+                // only appears after it has been used is an action nobody
+                // finds.
+                CardIconButton(
+                    icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
+                    contentDescription = stringResource(
+                        if (profile.favorite) {
+                            R.string.profiles_favorite_remove
+                        } else {
+                            R.string.profiles_favorite_add
+                        },
+                    ),
+                    onClick = onFavorite,
+                    tint = if (profile.favorite) {
+                        StarveilColors.hubSettings.ink
+                    } else {
+                        StarveilColors.ink3
+                    },
+                )
                 CardIconButton(
                     icon = StarveilIcons.More,
                     contentDescription = stringResource(R.string.profiles_node_actions),

@@ -118,6 +118,9 @@
     <string name="profiles_search_hint">搜尋名稱或位址</string>
     <string name="profiles_search_clear">清除搜尋</string>
     <string name="profiles_no_search_title">沒有匹配的節點</string>
+    <string name="profiles_clear_search">清除搜尋</string>
+    <string name="profiles_copy_address">複製位址</string>
+    <string name="profiles_copied">已複製</string>
     <string name="profiles_no_search_body">沒有節點的名稱或位址包含「%1$s」。</string>
     <string name="profiles_no_matches_title">該分組內沒有節點</string>
     <string name="profiles_usage_of">已用 %1$s / %2$s</string>
