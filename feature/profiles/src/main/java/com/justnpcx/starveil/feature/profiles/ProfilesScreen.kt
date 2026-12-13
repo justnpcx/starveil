@@ -656,6 +656,7 @@ fun ProfilesScreen(
                             )
                             is NodeGridEntry.Card -> NodeCard(
                                 profile = entry.profile,
+                                nameSuffix = disambiguators[entry.profile.id],
                                 health = state.health[entry.profile.id],
                                 selected = entry.profile.id == state.selectedId,
                                 highlighted = entry.profile.id == highlightedNode,
@@ -1363,6 +1364,8 @@ private fun looksImportable(text: String): Boolean =
  */
 @Composable
 private fun ProfilesMessage.text(): String = when (this) {
+    is ProfilesMessage.AutoPicked ->
+        stringResource(R.string.profiles_auto_picked, name)
     is ProfilesMessage.AddedNode -> stringResource(R.string.profiles_msg_added, name)
     is ProfilesMessage.ImportedNodes ->
         if (dropped == 0) {
@@ -1671,7 +1674,7 @@ private fun AutoCard(
     val auto = mode == NodeSelectionMode.AUTO
     val sub = when {
         !auto -> stringResource(R.string.profiles_auto_manual)
-        currentLabel == null -> stringResource(R.string.profiles_auto_current_none)
+        currentLabel == null -> stringResource(R.string.profiles_auto_picking)
         currentMs != null -> stringResource(R.string.profiles_auto_current, currentLabel, currentMs)
         else -> stringResource(R.string.profiles_auto_current_plain, currentLabel)
     }
@@ -1794,6 +1797,8 @@ private fun GroupSectionHeader(
 @Composable
 private fun NodeCard(
     profile: Profile,
+    /** ":443", "VLESS" or "#2" when another row would read the same. */
+    nameSuffix: String? = null,
     health: NodeHealth?,
     selected: Boolean,
     highlighted: Boolean,
@@ -1839,7 +1844,7 @@ private fun NodeCard(
                     ink = profile.type.protocolTextColor(),
                 )
                 Text(
-                    text = profile.name,
+                    text = profile.name + nameSuffix.orEmpty(),
                     style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                     maxLines = 1,

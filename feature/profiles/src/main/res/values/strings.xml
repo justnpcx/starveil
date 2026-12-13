@@ -244,6 +244,8 @@
     <string name="profiles_auto_title">Auto — fastest</string>
     <string name="profiles_auto_manual">Tap to go back to auto</string>
     <string name="profiles_auto_current_none">No node picked yet</string>
+    <string name="profiles_auto_picking">Picks the fastest node</string>
+    <string name="profiles_auto_picked">Auto picked %1$s</string>
     <string name="profiles_auto_current">Now: %1$s · %2$d ms</string>
     <string name="profiles_auto_current_plain">Now: %1$s</string>
     <string name="profiles_auto_on">Automatic selection on</string>

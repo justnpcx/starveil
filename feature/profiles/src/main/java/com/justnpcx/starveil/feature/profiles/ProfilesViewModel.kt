@@ -153,6 +153,9 @@ sealed interface ProfilesMessage {
     /** A deleted or refreshed-away front was cleared, and the exit is direct now. */
     data class FrontInvalidated(val exitName: String) : ProfilesMessage
 
+    /** The automatic pick ran, so a tap on Auto is never silent. */
+    data class AutoPicked(val name: String) : ProfilesMessage
+
     /** Nothing in the node names could be recognised as a region. */
     data object NoRegionsFound : ProfilesMessage
 

@@ -234,6 +234,8 @@
     <string name="profiles_auto_title">自動選最快</string>
     <string name="profiles_auto_manual">點按切回自動選擇</string>
     <string name="profiles_auto_current_none">尚未選取節點</string>
+    <string name="profiles_auto_picking">自動挑選最快的節點</string>
+    <string name="profiles_auto_picked">已自動選擇 %1$s</string>
     <string name="profiles_auto_current">目前：%1$s · %2$d ms</string>
     <string name="profiles_auto_current_plain">目前：%1$s</string>
     <string name="profiles_auto_on">已啟用自動選擇</string>
