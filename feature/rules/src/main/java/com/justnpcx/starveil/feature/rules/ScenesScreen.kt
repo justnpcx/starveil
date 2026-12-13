@@ -6,6 +6,11 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -499,7 +504,17 @@ private fun SceneSheet(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sheet,
-        dragHandle = null,
+        dragHandle = {
+            // A sheet that fills 94% of the screen needs a grip: the title
+            // alone does not say it can be pulled down.
+            Box(
+                modifier = Modifier
+                    .padding(top = StarveilSpacing.sm, bottom = StarveilSpacing.xs)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(StarveilColors.ink3.copy(alpha = 0.35f)),
+            )
+        },
     ) {
         Column(
             modifier = Modifier
@@ -544,7 +559,6 @@ private fun SceneSheet(
                         label = stringResource(R.string.scenes_trigger_wifi),
                         selected = !mobile,
                         onClick = { mobile = false },
-                        enabled = ssidReadable,
                         surface = ChipSurface.Dialog,
                     )
                     StarveilChip(
