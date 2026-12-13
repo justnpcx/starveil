@@ -82,6 +82,8 @@ import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.EmptyState
@@ -180,6 +182,11 @@ fun RulesScreen(
                 context.getString(R.string.rules_market_failed, packTitle(context, packFailure.id)),
             )
         }
+    }
+
+    if (state.loading) {
+        RulesLoadingState()
+        return
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -957,6 +964,48 @@ internal fun actionLabel(action: RuleAction): String = stringResource(
         RuleAction.BLOCK -> R.string.rules_action_block
     },
 )
+
+/**
+ * The first frame: the page's three cards, drawn as blocks.
+ *
+ * Rendering the real cards while the database is still opening showed a
+ * policy and a rule set the kernel had not been told about yet — a fake state
+ * that lasted a frame and was indistinguishable from the real one.
+ */
+@Composable
+private fun RulesLoadingState() {
+    val alpha = rememberSkeletonAlpha()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+    ) {
+        StarveilCard {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                StarveilSkeletonBlock(alpha, Modifier.width(120.dp).height(14.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
+            }
+        }
+        StarveilCard {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                StarveilSkeletonBlock(alpha, Modifier.width(90.dp).height(14.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(36.dp))
+            }
+        }
+        StarveilCard {
+            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                StarveilSkeletonBlock(alpha, Modifier.width(140.dp).height(14.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(72.dp))
+            }
+        }
+    }
+}
 
 /** 「模式」：three choices, one in force. */
 @Composable
