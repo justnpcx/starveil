@@ -121,17 +121,17 @@
     <string name="crash_reports_title">傳送崩潰報告</string>
     <string name="crash_reports_desc">崩潰堆疊、應用版本、Android 版本和裝置型號。節點位址、連結、UUID 和金鑰在傳送前會被替換。關閉後不傳送任何內容。</string>
 
-    <string name="privacy_intro">Starveil 完全在本機執行。這一頁列出所有離開裝置的內容——沒有一項不是你自己要求傳送的。</string>
+    <string name="privacy_intro">Starveil 完全在本機執行。這一頁列出所有離開裝置的內容——包括你主動要求的，以及應用自己發起的少量檢查。</string>
     <string name="privacy_data_title">收集什麼</string>
     <string name="privacy_data_body">只有一種上報：崩潰時的一份報告。沒有帳號、沒有統計、沒有廣告辨識碼。本專案沒有自己的伺服器——報告發往 Sentry，見下一節。</string>
     <string name="privacy_crash_title">崩潰報告</string>
-    <string name="privacy_crash_body">崩潰時會把堆疊、應用版本、Android 版本和裝置型號發往 Sentry。節點位址、UUID、分享連結、訂閱位址和金鑰在離開裝置前會被替換。不附帶其他內容：沒有截圖、沒有螢幕內容，也不記錄你開啟過哪些頁面。可在「設定 → 診斷」關閉，關閉後不傳送任何內容。</string>
+    <string name="privacy_crash_body">崩潰時會把堆疊、應用版本、Android 版本和裝置型號發往 Sentry。節點位址、UUID、分享連結、訂閱位址和金鑰在離開裝置前會被替換。不附帶其他內容：沒有截圖、沒有螢幕內容，也不記錄你開啟過哪些頁面。可在「設定 → 隱私」關閉，關閉後不傳送任何內容。</string>
     <string name="privacy_storage_title">什麼留在裝置上</string>
-    <string name="privacy_storage_body">節點、分組、路由規則、日誌和延遲歷史都存放在應用私有目錄下、經 SQLCipher 加密的資料庫裡。資料庫金鑰儲存在 Android keystore 中。</string>
+    <string name="privacy_storage_body">節點、分組、路由規則、日誌、延遲歷史、用量讀數和場景都存放在應用私有目錄下、經 SQLCipher 加密的資料庫裡；資料庫金鑰儲存在 Android keystore 中。各項設定存放在同一私有目錄。</string>
     <string name="privacy_network_title">連線到哪裡</string>
-    <string name="privacy_network_body">只有兩類位址：你匯入的節點和訂閱位址；以及開啟「繞過中國大陸」時從 jsDelivr 或 GitHub 下載的規則檔案。這些請求到達的是公開 CDN，不是作者。</string>
+    <string name="privacy_network_body">會離開裝置的請求有：你匯入的節點和訂閱位址；啟用相關規則集時，從 jsDelivr 和 GitHub 下載的規則檔案及其版本檢查；連線期間向 Cloudflare、1.1.1.1 或 ipify 詢問出口位址與往返耗時；向 Google 和 Cloudflare 的時鐘檢查；只有你點按時才執行的服務檢查（Google、YouTube、ChatGPT、Netflix）；開啟「關於」頁時對專案 GitHub Releases 的更新檢查；以及僅在崩潰且上報開啟時發往 Sentry 的崩潰報告。探測走隧道；更新與崩潰請求是應用自身的連線，不走隧道。</string>
     <string name="privacy_permissions_title">權限</string>
-    <string name="privacy_permissions_body">VPN：用於轉發流量。通知：用於常駐的隧道提示。讀取已安裝應用列表僅用於繪製「按應用分流」頁面，不會離開裝置。</string>
+    <string name="privacy_permissions_body">VPN：用於轉發流量。通知：用於常駐的隧道提示。相機：僅在你掃碼時使用。位置：僅用於讀取目前 Wi-Fi 名稱供場景匹配——拒絕後仍可用行動數據或「任意 Wi-Fi」觸發場景。讀取已安裝應用列表僅用於繪製「按應用分流」頁面，不會離開裝置。</string>
     <string name="privacy_backup_title">備份</string>
     <string name="privacy_backup_body">備份寫入你選擇的位置，使用 scrypt 與 AES-256-GCM 加密。口令不會被儲存，也無法找回——沒有口令，這個檔案對任何人都無用，包括作者。</string>
     <string name="privacy_removal_title">如何刪除</string>
