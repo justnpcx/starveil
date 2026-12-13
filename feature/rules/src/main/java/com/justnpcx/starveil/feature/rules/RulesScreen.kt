@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -413,22 +414,19 @@ private fun RuleMarketDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 56.dp)
                             .clickable(role = Role.Switch) {
                                 onToggle(pack.id, pack.id !in subscribed)
-                            },
+                            }
+                            .padding(vertical = StarveilSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = packTitle(LocalContext.current, pack.id),
-                                style = StarveilType.headline,
-                            )
-                            Text(
-                                text = packDescription(LocalContext.current, pack.id),
-                                style = StarveilType.label,
-                                color = StarveilColors.ink2,
-                            )
-                        }
+                        Text(
+                            text = packTitle(LocalContext.current, pack.id),
+                            style = StarveilType.headline,
+                            color = StarveilColors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
                         StarveilSwitch(
                             checked = pack.id in subscribed,
                             onCheckedChange = { onToggle(pack.id, it) },
@@ -454,18 +452,6 @@ private fun packTitle(context: android.content.Context, id: String): String {
         RulePacks.DEVELOPER.id -> R.string.rules_pack_developer
         RulePacks.AI.id -> R.string.rules_pack_ai
         else -> return id
-    }
-    return context.getString(res)
-}
-
-private fun packDescription(context: android.content.Context, id: String): String {
-    val res = when (id) {
-        RulePacks.ADS_ENHANCED.id -> R.string.rules_pack_ads_enhanced_desc
-        RulePacks.ANTI_TRACKING.id -> R.string.rules_pack_anti_tracking_desc
-        RulePacks.STREAMING.id -> R.string.rules_pack_streaming_desc
-        RulePacks.DEVELOPER.id -> R.string.rules_pack_developer_desc
-        RulePacks.AI.id -> R.string.rules_pack_ai_desc
-        else -> return ""
     }
     return context.getString(res)
 }
@@ -1113,40 +1099,37 @@ private fun RuleSetsCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 56.dp)
                 // The whole row toggles: a switch is a state readout, not the
                 // only place a finger may land.
                 .clickable(role = Role.Switch) { onToggleAds(!blockAds) }
                 .padding(
                     start = StarveilSpacing.lg,
                     end = StarveilSpacing.md,
-                    top = StarveilSpacing.md,
-                    bottom = StarveilSpacing.md,
+                    top = StarveilSpacing.sm,
+                    bottom = StarveilSpacing.sm,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.rules_block_ads_title),
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                )
-            }
-            StarveilSwitch(checked = blockAds, onCheckedChange = onToggleAds)
             Text(
-                text = stringResource(R.string.rules_block_ads_desc),
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.md,
-                    bottom = StarveilSpacing.md,
-                ),
+                text = stringResource(R.string.rules_block_ads_title),
+                style = StarveilType.headline,
+                color = StarveilColors.ink,
+                modifier = Modifier.weight(1f),
             )
+            StarveilSwitch(checked = blockAds, onCheckedChange = onToggleAds)
         }
+        // The explanation belongs to the card, not to the row: under it, once,
+        // in the same small grey line every other group uses.
+        GroupFootnote(stringResource(R.string.rules_block_ads_desc))
     }
 }
 
-/** 「更多」：the entries that lead elsewhere, and the count of what is in force. */
+/**
+ * 「更多」：the entries that lead elsewhere, and the count of what is in force.
+ *
+ * Each entry is its own card: one question, one 56dp row, one footnote.
+ */
 @Composable
 private fun MoreCard(
     presetRules: List<PresetRule>,
@@ -1159,61 +1142,68 @@ private fun MoreCard(
     onOpenMarket: () -> Unit,
     onOpenPerApp: () -> Unit,
 ) {
-    StarveilCard {
-        EntryRow(
-            title = stringResource(R.string.rules_market_title),
-            description = stringResource(R.string.rules_market_desc),
-            value = stringResource(R.string.rules_market_subscribed, subscribedPacks.size),
-            onClick = onOpenMarket,
-        )
-        StarveilDivider(startInset = StarveilSpacing.lg)
-        EntryRow(
-            title = stringResource(R.string.rules_per_app_title),
-            description = stringResource(R.string.rules_per_app_desc),
-            onClick = onOpenPerApp,
-        )
-        StarveilDivider(startInset = StarveilSpacing.lg)
-        // What the kernel will actually be told: a preset that could not
-        // download its files degrades at connect time. A count now, not a
-        // list — the list was the third place this page counted rules.
-        val systemRules = presetRules.size +
-            (subscribedPacks.size - failedPacks).coerceAtLeast(0) +
-            siteLocks
-        EntryRow(
-            title = stringResource(R.string.rules_effective_count_title),
-            description = if (userRuleCount == 0) {
-                stringResource(R.string.rules_effective_count_system, systemRules)
-            } else {
-                stringResource(
-                    R.string.rules_effective_count,
-                    systemRules + userRuleCount,
-                    systemRules,
-                    userRuleCount,
-                )
-            },
-        )
+    // What the kernel will actually be told: a preset that could not download
+    // its files degrades at connect time. A count now, not a list — the list
+    // was the third place this page counted rules.
+    val systemRules = presetRules.size +
+        (subscribedPacks.size - failedPacks).coerceAtLeast(0) +
+        siteLocks
+    // One card per entry: each answers a different question, and each keeps its
+    // one-line explanation under its own row. Three rows in one card could only
+    // have shared one footnote, which would have said nothing about any of them.
+    Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md)) {
+        StarveilCard {
+            EntryRow(
+                title = stringResource(R.string.rules_market_title),
+                value = stringResource(R.string.rules_market_subscribed, subscribedPacks.size),
+                onClick = onOpenMarket,
+            )
+            GroupFootnote(stringResource(R.string.rules_market_desc))
+        }
+        StarveilCard {
+            EntryRow(
+                title = stringResource(R.string.rules_per_app_title),
+                onClick = onOpenPerApp,
+            )
+            GroupFootnote(stringResource(R.string.rules_per_app_desc))
+        }
+        StarveilCard {
+            EntryRow(
+                title = stringResource(R.string.rules_effective_count_title),
+                value = (systemRules + userRuleCount).toString(),
+            )
+            GroupFootnote(
+                if (userRuleCount == 0) {
+                    stringResource(R.string.rules_effective_count_system, systemRules)
+                } else {
+                    stringResource(
+                        R.string.rules_effective_count_breakdown,
+                        systemRules,
+                        userRuleCount,
+                    )
+                },
+            )
+        }
     }
 }
 
 /**
  * A row that opens something, with its value and a chevron on the right.
  *
- * The value rides the title line rather than sitting centred against the whole
- * row. Centred, it took its width out of the description too, which left the
- * sentence a narrow column and forced it to truncate or break mid-word. On the
- * title line it costs the description nothing: the sentence runs the width of
- * the row and the count still reads as a property of the title.
+ * One line, 56dp: title, value, chevron. The sentence that used to sit under
+ * the title is the card's footnote now, where it explains the group once
+ * instead of every row repeating it.
  */
 @Composable
 private fun EntryRow(
     title: String,
-    description: String? = null,
     value: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -1223,45 +1213,55 @@ private fun EntryRow(
             )
             .padding(
                 start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
+                end = if (onClick != null) StarveilSpacing.md else StarveilSpacing.lg,
+                top = StarveilSpacing.sm,
+                bottom = StarveilSpacing.sm,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                if (value != null) {
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    Text(text = value, style = StarveilType.label, color = StarveilColors.accent)
-                }
-            }
-            if (description != null) {
-                Text(
-                    text = description,
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        Text(
+            text = title,
+            style = StarveilType.headline,
+            color = StarveilColors.ink,
+            modifier = Modifier.weight(1f),
+        )
+        if (value != null) {
+            Spacer(modifier = Modifier.width(StarveilSpacing.md))
+            Text(text = value, style = StarveilType.label, color = StarveilColors.accent)
         }
         if (onClick != null) {
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Icon(
-            imageVector = StarveilIcons.Chevron,
-            contentDescription = null,
-            tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
-        )
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            Icon(
+                imageVector = StarveilIcons.Chevron,
+                contentDescription = null,
+                tint = StarveilColors.ink2,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
+}
+
+/**
+ * A card's one-line explanation, under its row.
+ *
+ * The ruling: a row is one line; whatever it would have said as a subtitle is
+ * said once, at the bottom of the card, in the small grey line. It is inside
+ * the card because that is where this page has always kept its footnotes
+ * (the LAN note in the mode card).
+ */
+@Composable
+private fun GroupFootnote(text: String) {
+    Text(
+        text = text,
+        style = StarveilType.tech,
+        color = StarveilColors.ink2,
+        modifier = Modifier.padding(
+            start = StarveilSpacing.lg,
+            end = StarveilSpacing.md,
+            top = StarveilSpacing.xs,
+            bottom = StarveilSpacing.md,
+        ),
+    )
 }
 
 @Composable
