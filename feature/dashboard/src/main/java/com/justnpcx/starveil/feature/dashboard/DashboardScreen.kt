@@ -388,7 +388,10 @@ fun DashboardScreen(
                 ExitTile(
                     state = state,
                     verified = face.verified,
-                    region = selectedProfile?.country?.uppercase(),
+                    // The node's country is not the exit's: a node in Japan
+                    // can exit anywhere. Without a GeoIP answer for the exit
+                    // address itself, the honest region is none.
+                    region = null,
                     onCopy = { ip ->
                         context.getSystemService(ClipboardManager::class.java)
                             ?.setPrimaryClip(ClipData.newPlainText("Starveil", ip))
