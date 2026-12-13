@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
@@ -49,12 +51,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -105,6 +110,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -243,7 +249,7 @@ fun RulesScreen(
                     // The user's own rules are one list, so they are one card.
                     // A card per rule was a stack of boxes with a box inside.
                     item(key = "rules") {
-                        StarveilCard {
+                        StarveilCard(modifier = Modifier.animateContentSize()) {
                             state.rules.forEachIndexed { index, rule ->
                                 if (index > 0) {
                                     StarveilDivider(startInset = StarveilSpacing.lg)
@@ -482,6 +488,8 @@ private fun RuleRow(
     /** True for the row just created from the add panel. */
     highlighted: Boolean = false,
 ) {
+    val animations = LocalAnimationsEnabled.current
+    val haptics = LocalHapticFeedback.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -493,7 +501,18 @@ private fun RuleRow(
                 .fillMaxWidth()
                 // The row toggles; the edit and delete actions stay their own
                 // controls below it.
-                .clickable(role = Role.Switch) { onToggle(!rule.enabled) }
+                .clickable(role = Role.Switch) {
+                    if (animations) {
+                        haptics.performHapticFeedback(
+                            if (rule.enabled) {
+                                HapticFeedbackType.ToggleOff
+                            } else {
+                                HapticFeedbackType.Confirm
+                            },
+                        )
+                    }
+                    onToggle(!rule.enabled)
+                }
                 .padding(
                     start = StarveilSpacing.lg,
                     end = StarveilSpacing.md,
@@ -1247,10 +1266,19 @@ private fun PresetRow(
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
+    val animations = LocalAnimationsEnabled.current
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = {
+                    if (animations) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onSelect()
+                },
+            )
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.lg,
@@ -1272,10 +1300,26 @@ private fun PresetRow(
                         CircleShape,
                     ),
             )
-            if (selected) {
+            // The dot grows in rather than popping; reduced motion keeps the
+            // instant swap.
+            val dotScale by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = if (animations) {
+                    androidx.compose.animation.core.tween(140)
+                } else {
+                    androidx.compose.animation.core.tween(0)
+                },
+                label = "preset-dot",
+            )
+            if (dotScale > 0.01f) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
+                        .graphicsLayer {
+                            scaleX = dotScale
+                            scaleY = dotScale
+                            alpha = dotScale
+                        }
                         .clip(CircleShape)
                         .background(StarveilColors.accent),
                 )
