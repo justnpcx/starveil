@@ -21,13 +21,14 @@ val LocalStarveilPalette = staticCompositionLocalOf { LightPalette }
 
 /** The brand gradient. Shared by both modes and never re-tinted. */
 object StarveilBrand {
-    val blue = Color(0xFF4285F4)
-    val violet = Color(0xFF7C6CF0)
-    val pink = Color(0xFFE85D9E)
+    // N round de-fluorescent brand gradient: four stops from the prototype.
+    val blue = Color(0xFF4A72D6)
+    val violet = Color(0xFF6D5FD0)
+    val plum = Color(0xFF9A5FB8)
+    val pink = Color(0xFFC45F8F)
 
-    /** 135 degrees, blue to violet at 55%, then pink. */
-    val stops = arrayOf(0f to blue, 0.55f to violet, 1f to pink)
-    val colors = listOf(blue, violet, pink)
+    val colors = listOf(blue, violet, plum, pink)
+    val stops = arrayOf(0f to blue, 0.34f to violet, 0.68f to plum, 1f to pink)
 }
 
 /**
@@ -85,6 +86,10 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.standby
     val ringOff: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringOff
+    val ringTrack: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringTrack
+    val ringPower: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringPower
     val accentSoft: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accentSoft
     val swOff: Color

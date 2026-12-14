@@ -91,4 +91,7 @@
     <string name="scene_applied_body">%1$s：已切换到 %2$s。</string>
 
     <!-- 首次启动引导：仅一次，可跳过 -->
+    <string name="welcome_title">欢迎使用 Starveil</string>
+    <string name="welcome_body">一个节点，一次点按，数据不离开本机。</string>
+    <string name="welcome_start">开始使用</string>
 </resources>

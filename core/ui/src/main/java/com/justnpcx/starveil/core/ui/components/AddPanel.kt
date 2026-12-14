@@ -167,7 +167,7 @@ fun AddTile(
             text = subtitle,
             style = StarveilType.label,
             color = StarveilColors.ink2.copy(alpha = if (enabled) 1f else 0.55f),
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
@@ -207,8 +207,20 @@ fun AddActionRow(
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = StarveilType.body, color = StarveilColors.ink)
-                Text(text = subtitle, style = StarveilType.label, color = StarveilColors.ink2)
+                Text(
+                    text = title,
+                    style = StarveilType.body,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Icon(
                 imageVector = if (expanded) StarveilIcons.Up else StarveilIcons.Down,

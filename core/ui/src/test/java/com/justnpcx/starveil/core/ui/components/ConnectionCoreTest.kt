@@ -49,6 +49,13 @@ class ConnectionCoreGeometryTest {
         assertEquals(204f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 900f))
         assertEquals(204f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 700f))
     }
+    @Test
+    fun `the state icon is two fifths of the ring with a 5dp stroke`() {
+        assertEquals(0.4f, ConnectionCoreGeometry.iconRatio)
+        assertEquals(5f, ConnectionCoreGeometry.iconStrokeDp)
+        assertEquals(81.6f, ConnectionCoreGeometry.iconSizeDp(), 0.01f)
+    }
+
 }
 
 /** The runtime half: every state has to draw, not just compile. */

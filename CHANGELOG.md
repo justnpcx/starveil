@@ -8,6 +8,44 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed — N round (full UI prototype alignment)
+
+- **Ruler and density.** Removed the fixed 110dp bento tile height; home
+  tiles are content-driven by their three-line structure (label / value /
+  sub) with symmetric 16dp padding and equal heights per row. Removed
+  stacked group-title spacing so caption-to-card is one 8dp layer everywhere.
+- **Home.** Traffic halves are equal and centred with tight label/number
+  pairing, tabular digits and the cumulative line in the same column. The
+  power ring drops the checkmark: quiet warm-grey track + light star-blue
+  power glyph when idle, rotating arc + pulsing power glyph while connecting,
+  and the four-stop de-fluorescent brand gradient with glow and a raised
+  centre disc when connected. The power glyph is 40% of the ring diameter with
+  a 5dp round stroke.
+- **Rules.** Overflow menus anchor under their ⋮ and right-align to it; site
+  lock dialog has a three-line adaptive domain field, compact preset row,
+  explicit selected-node check, content-height dialog and actions attached to
+  the content; rule market is a bottom sheet with 56dp switch rows and Close
+  16dp under the last row.
+- **Diagnostics.** Doctor and services share one card in two sections. The
+  doctor runs automatically on open with a one-sentence conclusion, lists
+  only problem rows (24dp icon column, 16sp title, 13sp cause, 88dp
+  right-aligned action column), folds normal checks into one expandable row,
+  and moves Copy report to a text link under the card. Services use three
+  fixed columns with Check services on the same line. Diagnostic bundle
+  preview has a one-sentence privacy line, scrollable monospace body and
+  buttons 16dp under the body.
+- **Connections.** Live/All is a segmented control with App/Node/Rule chips
+  on one 36dp row; rows have no dash placeholders (host falls back to
+  destination IP:port, app to package name or System, subline adds the node).
+- **Scenes and first launch.** Scene radio rows are 56dp; Save is solid and
+  Cancel is text at the same 48dp height and 15dp corner; explanations move
+  into placeholders. First launch shows a single welcome screen with two
+  lines of copy; VPN consent, notification permission and battery optimisation
+  are requested on demand (connect / first tunnel notice / Keep alive).
+- **Text density.** Row subtitles are single-line ellipsis across the app;
+  group footnotes are one sentence; prose-only exceptions are listed in the
+  PR audit.
+
 ## [0.9.45] — 2026-12-15
 
 ### Changed — M round (global ruler and structured presentation)

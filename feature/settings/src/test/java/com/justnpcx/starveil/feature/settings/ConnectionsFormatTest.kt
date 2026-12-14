@@ -72,4 +72,18 @@ class ConnectionsFormatTest {
         assertEquals("14506d 2h", ConnectionsFormat.duration(1_253_328_000_000L))
         assertEquals("2d 5h", ConnectionsFormat.duration(190_800_000L))
     }
+    @Test
+    fun `the app cell never falls back to a dash`() {
+        assertEquals("Browser", ConnectionsFormat.appText("Browser", "com.example.browser", "System"))
+        assertEquals("com.example.browser", ConnectionsFormat.appText("", "com.example.browser", "System"))
+        assertEquals("System", ConnectionsFormat.appText("", "", "System"))
+    }
+
+    @Test
+    fun `the host cell uses the destination when no domain was sniffed`() {
+        assertEquals("example.com", ConnectionsFormat.hostText("example.com", "1.2.3.4:443", "Unknown"))
+        assertEquals("1.2.3.4:443", ConnectionsFormat.hostText("", "1.2.3.4:443", "Unknown"))
+        assertEquals("Unknown", ConnectionsFormat.hostText("", "", "Unknown"))
+    }
+
 }

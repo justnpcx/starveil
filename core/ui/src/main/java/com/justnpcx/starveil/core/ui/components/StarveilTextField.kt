@@ -48,7 +48,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 fun StarveilTextField(
     value: String,
     onValueChange: (String) -> Unit,
-    label: String,
+    label: String?,
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
     minLines: Int = 1,
@@ -68,7 +68,7 @@ fun StarveilTextField(
         singleLine = singleLine,
         minLines = minLines,
         isError = isError,
-        label = { Text(label) },
+        label = label?.let { text -> { Text(text) } },
         placeholder = placeholder?.let { text -> { Text(text) } },
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,

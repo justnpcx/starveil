@@ -50,6 +50,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -81,6 +82,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
@@ -309,7 +311,7 @@ private fun SceneCard(
                     text = sceneSummary(scene, profiles, groups),
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = StarveilSpacing.xs),
                 )
@@ -503,8 +505,8 @@ private fun SceneSheet(
                     StarveilTextField(
                         value = ssids,
                         onValueChange = { ssids = it },
-                        label = stringResource(R.string.scenes_ssids),
-                        supportingText = stringResource(R.string.scenes_ssids_hint),
+                        label = null,
+                        placeholder = stringResource(R.string.scenes_ssids_placeholder),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (ssidReadable && knownSsids.isNotEmpty()) {
@@ -544,16 +546,18 @@ private fun SceneSheet(
                     style = StarveilType.tech,
                     color = StarveilColors.ink2,
                 )
-                listOf(
-                    RoutePreset.BYPASS_MAINLAND,
-                    RoutePreset.GLOBAL_PROXY,
-                    RoutePreset.GLOBAL_DIRECT,
-                ).forEach { option ->
-                    RadioRow(
-                        label = stringResource(option.labelRes()),
-                        selected = preset == option,
-                        onClick = { preset = option },
-                    )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    listOf(
+                        RoutePreset.BYPASS_MAINLAND,
+                        RoutePreset.GLOBAL_PROXY,
+                        RoutePreset.GLOBAL_DIRECT,
+                    ).forEach { option ->
+                        RadioRow(
+                            label = stringResource(option.labelRes()),
+                            selected = preset == option,
+                            onClick = { preset = option },
+                        )
+                    }
                 }
 
                 Text(
@@ -601,42 +605,33 @@ private fun SceneSheet(
             }
             // Outside the scroll area and above the keyboard: the one control
             // the form exists for is never the thing that has to be scrolled to.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = StarveilSpacing.pageMargin,
-                        end = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.md,
-                        bottom = StarveilSpacing.lg,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StarveilButton(
-                    text = stringResource(R.string.scenes_save),
-                    confirm = true,
-                    enabled = name.isNotBlank(),
-                    onClick = {
-                        onSave(
-                            Scene(
-                                id = initial?.id ?: System.currentTimeMillis(),
-                                name = name.trim(),
-                                trigger = if (mobile) {
-                                    SceneTrigger.Mobile
-                                } else {
-                                    SceneTrigger.Wifi(chosenSsids())
-                                },
-                                preset = preset,
-                                target = target,
-                            ),
-                        )
-                    },
-                )
-                StarveilTextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.scenes_cancel))
-                }
-            }
+            StarveilDialogActions(
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.lg,
+                ),
+                confirmLabel = stringResource(R.string.scenes_save),
+                onConfirm = {
+                    onSave(
+                        Scene(
+                            id = initial?.id ?: System.currentTimeMillis(),
+                            name = name.trim(),
+                            trigger = if (mobile) {
+                                SceneTrigger.Mobile
+                            } else {
+                                SceneTrigger.Wifi(chosenSsids())
+                            },
+                            preset = preset,
+                            target = target,
+                        ),
+                    )
+                },
+                confirmEnabled = name.isNotBlank(),
+                dismissLabel = stringResource(R.string.scenes_cancel),
+                onDismiss = onDismiss,
+            )
         }
     }
 }
@@ -668,11 +663,14 @@ private fun currentSsid(context: android.content.Context): String? {
 @Composable
 private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.rowHeight)
+            .clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TargetRadio(selected = selected, onClick = onClick)
-        Text(text = label, style = StarveilType.label, color = StarveilColors.ink)
+        Text(text = label, style = StarveilType.body, color = StarveilColors.ink)
     }
 }
 

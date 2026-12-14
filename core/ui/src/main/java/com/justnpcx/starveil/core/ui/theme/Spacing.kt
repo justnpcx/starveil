@@ -108,6 +108,9 @@ object StarveilSpacing {
     /** A menu row (sheet actions) is the 48dp touch target. */
     val menuRowHeight = touchTarget
 
+    /** An anchored overflow menu's width: fits the longest action label. */
+    val menuWidth = 160.dp
+
     /** A node card is 64dp tall; the card gap on the Nodes page is 8dp. */
     val nodeCardHeight = 64.dp
     val nodeCardGap = sm
@@ -117,9 +120,6 @@ object StarveilSpacing {
 
     /** A chip's visual capsule is 36dp; its touch target stays 48dp. */
     val chipHeight = 36.dp
-
-    /** The bento tile's fixed height on the home page (110dp, tightened to content). */
-    val tileHeight = 110.dp
 
     /** A reading pill's fixed width, on every page. */
     val pillWidth = 64.dp
@@ -137,6 +137,10 @@ object StarveilSpacing {
 
     /** The order column on a rule row: wide enough for three digits. */
     val ruleOrderColumn = 34.dp
+
+    /** A doctor problem row: icon column 24dp, action column 88dp. */
+    val diagnosisIconColumn = 24.dp
+    val diagnosisActionColumn = 88.dp
 
     /** The hub's icon bed and the divider inset that starts after it. */
     val iconBed = 40.dp

@@ -663,6 +663,26 @@ object StarveilIcons {
         }
     }
 
+    /** Warning: a triangle with an exclamation mark, for a doctor finding. */
+    val Warning: ImageVector by lazy {
+        strokeIcon("Line.Warning") {
+            iconPath {
+                moveTo(12f, 3.6f)
+                lineTo(21.2f, 20f)
+                lineTo(2.8f, 20f)
+                close()
+            }
+            iconPath {
+                moveTo(12f, 9f)
+                lineTo(12f, 14.2f)
+            }
+            iconPath {
+                moveTo(12f, 17.2f)
+                lineTo(12f, 17.4f)
+            }
+        }
+    }
+
     /** Lock: the site-lock mark. */
     val Lock: ImageVector by lazy {
         strokeIcon("Line.Lock") {

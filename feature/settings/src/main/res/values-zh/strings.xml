@@ -55,7 +55,7 @@
     <string name="per_app_target_missing">已删除的节点</string>
 
     <string name="backup_title">备份与恢复</string>
-    <string name="backup_explainer">节点、分组和规则打成一个加密文件。没有口令就无法恢复。</string>
+    <string name="backup_explainer">节点、分组与规则打包为一个加密文件；没有口令无法恢复。</string>
     <string name="backup_export">导出</string>
     <string name="backup_restore">恢复</string>
     <string name="backup_export_title">设置口令</string>
@@ -82,9 +82,9 @@
     <!-- 开发者选项：本地 Clash 兼容 API，默认关闭 -->
     <string name="settings_developer_title">开发者选项</string>
     <string name="settings_subscription_proxy_title">通过隧道更新订阅</string>
-    <string name="settings_subscription_proxy_desc">给本机网络到不了的订阅地址用。需要先连上隧道；关闭时直接连接。</string>
+    <string name="settings_subscription_proxy_desc">用于当前网络无法直达的订阅地址；需要隧道已连接。</string>
     <string name="settings_local_api_title">本地 API</string>
-    <string name="settings_local_api_desc">兼容 Clash；每个请求都要带下方 Token。</string>
+    <string name="settings_local_api_desc">兼容 Clash；每个请求都需要令牌。</string>
     <string name="settings_local_api_address">正在监听 %1$s，其他设备无法访问。</string>
     <string name="settings_local_api_copy">复制 Token</string>
     <string name="settings_local_api_reset">重置 Token</string>
@@ -121,7 +121,7 @@
 
 
     <string name="crash_reports_title">发送崩溃报告</string>
-    <string name="crash_reports_desc">崩溃堆栈、应用版本、Android 版本和设备型号。节点地址、链接、UUID 和密钥在发送前会被替换。关闭后不发送任何内容。</string>
+    <string name="crash_reports_desc">堆栈、应用版本、Android 版本与设备型号，敏感信息已替换；关闭则不上报。</string>
 
     <string name="privacy_intro">Starveil 完全在本机运行。这一页列出所有离开设备的内容——包括你主动要求的，以及应用自己发起的少量检查。</string>
     <string name="privacy_data_title">收集什么</string>
@@ -163,7 +163,7 @@
     <string name="diagnostics_exit_probe_failed">出口探测失败：%1$s（%2$s）</string>
     <string name="settings_dns_metrics_title">DNS 采样</string>
     <string name="settings_group_reconnect">重连</string>
-    <string name="settings_group_reconnect_note">掉线时自动连到次优节点。除非开启「切换节点时断开连接」，已打开的连接会留在旧节点上。</string>
+    <string name="settings_group_reconnect_note">掉线时改用下一个最佳节点重连。</string>
     <string name="settings_group_dns">DNS</string>
     <string name="settings_group_privacy">隐私</string>
     <string name="settings_group_background">后台</string>
@@ -181,7 +181,7 @@
     <string name="rule_test_sets_label">规则包</string>
     <string name="rule_test_title">诊断自检</string>
     <string name="rule_test_back">返回</string>
-    <string name="rule_test_intro">只测试已保存的规则列表，不发起连接。</string>
+    <string name="rule_test_intro">只测试已保存的规则列表；不含规则包与分应用路由。</string>
     <string name="rule_test_field">域名或地址</string>
     <string name="rule_test_input_placeholder">域名或地址——端口和路径会被忽略</string>
     <string name="rule_test_hint">端口和路径会被忽略</string>
@@ -213,6 +213,9 @@
     <string name="connections_status_open">进行中</string>
     <string name="connections_status_closed">已结束</string>
     <string name="connections_app_unknown">未知应用</string>
+    <string name="connections_unknown_value">未知</string>
+    <string name="connections_app_system">系统</string>
+    <string name="connections_unknown_destination">未知目标</string>
     <string name="connections_outcome_direct">直连</string>
     <string name="connections_outcome_proxy">代理</string>
     <string name="connections_outcome_block">阻断</string>
@@ -254,7 +257,7 @@
 <string name="diagnostics_export_title">导出诊断包</string>
     <string name="diagnostics_export_desc">版本、内核、DNS 统计、泄漏自检与最近日志，分享前先预览</string>
     <string name="diagnostics_preview_title">诊断包预览</string>
-    <string name="diagnostics_preview_note">只在本机生成。不含节点链接、密码、Token、订阅地址、节点服务器地址与本地 API Token，也不会自动上传。</string>
+    <string name="diagnostics_preview_note">在本机生成，已隐去敏感信息，不会上传。</string>
     <string name="diagnostics_preview_copy">复制诊断包</string>
     <string name="diagnostics_preview_cancel">取消</string>
 <string name="settings_dns_log_title">DNS 日志</string>
@@ -290,7 +293,7 @@
     <string name="diagnostics_hits_reset_confirm_body">所有计数清零，统计窗口从现在重新开始。</string>
     <string name="diagnostics_hits_summary">命中最多 %1$s · %2$d 次</string>
     <string name="diagnostics_hits_summary_empty">尚无命中记录</string>
-    <string name="diagnostics_hits_scope">只统计本应用运行期间看到的连接，不记录目标地址。</string>
+    <string name="diagnostics_hits_scope">仅统计本应用运行期间的连接；不记录目标地址。</string>
 
     <!-- CD-2：切换目标时打断已有连接。 -->
     <string name="settings_interrupt_title">切换节点时打断已有连接</string>
@@ -299,8 +302,14 @@
     <string name="doctor_title">诊断医生</string>
     <string name="doctor_body">检查时钟与网络里会打断隧道的问题。</string>
     <string name="doctor_status_idle">尚未检查</string>
-    <string name="doctor_status_issue_one">1 项问题</string>
-    <string name="doctor_status_issues">%1$d 项问题</string>
+    <string name="doctor_status_issue_one">发现 1 项问题</string>
+    <string name="doctor_status_issues">发现 %1$d 项问题</string>
+    <string name="doctor_action_fix">修复</string>
+    <string name="doctor_action_open">打开</string>
+    <string name="doctor_normal_checks">正常项（%1$d）</string>
+    <string name="doctor_leak_title">泄漏检查未通过</string>
+    <string name="doctor_chain_title">链式节点不可用</string>
+    <string name="doctor_exit_probe_title">出口探测失败</string>
     <string name="doctor_run">开始检查</string>
     <string name="doctor_running">检查中…</string>
     <string name="doctor_clean">未发现问题。</string>
@@ -373,7 +382,7 @@
     <string name="diagnostics_hits_less">收起未命中与未映射</string>
 
     <string name="services_title">服务可用性</string>
-    <string name="services_body">检查常用服务能否经当前路由访问。仅手动触发：会消耗少量流量。</string>
+    <string name="services_body">检查常用服务能否经当前线路响应；仅手动触发。</string>
     <string name="services_run">检查服务</string>
     <string name="services_running">检查中…</string>
     <string name="services_ready">已连接——可开始检测</string>

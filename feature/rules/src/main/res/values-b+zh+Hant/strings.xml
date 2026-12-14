@@ -146,6 +146,7 @@
     <string name="scenes_any_wifi">任意 Wi-Fi</string>
     <string name="scenes_ssid_unavailable">讀取 Wi-Fi 名稱需要位置權限。沒有它，Wi-Fi 場景只能匹配「任意 Wi-Fi」。</string>
     <string name="scenes_ssids">Wi-Fi 名稱</string>
+    <string name="scenes_ssids_placeholder">Wi-Fi 名稱——用逗號分隔；留空表示任意 Wi-Fi</string>
     <string name="scenes_ssids_hint">用逗號分隔。留空表示任意 Wi-Fi。</string>
     <string name="scenes_preset">路由預設</string>
     <string name="scenes_target">節點</string>
@@ -154,7 +155,7 @@
     <string name="scenes_target_empty">沒有符合的節點。</string>
     <string name="scenes_save">儲存</string>
     <string name="scenes_permission_title">讀取 Wi-Fi 名稱需要位置權限</string>
-    <string name="scenes_permission_body">僅用於辨識你目前連線的 Wi-Fi 名稱，供場景匹配。不記錄、不上傳，也不採集位置軌跡。拒絕後場景仍可按行動數據或「任意 Wi-Fi」觸發。</string>
+    <string name="scenes_permission_body">僅用於讀取目前 Wi-Fi 名稱以比對場景；不記錄，也不上傳。</string>
     <string name="scenes_permission_grant">允許</string>
 <string name="scenes_empty_example">連上家裡 Wi-Fi → 繞過中國大陸</string>
     <string name="scenes_empty_action">新增第一個場景</string>
@@ -181,6 +182,7 @@
     <string name="site_lock_add">新增鎖定</string>
     <string name="site_lock_empty">還沒有鎖定。鎖定會讓站點固定走某個節點，即使處於直連模式。</string>
     <string name="site_lock_domains">網域</string>
+    <string name="site_lock_domains_placeholder">網域——每行一個，或用逗號分隔</string>
     <string name="site_lock_domains_hint">每行一個，或用逗號分隔</string>
     <string name="site_lock_node">節點</string>
     <string name="site_lock_invalid_target">不是網域或 CIDR——不能只鎖一個 IP</string>

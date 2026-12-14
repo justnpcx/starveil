@@ -33,6 +33,7 @@ fun StarveilTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    shape: RoundedCornerShape = RoundedCornerShape(StarveilSpacing.md),
     content: @Composable RowScope.() -> Unit,
 ) {
     ProvideTextStyle(StarveilType.label) {
@@ -42,7 +43,7 @@ fun StarveilTextButton(
             Row(
                 modifier = modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(StarveilSpacing.md))
+                    .clip(shape)
                     .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                     .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.sm),
                 horizontalArrangement = Arrangement.Center,

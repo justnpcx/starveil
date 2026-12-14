@@ -2,9 +2,9 @@ package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -59,8 +59,8 @@ import com.justnpcx.starveil.core.ui.theme.StarveilBrand
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /** Connection states. The core's visuals are a pure function of this state. */
 enum class ConnectionState {
@@ -81,15 +81,16 @@ enum class ConnectionState {
 /**
  * ConnectionCore — the ring, and the one control on the home screen.
  *
- * 204dp, always. The ring is the page's anchor: the rates, the connection card
- * and the health card are measured from it, so a state change may move exactly
- * one thing — the colour. The ring is a plain circle and it does not move:
- * nothing on the edge, behind it or on its rim is animated. The only motion
- * left is the arc that turns while connecting, which is progress rather than
- * decoration, and the 3% give under a press.
+ * 204dp, always. N round power state machine:
+ * - Disconnected: a light warm-grey track and a light star-blue power stroke,
+ *   quiet — no breathing, no checkmark.
+ * - Connecting: the arc turns around the track while the power glyph pulses.
+ * - Connected: the ring lights with the four-stop brand gradient and a soft
+ *   glow, the raised centre disc carries a soft shadow, and the power glyph is
+ *   the brand gradient (never a checkmark).
+ * - Warning/Blocked: the ring and glyph take the status colour.
  *
- * Inside the ring, top to bottom: a plate with the star, the state word, and
- * one line that says what a tap will do.
+ * The icon is 40% of the ring's diameter with a 5dp round stroke.
  */
 @Composable
 fun ConnectionCore(
@@ -125,15 +126,12 @@ fun ConnectionCore(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // The theme already observes the system's animation scales and provides
-    // the result; reading the local is what keeps this component from opening
-    // a second content observer of its own.
     val animations = LocalAnimationsEnabled.current
     val live = resumed && animations
     val spinning = live && (state == ConnectionState.CONNECTING || busy)
-    val alive = live && (state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING || busy)
+    val pulsing = live && (state == ConnectionState.CONNECTING || busy)
 
-    // Connecting: the bright arc that travels around the ring.
+    // Connecting: the bright arc travels around the track.
     val spin = remember { Animatable(0f) }
     LaunchedEffect(spinning) {
         if (!spinning) {
@@ -148,6 +146,18 @@ fun ConnectionCore(
             ),
         )
     }
+
+    // Connecting: the power glyph pulses gently with the arc.
+    val pulseTransition = rememberInfiniteTransition(label = "core-pulse")
+    val pulse by pulseTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "core-pulse-value",
+    )
 
     val haptics = LocalHapticFeedback.current
     var previous by remember { mutableStateOf(state) }
@@ -169,20 +179,9 @@ fun ConnectionCore(
     val accent = StarveilColors.accent
     val warnColor = StarveilColors.warn
     val errColor = StarveilColors.err
-    val idleRing = StarveilColors.standby
+    val trackColor = StarveilColors.ringTrack
+    val powerColor = StarveilColors.ringPower
     val connected = state == ConnectionState.CONNECTED || state == ConnectionState.WARNING
-
-    // A 4s breath on the standby ring: the control is resting, not dead.
-    val breathe = rememberInfiniteTransition(label = "core-breathe")
-    val idleAlpha by breathe.animateFloat(
-        initialValue = 0.14f,
-        targetValue = 0.24f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "core-idle-alpha",
-    )
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -193,11 +192,12 @@ fun ConnectionCore(
     )
 
     val haloColor = when (state) {
-        ConnectionState.DISCONNECTED -> idleRing
+        ConnectionState.DISCONNECTED -> trackColor
         ConnectionState.WARNING -> warnColor
         ConnectionState.BLOCKED -> errColor
-        else -> accent
+        else -> StarveilBrand.blue
     }
+    val iconSize = diameter * ConnectionCoreGeometry.iconRatio
 
     Box(
         modifier = modifier
@@ -223,14 +223,6 @@ fun ConnectionCore(
             val strokeWidth = RING_STROKE.toPx()
             val outer = size.minDimension / 2
             val ringRadius = outer - strokeWidth / 2
-            val statusColor = when (state) {
-                ConnectionState.WARNING -> warnColor
-                ConnectionState.BLOCKED -> errColor
-                else -> null
-            }
-
-            // D5: a circle, and only a circle. The path is an oval because the
-            // three branches below share one shape; nothing on the edge moves.
             val ringPath = Path().apply {
                 addOval(
                     Rect(
@@ -241,68 +233,85 @@ fun ConnectionCore(
                     ),
                 )
             }
+            val statusColor = when (state) {
+                ConnectionState.WARNING -> warnColor
+                ConnectionState.BLOCKED -> errColor
+                else -> null
+            }
 
             when {
                 state == ConnectionState.DISCONNECTED -> {
-                    // Warm, not grey: a grey ring reads as switched off. The
-                    // gradient is the standby colour at 25% and the halo
-                    // breathes with it.
-                    val alpha = if (live) idleAlpha else 0.22f
+                    // Quiet standby: light warm-grey track only; the power
+                    // glyph itself is the light star-blue stroke.
                     drawPath(
                         path = ringPath,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                idleRing.copy(alpha = alpha),
-                                idleRing.copy(alpha = alpha * 0.45f),
-                            ),
-                            start = Offset.Zero,
-                            end = Offset(size.width, size.height),
-                        ),
+                        color = trackColor,
                         style = Stroke(strokeWidth, cap = StrokeCap.Round),
-                    )
-                    drawPath(
-                        path = ringPath,
-                        color = idleRing.copy(alpha = alpha * 0.10f),
-                        style = Stroke(strokeWidth * 2.4f, cap = StrokeCap.Round),
                     )
                 }
 
-                statusColor != null ->
-                    drawPath(ringPath, color = statusColor, style = Stroke(strokeWidth, cap = StrokeCap.Round))
+                statusColor != null -> {
+                    drawPath(
+                        path = ringPath,
+                        color = statusColor,
+                        style = Stroke(strokeWidth, cap = StrokeCap.Round),
+                    )
+                }
+
+                state == ConnectionState.CONNECTING || busy -> {
+                    drawPath(
+                        path = ringPath,
+                        color = trackColor,
+                        style = Stroke(strokeWidth, cap = StrokeCap.Round),
+                    )
+                    // The turning arc is progress, not decoration.
+                    drawArc(
+                        color = accent,
+                        startAngle = rotation - 90f,
+                        sweepAngle = 110f,
+                        useCenter = false,
+                        topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
+                        size = Size(ringRadius * 2, ringRadius * 2),
+                        style = Stroke(strokeWidth, cap = StrokeCap.Round),
+                    )
+                }
 
                 else -> {
+                    // Connected: a soft glow under the brand-gradient ring.
+                    val brush = Brush.linearGradient(
+                        colors = StarveilBrand.colors,
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
+                    )
                     drawPath(
                         path = ringPath,
                         brush = Brush.linearGradient(
-                            colors = StarveilBrand.colors,
+                            colors = StarveilBrand.colors.map { it.copy(alpha = 0.16f) },
                             start = Offset.Zero,
                             end = Offset(size.width, size.height),
                         ),
+                        style = Stroke(strokeWidth * 2.6f, cap = StrokeCap.Round),
+                    )
+                    drawPath(
+                        path = ringPath,
+                        brush = Brush.linearGradient(
+                            colors = StarveilBrand.colors.map { it.copy(alpha = 0.08f) },
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height),
+                        ),
+                        style = Stroke(strokeWidth * 4.2f, cap = StrokeCap.Round),
+                    )
+                    drawPath(
+                        path = ringPath,
+                        brush = brush,
                         style = Stroke(strokeWidth, cap = StrokeCap.Round),
                     )
-
-                    if (spinning) {
-                        drawArc(
-                            brush = Brush.sweepGradient(
-                                colors = listOf(Color.Transparent, Color.White, Color.Transparent),
-                                center = center,
-                            ),
-                            startAngle = rotation - 90f,
-                            sweepAngle = 100f,
-                            useCenter = false,
-                            topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
-                            size = Size(ringRadius * 2, ringRadius * 2),
-                            style = Stroke(strokeWidth, cap = StrokeCap.Round),
-                        )
-                    }
                 }
             }
-
         }
 
-        // The centre is a disc, not a plate: a raised surface with a warm
-        // shadow that gives the ring a body. The icon is the state; the word
-        // under it is the caption.
+        // Centre: a raised inner disc with a soft shadow; the power glyph is
+        // the state, the word under it is the caption.
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.offset(y = bottomTrim / 2),
@@ -311,16 +320,16 @@ fun ConnectionCore(
                 modifier = Modifier
                     .size(140.dp)
                     .shadow(
-                        elevation = 8.dp,
+                        elevation = if (connected) 10.dp else 6.dp,
                         shape = CircleShape,
-                        ambientColor = StarveilColors.shadowTint.copy(alpha = 0.16f),
-                        spotColor = StarveilColors.shadowTint.copy(alpha = 0.16f),
+                        ambientColor = StarveilColors.shadowTint.copy(alpha = 0.18f),
+                        spotColor = StarveilColors.shadowTint.copy(alpha = 0.18f),
                     )
                     .clip(CircleShape)
                     .background(StarveilColors.raised)
                     .border(
                         width = 1.dp,
-                        color = if (connected) haloColor.copy(alpha = 0.22f) else StarveilColors.line,
+                        color = if (connected) haloColor.copy(alpha = 0.28f) else StarveilColors.line,
                         shape = CircleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -329,8 +338,11 @@ fun ConnectionCore(
                     CoreStateIcon(
                         state = state,
                         rotation = rotation,
-                        spinning = spinning,
+                        pulsing = pulsing,
+                        pulse = pulse,
+                        iconSize = iconSize,
                         connected = connected,
+                        powerColor = powerColor,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     Crossfade(
@@ -340,9 +352,6 @@ fun ConnectionCore(
                     ) { word ->
                         Text(
                             text = word,
-                            // Small under the icon: a 20sp word did not fit a
-                            // 140dp disc ("Disconne…"), and a truncated state
-                            // is worse than a quiet one.
                             style = StarveilType.body,
                             color = when (state) {
                                 ConnectionState.BLOCKED -> StarveilColors.err
@@ -357,90 +366,61 @@ fun ConnectionCore(
                 }
             }
         }
-
     }
 }
 
 /**
- * The state, as a mark: check, turning arc, power, warning.
- *
- * Four states, four drawings — a single star in four colours made the reader
- * look at the word to know what happened. Drawn rather than icon-font glyphs
- * so the connected check can carry the brand gradient and the connecting arc
- * can turn with the ring.
+ * The state, as a mark: one power glyph for idle/connecting/connected (never a
+ * checkmark), a warning triangle for faults. 40% of the ring diameter, 5dp
+ * round stroke.
  */
 @Composable
 private fun CoreStateIcon(
     state: ConnectionState,
     rotation: Float,
-    spinning: Boolean,
+    pulsing: Boolean,
+    pulse: Float,
+    iconSize: Dp,
     connected: Boolean,
+    powerColor: Color,
 ) {
     val accent = StarveilColors.accent
     val err = StarveilColors.err
     val warn = StarveilColors.warn
-    Canvas(modifier = Modifier.size(40.dp)) {
-        val stroke = 3.5.dp.toPx()
+    val pulseScale = if (pulsing) 0.94f + 0.06f * pulse else 1f
+    val pulseAlpha = if (pulsing) 0.72f + 0.28f * pulse else 1f
+    Canvas(
+        modifier = Modifier
+            .size(iconSize)
+            .graphicsLayer {
+                scaleX = pulseScale
+                scaleY = pulseScale
+                alpha = pulseAlpha
+            },
+    ) {
+        val stroke = 5.dp.toPx()
         when (state) {
-            ConnectionState.CONNECTED -> {
-                val check = Path().apply {
-                    moveTo(size.width * 0.22f, size.height * 0.52f)
-                    lineTo(size.width * 0.42f, size.height * 0.72f)
-                    lineTo(size.width * 0.80f, size.height * 0.28f)
-                }
-                drawPath(
-                    path = check,
-                    brush = Brush.linearGradient(
-                        colors = StarveilBrand.colors,
-                        start = Offset.Zero,
-                        end = Offset(size.width, size.height),
-                    ),
-                    style = Stroke(stroke, cap = StrokeCap.Round),
-                )
-            }
+            ConnectionState.CONNECTED -> drawPowerGlyph(
+                color = null,
+                brush = Brush.linearGradient(
+                    colors = StarveilBrand.colors,
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height),
+                ),
+                stroke = stroke,
+            )
 
-            ConnectionState.CONNECTING -> {
-                drawArc(
-                    color = accent,
-                    startAngle = rotation - 90f,
-                    sweepAngle = 270f,
-                    useCenter = false,
-                    topLeft = Offset(stroke / 2, stroke / 2),
-                    size = Size(size.width - stroke, size.height - stroke),
-                    style = Stroke(stroke, cap = StrokeCap.Round),
-                )
-                // The dot is the pulse: it sits at the arc's open end.
-                val angle = Math.toRadians((rotation - 90.0 + 270.0))
-                val radius = (size.minDimension - stroke) / 2f
-                drawCircle(
-                    color = accent,
-                    radius = stroke * 0.9f,
-                    center = Offset(
-                        center.x + radius * kotlin.math.cos(angle).toFloat(),
-                        center.y + radius * kotlin.math.sin(angle).toFloat(),
-                    ),
-                )
-            }
+            ConnectionState.CONNECTING -> drawPowerGlyph(
+                color = accent,
+                brush = null,
+                stroke = stroke,
+            )
 
-            ConnectionState.DISCONNECTED -> {
-                // A power glyph in the star blue, never grey.
-                drawArc(
-                    color = accent,
-                    startAngle = -60f,
-                    sweepAngle = 300f,
-                    useCenter = false,
-                    topLeft = Offset(size.width * 0.18f, size.height * 0.22f),
-                    size = Size(size.width * 0.64f, size.height * 0.64f),
-                    style = Stroke(stroke, cap = StrokeCap.Round),
-                )
-                drawLine(
-                    color = accent,
-                    start = Offset(center.x, size.height * 0.14f),
-                    end = Offset(center.x, size.height * 0.46f),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-            }
+            ConnectionState.DISCONNECTED -> drawPowerGlyph(
+                color = powerColor,
+                brush = null,
+                stroke = stroke,
+            )
 
             ConnectionState.WARNING,
             ConnectionState.BLOCKED,
@@ -470,6 +450,54 @@ private fun CoreStateIcon(
     }
 }
 
+/** The power glyph: an open arc at the top plus the vertical stem. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
+    color: Color?,
+    brush: Brush?,
+    stroke: Float,
+) {
+    val r = size.minDimension * 0.34f
+    val c = Offset(size.width / 2f, size.height * 0.56f)
+    val topLeft = Offset(c.x - r, c.y - r)
+    val arcSize = Size(r * 2f, r * 2f)
+    if (brush != null) {
+        drawArc(
+            brush = brush,
+            startAngle = -60f,
+            sweepAngle = 300f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+        drawLine(
+            brush = brush,
+            start = Offset(size.width / 2f, size.height * 0.10f),
+            end = Offset(size.width / 2f, size.height * 0.46f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    } else {
+        val solid = color ?: return
+        drawArc(
+            color = solid,
+            startAngle = -60f,
+            sweepAngle = 300f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+        drawLine(
+            color = solid,
+            start = Offset(size.width / 2f, size.height * 0.10f),
+            end = Offset(size.width / 2f, size.height * 0.46f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
 /** The ring's diameter. Fixed: the page is measured from this box. */
 private val CORE_SIZE = 204.dp
 
@@ -487,6 +515,15 @@ object ConnectionCoreGeometry {
 
     /** The diameter, in dp. */
     const val diameterDp = 204f
+
+    /** The state icon is 40% of the ring's diameter. */
+    const val iconRatio = 0.4f
+
+    /** The state icon's round stroke, in dp. */
+    const val iconStrokeDp = 5f
+
+    /** The icon's size for the ring diameter, in dp. */
+    fun iconSizeDp(diameterDp: Float = this.diameterDp): Float = diameterDp * iconRatio
 
     /** The diameter for a given available height — always the same. */
     @Suppress("UNUSED_PARAMETER")
