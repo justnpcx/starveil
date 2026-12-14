@@ -27,14 +27,15 @@ plugins {
  * and are copied into one directory. Every Test task points Robolectric at
  * that directory and runs offline, so a test can never wait on Maven Central.
  *
- * Two versions because the suite uses two SDKs: tests pinned to 34 ask for the
- * Android 14 jar, and the rest inherit `targetSdk = 35` and ask for 15. A new
- * SDK in a test needs its jar added here; Robolectric's offline error names the
- * missing file, which is the intended way to notice.
+ * Two versions, and the second is not optional: every test pins
+ * `@Config(sdk = [34])`, but Robolectric's default SDK is `targetSdk = 35`,
+ * and its local resolver validates that jar while building the SDK table —
+ * before any test runs. Removing 15 makes the suite fail with
+ * `Path is not a file: ...15...jar` even though no test asks for SDK 35.
  */
-// One configuration per SDK: both jars are the same module coordinate with
-// different versions, so a single configuration resolves to one of them (Gradle
-// upgrades 14 to 15) and Robolectric would then be missing the other.
+// One configuration per SDK: the two jars are the same module coordinate with
+// different versions, so a single configuration resolves to one of them
+// (Gradle upgrades 14 to 15) and Robolectric would be missing the other.
 fun robolectricSdkConfiguration(name: String, version: String) =
     configurations.create(name) {
         isCanBeConsumed = false
