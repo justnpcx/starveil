@@ -638,7 +638,11 @@ class DashboardViewModel @Inject constructor(
             // keeps at most one set. combine can still emit twice for a single
             // user action, because both keys change in the same edit, so the
             // target is compared by identity and duplicates are dropped.
-            preferences.connectionTarget.collect { target ->
+            // Combined with the node list so a cold start whose stored target
+            // is read before the profiles finish loading still gets its label
+            // once they arrive; the preference alone does not re-emit then.
+            combine(preferences.connectionTarget, profiles.observeAll()) { target, _ -> target }
+                .collect { target ->
                 val label = targetLabel(target)
                 _uiState.update { state ->
                     // A target that is still stored must never be drawn as
@@ -1062,6 +1066,35 @@ class DashboardViewModel @Inject constructor(
         }
         trafficWatchJob?.cancel()
         trafficWatch.reset()
+
+        // Auto mode is a policy, not a stored node: tapping Connect before a
+        // node has been picked must pick the fastest one and connect, rather
+        // than fail with "no node selected". The busy state is already set
+        // above, so the connecting ring is visible while the pick is made.
+        if (preferences.nodeSelectionMode.first() == NodeSelectionMode.AUTO) {
+            val current = preferences.connectionTarget.first()
+            if (current !is ConnectionTarget.Group) {
+                val pick = recovery.autoPick()
+                if (pick == null) {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            connectionState = ConnectionState.DISCONNECTED,
+                            notice = DashboardNotice.NoTarget,
+                        )
+                    }
+                    return
+                }
+                val winnerId = pick.recommendation.profileId
+                val shouldApply = current !is ConnectionTarget.Node || pick.switch
+                if (shouldApply && current != ConnectionTarget.Node(winnerId)) {
+                    preferences.setSelectedProfileId(winnerId)
+                    profiles.getById(winnerId)?.let { winner ->
+                        _uiState.update { it.copy(autoPickedName = winner.displayName()) }
+                    }
+                }
+            }
+        }
 
         // The whole decision — kill switch, target, rules, preset files,
         // per-app exceptions — belongs to ConnectionController, because the

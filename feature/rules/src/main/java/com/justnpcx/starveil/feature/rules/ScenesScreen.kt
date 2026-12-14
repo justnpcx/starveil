@@ -362,13 +362,18 @@ private fun RoutePreset.labelRes(): Int = when (this) {
  */
 @Composable
 private fun ColumnScope.SceneEmptyState() {
+    // Content height, not the rest of the page: a card that fills the screen
+    // leaves its lower half empty and reads as a loading placeholder.
     EmptyState(
         title = stringResource(R.string.scenes_empty_title),
         body = stringResource(R.string.scenes_empty_body),
         modifier = Modifier
             .fillMaxWidth()
-            .weight(1f)
-            .padding(StarveilSpacing.lg),
+            .padding(
+                start = StarveilSpacing.pageMargin,
+                end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.sm,
+            ),
         centered = true,
         example = stringResource(R.string.scenes_empty_example),
         card = true,
@@ -389,7 +394,10 @@ private fun ColumnScope.SceneEmptyState() {
  * other scenes use — and the text field stays for anything else, which is also
  * the whole input when the permission is missing.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+)
 @Composable
 private fun SceneSheet(
     initial: Scene?,
@@ -468,7 +476,10 @@ private fun SceneSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                ) {
                     StarveilChip(
                         label = stringResource(R.string.scenes_trigger_wifi),
                         selected = !mobile,
@@ -503,9 +514,10 @@ private fun SceneSheet(
                             style = StarveilType.tech,
                             color = StarveilColors.ink2,
                         )
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        androidx.compose.foundation.layout.FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
                         ) {
                             knownSsids.forEach { ssid ->
                                 val selected = chosenSsids().any { it.equals(ssid, ignoreCase = true) }

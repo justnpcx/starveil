@@ -69,24 +69,19 @@
     <string name="dashboard_failure_close">关闭</string>
     <string name="dashboard_failure_copy">复制</string>
     <string name="dashboard_notice_kernel_refused_reason">内核启动失败：%1$s</string>
-    <string name="dashboard_hint_connect">点按连接</string>
-    <string name="dashboard_hint_disconnect">点按断开</string>
-    <string name="dashboard_hint_connecting">正在建立隧道</string>
-    <string name="dashboard_hint_blocked">点按重试</string>
-    <string name="dashboard_hint_wait">等待中</string>
     <string name="dashboard_view_diagnostics">查看诊断</string>
 
     <string name="dashboard_exit_details_title">出口</string>
     <string name="dashboard_exit_address">出口 IP</string>
     <string name="dashboard_exit_rtt_smoothed">出口延迟</string>
-    <string name="dashboard_exit_unmeasured">出口未测得 · 点按重试</string>
+    <string name="dashboard_exit_unmeasured">出口未测得</string>
     <string name="dashboard_exit_not_connected">未连接，无法探测</string>
     <string name="dashboard_exit_rtt">往返时延</string>
     <string name="dashboard_exit_rtt_value">%1$d ms</string>
     <string name="dashboard_exit_note">往返时延包含一次第三方请求的 DNS、连接与 TLS 耗时，不是 ping。</string>
 
     <string name="dashboard_exit_time">时间</string>
-    <string name="dashboard_exit_probe_failed">探测失败 · 点按重试</string>
+    <string name="dashboard_exit_probe_failed">探测失败</string>
     <string name="dashboard_exit_no_record">暂无记录</string>
     <string name="dashboard_exit_session_today">今天 %1$s 开始 · 进行中</string>
     <string name="dashboard_exit_session_date">%1$s 开始 · 进行中</string>
@@ -129,7 +124,8 @@
     <string name="dashboard_tile_session">会话</string>
     <string name="dashboard_tile_switch">切换 ›</string>
     <string name="dashboard_usage_gathering">统计中…</string>
-    <string name="dashboard_usage_unlimited">无限制</string>
+    <string name="dashboard_usage_unlimited">∞</string>
+    <string name="dashboard_usage_unlimited_sub">无限制使用</string>
     <string name="dashboard_usage_no_quota">无配额信息</string>
     <string name="dashboard_usage_today_none">今日无数据</string>
     <string name="dashboard_usage_today">今日 %1$s</string>
@@ -152,8 +148,8 @@
     <string name="dashboard_traffic_down">下行</string>
     <string name="dashboard_traffic_up">上行</string>
     <string name="dashboard_traffic_total">累计 %1$s</string>
-    <string name="dashboard_latency_note">延迟是到节点的直连 TCP 握手，不含隧道往返。</string>
-    <string name="dashboard_picker_manual_sub">当前手动选择，点按切回自动</string>
+    <string name="dashboard_latency_note">到节点的直连 TCP 握手，不含隧道往返。</string>
+    <string name="dashboard_picker_manual_sub">当前手动选择</string>
     <string name="dashboard_picker_auto_sub">已按延迟自动选择</string>
     <string name="dashboard_picker_auto_sub_named">已按延迟自动选择 — %1$s · %2$d ms</string>
 </resources>

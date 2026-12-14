@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -56,6 +57,7 @@ import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.NodeChoiceSection
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -122,11 +124,12 @@ fun NodePickerSheet(
         return
     }
 
-    // Half-height on open, full height on an upward drag: browsing a list is
-    // not a decision, and a sheet that covers the whole page makes it feel
-    // like one. Material's partial anchor is the built-in stop nearest the
-    // six-tenths the design asks for; the full stop is one drag away.
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    // Six tenths of the screen (480dp on a 360×800 phone), not Material's
+    // half anchor. The content owns the height, so the sheet opens at 60% and
+    // still dismisses on a downward drag.
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    val sheetHeight = (screenHeight * 0.6f).dp
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -144,7 +147,9 @@ fun NodePickerSheet(
             onSelect = onSelect,
             onAuto = onAuto,
             onManage = onManage,
-            modifier = Modifier.navigationBarsPadding(),
+            modifier = Modifier
+                .height(sheetHeight)
+                .navigationBarsPadding(),
         )
     }
 }
@@ -290,7 +295,7 @@ private fun AutoRow(
                 bottom = StarveilSpacing.xs,
             )
             .clip(RoundedCornerShape(18.dp))
-            .background(StarveilColors.accentSoft)
+            .background(if (auto) StarveilColors.accentSoft else Color.Transparent)
             .onFocusChanged { focused = it.isFocused }
             .clickable(
                 interactionSource = interaction,
@@ -362,27 +367,15 @@ private fun LatencyPill(node: PickerNodeUi, selected: Boolean) {
     } else {
         latencyColor(grade)
     }
-    // A dash, not "Not tested": the 64dp right column clipped the longer
-    // word to "Not", and the home tile already uses the same dash.
-    val text = if (ms == null) {
-        stringResource(R.string.dashboard_chip_untested)
-    } else {
-        stringResource(R.string.dashboard_recent_health, ms)
-    }
-    Text(
-        text = text,
-        style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
-        color = if (selected) StarveilColors.onAccent else tone,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(if (selected) StarveilColors.accent else Color.Transparent)
-            .border(
-                width = if (selected) 0.dp else 1.dp,
-                color = if (selected) Color.Transparent else StarveilColors.chipB,
-                shape = CircleShape,
-            )
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+    StarveilLatencyPill(
+        label = if (ms == null) {
+            stringResource(R.string.dashboard_chip_untested)
+        } else {
+            stringResource(R.string.dashboard_recent_health, ms)
+        },
+        tone = tone,
+        selected = selected,
+        outline = !selected,
     )
 }
 

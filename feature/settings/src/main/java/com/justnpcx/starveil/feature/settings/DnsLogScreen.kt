@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -103,19 +106,13 @@ fun DnsLogScreen(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Text(
-                text = stringResource(R.string.dns_log_scope),
-                style = StarveilType.label,
-                color = StarveilColors.warn,
+            StarveilCard(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
                     top = StarveilSpacing.md,
-                    bottom = StarveilSpacing.md,
                 ),
-            )
-
-            StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
+            ) {
                 Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
                     if (state.snapshot.samples == 0) {
                         Text(
@@ -146,6 +143,18 @@ fun DnsLogScreen(
                     }
                 }
             }
+            // The scope is a group footnote now: one quiet line, not an
+            // orange paragraph above the data it explains.
+            Text(
+                text = stringResource(R.string.dns_log_scope),
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.xs,
+                ),
+            )
 
             Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
@@ -229,7 +238,9 @@ private fun EntryRow(entry: DnsEntry) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.sm),
+            .height(StarveilSpacing.rowHeight)
+            .padding(horizontal = StarveilSpacing.lg),
+        verticalArrangement = Arrangement.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -237,9 +248,11 @@ private fun EntryRow(entry: DnsEntry) {
                     Instant.ofEpochMilli(entry.atMs).atZone(ZoneId.systemDefault()),
                 ),
                 style = StarveilType.tech,
+                fontFamily = FontFamily.Monospace,
                 color = StarveilColors.ink2,
+                maxLines = 1,
+                modifier = Modifier.width(StarveilSpacing.pillWidth),
             )
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(
                 text = entry.host.ifBlank { stringResource(R.string.dns_log_literal) },
                 style = StarveilType.body,
@@ -248,19 +261,23 @@ private fun EntryRow(entry: DnsEntry) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(
                 text = stringResource(R.string.dns_log_duration, entry.durationMs),
-                style = StarveilType.numInline,
+                style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
                 color = StarveilColors.ink,
+                maxLines = 1,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(StarveilSpacing.pillWidth),
             )
         }
-        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+        Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = entry.resolver.ifBlank { stringResource(R.string.dns_log_resolver_unknown) },
                 style = StarveilType.tech,
                 color = StarveilColors.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -272,6 +289,9 @@ private fun EntryRow(entry: DnsEntry) {
                     DnsOutcome.FALLBACK -> StarveilColors.warn
                     DnsOutcome.FAILED -> StarveilColors.errText
                 },
+                maxLines = 1,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(StarveilSpacing.outcomeColumn),
             )
         }
     }

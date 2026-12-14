@@ -57,7 +57,7 @@ fun StarveilEntryRow(
             )
             .padding(
                 start = StarveilSpacing.lg,
-                end = if (onClick != null || trailing != null) {
+                end = if (value != null || onClick != null || trailing != null) {
                     StarveilSpacing.md
                 } else {
                     StarveilSpacing.lg
@@ -105,6 +105,11 @@ fun StarveilEntryRow(
                 tint = StarveilColors.ink2,
                 modifier = Modifier.size(18.dp),
             )
+        } else if (value != null) {
+            // Keep the value's right edge on the same column as a row that
+            // has a chevron: the chevron slot is left empty rather than
+            // letting this value drift to the card edge.
+            Spacer(modifier = Modifier.width(26.dp))
         }
     }
 }

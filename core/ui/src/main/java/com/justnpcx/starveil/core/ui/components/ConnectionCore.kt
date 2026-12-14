@@ -100,8 +100,6 @@ fun ConnectionCore(
     /** The state, drawn inside the ring. */
     label: String,
     modifier: Modifier = Modifier,
-    /** One line under the state: what the next tap does. */
-    hint: String? = null,
     /** The ring's diameter. Fixed at 204dp in every state. */
     diameter: Dp = CORE_SIZE,
     /** How much of the box's bottom the drawing may overflow. */
@@ -356,23 +354,6 @@ fun ConnectionCore(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-            }
-            if (hint != null) {
-                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                Crossfade(
-                    targetState = hint,
-                    animationSpec = tween(durationMillis = if (live) 200 else 0),
-                    label = "core-hint",
-                ) { line ->
-                    Text(
-                        text = line,
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
         }

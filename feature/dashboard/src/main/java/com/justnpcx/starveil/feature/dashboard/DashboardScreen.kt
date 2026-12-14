@@ -233,21 +233,6 @@ fun DashboardScreen(
                 // Fixed in every state: everything below is measured from this
                 // box, so a state change must not move any of it.
                 diameter = ConnectionCoreGeometry.diameterDp.dp,
-                // The line under the ring says what a tap will do, so it comes
-                // from the action, not from the tunnel's state word. A WAIT
-                // state has no action, and "Tap to connect" there was a promise
-                // the tap did not keep.
-                hint = stringResource(
-                    when (face.primary) {
-                        PowerAction.WAIT -> R.string.dashboard_hint_wait
-                        PowerAction.CONNECT, PowerAction.RETRY -> R.string.dashboard_hint_connect
-                        PowerAction.DISCONNECT -> R.string.dashboard_hint_disconnect
-                        PowerAction.OPEN_NODES -> R.string.dashboard_action_nodes
-                        PowerAction.OPEN_DIAGNOSTICS -> R.string.dashboard_action_diagnostics
-                        PowerAction.OPEN_SETTINGS -> R.string.dashboard_action_settings
-                        PowerAction.OPEN_VPN_SETTINGS -> R.string.dashboard_action_vpn_settings
-                    },
-                ),
                 // One word per face: 19 of them, so the ring never says
                 // "disconnected" about "no node" or "clock wrong".
                 label = stringResource(face.state.wordRes()),

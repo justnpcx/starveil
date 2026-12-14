@@ -91,6 +91,50 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `auto mode cold connect picks the fastest node and connects`() = runBlocking {
+        val preferences = FakePreferences(0)
+        val kernel = RecordingKernel()
+        val health = FakeNodeHealth(
+            mapOf(
+                ONE to listOf(LatencySample(atMs = 1_000L, latencyMs = 220)),
+                TWO to listOf(LatencySample(atMs = 1_000L, latencyMs = 40)),
+            ),
+        )
+        val viewModel = viewModel(
+            preferences,
+            kernel,
+            nodes = listOf(profile(ONE, "one"), profile(TWO, "two")),
+            nodeHealth = health,
+        )
+
+        viewModel.onCoreClick()
+
+        assertEquals(ConnectionState.CONNECTED, viewModel.uiState.value.connectionState)
+        assertEquals(1, kernel.starts)
+        assertTrue(kernel.lastConfig.orEmpty().contains("\"server\":\"two.example\""))
+        assertEquals(nodeName("two"), viewModel.uiState.value.selectedNodeName)
+    }
+
+    @Test
+    fun `auto mode connect shows connecting while the kernel starts`() = runBlocking {
+        val preferences = FakePreferences(0)
+        val kernel = RecordingKernel().apply { gate = CompletableDeferred() }
+        val viewModel = viewModel(
+            preferences,
+            kernel,
+            nodes = listOf(profile(ONE, "one")),
+        )
+
+        viewModel.onCoreClick()
+        assertEquals(ConnectionState.CONNECTING, viewModel.uiState.value.connectionState)
+        assertTrue(viewModel.uiState.value.isBusy)
+
+        kernel.gate!!.complete(Unit)
+        yield()
+        assertEquals(ConnectionState.CONNECTED, viewModel.uiState.value.connectionState)
+    }
+
+    @Test
     fun `switching node while connected restarts the kernel on the new node`() = runBlocking {
         val preferences = FakePreferences(ONE)
         val kernel = RecordingKernel()

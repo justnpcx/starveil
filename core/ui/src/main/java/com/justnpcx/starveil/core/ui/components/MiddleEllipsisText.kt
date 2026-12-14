@@ -44,7 +44,14 @@ fun MiddleEllipsisText(
     }
 }
 
-/** Cut in the middle by code points; never split a surrogate pair. */
+/**
+ * Cut in the middle by code points; never split a surrogate pair.
+ *
+ * Both ends are kept, but a token that already appears in the head is not
+ * repeated in the tail: `HY2+Reality-Fast-443HY2` cut in the middle used to
+ * become `HY2+Rea…443HY2`, where the tail's `HY2` says nothing the head did
+ * not already say. The tail keeps only the informative remainder (`443`).
+ */
 fun middleEllipsis(text: String, maxCodePoints: Int): String {
     if (maxCodePoints <= 0) return ""
     val count = text.codePointCount(0, text.length)
@@ -55,5 +62,42 @@ fun middleEllipsis(text: String, maxCodePoints: Int): String {
     val tailCount = keep - headCount
     val headEnd = text.offsetByCodePoints(0, headCount)
     val tailStart = text.offsetByCodePoints(0, count - tailCount)
-    return text.substring(0, headEnd) + "…" + text.substring(tailStart)
+    val head = text.substring(0, headEnd)
+    val rawTail = text.substring(tailStart)
+    val tail = dropRepeatedTailTokens(rawTail, head)
+    return head + "…" + tail
+}
+
+/** Remove tail tokens already present in the head; keep separators out of the edges. */
+private fun dropRepeatedTailTokens(tail: String, head: String): String {
+    val ranges = mutableListOf<IntRange>()
+    var i = 0
+    while (i < tail.length) {
+        if (tail[i].isLetterOrDigit()) {
+            val start = i
+            i++
+            // A token may carry trailing digits (HY2), but digits running into
+            // a new word start a new token (443 + HY2).
+            while (
+                i < tail.length &&
+                tail[i].isLetterOrDigit() &&
+                !(tail[i - 1].isDigit() && tail[i].isLetter())
+            ) i++
+            if (i - start >= 2) ranges += start until i
+        } else {
+            i++
+        }
+    }
+    if (ranges.isEmpty()) return tail
+    val headLower = head.lowercase()
+    val remove = ranges
+        .filter { range -> headLower.contains(tail.substring(range).lowercase()) }
+        .sortedByDescending { it.first }
+    if (remove.isEmpty()) return tail
+    var out = tail
+    for (range in remove) {
+        out = out.removeRange(range.first, range.last + 1)
+    }
+    out = out.trim('-', '_', '+', ':', ' ', '.', '/', '|')
+    return if (out.any { it.isLetterOrDigit() }) out else tail
 }

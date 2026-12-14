@@ -8,6 +8,44 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed — L round (device acceptance residuals)
+
+- **The ring says only the state.** The "Tap to disconnect" line under the
+  state word is gone; the ring itself is the button. The same rule removed the
+  "tap to..." wording from the auto picker and manual-mode captions.
+- **The traffic line is two centred groups.** Label and number sit 8dp apart,
+  unit beside the number, and the cumulative line starts on the same left edge;
+  tabular digits keep the column still.
+- **Home tiles fit their content.** Tiles are 110dp with 16dp insets and the
+  4/8dp title→value→subtitle rhythm; the current-node tile keeps flag, name and
+  reading; unlimited usage shows ∞ / "Unlimited usage" with no empty progress
+  track. A golden test pins the tile's three elements.
+- **Node rows and picker.** The favourite star joins the ⋮ in one right-aligned
+  action group; the card has 12dp bottom padding; every latency pill is a fixed
+  64dp capsule with "—" in the same box; the picker opens at 60% height
+  (480dp on 360×800) and still dismisses on drag.
+- **Auto mode cold connect.** Connecting in auto mode picks the fastest node
+  first (with the connecting state visible) instead of failing with "no node";
+  the picker's Auto row is tinted only when auto is actually in force.
+- **Long names keep informative ends.** Middle ellipsis drops tail tokens that
+  repeat the head (`HY2+Rea…443`, not `…443HY2`); the shared algorithm is used
+  by the dashboard, node list and connection rows.
+- **Connection table.** Rows lead with the app when attributed and with the
+  destination domain/IP otherwise — never "Unknown app"; status, traffic and
+  close occupy fixed columns; the rule name stays on the detail sheet.
+- **Diagnostics.** The port/path hint moved into the field placeholder and the
+  line under the field is gone; example chips wrap from the field's left edge;
+  the doctor/services cards are tighter; service results use fixed
+  site/status/latency columns; the empty result prompt is one line.
+- **Rules, scenes, DNS log.** Rule action rows are tighter and the fallback row
+  is one line (title left, action right); scene permission/empty cards size to
+  content; site-lock empty padding is 16dp; the DNS log scope is a one-line
+  group footnote and log rows are 56dp.
+- **Chips wrap everywhere.** `StarveilChipRow` and every remaining scrolling
+  chip row now flow onto multiple lines, so labels are never cut at an edge.
+- **Page baselines** for home, rules, connections and diagnostics were
+  re-recorded on device; the node tile has its own golden baseline.
+
 ## [0.9.44] — 2026-12-14
 
 ### Changed — K round (device acceptance and density)
