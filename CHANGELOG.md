@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.44] — 2026-12-14
+
 ### Changed — K round (device acceptance and density)
 
 - **The home tile shows the node again.** A display name that was only a flag
