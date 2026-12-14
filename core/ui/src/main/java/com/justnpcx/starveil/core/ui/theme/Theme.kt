@@ -212,6 +212,7 @@ private fun StarveilPalette.scheme(base: ColorScheme): ColorScheme {
 
 internal val LightScheme = LightPalette.scheme(lightColorScheme())
 internal val DarkScheme = DarkPalette.scheme(darkColorScheme())
+internal val PureBlackScheme = PureBlackPalette.scheme(darkColorScheme())
 
 /**
  * The app's theme.
@@ -222,12 +223,22 @@ internal val DarkScheme = DarkPalette.scheme(darkColorScheme())
 @Composable
 fun StarveilTheme(
     darkTheme: Boolean = false,
+    /** OLED: the dark table with a true-black page. Ignored in the day table. */
+    pureBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // One accent: the star blue. The five presets (and Material You) are gone,
     // so the palette is a constant of the mode and needs no memoisation.
-    val palette = if (darkTheme) DarkPalette else LightPalette
-    val scheme = if (darkTheme) DarkScheme else LightScheme
+    val palette = when {
+        !darkTheme -> LightPalette
+        pureBlack -> PureBlackPalette
+        else -> DarkPalette
+    }
+    val scheme = when {
+        !darkTheme -> LightScheme
+        pureBlack -> PureBlackScheme
+        else -> DarkScheme
+    }
     // The type scale is fixed in sp, so the size setting is applied where sp is
     // resolved rather than by rewriting every token: one multiplier here moves
     // every label, heading and number in the app by the same factor.

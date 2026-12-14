@@ -99,6 +99,8 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val themeMode by preferences.themeMode
                 .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+            val pureBlack by preferences.pureBlack
+                .collectAsStateWithLifecycle(initialValue = false)
             val systemDark = isSystemInDarkTheme()
             val dark = when (themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -124,7 +126,7 @@ class MainActivity : AppCompatActivity() {
 
             val navController = rememberNavController()
             val snackbarHostState = remember { SnackbarHostState() }
-            StarveilTheme(darkTheme = dark) {
+            StarveilTheme(darkTheme = dark, pureBlack = pureBlack) {
                     StarveilShell(
                         navController = navController,
                         snackbarHost = {

@@ -137,7 +137,8 @@
     <string name="dashboard_tile_switch">Switch ›</string>
     <string name="dashboard_usage_gathering">Gathering…</string>
     <string name="dashboard_usage_unlimited">Unlimited</string>
-    <string name="dashboard_usage_no_quota">No quota from the provider</string>
+    <string name="dashboard_usage_no_quota">No quota info</string>
+    <string name="dashboard_usage_today_none">No reading</string>
     <string name="dashboard_usage_today">Today %1$s</string>
     <string name="dashboard_usage_depleted">Depleted</string>
     <string name="dashboard_usage_plenty">Plenty left</string>
@@ -146,7 +147,6 @@
     <string name="dashboard_usage_early">Runs out %1$d days early</string>
     <string name="dashboard_session_traffic">Session %1$s</string>
     <string name="dashboard_exit_meta">%1$s · %2$s</string>
-    <string name="dashboard_exit_region_none">—</string>
     <string name="dashboard_fresh_now">just now</string>
     <string name="dashboard_fresh_seconds">%1$d s ago</string>
     <string name="dashboard_fresh_minutes">%1$d min ago</string>

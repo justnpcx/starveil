@@ -12,6 +12,56 @@ plugins {
     alias(libs.plugins.baselineprofile) apply false
 }
 
+/**
+ * Robolectric's SDK jars, fetched by Gradle instead of by Robolectric.
+ *
+ * Robolectric resolves `android-all-instrumented` with its own HTTP client at
+ * test time, straight from `repo1.maven.org`. That host rate-limits (HTTP 429)
+ * and the failure lands inside a test as `AssertionError at
+ * MavenArtifactFetcher`, which reads like a broken assertion. CI run
+ * 49177444348 failed exactly this way: 34 × 429, five tests red, no code at
+ * fault.
+ *
+ * Here the same artifacts are ordinary Gradle dependencies: they resolve from
+ * the settings repositories (`repo.maven.apache.org`, cached by setup-gradle)
+ * and are copied into one directory. Every Test task points Robolectric at
+ * that directory and runs offline, so a test can never wait on Maven Central.
+ *
+ * Two versions, and the second is not optional: every test pins
+ * `@Config(sdk = [34])`, but Robolectric's default SDK is `targetSdk = 35`,
+ * and its local resolver validates that jar while building the SDK table —
+ * before any test runs. Removing 15 makes the suite fail with
+ * `Path is not a file: ...15...jar` even though no test asks for SDK 35.
+ */
+// One configuration per SDK: the two jars are the same module coordinate with
+// different versions, so a single configuration resolves to one of them
+// (Gradle upgrades 14 to 15) and Robolectric would be missing the other.
+fun robolectricSdkConfiguration(name: String, version: String) =
+    configurations.create(name) {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        dependencies.add(project.dependencies.create("org.robolectric:android-all-instrumented:$version"))
+    }
+
+val robolectricSdk14 = robolectricSdkConfiguration(
+    "robolectricSdk14",
+    "14-robolectric-10818077-i7",
+)
+val robolectricSdk15 = robolectricSdkConfiguration(
+    "robolectricSdk15",
+    "15-robolectric-12650502-i7",
+)
+
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+
+val prepareRobolectricDeps = tasks.register<Copy>("prepareRobolectricDeps") {
+    group = "verification"
+    description = "Stages Robolectric's SDK jars so tests never fetch them at runtime."
+    from(robolectricSdk14)
+    from(robolectricSdk15)
+    into(robolectricDepsDir)
+}
+
 // The performance tests print their measurement (CONFIGBUILD_500_NODES_MS, and
 // whatever comes after it). Without this Gradle swallows stdout, so the number
 // only ever appears when the assertion fails — too late to see a regression
@@ -21,6 +71,23 @@ subprojects {
         testLogging {
             showStandardStreams = true
         }
+        // The screenshot baseline lives in the repository, not in a module's
+        // build directory; a test needs one stable way to find the root.
+        systemProperty("starveil.rootDir", rootDir.absolutePath)
+        // See the comment on robolectricSdkJars: no runtime download, no 429.
+        dependsOn(prepareRobolectricDeps)
+        systemProperty("robolectric.offline", "true")
+        systemProperty(
+            "robolectric.dependency.dir",
+            robolectricDepsDir.get().asFile.absolutePath,
+        )
+        // Inert while offline is true, and deliberately so: if a future test
+        // needs an SDK that has not been staged yet, the fallback is a mirror
+        // rather than the host that rate-limits. Flip offline off knowingly.
+        systemProperty(
+            "robolectric.dependency.repo.url",
+            "https://maven.aliyun.com/repository/public",
+        )
     }
 }
 
@@ -115,5 +182,107 @@ tasks.register("checkTranslations") {
             )
         }
         println("checkTranslations: $modules modules, $strings strings, all translated")
+    }
+}
+
+/**
+ * The design system's two rules, checked in CI.
+ *
+ * 1. A screen asks for a role, never for a number: `StarveilSpacing.lg`, not
+ *    `16.dp`. The only places a dp may be written are the token table and the
+ *    shared components; everywhere else is debt, and debt may only shrink.
+ *    `tools/ui-token-baseline.properties` holds the per-file count it had when
+ *    the rule landed, so a new file — or one more dp in an old one — fails.
+ * 2. A colour comes from the palette, never from a literal. There is no
+ *    baseline for this one: every remaining literal is a component-internal
+ *    highlight or a surface that cannot see the Compose palette (the camera
+ *    preview, the Glance widget), and those files are named here.
+ *
+ * The alternative was a lint rule module, which would add a dependency, a
+ * second plugin and a build path of its own for two regexes. This runs on the
+ * source tree the same way `checkTranslations` does, and CI calls it before
+ * lint.
+ */
+tasks.register("uiTokenCheck") {
+    group = "verification"
+    description = "Fails on new raw dp values or any literal colour outside the design system."
+
+    val baselinePath = layout.projectDirectory.file("tools/ui-token-baseline.properties")
+        .asFile.absolutePath
+    val rootPath = rootDir.absolutePath
+    val roots = listOf("app/src/main", "feature", "core/ui/src/main")
+    val componentDirs = listOf(
+        "core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/",
+        "core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/",
+        "core/ui/src/main/java/com/justnpcx/starveil/core/ui/icons/",
+    )
+    val colorAllowed = setOf(
+        // Glance renders RemoteViews: there is no Compose palette in that
+        // process, so the widget carries its own three colours.
+        "app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt",
+        // The camera preview is a black surface with white overlay marks;
+        // neither is a page colour.
+        "feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt",
+    )
+    // Resolved now, as plain paths: the task body must not touch the Project,
+    // or the configuration cache cannot store it.
+    val sourceFiles = roots.flatMap { root ->
+        fileTree(root) {
+            include("**/*.kt")
+            exclude("**/build/**")
+        }.files
+    }.map { it.absolutePath }.sorted()
+    inputs.files(sourceFiles)
+    inputs.file(baselinePath)
+
+    doLast {
+        val dp = Regex("""(?<![\w.])-?\d+(?:\.\d+)?\.dp\b""")
+        val color = Regex("""Color\(0x|Color\.(White|Black)\b""")
+
+        val baseline = linkedMapOf<String, Int>()
+        java.io.File(baselinePath).readLines().forEach { line ->
+            val text = line.substringBefore('#').trim()
+            if (text.isEmpty() || !text.contains('=')) return@forEach
+            val (path, count) = text.split('=', limit = 2)
+            baseline[path.trim()] = count.trim().toIntOrNull() ?: 0
+        }
+
+        val problems = mutableListOf<String>()
+        val seen = mutableSetOf<String>()
+
+        sourceFiles.forEach { absolute ->
+            val file = java.io.File(absolute)
+            val path = file.relativeTo(java.io.File(rootPath)).invariantSeparatorsPath
+            if (componentDirs.any { path.startsWith(it) }) return@forEach
+            val source = file.readText()
+
+            val dpCount = dp.findAll(source).count()
+            if (dpCount > 0) {
+                seen += path
+                val allowed = baseline[path] ?: 0
+                if (dpCount > allowed) {
+                    problems += "$path: $dpCount raw dp values, baseline allows $allowed " +
+                        "(use StarveilSpacing / a shared component)"
+                }
+            }
+
+            if (path !in colorAllowed) {
+                color.findAll(source).forEach { match ->
+                    val line = source.substring(0, match.range.first).count { it == '\n' } + 1
+                    problems += "$path:$line: literal colour ${match.value} (use StarveilColors)"
+                }
+            }
+        }
+
+        val stale = baseline.keys - seen
+        if (stale.isNotEmpty()) {
+            println("uiTokenCheck: ${stale.size} baseline entries are now clean (remove them to tighten the ratchet)")
+        }
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                "Design-token check failed:\n" + problems.joinToString("\n") { "  - $it" },
+            )
+        }
+        println("uiTokenCheck: ${seen.size} files with existing dp debt, all within baseline; no literal colours")
     }
 }

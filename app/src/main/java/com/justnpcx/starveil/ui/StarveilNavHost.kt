@@ -36,6 +36,7 @@ import com.justnpcx.starveil.feature.dashboard.DashboardScreen
 import com.justnpcx.starveil.feature.logs.LogsScreen
 import com.justnpcx.starveil.feature.profiles.ProfilesScreen
 import com.justnpcx.starveil.feature.profiles.QrScannerScreen
+import com.justnpcx.starveil.feature.rules.FlowScreen
 import com.justnpcx.starveil.feature.rules.RuleEditorScreen
 import com.justnpcx.starveil.feature.rules.RulesScreen
 import androidx.navigation.NavType
@@ -53,6 +54,7 @@ import com.justnpcx.starveil.feature.settings.LanguageScreen
 import com.justnpcx.starveil.feature.settings.PrivacyScreen
 import com.justnpcx.starveil.feature.settings.ConnectionsScreen
 import com.justnpcx.starveil.feature.settings.DnsLogScreen
+import com.justnpcx.starveil.feature.settings.RuleHitsScreen
 import com.justnpcx.starveil.feature.settings.RuleTestScreen
 import com.justnpcx.starveil.feature.settings.SettingsScreen
 
@@ -81,11 +83,15 @@ private const val SCENES_ROUTE = "scenes"
 private const val SCENES_NEW_ROUTE = "scenes/new?name={name}"
 private const val KEEP_ALIVE_ROUTE = "keepalive"
 private const val RULE_TEST_ROUTE = "ruletest"
+private const val RULE_HITS_ROUTE = "rulehits"
 private const val CONNECTIONS_ROUTE = "connections"
 private const val DNS_LOG_ROUTE = "dnslog"
 
 /** The rule editor: a full-screen page, like the node editor. */
 private const val RULE_EDITOR_ROUTE = "editor/rule?id={id}"
+
+/** The full flow table, one level below the rules overview. */
+private const val FLOW_ROUTE = "flow"
 
 /** Also not a tab: the policy is read once, from the About page. */
 private const val PRIVACY_ROUTE = "privacy"
@@ -236,6 +242,7 @@ fun StarveilNavHost(
             RulesScreen(
                 onOpenPerApp = { navController.navigate(PER_APP_ROUTE) },
                 onOpenRuleEditor = { id -> navController.navigate("editor/rule?id=$id") },
+                onOpenFlow = { navController.navigate(FLOW_ROUTE) },
             )
         }
         }
@@ -297,6 +304,7 @@ fun StarveilNavHost(
             RuleTestScreen(
                 onRunLeakCheck = onRunLeakCheck,
                 onOpenDnsLog = { navController.navigate(DNS_LOG_ROUTE) },
+                onOpenRuleHits = { navController.navigate(RULE_HITS_ROUTE) },
             )
         }
         }
@@ -317,11 +325,17 @@ fun StarveilNavHost(
             )
         }
 
+        composable(FLOW_ROUTE) {
+            FlowScreen()
+        }
         composable(CONNECTIONS_ROUTE) {
             ConnectionsScreen()
         }
         composable(DNS_LOG_ROUTE) {
             DnsLogScreen()
+        }
+        composable(RULE_HITS_ROUTE) {
+            RuleHitsScreen()
         }
         composable(KEEP_ALIVE_ROUTE) {
             KeepAliveScreen()

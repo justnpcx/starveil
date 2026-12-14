@@ -244,5 +244,25 @@ val DarkPalette = StarveilPalette(
     shadowTint = WarmShadow,
 )
 
+/**
+ * Pure black, for an OLED panel.
+ *
+ * The same dark table with the page at #000000 and every raised surface a step
+ * above it. Only the surfaces that must be distinguishable from the page
+ * change: ink, accents and state colours stay exactly as they are, because
+ * "pure black" is about the panel's off pixels, not about a second palette.
+ * A card at #0B0B0B still reads as paper on black without turning the whole
+ * app into a set of grey boxes.
+ */
+val PureBlackPalette = DarkPalette.copy(
+    bg = Color(0xFF000000),
+    card = Color(0xFF0B0B0B),
+    raised = Color(0xFF141414),
+    sunken = Color(0xFF1C1C1C),
+    line = Color(0xFF2A2A2A),
+    segBg = Color(0xFF171717),
+    swOff = Color(0xFF242424),
+)
+
 /** The default palette. The theme always provides one explicitly. */
 val GlassPalette = LightPalette

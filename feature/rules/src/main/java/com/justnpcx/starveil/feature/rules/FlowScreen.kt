@@ -1,0 +1,175 @@
+package com.justnpcx.starveil.feature.rules
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.justnpcx.starveil.core.model.FlowOutcome
+import com.justnpcx.starveil.core.model.FlowRecord
+import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilSearchField
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/**
+ * Every routing decision the kernel reported, on its own page.
+ *
+ * The rules page keeps one summary row ("direct N · proxy N"); the list itself
+ * is a table, and a table on an overview page is what the overview was
+ * supposed to stop being. A data row is one line: the destination may
+ * middle-ellipsis, the outcome never does.
+ */
+@Composable
+fun FlowScreen(
+    viewModel: RulesViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var query by remember { mutableStateOf("") }
+
+    val records = remember(state.recentFlow, query) {
+        val needle = query.trim()
+        if (needle.isEmpty()) {
+            state.recentFlow
+        } else {
+            state.recentFlow.filter { record ->
+                record.label.contains(needle, ignoreCase = true) ||
+                    record.destination.contains(needle, ignoreCase = true) ||
+                    record.rule.contains(needle, ignoreCase = true)
+            }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        StarveilSearchField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = stringResource(R.string.rules_flow_search_hint),
+            modifier = Modifier.padding(
+                start = StarveilSpacing.pageMargin,
+                end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.sm,
+                bottom = StarveilSpacing.sm,
+            ),
+        )
+
+        if (records.isEmpty()) {
+            EmptyState(
+                title = stringResource(
+                    if (state.recentFlow.isEmpty()) {
+                        R.string.rules_flow_empty_title
+                    } else {
+                        R.string.rules_flow_no_match_title
+                    },
+                ),
+                body = stringResource(
+                    if (state.recentFlow.isEmpty()) {
+                        R.string.rules_flow_empty
+                    } else {
+                        R.string.rules_flow_no_match_body
+                    },
+                ),
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    bottom = StarveilSpacing.navContentInset,
+                ),
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+            ) {
+                items(records, key = { it.connectionId }) { record ->
+                    FlowDetailRow(record)
+                }
+            }
+        }
+    }
+}
+
+/** One line: time, destination, rule, outcome. */
+@Composable
+private fun FlowDetailRow(record: FlowRecord) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+    ) {
+        Text(
+            text = FLOW_DETAIL_TIME.format(
+                Instant.ofEpochMilli(record.createdAtMs).atZone(ZoneId.systemDefault()),
+            ),
+            style = StarveilType.tech,
+            fontFamily = FontFamily.Monospace,
+            color = StarveilColors.ink2,
+            maxLines = 1,
+            modifier = Modifier.width(64.dp),
+        )
+        Text(
+            text = record.label,
+            style = StarveilType.label,
+            color = StarveilColors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1.2f),
+        )
+        Text(
+            text = record.rule.ifBlank { stringResource(R.string.rules_flow_default_rule) },
+            style = StarveilType.tech,
+            color = StarveilColors.ink2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1.3f),
+        )
+        // The outcome is a fixed word in a fixed slot: a row that elided
+        // "block" would be a row that hid the answer.
+        Text(
+            text = stringResource(record.outcome.labelRes()),
+            style = StarveilType.tech,
+            color = record.outcome.colour(),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun FlowOutcome.labelRes(): Int = when (this) {
+    FlowOutcome.PROXY -> R.string.rules_action_proxy
+    FlowOutcome.DIRECT -> R.string.rules_action_direct
+    FlowOutcome.BLOCK -> R.string.rules_action_block
+}
+
+@Composable
+private fun FlowOutcome.colour(): androidx.compose.ui.graphics.Color = when (this) {
+    FlowOutcome.PROXY -> StarveilColors.accent
+    FlowOutcome.DIRECT -> StarveilColors.ok
+    FlowOutcome.BLOCK -> StarveilColors.errText
+}
+
+private val FLOW_DETAIL_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")

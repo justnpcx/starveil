@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -64,6 +65,7 @@ import com.justnpcx.starveil.core.model.secretValues
 import com.justnpcx.starveil.core.model.ruleset.Srs
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
@@ -521,6 +523,7 @@ class RuleTestViewModel @Inject constructor(
 fun RuleTestScreen(
     onRunLeakCheck: () -> Unit,
     onOpenDnsLog: () -> Unit,
+    onOpenRuleHits: () -> Unit = {},
     viewModel: RuleTestViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -564,23 +567,12 @@ fun RuleTestScreen(
         // ---- Rule test -----------------------------------------------------
         // First card on the page, and the input is the first thing in it: this
         // is what the page is for, and it used to sit third behind two cards.
-        StarveilGroupHeader(stringResource(R.string.diagnostics_card_check_title))
+        StarveilGroupHeader(
+            text = stringResource(R.string.diagnostics_card_check_title),
+            horizontalInset = StarveilSpacing.none,
+        )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.rule_test_intro),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-                // Said before the answer, not after it: a result that quietly
-                // ignored the user's own rules would be worse than no result.
-                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                Text(
-                    text = stringResource(R.string.rule_test_scope),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -648,18 +640,21 @@ fun RuleTestScreen(
                     .padding(StarveilSpacing.lg),
             )
         }
+        // The card holds the control and the answer; what the answer is made
+        // from is the group's footnote, said once.
+        DiagnosticsFootnote(
+            stringResource(R.string.rule_test_intro) + " " +
+                stringResource(R.string.rule_test_scope),
+        )
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- Doctor --------------------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.doctor_title))
+        StarveilGroupHeader(
+            text = stringResource(R.string.doctor_title),
+            horizontalInset = StarveilSpacing.none,
+        )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.doctor_body),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilButton(
                     text = stringResource(
                         if (doctor.running) R.string.doctor_running else R.string.doctor_run,
@@ -911,18 +906,17 @@ fun RuleTestScreen(
                 )
             }
         }
+        DiagnosticsFootnote(stringResource(R.string.doctor_body))
 
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- Services ------------------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.services_title))
+        StarveilGroupHeader(
+            text = stringResource(R.string.services_title),
+            horizontalInset = StarveilSpacing.none,
+        )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.services_body),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
                 if (!tunnelUp) {
                     Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                     Text(
@@ -986,290 +980,57 @@ fun RuleTestScreen(
                 }
             }
         }
+        DiagnosticsFootnote(stringResource(R.string.services_body))
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
-
-        // ---- Rule hits -----------------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.diagnostics_hits_title))
-        RuleHitsCard(state = hits, onReset = viewModel::resetHits)
-
+        // One summary row: the busiest rule and its count. The ranking, the
+        // rules that never fired and the reset live on their own page — an
+        // overview page carries entries, not tables.
+        StarveilCard(modifier = Modifier.fillMaxWidth()) {
+            StarveilEntryRow(
+                title = stringResource(R.string.diagnostics_hits_title),
+                subtitle = hits.top.firstOrNull()?.let { hit ->
+                    stringResource(R.string.diagnostics_hits_summary, hit.ruleText, hit.count)
+                } ?: stringResource(R.string.diagnostics_hits_summary_empty),
+                onClick = onOpenRuleHits,
+            )
+        }
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
         // ---- DNS -----------------------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.diagnostics_card_dns_title))
+        StarveilGroupHeader(
+            text = stringResource(R.string.diagnostics_card_dns_title),
+            horizontalInset = StarveilSpacing.none,
+        )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
-                Text(
-                    text = stringResource(R.string.settings_dns_metrics_desc),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-            }
-            StarveilDivider(startInset = StarveilSpacing.lg)
-            // The sampling switch lives on the settings page now; this card is
-            // one row that opens the log.
-                // One line of state, not the telemetry: the numbers are one tap
-                // away, with the per-query log beside them.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = onOpenDnsLog)
-                        .padding(
-                            start = StarveilSpacing.lg,
-                            end = StarveilSpacing.lg,
-                            top = StarveilSpacing.md,
-                            bottom = StarveilSpacing.md,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_dns_log_title),
-                            style = StarveilType.body,
-                            color = StarveilColors.ink,
-                        )
-                        Text(
-                            text = dnsStatusLine(diagnostics.dnsStats),
-                            style = StarveilType.label,
-                            color = StarveilColors.ink2,
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    Icon(
-                        imageVector = StarveilIcons.Chevron,
-                        contentDescription = null,
-                        tint = StarveilColors.ink2,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+            StarveilEntryRow(
+                title = stringResource(R.string.settings_dns_log_title),
+                subtitle = dnsStatusLine(diagnostics.dnsStats),
+                onClick = onOpenDnsLog,
+            )
         }
+        DiagnosticsFootnote(stringResource(R.string.settings_dns_metrics_desc))
     }
 }
 
 /**
- * Which rules actually matched, and which never did.
+ * A group's one-line explanation, under its card.
  *
- * "Never matched" is the reason this card exists: a rule set that is in force
- * and has not caught anything in a week is either redundant or wrong, and
- * nothing else on the page can say so. The window is stated rather than implied
- * — a count without its start is not a fact about anything.
+ * A card holds controls and answers; whatever explains the group is said once,
+ * in the small grey line under it. The page's own 24dp margin is already on the
+ * column, so this only adds the gap above.
  */
 @Composable
-private fun RuleHitsCard(state: RuleHitsState, onReset: () -> Unit) {
-    var confirmReset by remember { mutableStateOf(false) }
-    var hitsExpanded by remember { mutableStateOf(false) }
-
-    StarveilCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.md,
-                top = StarveilSpacing.lg,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            if (state.hits.isNotEmpty()) {
-                StarveilTextAction(
-                    text = stringResource(R.string.diagnostics_hits_reset),
-                    onClick = { confirmReset = true },
-                    horizontalPadding = StarveilSpacing.sm,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
-                top = StarveilSpacing.xs,
-                bottom = StarveilSpacing.md,
-            ),
-        ) {
-            Text(
-                text = stringResource(R.string.diagnostics_hits_scope),
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-            )
-            state.windowStart?.let { start ->
-                Text(
-                    text = stringResource(R.string.diagnostics_hits_since, windowLabel(start)),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-            }
-        }
-
-        StarveilDivider(startInset = StarveilSpacing.lg)
-        Column(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
-            ),
-            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-        ) {
-            Text(
-                text = stringResource(R.string.diagnostics_hits_top_title),
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-            )
-            if (state.top.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.diagnostics_hits_top_empty),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-            } else {
-                state.top.forEach { hit ->
-                    Text(
-                        // Raw kernel text on purpose: this list must be able to
-                        // show a count whose rule no longer exists.
-                        text = stringResource(
-                            R.string.diagnostics_hits_row,
-                            hit.ruleText,
-                            hit.outbound,
-                            hit.count,
-                        ),
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink,
-                    )
-                }
-            }
-        }
-
-        StarveilDivider(startInset = StarveilSpacing.lg)
-        // The long tail — rules in force that never matched, and counts whose
-        // rule is gone — is one tap away. A page that lists everything is a
-        // page nobody reads to the end. With nothing in the tail the row is
-        // not drawn: "Show all 0" was a door into an empty room.
-        val tailSize = state.zeroHit.size + state.unmapped.size
-        if (tailSize > 0) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button) { hitsExpanded = !hitsExpanded }
-                .padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
-                    top = StarveilSpacing.md,
-                    bottom = StarveilSpacing.md,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(
-                    if (hitsExpanded) {
-                        R.string.diagnostics_hits_less
-                    } else {
-                        R.string.diagnostics_hits_more
-                    },
-                    tailSize,
-                ),
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                imageVector = StarveilIcons.Chevron,
-                contentDescription = null,
-                tint = StarveilColors.ink2,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        }
-        if (hitsExpanded) {
-        Column(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
-            ),
-            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-        ) {
-            // No rules in force means there is no "never matched" fact to
-            // state: the old empty sentence claimed every enabled rule had
-            // matched when there were none.
-            if (state.knownLabels.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.diagnostics_hits_zero_title),
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-            )
-            if (state.zeroHit.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.diagnostics_hits_zero_empty),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-            } else {
-                state.zeroHit.forEach { label ->
-                    Text(
-                        text = label,
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink2,
-                    )
-                }
-            }
-            }
-            if (state.unmapped.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.diagnostics_hits_unmapped_title),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier.padding(top = StarveilSpacing.sm),
-                )
-                state.unmapped.forEach { hit ->
-                    Text(
-                        text = stringResource(
-                            R.string.diagnostics_hits_row,
-                            hit.ruleText,
-                            hit.outbound,
-                            hit.count,
-                        ),
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink2,
-                    )
-                }
-            }
-        }
-        }
-    }
-
-    if (confirmReset) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text(stringResource(R.string.diagnostics_hits_reset_confirm_title)) },
-            text = { Text(stringResource(R.string.diagnostics_hits_reset_confirm_body)) },
-            confirmButton = {
-                Text(
-                    text = stringResource(R.string.diagnostics_hits_reset),
-                    style = StarveilType.label,
-                    color = StarveilColors.accent,
-                    modifier = Modifier
-                        .clickable(role = Role.Button) {
-                            confirmReset = false
-                            onReset()
-                        }
-                        .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
-                )
-            },
-            dismissButton = {
-                Text(
-                    text = stringResource(R.string.settings_cancel),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier
-                        .clickable(role = Role.Button) { confirmReset = false }
-                        .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
-                )
-            },
-        )
-    }
+private fun DiagnosticsFootnote(text: String) {
+    Text(
+        text = text,
+        style = StarveilType.tech,
+        color = StarveilColors.ink2,
+        modifier = Modifier.padding(top = StarveilSpacing.xs),
+    )
 }
 
 /** The window start, in the user's own clock format. */
-private fun windowLabel(atMs: Long): String =
+internal fun windowLabel(atMs: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(atMs))
 
 /** The verdict, or the sentence that says where it will appear. */

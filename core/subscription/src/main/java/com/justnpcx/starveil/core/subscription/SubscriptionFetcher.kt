@@ -8,6 +8,21 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * The User-Agent every subscription request carries.
+ *
+ * A panel decides whether to send `subscription-userinfo` from this header: the
+ * Clash family is recognised, an unknown client is not, and the result was a
+ * subscription that really is unlimited being drawn as "the provider said
+ * nothing". The string therefore names a Clash-compatible client on purpose —
+ * it is the de-facto handshake for quota headers, not a claim about this app's
+ * identity (which is still Starveil in every other request).
+ *
+ * One constant, used by the fetcher and by anything that parses the response,
+ * so the header a server answers cannot drift from the header we send.
+ */
+const val SUBSCRIPTION_USER_AGENT = "clash-verge/v2.0.0"
+
 /** What one fetch produced: the body, and the headers this app reads. */
 data class FetchedSubscription(
     val body: String,
@@ -87,7 +102,7 @@ class HttpUrlConnectionFetcher(
             requestMethod = "GET"
             instanceFollowRedirects = true
             setRequestProperty("Accept", "*/*")
-            setRequestProperty("User-Agent", USER_AGENT)
+            setRequestProperty("User-Agent", SUBSCRIPTION_USER_AGENT)
         }
         try {
             val code = connection.responseCode
@@ -117,8 +132,6 @@ class HttpUrlConnectionFetcher(
     }
 
     private companion object {
-        const val USER_AGENT = "Starveil/0.1"
-
         /** The de-facto quota header; see SubscriptionUserInfo. */
         const val USER_INFO_HEADER = "subscription-userinfo"
     }

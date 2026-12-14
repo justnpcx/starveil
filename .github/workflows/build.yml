@@ -46,6 +46,11 @@ jobs:
       # The script names each pattern and why it exists.
       - name: Leak scan
         run: ./scripts/leak-scan.sh
+      # The design system's rules, as a ratchet: no new raw dp, no literal
+      # colour outside the palette. Same shape as checkTranslations — a source
+      # scan with a baseline — rather than a second Gradle plugin.
+      - name: Design tokens
+        run: ./gradlew uiTokenCheck --no-daemon
       # No signing, no secrets, no keystore: CI only proves the skeleton compiles.
       # Use the wrapper so CI and local builds share the pinned Gradle 8.13.
       - name: Assemble debug

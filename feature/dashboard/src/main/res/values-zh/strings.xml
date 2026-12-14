@@ -130,7 +130,8 @@
     <string name="dashboard_tile_switch">切换 ›</string>
     <string name="dashboard_usage_gathering">统计中…</string>
     <string name="dashboard_usage_unlimited">无限制</string>
-    <string name="dashboard_usage_no_quota">服务商未返回配额</string>
+    <string name="dashboard_usage_no_quota">无配额信息</string>
+    <string name="dashboard_usage_today_none">今日无数据</string>
     <string name="dashboard_usage_today">今日 %1$s</string>
     <string name="dashboard_usage_depleted">已用尽</string>
     <string name="dashboard_usage_plenty">用量充足</string>
@@ -139,7 +140,6 @@
     <string name="dashboard_usage_early">将提前 %1$d 天用完</string>
     <string name="dashboard_session_traffic">本次 %1$s</string>
     <string name="dashboard_exit_meta">%1$s · %2$s</string>
-    <string name="dashboard_exit_region_none">—</string>
     <string name="dashboard_fresh_now">刚刚</string>
     <string name="dashboard_fresh_seconds">%1$d 秒前</string>
     <string name="dashboard_fresh_minutes">%1$d 分钟前</string>

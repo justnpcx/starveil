@@ -205,6 +205,8 @@ private fun titleFor(route: String?): String = stringResource(
         "keepalive" -> R.string.nav_keep_alive
         "connections" -> R.string.nav_connections
         "dnslog" -> R.string.nav_dns_log
+        "flow" -> R.string.nav_flow
+        "rulehits" -> R.string.nav_rule_hits
         "privacy" -> R.string.nav_privacy
         "language" -> R.string.nav_language
         else -> R.string.nav_home

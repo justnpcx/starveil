@@ -72,6 +72,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.EmptyState
@@ -128,23 +129,11 @@ fun ScenesScreen(
         ssidReadable = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
     }
 
-    // "New scene" is a page action, like "New rule" on the Rules tab and the
-    // add door on Nodes: the bar already names the page, so the one way to add
-    // to it belongs there. The empty state keeps its own button — a blank page
-    // should not send the eye to a corner.
-    val topBar = LocalTopBarActions.current
-    DisposableEffect(topBar) {
-        topBar?.content = {
-            StarveilIconAction(
-                icon = StarveilIcons.Add,
-                contentDescription = stringResource(R.string.scenes_new),
-                onClick = {
-                    editing = null
-                    showDialog = true
-                },
-            )
-        }
-        onDispose { topBar?.content = null }
+    // One add door for the block, on the block's caption: a page-level + and
+    // a button inside the empty state were two doors to the same room.
+    val openNewScene: () -> Unit = {
+        editing = null
+        showDialog = true
     }
 
     Scaffold(
@@ -158,7 +147,9 @@ fun ScenesScreen(
                 // permission is for, what happens without it, and no claim that
                 // anything leaves the phone.
                 StarveilCard(
-                    modifier = Modifier.fillMaxWidth().padding(StarveilSpacing.lg),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = StarveilSpacing.pageMargin),
                 ) {
                     Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
                         Text(
@@ -188,17 +179,17 @@ fun ScenesScreen(
                 }
             }
 
+            StarveilGroupHeader(
+                text = stringResource(R.string.scenes_group),
+                actionLabel = stringResource(R.string.scenes_add),
+                onAction = openNewScene,
+            )
+
             if (state.isEmpty) {
-                // A definition is not an example. The card shows the shape of a
-                // scene with a real preset, and the button is where the eye
-                // already is — a corner control alone would leave the middle of
-                // the screen saying nothing.
-                SceneEmptyState(
-                    onCreate = {
-                        editing = null
-                        showDialog = true
-                    },
-                )
+                // A definition is not an example. The card shows the shape of
+                // a scene with a real preset; the Add door is on the caption
+                // above, so the card does not grow a second one.
+                SceneEmptyState()
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -370,7 +361,7 @@ private fun RoutePreset.labelRes(): Int = when (this) {
  * scene will do.
  */
 @Composable
-private fun ColumnScope.SceneEmptyState(onCreate: () -> Unit) {
+private fun ColumnScope.SceneEmptyState() {
     EmptyState(
         title = stringResource(R.string.scenes_empty_title),
         body = stringResource(R.string.scenes_empty_body),
@@ -381,12 +372,6 @@ private fun ColumnScope.SceneEmptyState(onCreate: () -> Unit) {
         centered = true,
         example = stringResource(R.string.scenes_empty_example),
         card = true,
-        action = {
-            StarveilButton(
-                text = stringResource(R.string.scenes_empty_action),
-                onClick = onCreate,
-            )
-        },
     )
 }
 

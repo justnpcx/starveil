@@ -8,6 +8,50 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Subscriptions ask with a Clash-compatible User-Agent.** A panel only sends
+  `subscription-userinfo` to clients it recognises, so an unlimited plan was
+  drawn as "the provider said nothing". The UA is one exported constant and a
+  test pins it together with the header it earns. The no-header state now says
+  the day has not been measured instead of showing a bare dash.
+- **Browsing the node picker no longer changes the selection.** A transient
+  label lookup could overwrite a good node name with null, and the home page
+  then said "No node selected" over a live tunnel. The name is only replaced
+  when a target is really gone, and "No nodes" is only said when there is
+  neither a list nor a target. The picker opens at the partial anchor and can
+  be dragged full.
+- **Every card keeps its 16dp inset.** The keep-alive page's rows sat on the
+  card's border and clipped the status word; rows now carry the inset.
+- **No group title repeats its row, and no card explains itself.** Settings'
+  Advanced group is a category rather than two row names, the Local API
+  footnote no longer repeats the address on the card, crash reporting is its
+  own group, and the diagnostics cards moved their paragraphs to group
+  footnotes. "Rule sets" is said once.
+- **Overview pages carry entries, not tables.** Recent flow and Rule hits are
+  one summary row each (counts and the busiest rule) with the table on its own
+  page; the flow page keeps fixed columns and the outcome word never elides.
+- **One add door per block.** The rules page's page-level + is gone: Your
+  rules and Site locks each own an Add on their caption, Scenes does the same,
+  and the empty states no longer send the eye to a corner.
+- **Chips are 36dp in a 48dp target**, logs use fixed time and level columns
+  with a hairline between lines, and the exit tile falls back to the device
+  region instead of a bare dash.
+
+### Added
+
+- **Pure black (OLED)** as a property of the Night table, with the switch
+  disabled outside it.
+- **A design-token check** (`uiTokenCheck`): no new raw dp outside the token
+  table and shared components (per-file baseline), and no literal colour at
+  all outside the palette. CI runs it before lint.
+- **A screenshot baseline for the design system** in day, night and pure black
+  (Robolectric, compared on every test run), plus `scripts/ui-screenshot.sh`
+  for recording and comparing full pages on a device.
+- **Tests stage Robolectric's SDK jars through Gradle** and run offline, with a
+  mirror as the fallback. CI no longer depends on `repo1.maven.org` at test
+  time, which rate-limits and turned into five red tests on the first run.
+
 ## [0.9.43] — 2026-12-13
 
 ### Changed

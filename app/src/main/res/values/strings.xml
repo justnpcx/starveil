@@ -34,6 +34,8 @@
     <string name="nav_keep_alive">Keep alive</string>
     <string name="nav_connections">Connections</string>
     <string name="nav_dns_log">DNS log</string>
+    <string name="nav_flow">Recent flow</string>
+    <string name="nav_rule_hits">Rule hits</string>
     <string name="nav_privacy">Privacy</string>
     <string name="nav_language">Language</string>
 

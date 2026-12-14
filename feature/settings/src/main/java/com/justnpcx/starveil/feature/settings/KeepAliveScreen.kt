@@ -149,7 +149,18 @@ private fun KeepAliveRow(
     // One card around the three rows: three cards with the same shape said
     // "three sections" where the page has one idea — three switches the ROM
     // holds, on one list.
-    Column(modifier = Modifier.fillMaxWidth()) {
+    //
+    // The card draws no padding of its own (a card is a grouping device, not
+    // a container), so the row carries it. Without this the first glyph sat on
+    // the card's border and the status label was clipped at the corner.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = StarveilSpacing.lg,
+                vertical = StarveilSpacing.md,
+            ),
+    ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,

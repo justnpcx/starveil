@@ -25,6 +25,8 @@
     <string name="nav_keep_alive">背景保持運作</string>
     <string name="nav_connections">連線</string>
     <string name="nav_dns_log">DNS 日誌</string>
+    <string name="nav_flow">最近流向</string>
+    <string name="nav_rule_hits">規則命中</string>
     <string name="nav_privacy">隱私</string>
     <string name="nav_language">語言</string>
 

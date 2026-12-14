@@ -121,7 +121,11 @@ fun NodePickerSheet(
         return
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // Half-height on open, full height on an upward drag: browsing a list is
+    // not a decision, and a sheet that covers the whole page makes it feel
+    // like one. Material's partial anchor is the built-in stop nearest the
+    // six-tenths the design asks for; the full stop is one drag away.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,

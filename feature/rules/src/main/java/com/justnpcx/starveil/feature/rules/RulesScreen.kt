@@ -73,6 +73,8 @@ import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RulePack
 import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
@@ -120,6 +122,8 @@ fun RulesScreen(
     onOpenPerApp: () -> Unit = {},
     /** Opens the full-screen rule editor: 0 for a new rule, else the row's id. */
     onOpenRuleEditor: (Long) -> Unit = {},
+    /** Opens the full flow table; the overview keeps only the summary. */
+    onOpenFlow: () -> Unit = {},
     viewModel: RulesViewModel = hiltViewModel(),
     siteLockViewModel: SiteLockViewModel = hiltViewModel(),
 ) {
@@ -134,7 +138,6 @@ fun RulesScreen(
     }
     var showMarket by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Rule?>(null) }
-    var showAllFlow by remember { mutableStateOf(false) }
     var flowExpanded by remember { mutableStateOf(false) }
     var showLockDialog by remember { mutableStateOf(false) }
     var editingLock by remember { mutableStateOf<com.justnpcx.starveil.core.model.SiteLock?>(null) }
@@ -142,19 +145,10 @@ fun RulesScreen(
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
     // not replay its entrance.
 
-    // "New rule" is a page action: the bar already names the page, so the one
-    // way to add to it belongs there, as it does on Nodes and Scenes.
-    val topBar = LocalTopBarActions.current
-    DisposableEffect(topBar) {
-        topBar?.content = {
-            StarveilIconAction(
-                icon = StarveilIcons.Add,
-                contentDescription = stringResource(R.string.rules_new),
-                onClick = { onOpenRuleEditor(0L) },
-            )
-        }
-        onDispose { topBar?.content = null }
-    }
+    // The add door belongs to the block it adds to, not to the page: this
+    // page holds rules, rule packs, site locks and a flow preview, and a
+    // single + in the bar silently meant "a rule". Each block's caption owns
+    // its own Add, at the same 48dp target.
 
     // A failed rule set or pack says so in its own card. It used to be a
     // snackbar as well — fired again on every entry, because the failure is
@@ -226,7 +220,16 @@ fun RulesScreen(
                 item(key = FLOW_HEADER_KEY) {
                     FlowSection(
                         records = state.recentFlow,
-                        onOpenAll = { showAllFlow = true },
+                        onOpen = onOpenFlow,
+                    )
+                }
+
+                item(key = "rules-header") {
+                    StarveilGroupHeader(
+                        text = stringResource(R.string.rules_rules_group),
+                        actionLabel = stringResource(R.string.rules_add),
+                        onAction = { onOpenRuleEditor(0L) },
+                        horizontalInset = 0.dp,
                     )
                 }
 
@@ -297,10 +300,17 @@ fun RulesScreen(
                     }
                 }
 
+                item(key = "site-locks-header") {
+                    StarveilGroupHeader(
+                        text = stringResource(R.string.site_lock_title),
+                        actionLabel = stringResource(R.string.site_lock_add),
+                        onAction = { showLockDialog = true },
+                        horizontalInset = 0.dp,
+                    )
+                }
                 item(key = "site-locks") {
                     SiteLocksCard(
                         ui = siteLockUi,
-                        onAdd = { showLockDialog = true },
                         onEdit = { lock -> editingLock = lock },
                         onRemove = siteLockViewModel::remove,
                     )
@@ -372,14 +382,6 @@ fun RulesScreen(
         )
     }
 
-    if (showAllFlow) {
-        AllFlowDialog(
-            records = state.recentFlow,
-            onDismiss = { showAllFlow = false },
-            // Reserved for Tap-to-Route (docs/16): the row is already the
-            // target, so the gesture does not have to be invented later.
-        )
-    }
 }
 
 /**
@@ -667,287 +669,30 @@ private fun FallbackRow(position: Int, action: RuleAction) {
 
 
 /**
- * Recent decisions, grouped: which rule sent traffic where, and how often.
+ * Recent decisions, as one summary row.
  *
- * The list used to show five connections and push the rules off the screen.
- * Fifty connections are rarely fifty different answers — grouping is what
- * makes them fit, and the count is the signal: the rule that matched 40 of 50
- * is the rule that explains the tunnel.
+ * The overview says how traffic split — direct against proxied — and the
+ * table itself lives on its own page. Five preview rows here pushed the rules
+ * off the screen and answered a question the summary already answers.
  */
 @Composable
 private fun FlowSection(
     records: List<FlowRecord>,
-    onOpenAll: () -> Unit,
+    onOpen: () -> Unit,
 ) {
-    val groups = remember(records) { groupFlow(records) }
-    // A fixed preview and "view all" — the expand/collapse row was a third
-    // verb on a card that already has one.
-    val shown = groups.take(GROUP_ROWS)
-
+    val direct = records.count { it.outcome == FlowOutcome.DIRECT }
+    val proxy = records.count { it.outcome == FlowOutcome.PROXY }
     StarveilCard {
-        Row(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.md,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.sm,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.rules_flow_title),
-                style = StarveilType.headline,
-                color = StarveilColors.ink,
-                modifier = Modifier.weight(1f),
-            )
-            if (records.isNotEmpty()) {
-                StarveilTextAction(
-                    text = stringResource(R.string.rules_flow_view_all, records.size),
-                    onClick = onOpenAll,
-                    color = StarveilColors.ink2,
-                    horizontalPadding = StarveilSpacing.sm,
-                )
-            }
-        }
-        if (records.isEmpty()) {
-            Text(
-                text = stringResource(R.string.rules_flow_empty),
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
-                    bottom = StarveilSpacing.lg,
-                ),
-            )
-        } else {
-            shown.forEachIndexed { index, group ->
-                if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
-                FlowGroupRow(group)
-            }
-        }
-    }
-}
-
-/** One summary line: the rule, where it sent traffic, and how many times. */
-@Composable
-private fun FlowGroupRow(group: FlowGroup) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
-            ),
-        // Baseline, not centre: the label, the count and the outcome are three
-        // different type sizes, and centring them makes the number float.
-    ) {
-        // The rule's own name, in the mono face: it is an identifier the user
-        // typed, not prose.
-        Text(
-            text = group.rule.ifBlank { stringResource(R.string.rules_flow_default_rule) },
-            style = StarveilType.label.copy(fontFamily = MonoFamily),
-            color = StarveilColors.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).alignByBaseline(),
-        )
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
-        Text(
-            text = group.count.toString(),
-            style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
-            color = StarveilColors.ink,
-            modifier = Modifier.alignByBaseline(),
-        )
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Text(
-            text = stringResource(group.outcome.labelRes()),
-            style = StarveilType.label,
-            color = group.outcome.colour(),
-            modifier = Modifier.alignByBaseline(),
+        StarveilEntryRow(
+            title = stringResource(R.string.rules_flow_title),
+            subtitle = if (records.isEmpty()) {
+                stringResource(R.string.rules_flow_summary_empty)
+            } else {
+                stringResource(R.string.rules_flow_summary, direct, proxy, records.size)
+            },
+            onClick = onOpen,
         )
     }
-}
-
-/**
- * Every decision, densely, with a search and a scroll that pauses the feed.
- *
- * Pausing is not a preference: a list that reorders under a moving finger is
- * unreadable, so while the list is scrolling it shows the snapshot taken when
- * the scroll began and picks the live feed back up when it stops.
- *
- * Rows are not clickable: Tap-to-Route (docs/16) has not landed, and a row
- * that ripples and does nothing is worse than a row that is plainly text.
- */
-@Composable
-private fun AllFlowDialog(
-    records: List<FlowRecord>,
-    onDismiss: () -> Unit,
-) {
-    var query by remember { mutableStateOf("") }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-                    val listState = rememberLazyListState()
-            val latest by rememberUpdatedState(records)
-            var frozen by remember { mutableStateOf<List<FlowRecord>>(emptyList()) }
-            var paused by remember { mutableStateOf(false) }
-            // Pause on movement, not on "isScrollInProgress": the latter is
-            // only true while the gesture is live, which is exactly when a
-            // screenshot cannot be taken — and a list that resumes the instant
-            // the finger lifts still jumps under the reader. Any change of the
-            // first visible item freezes the feed, and it stays frozen for a
-            // beat after the last change.
-            LaunchedEffect(listState) {
-                snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
-                    .drop(1)
-                    .collectLatest {
-                        frozen = latest
-                        paused = true
-                        delay(PAUSE_AFTER_SCROLL_MS)
-                        paused = false
-                    }
-            }
-            val source = if (paused) frozen else records
-            val needle = query.trim()
-            val filtered = remember(source, needle) {
-                if (needle.isEmpty()) {
-                    source
-                } else {
-                    source.filter { record ->
-                        record.label.contains(needle, ignoreCase = true) ||
-                            record.destination.contains(needle, ignoreCase = true) ||
-                            record.rule.contains(needle, ignoreCase = true)
-                    }
-                }
-            }
-
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = StarveilSpacing.lg,
-                            top = StarveilSpacing.lg,
-                            end = StarveilSpacing.sm,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.rules_flow_title),
-                        style = StarveilType.title,
-                        color = StarveilColors.ink,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (paused) {
-                        Text(
-                            text = stringResource(R.string.rules_flow_paused),
-                            style = StarveilType.tech,
-                            color = StarveilColors.ink2,
-                        )
-                    }
-                    StarveilTextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.rules_flow_close))
-                    }
-                }
-                StarveilTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = stringResource(R.string.rules_flow_search_hint),
-                                        modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.sm),
-                )
-                if (filtered.isEmpty()) {
-                    EmptyState(
-                        title = stringResource(R.string.rules_flow_no_match_title),
-                        body = stringResource(R.string.rules_flow_no_match_body),
-                    )
-                } else {
-                    LazyColumn(
-                        state = listState,
-                        // weight, not fillMaxSize: inside a Column the latter
-                        // measures against the parent's full height, so the
-                        // viewport extended past the window and the list
-                        // believed all 40 rows already fit — it could not
-                        // scroll, and the last rows were unreachable.
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(
-                            start = StarveilSpacing.lg,
-                            end = StarveilSpacing.lg,
-                            bottom = StarveilSpacing.lg,
-                        ),
-                    ) {
-                        items(filtered, key = { it.connectionId }) { record ->
-                            DenseFlowRow(record)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** One line: time, what was asked for, which rule, where it went. */
-@Composable
-private fun DenseFlowRow(record: FlowRecord) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-    ) {
-        Text(
-            text = FLOW_TIME.format(
-                Instant.ofEpochMilli(record.createdAtMs).atZone(ZoneId.systemDefault()),
-            ),
-            style = StarveilType.tech,
-            fontFamily = FontFamily.Monospace,
-            color = StarveilColors.ink2,
-        )
-        Text(
-            text = record.label,
-            style = StarveilType.label,
-            color = StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1.2f),
-        )
-        Text(
-            text = record.rule.ifBlank { stringResource(R.string.rules_flow_default_rule) },
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1.3f),
-        )
-        Text(
-            text = stringResource(record.outcome.labelRes()),
-            style = StarveilType.tech,
-            color = record.outcome.colour(),
-        )
-    }
-}
-
-@Composable
-private fun FlowOutcome.labelRes(): Int = when (this) {
-    // The same three words the rule list uses for its actions, so the two
-    // halves of this screen cannot end up calling one outcome two things (K1).
-    FlowOutcome.PROXY -> R.string.rules_action_proxy
-    FlowOutcome.DIRECT -> R.string.rules_action_direct
-    FlowOutcome.BLOCK -> R.string.rules_action_block
-}
-
-@Composable
-private fun FlowOutcome.colour(): Color = when (this) {
-    FlowOutcome.PROXY -> StarveilColors.accent
-    FlowOutcome.DIRECT -> StarveilColors.ok
-    FlowOutcome.BLOCK -> StarveilColors.errText
 }
 
 /** Keys and counts for the flow section. */
@@ -1187,7 +932,7 @@ private fun MoreCard(
     // have shared one footnote, which would have said nothing about any of them.
     Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md)) {
         StarveilCard {
-            EntryRow(
+            StarveilEntryRow(
                 title = stringResource(R.string.rules_market_title),
                 value = stringResource(R.string.rules_market_subscribed, subscribedPacks.size),
                 onClick = onOpenMarket,
@@ -1195,14 +940,14 @@ private fun MoreCard(
             GroupFootnote(stringResource(R.string.rules_market_desc))
         }
         StarveilCard {
-            EntryRow(
+            StarveilEntryRow(
                 title = stringResource(R.string.rules_per_app_title),
                 onClick = onOpenPerApp,
             )
             GroupFootnote(stringResource(R.string.rules_per_app_desc))
         }
         StarveilCard {
-            EntryRow(
+            StarveilEntryRow(
                 title = stringResource(R.string.rules_effective_count_title),
                 value = (systemRules + userRules).toString(),
             )
@@ -1216,60 +961,6 @@ private fun MoreCard(
                         userRules,
                     )
                 },
-            )
-        }
-    }
-}
-
-/**
- * A row that opens something, with its value and a chevron on the right.
- *
- * One line, 56dp: title, value, chevron. The sentence that used to sit under
- * the title is the card's footnote now, where it explains the group once
- * instead of every row repeating it.
- */
-@Composable
-private fun EntryRow(
-    title: String,
-    value: String? = null,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-            .padding(
-                start = StarveilSpacing.lg,
-                end = if (onClick != null) StarveilSpacing.md else StarveilSpacing.lg,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = StarveilType.headline,
-            color = StarveilColors.ink,
-            modifier = Modifier.weight(1f),
-        )
-        if (value != null) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.md))
-            Text(text = value, style = StarveilType.label, color = StarveilColors.accent)
-        }
-        if (onClick != null) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Icon(
-                imageVector = StarveilIcons.Chevron,
-                contentDescription = null,
-                tint = StarveilColors.ink2,
-                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -1445,30 +1136,10 @@ private fun RuleSetVersionRow(
                 bottom = StarveilSpacing.md,
             ),
     ) {
+        // The caption above the card already says "Rule sets"; repeating it
+        // here made a group title and a row title out of the same two words.
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.rules_version_title).uppercase(),
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(
-                    if (checking) R.string.rules_version_checking else R.string.rules_version_check,
-                ),
-                style = StarveilType.label,
-                color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
-                    .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
-            )
-        }
-        Row(
-            modifier = Modifier.padding(top = StarveilSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -1481,6 +1152,18 @@ private fun RuleSetVersionRow(
                 text = statusText,
                 style = StarveilType.label,
                 color = if (failed) StarveilColors.errText else StarveilColors.ink2,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(
+                    if (checking) R.string.rules_version_checking else R.string.rules_version_check,
+                ),
+                style = StarveilType.label,
+                color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(StarveilSpacing.xs))
+                    .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
+                    .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
             )
         }
     }
@@ -1496,34 +1179,10 @@ private fun RuleSetVersionRow(
 @Composable
 private fun SiteLocksCard(
     ui: SiteLockUi,
-    onAdd: () -> Unit,
     onEdit: (com.justnpcx.starveil.core.model.SiteLock) -> Unit,
     onRemove: (Long) -> Unit,
 ) {
     StarveilCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.md,
-                    top = StarveilSpacing.md,
-                    bottom = StarveilSpacing.sm,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.site_lock_title),
-                style = StarveilType.headline,
-                color = StarveilColors.ink,
-                modifier = Modifier.weight(1f),
-            )
-            StarveilTextAction(
-                text = stringResource(R.string.site_lock_add),
-                onClick = onAdd,
-                horizontalPadding = StarveilSpacing.sm,
-            )
-        }
         if (ui.applying) {
             Text(
                 text = stringResource(R.string.site_lock_applying),

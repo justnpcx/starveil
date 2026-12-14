@@ -64,6 +64,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
@@ -185,7 +186,9 @@ fun SettingsScreen(
             stringResource(R.string.appearance_system),
             stringResource(R.string.appearance_light),
             stringResource(R.string.appearance_dark),
-            "appearance", "theme", "dark", "light",
+            stringResource(R.string.appearance_pure_black),
+            stringResource(R.string.appearance_pure_black_desc),
+            "appearance", "theme", "dark", "light", "black", "oled",
         ),
     )
     val showConnection = matches(
@@ -265,15 +268,34 @@ fun SettingsScreen(
     val showPrivacy = matches(
         listOf(
             stringResource(R.string.settings_group_privacy),
+            stringResource(R.string.settings_privacy_policy_title),
+            "privacy", "policy", "隐私", "政策",
+        ),
+    )
+    // Crash reporting is its own group: its footnote describes that switch,
+    // and hanging it under the privacy-policy row made it read as a
+    // description of the policy.
+    val showCrash = crashReportingAvailable && matches(
+        listOf(
+            stringResource(R.string.settings_group_diagnostics),
             stringResource(R.string.crash_reports_title),
             stringResource(R.string.crash_reports_desc),
-            stringResource(R.string.settings_privacy_policy_title),
-            "privacy", "crash", "隐私", "崩溃",
+            "crash", "diagnostics", "崩溃", "诊断",
         ),
     )
     val nothingMatches = q.isNotBlank() &&
         !showGeneral && !showAppearance && !showConnection && !showReconnect &&
-        !showDns && !showRouting && !showBackup && !showAdvanced && !showPrivacy
+        !showDns && !showRouting && !showBackup && !showAdvanced && !showPrivacy &&
+        !showCrash
+
+    // The pure-black switch is only meaningful while the dark table is in
+    // force; "follow system" can be either, so ask the platform.
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val effectiveDark = when (state.themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
 
     Column(
         modifier = Modifier
@@ -330,7 +352,17 @@ fun SettingsScreen(
                         },
                     )
                 }
+                StarveilDivider(startInset = StarveilSpacing.lg)
+                // One property of Night, not a fourth mode: the segmented
+                // control would otherwise have to mean two things at once.
+                SwitchRow(
+                    title = stringResource(R.string.appearance_pure_black),
+                    checked = state.pureBlack,
+                    enabled = effectiveDark,
+                    onCheckedChange = viewModel::setPureBlack,
+                )
             }
+            GroupFootnote(stringResource(R.string.appearance_pure_black_desc))
 
         }
 
@@ -340,7 +372,7 @@ fun SettingsScreen(
         if (showGeneral) {
             StarveilGroupHeader(stringResource(R.string.settings_group_general))
             SettingsCard {
-                EntryRow(
+                StarveilEntryRow(
                     title = stringResource(R.string.settings_language_title),
                     value = languageValue,
                     onClick = onOpenLanguage,
@@ -432,7 +464,9 @@ fun SettingsScreen(
         // A preference, not a diagnostic: it decides whether lookups are
         // timed at all. Moved out of the diagnostics page so that page is
         // about answers, and this one about choices.
-        StarveilGroupHeader(stringResource(R.string.settings_group_dns))
+        // A single row whose own title is the subject: the caption would
+        // only say "DNS" above a row that already says "DNS sampling".
+        Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
         SettingsCard {
             SwitchRow(
                 title = stringResource(R.string.settings_dns_metrics_title),
@@ -449,9 +483,9 @@ fun SettingsScreen(
         if (showRouting) {
         StarveilGroupHeader(stringResource(R.string.settings_group_background))
         SettingsCard {
-            EntryRow(
+            StarveilEntryRow(
                 title = stringResource(R.string.keepalive_entry_title),
-                description = stringResource(R.string.keepalive_entry_desc),
+                subtitle = stringResource(R.string.keepalive_entry_desc),
                 onClick = onOpenKeepAlive,
             )
         }
@@ -467,12 +501,12 @@ fun SettingsScreen(
             // they are not switches inside a settings card.
             StarveilGroupHeader(stringResource(R.string.backup_title))
             SettingsCard {
-                EntryRow(
+                StarveilEntryRow(
                     title = stringResource(R.string.backup_export),
                     onClick = { askingForExport = true },
                 )
                 StarveilDivider(startInset = StarveilSpacing.lg)
-                EntryRow(
+                StarveilEntryRow(
                     title = stringResource(R.string.backup_restore),
                     onClick = { openBackup.launch(arrayOf("application/octet-stream", "*/*")) },
                 )
@@ -497,10 +531,11 @@ fun SettingsScreen(
         // It stays in Settings because it is a preference; the four rows that
         // answered "what is going on" did not.
         if (showAdvanced) {
-            // Two questions, two cards: how the app reaches the network for a
-            // subscription, and how it is driven from outside. A third card
-            // answers what leaves the device at all.
-            StarveilGroupHeader(stringResource(R.string.settings_group_subscription))
+            // One group, two cards: how the app reaches the network for a
+            // subscription, and how it is driven from outside. The group is
+            // "Advanced" — a category — rather than repeating the name of the
+            // first row it happens to contain.
+            StarveilGroupHeader(stringResource(R.string.settings_group_advanced))
             SettingsCard {
                 // A preference, not a diagnostic: it changes how the app reaches
                 // the network. Off by default — the common subscription is
@@ -514,7 +549,6 @@ fun SettingsScreen(
 
             GroupFootnote(stringResource(R.string.settings_subscription_proxy_desc))
 
-            StarveilGroupHeader(stringResource(R.string.settings_group_local_api))
             SettingsCard {
                 SwitchRow(
                     title = stringResource(R.string.settings_local_api_title),
@@ -584,27 +618,35 @@ fun SettingsScreen(
                     }
                 }
             }
-            GroupFootnote(stringResource(R.string.settings_local_api_desc, LocalApi.address))
+            // The address is already on the card; the footnote only says what
+            // the API is, not where it listens a second time.
+            GroupFootnote(stringResource(R.string.settings_local_api_desc))
+        }
 
-            if (showPrivacy) {
-            StarveilGroupHeader(stringResource(R.string.settings_group_privacy))
+        // ---- Crash reports -------------------------------------------------
+        if (showCrash) {
+            StarveilGroupHeader(stringResource(R.string.settings_group_diagnostics))
             SettingsCard {
                 // The switch the privacy policy promises: "off means nothing
                 // is sent" has to be reachable from the page that says it.
-                if (crashReportingAvailable) {
-                    SwitchRow(
-                        title = stringResource(R.string.crash_reports_title),
-                                                checked = state.crashReports,
-                        onCheckedChange = viewModel::setCrashReports,
-                    )
-                    StarveilDivider(startInset = StarveilSpacing.lg)
-                }
-                EntryRow(
-                    title = stringResource(R.string.settings_privacy_policy_title),
-                    onClick = onOpenPrivacy,
+                SwitchRow(
+                    title = stringResource(R.string.crash_reports_title),
+                    checked = state.crashReports,
+                    onCheckedChange = viewModel::setCrashReports,
                 )
             }
             GroupFootnote(stringResource(R.string.crash_reports_desc))
+        }
+
+        // ---- Privacy -------------------------------------------------------
+        if (showPrivacy) {
+            // Same rule: one row, and its title is the subject.
+            Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
+            SettingsCard {
+                StarveilEntryRow(
+                    title = stringResource(R.string.settings_privacy_policy_title),
+                    onClick = onOpenPrivacy,
+                )
             }
         }
 
@@ -765,46 +807,6 @@ private fun LinkText(
     StarveilTextAction(text = text, onClick = onClick, enabled = enabled)
 }
 
-/** A row that opens something, with a chevron on the right. */
-@Composable
-private fun EntryRow(
-    title: String,
-    description: String? = null,
-    /** The current setting, shown before the chevron. */
-    value: String? = null,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
-            if (description != null) {
-                Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
-            }
-        }
-        if (value != null) {
-            Text(text = value, style = StarveilType.label, color = StarveilColors.ink2)
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-        }
-        Icon(
-            imageVector = StarveilIcons.Chevron,
-            contentDescription = null,
-            tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
-        )
-    }
-}
-
 /** A read-only value: a version, a build, a count. */
 @Composable
 private fun ValueRow(title: String, value: String) {
@@ -918,13 +920,19 @@ private fun GroupFootnote(text: String) {
 private fun SwitchRow(
     title: String,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.md,
@@ -936,12 +944,16 @@ private fun SwitchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
+            Text(
+                text = title,
+                style = StarveilType.headline,
+                color = if (enabled) StarveilColors.ink else StarveilColors.ink2,
+            )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         // The whole row is the target, so the switch itself is not one: it
         // would toggle twice.
-        StarveilSwitch(checked = checked, onCheckedChange = null)
+        StarveilSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
