@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.46] — 2026-12-15
+
 ### Changed — N round (full UI prototype alignment)
 
 - **Ruler and density.** Removed the fixed 110dp bento tile height; home
