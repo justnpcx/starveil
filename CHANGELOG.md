@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [0.9.45] — 2026-12-15
+
 ### Changed — M round (global ruler and structured presentation)
 
 - **One ruler.** `StarveilSpacing` now carries the full table with its source:
