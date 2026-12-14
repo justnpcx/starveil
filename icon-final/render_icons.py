@@ -89,7 +89,7 @@ def render_background(size, unit):
     big = size * SS
     return gradient(big).resize((size, size), Image.LANCZOS)
 
-root = "/root/Starveil"
+root = "/root/starveil"
 icons = os.path.join(root, "icon-final")
 
 # --- icon-final raster set (composite: 100-unit canvas, star 70% at 15, cutout 30% at 35)
