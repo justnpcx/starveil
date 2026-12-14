@@ -32,6 +32,14 @@ class HomeBentoTest {
     }
 
     @Test
+    fun `the tile falls back when the name is only a flag`() {
+        assertEquals("🇺🇸 Node", nodeTileLabel("🇺🇸 Node", auto = false, "Auto", "None"))
+        assertEquals("Auto", nodeTileLabel("🇺🇸 ", auto = true, "Auto", "None"))
+        assertEquals("None", nodeTileLabel("", auto = false, "Auto", "None"))
+        assertEquals("None", nodeTileLabel(null, auto = false, "Auto", "None"))
+    }
+
+    @Test
     fun `the longest zero run is compressed`() {
         assertEquals(
             "2001:db8::2:1",

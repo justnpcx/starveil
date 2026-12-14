@@ -181,7 +181,7 @@
     <string name="rule_test_sets_label">规则包</string>
     <string name="rule_test_title">诊断自检</string>
     <string name="rule_test_back">返回</string>
-    <string name="rule_test_intro">输入域名或地址，按内核会拿到的那份规则表判定——不建立连接、不改任何东西。</string>
+    <string name="rule_test_intro">只测试已保存的规则列表，不发起连接。</string>
     <string name="rule_test_field">域名或地址</string>
     <string name="rule_test_hint">端口和路径会被忽略</string>
     <string name="rule_test_loading">正在加载规则集…</string>
@@ -198,7 +198,7 @@
     <string name="rule_test_reason_preset">预设兜底</string>
     <string name="rule_test_reason_default">没有规则命中，走默认出口</string>
     <string name="rule_test_entry_desc">输入域名或地址，看它命中哪条规则</string>
-    <string name="rule_test_scope">规则包与按应用分流暂未计入判定。</string>
+    <string name="rule_test_scope">规则包与分应用路由不在此列。</string>
     <string name="rule_test_no_sets_title">本机还没有规则集</string>
     <string name="rule_test_no_sets">先用「绕过中国大陆」预设连接一次，或开启「去广告」，规则集会下载到本机。之后再回来测。</string>
     <string name="connections_intro">内核实际处理的每条连接。不记录请求内容，只有谁、去哪、命中哪条规则、走的哪个节点。</string>
@@ -212,6 +212,17 @@
     <string name="connections_status_open">进行中</string>
     <string name="connections_status_closed">已结束</string>
     <string name="connections_app_unknown">未知应用</string>
+    <string name="connections_outcome_direct">直连</string>
+    <string name="connections_outcome_proxy">代理</string>
+    <string name="connections_outcome_block">阻断</string>
+    <string name="connections_detail_app">应用</string>
+    <string name="connections_detail_destination">目的地</string>
+    <string name="connections_detail_rule">命中规则</string>
+    <string name="connections_detail_route">走向</string>
+    <string name="connections_detail_traffic">流量</string>
+    <string name="connections_detail_duration">时长</string>
+    <string name="connections_detail_started">开始</string>
+    <string name="connections_detail_protocol">协议</string>
     <string name="connections_metrics">%1$s · %2$s</string>
     <string name="connections_empty_title">还没有连接记录</string>
     <string name="connections_empty_body">连接后打开一个网站，内核的第一条处理记录就会出现在这里。</string>

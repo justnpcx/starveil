@@ -36,10 +36,10 @@ class ConnectionCoreGeometryTest {
     }
 
     @Test
-    fun `the ring's stroke is 5dp`() {
+    fun `the ring's stroke is 14dp`() {
         // The spec's weight. A stroke that scaled with the diameter would make
         // a larger ring a different weight of line.
-        assertEquals(5f, ConnectionCoreGeometry.strokeDp)
+        assertEquals(14f, ConnectionCoreGeometry.strokeDp)
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.justnpcx.starveil.core.data.di
 
+import com.justnpcx.starveil.core.data.geo.CountryLookup
 import com.justnpcx.starveil.core.data.geo.CountryResolver
+import com.justnpcx.starveil.core.data.geo.GeoIpLookup
 import com.justnpcx.starveil.core.data.geo.NodeCountryResolver
 import dagger.Binds
 import dagger.Module
@@ -15,4 +17,7 @@ abstract class GeoModule {
     @Binds
     @Singleton
     abstract fun bindCountryResolver(impl: NodeCountryResolver): CountryResolver
+
+    @Binds
+    abstract fun bindCountryLookup(impl: GeoIpLookup): CountryLookup
 }

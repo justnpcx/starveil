@@ -193,7 +193,7 @@
     <string name="rule_test_sets_label">Rule sets</string>
     <string name="rule_test_title">Diagnostics</string>
     <string name="rule_test_back">Back</string>
-    <string name="rule_test_intro">Type a domain or an address. The answer comes from the rule list the kernel would be given — nothing is dialled, nothing is changed.</string>
+    <string name="rule_test_intro">Tests the saved rule list; nothing is dialled.</string>
     <string name="rule_test_field">Domain or address</string>
     <string name="rule_test_hint">Port and path are ignored</string>
     <string name="rule_test_loading">Loading rule sets…</string>
@@ -210,7 +210,7 @@
     <string name="rule_test_reason_preset">Preset fallback</string>
     <string name="rule_test_reason_default">Nothing matched</string>
     <string name="rule_test_entry_desc">Ask which rule wins for a domain or address</string>
-    <string name="rule_test_scope">Rule packs and per-app exceptions are not part of this walk yet.</string>
+    <string name="rule_test_scope">Rule packs and per-app routes are not included.</string>
     <string name="rule_test_no_sets_title">No rule sets on this device</string>
     <string name="rule_test_no_sets">Connect once with the mainland preset, or turn on Block ads, so the sets are downloaded. Then come back.</string>
     <string name="connections_intro">Every connection the kernel decided, as it happens. No request content is kept — only who, where, which rule and which node.</string>
@@ -224,6 +224,17 @@
     <string name="connections_status_open">live</string>
     <string name="connections_status_closed">closed</string>
     <string name="connections_app_unknown">Unknown app</string>
+    <string name="connections_outcome_direct">Direct</string>
+    <string name="connections_outcome_proxy">Proxy</string>
+    <string name="connections_outcome_block">Blocked</string>
+    <string name="connections_detail_app">App</string>
+    <string name="connections_detail_destination">Destination</string>
+    <string name="connections_detail_rule">Rule</string>
+    <string name="connections_detail_route">Route</string>
+    <string name="connections_detail_traffic">Traffic</string>
+    <string name="connections_detail_duration">Duration</string>
+    <string name="connections_detail_started">Started</string>
+    <string name="connections_detail_protocol">Protocol</string>
     <string name="connections_metrics">%1$s · %2$s</string>
     <string name="connections_empty_title">No connections yet</string>
     <string name="connections_empty_body">Connect, then open a site — the kernel\'s first decision appears here.</string>

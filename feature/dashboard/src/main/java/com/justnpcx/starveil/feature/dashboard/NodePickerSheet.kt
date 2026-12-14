@@ -2,6 +2,7 @@ package com.justnpcx.starveil.feature.dashboard
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -205,9 +206,21 @@ private fun PickerContent(
                     .filter { node -> groups.none { it.id == node.profile.groupId } }
                     .map { it.profile },
             ),
-            trailing = { profile -> byId[profile.id]?.let { LatencyPill(it) } },
+            trailing = { profile, selected -> byId[profile.id]?.let { LatencyPill(it, selected) } },
         )
 
+        // What the number is: a direct TCP handshake, not a tunnel round
+        // trip. One line, under the list, where it explains every pill.
+        Text(
+            text = stringResource(R.string.dashboard_latency_note),
+            style = StarveilType.tech,
+            color = StarveilColors.ink2,
+            modifier = Modifier.padding(
+                start = StarveilSpacing.pageMargin,
+                end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.xs,
+            ),
+        )
         StarveilDivider(
             startInset = StarveilSpacing.pageMargin,
             modifier = Modifier.padding(top = StarveilSpacing.xs),
@@ -309,7 +322,7 @@ private fun PickerSection(title: String, count: Int) {
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
                 top = StarveilSpacing.md,
-                bottom = 2.dp,
+                bottom = StarveilSpacing.xs,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -330,86 +343,46 @@ private fun PickerSection(title: String, count: Int) {
     }
 }
 
-/** One node: its name, its last reading, and the check if it is in force. */
+/**
+ * The reading beside a node: the only thing in the right column.
+ *
+ * Selected is a filled star-blue pill; unselected is the same pill outlined.
+ * No check mark and no reserved slot — the row's wash already says which one
+ * is in force, and an empty check column cost 24dp on every other row.
+ */
 @Composable
-private fun PickerRow(
-    node: PickerNodeUi,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(12.dp)
-    val accent = StarveilColors.accent
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = StarveilSpacing.pageMargin)
-            .onFocusChanged { focused = it.isFocused }
-            .clip(shape)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .semantics { this.selected = selected }
-            .drawFocusRing(focused, 12.dp, accent)
-            .heightIn(min = 50.dp)
-            .padding(horizontal = StarveilSpacing.sm, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = node.profile.displayName(),
-            style = StarveilType.body,
-            color = StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        LatencyPill(node)
-        if (selected) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            StarveilSelectedBadge(size = 18.dp)
-        } else {
-            Spacer(modifier = Modifier.width(18.dp))
-        }
-    }
-}
-
-/** The reading beside a node, graded. A stale profile value is still a reading. */
-@Composable
-private fun LatencyPill(node: PickerNodeUi) {
+private fun LatencyPill(node: PickerNodeUi, selected: Boolean) {
     val ms = node.health?.emaMs ?: node.profile.latencyMs.takeIf { it >= 0 }
     val grade = com.justnpcx.starveil.core.model.latencyGrade(
         ms,
         node.health?.isReliable() ?: true,
     )
-    val ink = if (grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN) {
+    val tone = if (grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN) {
         StarveilColors.ink2
     } else {
         latencyColor(grade)
     }
-    val bed = if (grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN) {
-        StarveilColors.sunken
-    } else {
-        ink.copy(alpha = 0.12f)
-    }
+    // A dash, not "Not tested": the 64dp right column clipped the longer
+    // word to "Not", and the home tile already uses the same dash.
     val text = if (ms == null) {
-        stringResource(R.string.dashboard_recent_untested)
+        stringResource(R.string.dashboard_chip_untested)
     } else {
         stringResource(R.string.dashboard_recent_health, ms)
     }
     Text(
         text = text,
         style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
-        color = ink,
+        color = if (selected) StarveilColors.onAccent else tone,
         maxLines = 1,
         modifier = Modifier
             .clip(CircleShape)
-            .background(bed)
-            .padding(horizontal = 7.dp, vertical = 3.dp),
+            .background(if (selected) StarveilColors.accent else Color.Transparent)
+            .border(
+                width = if (selected) 0.dp else 1.dp,
+                color = if (selected) Color.Transparent else StarveilColors.chipB,
+                shape = CircleShape,
+            )
+            .padding(horizontal = 8.dp, vertical = 3.dp),
     )
 }
 

@@ -22,6 +22,16 @@ class CountryFlagsTest {
     }
 
     @Test
+    fun `a region name needs a real code`() {
+        assertNull(CountryFlags.regionName(null))
+        assertNull(CountryFlags.regionName(""))
+        assertNull(CountryFlags.regionName("USA"))
+        assertNull(CountryFlags.regionName("not a code"))
+        val us = CountryFlags.regionName("US")
+        assertEquals(true, us != null && us.startsWith("🇺🇸"))
+    }
+
+    @Test
     fun `the display name carries the flag only when the country is known`() {
         val known = Profile(
             name = "HY2+Reality",

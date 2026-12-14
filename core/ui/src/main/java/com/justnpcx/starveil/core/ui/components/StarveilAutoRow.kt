@@ -77,9 +77,5 @@ fun StarveilAutoRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (selected) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            StarveilSelectedBadge(size = badgeSize)
-        }
     }
 }

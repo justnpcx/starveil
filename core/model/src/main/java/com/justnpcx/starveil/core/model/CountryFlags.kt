@@ -24,18 +24,17 @@ object CountryFlags {
     }
 
     /**
-     * The device's own region, as a label: `🇺🇸 United States`.
+     * A real country, as a label: `🇺🇸 United States`.
      *
-     * The fallback the flag rule asks for when a place cannot be resolved.
-     * The system knows the country it was set up for, not where it is — a
-     * language-only locale has no answer, and then there is no label rather
-     * than a made-up one. The flag is drawn only when there is a code.
+     * Only an ISO code goes in. There is no locale fallback here on purpose:
+     * a fallback used as a *region name* labelled a US exit "China" on a
+     * Chinese phone. A caller with no code gets null and draws no region.
      */
-    fun deviceRegionLabel(locale: Locale = Locale.getDefault()): String? {
-        val code = locale.country
+    fun regionName(iso: String?): String? {
+        val code = iso?.trim()?.uppercase()
             ?.takeIf { it.length == 2 && it.all { letter -> letter in 'A'..'Z' } }
             ?: return null
-        val name = Locale("", code).getDisplayCountry(locale)
+        val name = Locale("", code).getDisplayCountry(Locale.getDefault())
         val mark = flag(code)
         return when {
             name.isBlank() -> mark

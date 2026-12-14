@@ -26,6 +26,7 @@ import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.NodeStatus
 import com.justnpcx.starveil.core.ui.components.NodeHealthChart
 import com.justnpcx.starveil.core.ui.components.CardTone
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.latencyColor
@@ -921,6 +922,10 @@ fun ProfilesScreen(
         ModalBottomSheet(
             onDismissRequest = { rowMenu = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            // The menu scrolls. Letting the sheet also consume the same drag
+            // made the two fight after a fling: the offset oscillated until a
+            // tap stopped it. Scrim, back and the row actions still dismiss.
+            sheetGesturesEnabled = false,
             containerColor = StarveilColors.card,
             // Same top corners as the add sheet. Without this the menu sheet
             // took Material's default 28dp radius and the two sheets on one
@@ -1773,42 +1778,42 @@ private fun NodeCard(
             selected -> CardTone.SELECTED
             else -> CardTone.BASE
         },
-        border = if (selected) StarveilColors.accent else StarveilColors.glassBorder,
-        borderWidth = if (selected) 1.5.dp else 1.dp,
+        border = StarveilColors.glassBorder,
+        borderWidth = 1.dp,
     ) {
         // Two lines, 72dp: the name and its actions above, the endpoint and
         // the reading below. The caption line this replaces was the server
         // repeated in a quieter face, and it cost a third of the card.
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .height(36.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                CountryFlags.flag(profile.country)?.let { flag ->
-                    Text(
-                        text = flag,
-                        fontSize = StarveilType.label.fontSize,
-                        lineHeight = 16.sp,
-                        maxLines = 1,
-                    )
+                // The same 36dp left column as the picker: the flag's centre
+                // lands where the Auto row's icon centre does.
+                Box(
+                    modifier = Modifier.size(36.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CountryFlags.flag(profile.country)?.let { flag ->
+                        Text(
+                            text = flag,
+                            fontSize = 18.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 1,
+                        )
+                    }
                 }
-                MetaBadge(
-                    label = profile.type.shortName(),
-                    bed = profile.type.protocolTone().bg,
-                    ink = profile.type.protocolTextColor(),
-                )
-                Text(
+                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                MiddleEllipsisText(
                     text = profile.name + nameSuffix.orEmpty(),
                     style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (selected) StarveilSelectedBadge(size = 16.dp)
                 // The star is on every row, filled or not: an action that
                 // only appears after it has been used is an action nobody
                 // finds.
@@ -1838,9 +1843,15 @@ private fun NodeCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(18.dp),
+                    .height(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                MetaBadge(
+                    label = profile.type.shortName(),
+                    bed = profile.type.protocolTone().bg,
+                    ink = profile.type.protocolTextColor(),
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
                 Text(
                     text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
                     style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
@@ -1850,7 +1861,7 @@ private fun NodeCard(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                LatencyPill(reading = reading)
+                LatencyPill(reading = reading, selected = selected)
             }
         }
     }
@@ -1890,7 +1901,7 @@ private fun CardIconButton(
 
 /** The latency as one pill: a tinted bed whose colour is the verdict. */
 @Composable
-private fun LatencyPill(reading: LatencyReading) {
+private fun LatencyPill(reading: LatencyReading, selected: Boolean) {
     val (bed, ink) = when (reading) {
         is LatencyReading.Value -> {
             // The same grade the picker and the home tile use; a fast reading
@@ -1914,14 +1925,19 @@ private fun LatencyPill(reading: LatencyReading) {
     Row(
         modifier = Modifier
             .clip(CircleShape)
-            .background(bed)
-            .padding(horizontal = 7.dp, vertical = 3.dp),
+            .background(if (selected) StarveilColors.accent else bed)
+            .border(
+                width = if (selected) StarveilSpacing.none else 1.dp,
+                color = if (selected) Color.Transparent else StarveilColors.chipB,
+                shape = CircleShape,
+            )
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
             style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
-            color = ink,
+            color = if (selected) StarveilColors.onAccent else ink,
             maxLines = 1,
         )
     }

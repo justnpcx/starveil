@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,15 +24,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -40,6 +46,8 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -66,6 +74,26 @@ fun ConnectionsScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var confirmCloseAll by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<ConnectionDetail?>(null) }
+
+    // "Close all" is a page action, so it lives in the shell's bar: the
+    // paragraph that used to sit above the filters was an instruction manual
+    // for a table that explains itself.
+    val topBar = LocalTopBarActions.current
+    DisposableEffect(topBar) {
+        onDispose { topBar?.content = null }
+    }
+    SideEffect {
+        topBar?.content = if (state.rows.any { it.open }) {
+            {
+                StarveilTextButton(onClick = { confirmCloseAll = true }) {
+                    Text(stringResource(R.string.connections_close_all))
+                }
+            }
+        } else {
+            null
+        }
+    }
 
     // A refused close is said out loud: a button that appears to do nothing is
     // indistinguishable from a frozen screen.
@@ -93,36 +121,6 @@ fun ConnectionsScreen(
         snackbarHost = { StarveilSnackbarHost(snackbar) },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = StarveilSpacing.pageMargin,
-                        end = StarveilSpacing.pageMargin,
-                        bottom = StarveilSpacing.md,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.connections_intro),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier.weight(1f),
-                )
-                // Only when there is something to close: an action that can
-                // only fail is not offered.
-                if (state.rows.any { it.open }) {
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    StarveilTextButton(onClick = { confirmCloseAll = true }) {
-                        Text(
-                            text = stringResource(R.string.connections_close_all),
-                            style = StarveilType.label,
-                            color = StarveilColors.accent,
-                        )
-                    }
-                }
-            }
-
             // The same row component the node list uses: one geometry, one set
             // of edge fades, one place to change it. The row used to be a plain
             // scrolling Row padded from the inside, which put its first chip on
@@ -176,20 +174,30 @@ fun ConnectionsScreen(
 
                 else -> StarveilCard(
                     modifier = Modifier
-                        .weight(1f)
+                        // The card is as tall as its rows, not as tall as the
+                        // page: a two-row table in a full-height card is a
+                        // screen of empty paper.
+                        .height(
+                            StarveilSpacing.rowHeight * state.rows.size.coerceAtMost(10) +
+                                StarveilSpacing.md,
+                        )
                         .padding(
                             start = StarveilSpacing.pageMargin,
                             end = StarveilSpacing.pageMargin,
                             bottom = StarveilSpacing.xl,
                         ),
                 ) {
-                    LazyColumn(contentPadding = PaddingValues(bottom = StarveilSpacing.md)) {
+                    // No bottom content padding: the card's height is the
+                    // rows' height, and padding inside the list made the last
+                    // row taller than the card and clipped its second line.
+                    LazyColumn {
                         items(state.rows, key = { it.id }) { row ->
                             ConnectionRow(
                                 row = row,
                                 nowMs = state.nowMs,
                                 appLabel = appLabels[row.appPackage] ?: row.appPackage,
                                 nodeLabel = state.nodeNameByTag[row.outbound] ?: row.outbound,
+                                onClick = { detail = row },
                                 onClose = if (row.open) {
                                     { viewModel.closeConnection(row.id) }
                                 } else {
@@ -202,6 +210,67 @@ fun ConnectionsScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // The row's full facts, on a sheet: the rule name is the one field long
+    // enough to blow up a list row, so it lives here rather than in the table.
+    detail?.let { row ->
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { detail = null },
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(
+                skipPartiallyExpanded = false,
+            ),
+            containerColor = StarveilColors.card,
+            shape = com.justnpcx.starveil.core.ui.theme.StarveilShapes.sheet,
+        ) {
+            Column(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = StarveilSpacing.pageMargin)
+                    .padding(bottom = StarveilSpacing.xl),
+            ) {
+                Text(
+                    text = row.label.ifBlank { row.destination },
+                    style = StarveilType.title,
+                    color = StarveilColors.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                DetailLine(
+                    stringResource(R.string.connections_detail_app),
+                    appLabels[row.appPackage] ?: stringResource(R.string.connections_app_unknown),
+                )
+                DetailLine(
+                    stringResource(R.string.connections_detail_destination),
+                    row.destination,
+                )
+                DetailLine(
+                    stringResource(R.string.connections_detail_rule),
+                    row.rule.ifBlank { stringResource(R.string.connections_rule_none) },
+                )
+                DetailLine(
+                    stringResource(R.string.connections_detail_route),
+                    outcomeLabel(row) + " · " + (state.nodeNameByTag[row.outbound] ?: row.outbound),
+                )
+                DetailLine(
+                    stringResource(R.string.connections_detail_traffic),
+                    stringResource(
+                        R.string.connections_metrics,
+                        formatBytes(row.totalBytes),
+                        ConnectionsFormat.duration(row.durationMs(state.nowMs)),
+                    ),
+                )
+                DetailLine(
+                    stringResource(R.string.connections_detail_started),
+                    ConnectionsFormat.clock(row.startedAtMs, state.nowMs),
+                )
+                DetailLine(
+                    stringResource(R.string.connections_detail_protocol),
+                    listOf(row.protocol, row.network).filter { it.isNotBlank() }.joinToString(" · "),
+                )
             }
         }
     }
@@ -248,91 +317,137 @@ private fun ConnectionRow(
     nowMs: Long,
     appLabel: String,
     nodeLabel: String,
+    onClick: () -> Unit,
     /** Non-null only for a row that is still open: closed rows cannot be. */
     onClose: (() -> Unit)?,
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            // Exact, not a floor: the 48dp close target plus padding was
+            // making a "56dp" row 64dp, which clipped the second line once
+            // the card was sized from the row count.
+            .height(StarveilSpacing.rowHeight)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(
-                horizontal = StarveilSpacing.lg,
-                vertical = StarveilSpacing.md,
+                start = StarveilSpacing.lg,
+                end = StarveilSpacing.sm,
+                // 4dp, not 8: the 48dp close target plus 8 would make the
+                // row 64dp and clip the second line at the card's edge.
+                top = StarveilSpacing.xs,
+                bottom = StarveilSpacing.xs,
             ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = ConnectionsFormat.clock(row.startedAtMs, nowMs),
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Text(
-                text = appLabel.ifBlank { stringResource(R.string.connections_app_unknown) },
-                style = StarveilType.label,
-                color = StarveilColors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Text(
-                text = stringResource(
-                    if (row.open) R.string.connections_status_open else R.string.connections_status_closed,
-                ),
-                style = StarveilType.tech,
-                color = if (row.open) StarveilColors.ok else StarveilColors.ink2,
-                maxLines = 1,
-            )
-        }
-        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-        // Two layers, not three: the domain and the rule that caught it are
-        // one subject, so they share a line with the node and the counters.
-        val subject = listOf(row.label, row.rule)
-            .filter { it.isNotBlank() }
-            .joinToString(" · ")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = subject,
-                style = StarveilType.body,
-                color = StarveilColors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Text(
-                text = nodeLabel,
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(0.7f, fill = false),
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Text(
-                text = stringResource(
-                    R.string.connections_metrics,
-                    formatBytes(row.totalBytes),
-                    ConnectionsFormat.duration(row.durationMs(nowMs)),
-                ),
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-            )
-            // The close slot is always reserved: a row that grows when its
-            // button appears pushes every row below it.
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-            if (onClose != null) {
-                StarveilIconAction(
-                    icon = StarveilIcons.Close,
-                    contentDescription = stringResource(R.string.connections_close_action),
-                    onClick = onClose,
-                    tint = StarveilColors.ink2,
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // The destination is the main line: it is always there, while
+                // an app the kernel could not attribute is not. That is why
+                // the old "Unknown app" wall existed — the app name was the
+                // subject and the one fact every row had was demoted.
+                MiddleEllipsisText(
+                    text = row.label.ifBlank {
+                        appLabel.ifBlank { stringResource(R.string.connections_app_unknown) }
+                    },
+                    style = StarveilType.body,
+                    color = StarveilColors.ink,
+                    modifier = Modifier.weight(1f),
                 )
-            } else {
-                Spacer(modifier = Modifier.size(48.dp))
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                Text(
+                    text = stringResource(
+                        if (row.open) R.string.connections_status_open
+                        else R.string.connections_status_closed,
+                    ),
+                    style = StarveilType.techSmall,
+                    color = if (row.open) StarveilColors.ok else StarveilColors.ink2,
+                    maxLines = 1,
+                )
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = outcomeLabel(row),
+                    style = StarveilType.techSmall,
+                    color = outcomeColour(row),
+                    maxLines = 1,
+                )
+                // A direct or blocked connection has no node; printing the
+                // outbound tag there read "Direct · direct".
+                val showNode = row.outboundType.lowercase() !in setOf("direct", "block")
+                if (showNode) {
+                    Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                    Text(
+                        text = "· " + nodeLabel,
+                        style = StarveilType.techSmall,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                Text(
+                    text = formatBytes(row.totalBytes),
+                    style = StarveilType.techSmall,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                )
             }
         }
+        // The close slot is always reserved: a row that grows when its button
+        // appears pushes every row below it.
+        if (onClose != null) {
+            StarveilIconAction(
+                icon = StarveilIcons.Close,
+                contentDescription = stringResource(R.string.connections_close_action),
+                onClick = onClose,
+                tint = StarveilColors.ink2,
+            )
+        } else {
+            Spacer(modifier = Modifier.size(StarveilSpacing.touchTarget))
+        }
+    }
+}
+
+@Composable
+private fun outcomeLabel(row: ConnectionDetail): String = when (row.outboundType.lowercase()) {
+    "direct" -> stringResource(R.string.connections_outcome_direct)
+    "block" -> stringResource(R.string.connections_outcome_block)
+    else -> stringResource(R.string.connections_outcome_proxy)
+}
+
+@Composable
+private fun outcomeColour(row: ConnectionDetail): androidx.compose.ui.graphics.Color =
+    when (row.outboundType.lowercase()) {
+        "direct" -> StarveilColors.ok
+        "block" -> StarveilColors.errText
+        else -> StarveilColors.accent
+    }
+
+/** One label/value pair on the detail sheet. The value may wrap. */
+@Composable
+private fun DetailLine(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = StarveilSpacing.xs),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = label,
+            style = StarveilType.label,
+            color = StarveilColors.ink2,
+            modifier = Modifier.width(StarveilSpacing.detailLabel),
+        )
+        Text(
+            text = value.ifBlank { "—" },
+            style = StarveilType.label,
+            color = StarveilColors.ink,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

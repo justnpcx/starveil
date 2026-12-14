@@ -217,6 +217,8 @@ fun StarveilGroupHeader(
     onAction: (() -> Unit)? = null,
     /** 0 when the caller's list already applies the page margin. */
     horizontalInset: Dp = StarveilSpacing.pageMargin,
+    /** 0 when the caller's list already separates items. */
+    bottomInset: Dp = StarveilSpacing.sm,
 ) {
     Row(
         modifier = modifier
@@ -224,10 +226,10 @@ fun StarveilGroupHeader(
             .padding(
                 start = horizontalInset,
                 end = horizontalInset,
-                // 16 + the 16dp caption + 8 = the 40dp group gap; a group break
-                // that also needs a heading is exactly one number.
-                top = StarveilSpacing.lg,
-                bottom = StarveilSpacing.sm,
+                // 8 above, 8 below: the rhythm table's group gap and
+                // caption-to-card gap, with the list's own spacing on top.
+                top = StarveilSpacing.sm,
+                bottom = bottomInset,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {

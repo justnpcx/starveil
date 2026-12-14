@@ -825,22 +825,16 @@ private fun ModeCard(
             selected = !failed && preset == RoutePreset.GLOBAL_DIRECT,
             onSelect = { onSelect(RoutePreset.GLOBAL_DIRECT) },
         )
-        // The built-in LAN rule, as a footnote to the group it belongs to:
-        // it is in force for every preset above, so a row of its own read as
-        // a fourth choice. It stays said, because the effective list is only
-        // a count now.
-        Text(
-            text = stringResource(R.string.rules_lan_footnote),
-            style = StarveilType.labelSmall,
-            color = StarveilColors.ink2,
-            modifier = Modifier.padding(
-                start = TEXT_COLUMN_INSET,
-                end = StarveilSpacing.lg,
-                top = StarveilSpacing.xs,
-                bottom = StarveilSpacing.md,
-            ),
-        )
     }
+    // The built-in LAN rule, as the group's footnote: it is in force for
+    // every preset above, so a row of its own read as a fourth choice. It is
+    // outside the card now — a card holds controls, not paragraphs.
+    Text(
+        text = stringResource(R.string.rules_lan_footnote),
+        style = StarveilType.tech,
+        color = StarveilColors.ink2,
+        modifier = Modifier.padding(top = StarveilSpacing.xs),
+    )
 }
 
 /** 「规则集」：what the preset routes by, and the ad switch on top of it. */
@@ -893,10 +887,14 @@ private fun RuleSetsCard(
             )
             StarveilSwitch(checked = blockAds, onCheckedChange = onToggleAds)
         }
-        // The explanation belongs to the card, not to the row: under it, once,
-        // in the same small grey line every other group uses.
-        GroupFootnote(stringResource(R.string.rules_block_ads_desc))
     }
+    // The explanation is the group's footnote, outside the card.
+    Text(
+        text = stringResource(R.string.rules_block_ads_desc),
+        style = StarveilType.tech,
+        color = StarveilColors.ink2,
+        modifier = Modifier.padding(top = StarveilSpacing.xs),
+    )
 }
 
 /**
@@ -919,50 +917,32 @@ private fun MoreCard(
     onOpenPerApp: () -> Unit,
 ) {
     // What the kernel will actually be told: a preset that could not download
-    // its files degrades at connect time. A count now, not a list — the list
-    // was the third place this page counted rules.
+    // its files degrades at connect time.
     val systemRules = presetRules.size +
         (subscribedPacks.size - failedPacks).coerceAtLeast(0) +
         siteLocks
-    // Per-app routes are the user's rules too: the config emits one per app,
-    // so the count and its "of yours" share both have to include them.
+    // Per-app routes are the user's rules too: the config emits one per app.
     val userRules = userRuleCount + perAppRoutes
-    // One card per entry: each answers a different question, and each keeps its
-    // one-line explanation under its own row. Three rows in one card could only
-    // have shared one footnote, which would have said nothing about any of them.
-    Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md)) {
-        StarveilCard {
-            StarveilEntryRow(
-                title = stringResource(R.string.rules_market_title),
-                value = stringResource(R.string.rules_market_subscribed, subscribedPacks.size),
-                onClick = onOpenMarket,
-            )
-            GroupFootnote(stringResource(R.string.rules_market_desc))
-        }
-        StarveilCard {
-            StarveilEntryRow(
-                title = stringResource(R.string.rules_per_app_title),
-                onClick = onOpenPerApp,
-            )
-            GroupFootnote(stringResource(R.string.rules_per_app_desc))
-        }
-        StarveilCard {
-            StarveilEntryRow(
-                title = stringResource(R.string.rules_effective_count_title),
-                value = (systemRules + userRules).toString(),
-            )
-            GroupFootnote(
-                if (userRules == 0) {
-                    stringResource(R.string.rules_effective_count_system, systemRules)
-                } else {
-                    stringResource(
-                        R.string.rules_effective_count_breakdown,
-                        systemRules,
-                        userRules,
-                    )
-                },
-            )
-        }
+    // One card, three 56dp entry rows. Three cards each with a paragraph under
+    // it were three screens of height for three numbers, and the configured
+    // count was printed twice (value and footnote).
+    StarveilCard {
+        StarveilEntryRow(
+            title = stringResource(R.string.rules_market_title),
+            value = subscribedPacks.size.toString(),
+            onClick = onOpenMarket,
+        )
+        StarveilDivider(startInset = StarveilSpacing.lg)
+        StarveilEntryRow(
+            title = stringResource(R.string.rules_per_app_title),
+            value = perAppRoutes.toString(),
+            onClick = onOpenPerApp,
+        )
+        StarveilDivider(startInset = StarveilSpacing.lg)
+        StarveilEntryRow(
+            title = stringResource(R.string.rules_effective_count_title),
+            value = (systemRules + userRules).toString(),
+        )
     }
 }
 
@@ -1025,11 +1005,12 @@ private fun PresetRow(
                     onSelect()
                 },
             )
+            .heightIn(min = StarveilSpacing.rowHeight)
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.lg,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
+                top = StarveilSpacing.sm,
+                bottom = StarveilSpacing.sm,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1115,7 +1096,10 @@ private fun RuleSetVersionRow(
             stringResource(R.string.rules_version_updated)
         RulesViewModel.RuleSetStatus.State.Failed ->
             stringResource(R.string.rules_version_failed)
-        else -> status.version ?: stringResource(R.string.rules_version_unknown)
+        else -> stringResource(
+            R.string.rules_version_date,
+            status.version ?: stringResource(R.string.rules_version_unknown),
+        )
     }
     val dotColor = when (status.state) {
         RulesViewModel.RuleSetStatus.State.UpToDate,
@@ -1203,6 +1187,7 @@ private fun SiteLocksCard(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.lg,
                     end = StarveilSpacing.lg,
+                    top = StarveilSpacing.md,
                     bottom = StarveilSpacing.md,
                 ),
             )

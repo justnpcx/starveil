@@ -23,7 +23,7 @@ import org.lionsoul.ip2region.xdb.Version
 @Singleton
 class GeoIpLookup @Inject constructor(
     @ApplicationContext private val context: Context,
-) {
+) : CountryLookup {
 
     /**
      * Loaded on first use, and kept for the process lifetime. The vector index
@@ -32,7 +32,7 @@ class GeoIpLookup @Inject constructor(
      */
     private val searcher: Searcher? by lazy { open() }
 
-    fun countryCode(ip: String): String? {
+    override fun countryCode(ip: String): String? {
         val active = searcher ?: return null
         val record = runCatching { active.search(ip) }.getOrNull() ?: return null
         return countryFromRecord(record)
