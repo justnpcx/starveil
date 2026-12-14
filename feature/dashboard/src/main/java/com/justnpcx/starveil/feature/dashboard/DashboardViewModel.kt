@@ -81,6 +81,13 @@ data class DashboardUiState(
 
     /** What the exit looks like from outside, or null until it has been asked. */
     val exit: com.justnpcx.starveil.core.data.network.ExitInfo? = null,
+    /**
+     * The exit address's country, from the offline GeoIP table.
+     *
+     * Null when the address cannot be placed. The device's own locale is not a
+     * substitute: it labelled a US exit "China" on a Chinese phone.
+     */
+    val exitCountry: String? = null,
 
     /**
      * The exit round trip, smoothed.
@@ -294,6 +301,7 @@ class DashboardViewModel @Inject constructor(
     private val sceneApply: SceneApplyState,
     private val clockProbe: com.justnpcx.starveil.core.data.diagnostics.probes.ClockProbe,
     private val portalProbe: com.justnpcx.starveil.core.data.diagnostics.probes.PortalProbe,
+    private val countryLookup: com.justnpcx.starveil.core.data.geo.CountryLookup,
 ) : ViewModel() {
 
     // Structured concurrency: one SupervisorJob per ViewModel, cancelled in
@@ -396,9 +404,11 @@ class DashboardViewModel @Inject constructor(
                             previous = _uiState.value.exitSmoothedRttMs,
                             sample = info.rttMs,
                         )
+                        val country = countryLookup.countryCode(info.address)
                         _uiState.update { state ->
                             state.copy(
                                 exit = info,
+                                exitCountry = country,
                                 exitSmoothedRttMs = smoothed,
                                 exitProbeFailed = false,
                             )
@@ -422,14 +432,24 @@ class DashboardViewModel @Inject constructor(
                         // and the card says the measurement failed rather than
                         // showing the previous node's exit.
                         _uiState.update {
-                            it.copy(exit = null, exitSmoothedRttMs = null, exitProbeFailed = true)
+                            it.copy(
+                                exit = null,
+                                exitCountry = null,
+                                exitSmoothedRttMs = null,
+                                exitProbeFailed = true,
+                            )
                         }
                     }
                 } else if (_uiState.value.exit != null || _uiState.value.exitProbeFailed) {
                     // A tunnel that went down has no exit to describe, and no
                     // history worth carrying into the next one.
                     _uiState.update {
-                        it.copy(exit = null, exitSmoothedRttMs = null, exitProbeFailed = false)
+                        it.copy(
+                            exit = null,
+                            exitCountry = null,
+                            exitSmoothedRttMs = null,
+                            exitProbeFailed = false,
+                        )
                     }
                 }
                 delay(
@@ -838,7 +858,12 @@ class DashboardViewModel @Inject constructor(
         // tunnel answers, the old address is not a fact about anything on
         // screen, so it is dropped rather than left to look current.
         _uiState.update {
-            it.copy(exit = null, exitSmoothedRttMs = null, exitProbeFailed = false)
+            it.copy(
+                exit = null,
+                exitCountry = null,
+                exitSmoothedRttMs = null,
+                exitProbeFailed = false,
+            )
         }
         scope.launch {
             recovery.rearm()

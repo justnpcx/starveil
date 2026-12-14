@@ -1,13 +1,20 @@
 package com.justnpcx.starveil.core.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -18,12 +25,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.model.Profile
-import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -59,7 +69,7 @@ fun NodeChoiceList(
     recentLabel: String? = null,
     sections: List<NodeChoiceSection> = emptyList(),
     leading: (@Composable (Profile) -> Unit)? = null,
-    trailing: (@Composable (Profile) -> Unit)? = null,
+    trailing: (@Composable (Profile, Boolean) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     val searching = query.isNotBlank()
@@ -175,49 +185,73 @@ private fun SectionLabel(title: String?, count: Int) {
     }
 }
 
+/**
+ * One node, in the list's one geometry.
+ *
+ * Left column: a 36dp slot, the same width as the Auto row's icon container,
+ * with the flag centred in it. Middle: the name (both ends kept) and the
+ * endpoint. Right column: one fixed 64dp slot, right-aligned, for the reading
+ * only. Selection is the row's wash and the pill's fill — never a check mark
+ * in a reserved column, which left 24dp of blank on every unselected row.
+ */
 @Composable
 private fun NodeChoiceRow(
     profile: Profile,
     selected: Boolean,
     onSelect: (Profile) -> Unit,
     leading: (@Composable (Profile) -> Unit)?,
-    trailing: (@Composable (Profile) -> Unit)?,
+    trailing: (@Composable (Profile, Boolean) -> Unit)?,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) StarveilColors.selBg else Color.Transparent)
             .clickable(role = Role.Button) { onSelect(profile) }
-            .padding(vertical = StarveilSpacing.sm),
+            .padding(
+                start = StarveilSpacing.md,
+                end = StarveilSpacing.sm,
+                top = 6.dp,
+                bottom = 6.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The caller's own indicator, when it has one: the scene sheet uses a
         // radio on the left to match the preset rows above its target list.
-        if (leading != null) {
-            leading(profile)
+        Box(
+            modifier = Modifier.size(36.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (leading != null) {
+                leading(profile)
+            } else {
+                CountryFlags.flag(profile.country)?.let { flag ->
+                    Text(text = flag, fontSize = 18.sp, maxLines = 1)
+                }
+            }
         }
+        Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = profile.displayName(),
-                style = StarveilType.body,
+            MiddleEllipsisText(
+                text = profile.name,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = profile.server + ":" + profile.port,
-                style = StarveilType.techSmall,
+                style = StarveilType.labelSmall,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (trailing != null) {
-            trailing(profile)
-        }
-        // The reading is not the selection: a row can show both the latency
-        // and the check.
-        if (selected && leading == null) {
-            StarveilSelectedBadge(size = 18.dp)
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+        Box(
+            modifier = Modifier.width(64.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            trailing?.invoke(profile, selected)
         }
     }
 }

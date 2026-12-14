@@ -8,6 +8,35 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed — K round (device acceptance and density)
+
+- **The home tile shows the node again.** A display name that was only a flag
+  (an empty profile name) rendered as flag + latency; the tile now requires a
+  word and falls back to "Auto — fastest" in auto mode. A test pins the three
+  elements: flag, name, reading.
+- **The exit region is a GeoIP fact.** The offline table answers for the exit
+  address itself; when it cannot, there is no region name at all. The device
+  locale is no longer used as a region — it labelled a US exit "China".
+- **The ring has four marks and a body.** 14dp stroke, a raised 140dp disc
+  with an 8dp warm shadow, a gradient check when connected, a turning arc and
+  pulse while connecting, a power glyph when idle, a warning triangle on
+  faults; the standby ring breathes at 4s and the press is 0.98. The state
+  word is small enough to fit ("Disconnected" no longer truncates).
+- **Density.** Tiles are 118dp with 16dp insets and 4/8dp internal gaps; the
+  traffic row is two centred halves; the rules page's three entries are one
+  56dp card with one number each; the connection table is two 56dp lines with
+  the rule name moved to a detail sheet; diagnostics chips are one flow row
+  with no "Try" label and the result area sizes to its content; node rows and
+  the picker share a 36dp icon column and a 64dp right column, with selection
+  as a row wash plus a filled pill (no check slot).
+- **The node menu no longer jitters.** The sheet's own drag is disabled while
+  its list scrolls; the two gestures were fighting after a fling.
+- **Latency is labelled.** The picker says the number is a direct TCP
+  handshake to the node, not a tunnel round-trip.
+- **Tokens and baselines.** The rhythm table is in `StarveilSpacing`
+  (`cardInset`, `groupTitleToCard`, `groupGap` 16, `rowHeight` 56) and pinned
+  by a test; four page baselines are recorded under `docs/ui-baselines/pages`.
+
 ### Fixed
 
 - **Subscriptions ask with a Clash-compatible User-Agent.** A panel only sends

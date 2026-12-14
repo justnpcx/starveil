@@ -181,7 +181,7 @@
     <string name="rule_test_sets_label">規則包</string>
     <string name="rule_test_title">診斷自檢</string>
     <string name="rule_test_back">返回</string>
-    <string name="rule_test_intro">輸入網域或位址，依核心會拿到的那份規則表判定——不建立連線、不改任何東西。</string>
+    <string name="rule_test_intro">只測試已儲存的規則清單，不發起連線。</string>
     <string name="rule_test_field">網域或位址</string>
     <string name="rule_test_hint">埠和路徑會被忽略</string>
     <string name="rule_test_loading">正在載入規則集…</string>
@@ -198,7 +198,7 @@
     <string name="rule_test_reason_preset">預設值</string>
     <string name="rule_test_reason_default">沒有規則命中，走預設出口</string>
     <string name="rule_test_entry_desc">輸入網域或位址，看它命中哪條規則</string>
-    <string name="rule_test_scope">規則包與按應用分流暫未計入判定。</string>
+    <string name="rule_test_scope">規則包與分應用路由不在此列。</string>
     <string name="rule_test_no_sets_title">本機還沒有規則集</string>
     <string name="rule_test_no_sets">先用「繞過中國大陸」預設連線一次，或開啟「去廣告」，規則集會下載到本機。之後再回來測。</string>
     <string name="connections_intro">核心實際處理的每條連線。不記錄請求內容，只有誰、去哪、命中哪條規則、走的哪個節點。</string>
@@ -212,6 +212,17 @@
     <string name="connections_status_open">進行中</string>
     <string name="connections_status_closed">已結束</string>
     <string name="connections_app_unknown">未知應用</string>
+    <string name="connections_outcome_direct">直連</string>
+    <string name="connections_outcome_proxy">代理</string>
+    <string name="connections_outcome_block">阻斷</string>
+    <string name="connections_detail_app">應用</string>
+    <string name="connections_detail_destination">目的地</string>
+    <string name="connections_detail_rule">命中規則</string>
+    <string name="connections_detail_route">走向</string>
+    <string name="connections_detail_traffic">流量</string>
+    <string name="connections_detail_duration">時長</string>
+    <string name="connections_detail_started">開始</string>
+    <string name="connections_detail_protocol">協定</string>
     <string name="connections_metrics">%1$s · %2$s</string>
     <string name="connections_empty_title">還沒有連線記錄</string>
     <string name="connections_empty_body">連線後開啟一個網站，核心的第一條處理記錄就會出現在這裡。</string>

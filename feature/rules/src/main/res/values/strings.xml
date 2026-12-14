@@ -77,15 +77,15 @@
          "direct" and "proxy" mean is already on every rule row above. -->
     <string name="rules_preset_title">Bypass mainland China</string>
     <string name="rules_mode_not_in_force">The rule set failed, so this mode is not in force.</string>
-    <string name="rules_preset_desc">Domestic sites direct, everything else through the proxy.</string>
+    <string name="rules_preset_desc">Domestic direct, the rest proxied.</string>
     <string name="rules_preset_unavailable">Rule files not ready; the preset stays off at connect.</string>
     <string name="rules_preset_proxy_title">Global proxy</string>
     <string name="rules_preset_proxy_desc">Everything through the tunnel.</string>
     <string name="rules_preset_direct_title">Global direct</string>
-    <string name="rules_preset_direct_desc">Everything direct; the tunnel stays up but forwards nothing.</string>
+    <string name="rules_preset_direct_desc">Everything direct; nothing forwarded.</string>
     <string name="rules_block_ads_title">Block ads</string>
-    <string name="rules_block_ads_desc">Reject advertising domains only. The Ads and telemetry pack adds analytics and crash reporting.</string>
-    <string name="rules_lan_footnote">Local network always goes direct, in every preset above.</string>
+    <string name="rules_block_ads_desc">Advertising domains only; the Ads pack adds analytics.</string>
+    <string name="rules_lan_footnote">Local network stays direct in every preset.</string>
     <string name="rules_effective_count_system">%1$d system rules</string>
     <string name="rules_effective_count_breakdown">%1$d system · %2$d of yours</string>
     <string name="rules_effective_expand">Show</string>
@@ -101,6 +101,7 @@
 
     <!-- The rule market. The entry sits beside the ad switch; the packs are a
          closed, official list in phase one. -->
+    <string name="rules_version_date">Version %1$s</string>
     <string name="rules_version_title">Rule sets</string>
     <string name="rules_version_unknown">Not installed yet</string>
     <string name="rules_version_check">Check for updates</string>

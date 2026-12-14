@@ -72,15 +72,15 @@
     <string name="rules_move_down">下移</string>
     <string name="rules_preset_title">繞過中國大陸</string>
     <string name="rules_mode_not_in_force">規則集驗證失敗，此模式未生效。</string>
-    <string name="rules_preset_desc">中國大陸網站直連，其餘走代理</string>
+    <string name="rules_preset_desc">國內直連，其餘走代理</string>
     <string name="rules_preset_unavailable">規則檔案未就緒，連線時不啟用</string>
     <string name="rules_preset_proxy_title">全域代理</string>
     <string name="rules_preset_proxy_desc">全部走代理。</string>
     <string name="rules_preset_direct_title">全域直連</string>
-    <string name="rules_preset_direct_desc">全部直連；隧道仍在，但不轉發任何流量。</string>
+    <string name="rules_preset_direct_desc">全部直連，不轉發流量。</string>
     <string name="rules_block_ads_title">去廣告</string>
-    <string name="rules_block_ads_desc">只攔截廣告網域；「去廣告增強」規則包另含應用遙測與崩潰上報。</string>
-    <string name="rules_lan_footnote">區域網路直連在以上每個模式下都生效。</string>
+    <string name="rules_block_ads_desc">只攔截廣告網域；增強包另含遙測統計。</string>
+    <string name="rules_lan_footnote">區域網路在所有模式下直連。</string>
     <string name="rules_effective_count_system">%1$d 條系統規則</string>
     <string name="rules_effective_count_breakdown">%1$d 條系統 · %2$d 條自建</string>
     <string name="rules_effective_expand">展開</string>
@@ -95,6 +95,7 @@
     <string name="rules_effective_user">你自己的 %1$d 條規則</string>
 
     <!-- 规则市场 -->
+    <string name="rules_version_date">版本 %1$s</string>
     <string name="rules_version_title">規則集</string>
     <string name="rules_version_unknown">尚未安裝</string>
     <string name="rules_version_check">檢查更新</string>

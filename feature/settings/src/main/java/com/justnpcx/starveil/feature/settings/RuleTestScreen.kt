@@ -519,6 +519,7 @@ class RuleTestViewModel @Inject constructor(
  * questions — "does my rule set send this where I think it does" and "how fast
  * is name resolution" — and a page that mixes them makes both harder to read.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RuleTestScreen(
     onRunLeakCheck: () -> Unit,
@@ -603,22 +604,15 @@ fun RuleTestScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                // Three addresses to try, so the page can be understood without
-                // typing anything. The row scrolls rather than wraps: inside a
-                // card the third chip no longer fits, and "youtube. / com" on
-                // two lines reads as a broken chip.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
+                // Three addresses to try. No "Try" label: the chips are the
+                // examples, and a label only ate the width they needed. A
+                // flow row keeps every label whole and starts on the input's
+                // left edge; a scrolling row cut the third one at the card.
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
                 ) {
-                    Text(
-                        text = stringResource(R.string.rule_test_try),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                    )
                     EXAMPLE_DOMAINS.forEach { domain ->
                         StarveilChip(
                             label = domain,
@@ -632,11 +626,12 @@ fun RuleTestScreen(
                 }
             }
             StarveilDivider(startInset = StarveilSpacing.lg)
+            // The answer's height is its content's: a reserved 148dp block
+            // left half a card of empty paper under a one-line result.
             ResultArea(
                 state = state,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 148.dp)
                     .padding(StarveilSpacing.lg),
             )
         }

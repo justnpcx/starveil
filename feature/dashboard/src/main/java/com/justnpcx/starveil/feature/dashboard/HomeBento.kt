@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.model.NodeHealth
 import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.latencyGrade
@@ -53,8 +52,8 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 
 /** The two tile rows' heights, fixed so a value never resizes the grid. */
-internal val BENTO_TALL = 104.dp
-internal val BENTO_SHORT = 92.dp
+internal val BENTO_TALL = 118.dp
+internal val BENTO_SHORT = 118.dp
 
 /**
  * The traffic line, compact.
@@ -67,22 +66,26 @@ internal val BENTO_SHORT = 92.dp
 @Composable
 internal fun CompactTrafficRow(state: DashboardUiState, modifier: Modifier = Modifier) {
     val dim = state.coreState == ConnectionState.DISCONNECTED
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        CompactTraffic(
-            label = stringResource(R.string.dashboard_traffic_down),
-            rate = formatRateParts(state.stats.downlinkRate),
-            total = state.stats.downlinkBytes,
-            dim = dim,
-        )
-        CompactTraffic(
-            label = stringResource(R.string.dashboard_traffic_up),
-            rate = formatRateParts(state.stats.uplinkRate),
-            total = state.stats.uplinkBytes,
-            dim = dim,
-        )
+    Row(modifier = modifier.fillMaxWidth()) {
+        // Two equal halves, each group centred inside its half: a row that
+        // centres its two fixed-width columns as one block reads left-heavy
+        // whenever the two labels have different widths.
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            CompactTraffic(
+                label = stringResource(R.string.dashboard_traffic_down),
+                rate = formatRateParts(state.stats.downlinkRate),
+                total = state.stats.downlinkBytes,
+                dim = dim,
+            )
+        }
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            CompactTraffic(
+                label = stringResource(R.string.dashboard_traffic_up),
+                rate = formatRateParts(state.stats.uplinkRate),
+                total = state.stats.uplinkBytes,
+                dim = dim,
+            )
+        }
     }
 }
 
@@ -151,7 +154,7 @@ private fun Tile(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(StarveilSpacing.lg),
         ) {
             content()
         }
@@ -179,11 +182,18 @@ private fun TileLabel(text: String, color: Color = StarveilColors.ink2) {
  */
 @Composable
 internal fun NodeTile(
-    name: String,
+    name: String?,
     health: NodeHealth?,
+    auto: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val label = nodeTileLabel(
+        name = name,
+        auto = auto,
+        autoLabel = stringResource(R.string.dashboard_picker_auto),
+        noneLabel = stringResource(R.string.dashboard_no_node),
+    )
     Tile(modifier = modifier, onClick = onClick) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -197,23 +207,47 @@ internal fun NodeTile(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            // 4dp: title to the tile's main value. The scale is the 8pt grid
+            // the rest of the system uses; a value is not a new paragraph.
+            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 // The per-character allowance is measured at scale 1.0; a
                 // larger system font needs proportionally more room each.
                 val fontScale = LocalDensity.current.fontScale
                 val maxChars = (maxWidth.value / (9.6f * fontScale)).toInt().coerceAtLeast(4)
                 Text(
-                    text = middleEllipsis(name, maxChars),
+                    text = middleEllipsis(label, maxChars),
                     style = StarveilType.headline,
                     color = StarveilColors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
                 )
             }
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             LatencyPill(health)
         }
+    }
+}
+
+/**
+ * The tile's name, with the two blanks that are not a node.
+ *
+ * A display name is a flag plus a name; a profile whose name is empty renders
+ * as the flag alone, which is how the tile came to show "flag + latency" and
+ * no node. In auto mode the honest label is the mode, not an empty string.
+ */
+internal fun nodeTileLabel(
+    name: String?,
+    auto: Boolean,
+    autoLabel: String,
+    noneLabel: String,
+): String {
+    val text = name?.trim().orEmpty()
+    val hasWord = text.codePoints().anyMatch { Character.isLetterOrDigit(it) }
+    return when {
+        hasWord -> text
+        auto -> autoLabel
+        else -> noneLabel
     }
 }
 
@@ -267,7 +301,7 @@ internal fun UsageTile(
     Tile(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
             TileLabel(stringResource(R.string.dashboard_tile_usage))
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
             when {
                 parts != null -> Row(verticalAlignment = Alignment.Bottom) {
                     Text(
@@ -316,7 +350,7 @@ internal fun UsageTile(
                     ),
                 )
             }
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             Text(
                 text = when {
                     hasQuota -> forecastLine(info, forecast)
@@ -328,7 +362,7 @@ internal fun UsageTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -406,7 +440,7 @@ internal fun SessionTile(
     Tile(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
             TileLabel(stringResource(R.string.dashboard_tile_session))
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
             Text(
                 text = formatSessionDuration(elapsed),
                 style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
@@ -420,7 +454,7 @@ internal fun SessionTile(
                         maxFontSize = StarveilType.numInline.fontSize,
                     ),
             )
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             Text(
                 text = stringResource(
                     R.string.dashboard_session_traffic,
@@ -487,10 +521,10 @@ internal fun ExitTile(
         ExitCardMode.LAST -> state.lastExit?.address
         else -> null
     }
-    // The region is a GeoIP fact about the exit address; when there is none,
-    // the device's own region stands in (the same fallback the flag rule
-    // uses). A bare dash is not a place and is never drawn.
-    val regionLabel = region ?: remember { CountryFlags.deviceRegionLabel() }
+    // The region is a GeoIP fact about the exit address. When there is none,
+    // there is no region: the device's locale is not a property of the exit,
+    // and using it here labelled a US address "China" on a Chinese phone.
+    val regionLabel = region
     val freshness = when (mode) {
         ExitCardMode.LIVE -> freshnessOf(state.exit?.atEpochMs)
         ExitCardMode.NOT_MEASURED -> stringResource(R.string.dashboard_exit_measuring)
@@ -518,7 +552,7 @@ internal fun ExitTile(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val full = address ?: "—"
                 val font = ipFontSizeSp(full)
@@ -535,7 +569,7 @@ internal fun ExitTile(
                     overflow = TextOverflow.Clip,
                 )
             }
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             Text(
                 text = if (regionLabel == null) {
                     freshness

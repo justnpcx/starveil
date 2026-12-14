@@ -320,7 +320,8 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
             ) {
                 NodeTile(
-                    name = state.selectedNodeName ?: stringResource(R.string.dashboard_no_node),
+                    name = state.selectedNodeName,
+                    auto = state.selectionMode == NodeSelectionMode.AUTO,
                     health = state.health,
                     onClick = { pickerOpen = true },
                     modifier = Modifier
@@ -356,10 +357,12 @@ fun DashboardScreen(
                 ExitTile(
                     state = state,
                     verified = face.verified,
-                    // The node's country is not the exit's: a node in Japan
-                    // can exit anywhere. Without a GeoIP answer for the exit
-                    // address itself, the honest region is none.
-                    region = null,
+                    // The exit's own country, from GeoIP on the address the
+                    // probe reported — never the node's country and never the
+                    // phone's locale.
+                    region = state.exitCountry?.let { code ->
+                        com.justnpcx.starveil.core.model.CountryFlags.regionName(code)
+                    },
                     onCopy = { ip ->
                         context.getSystemService(ClipboardManager::class.java)
                             ?.setPrimaryClip(ClipData.newPlainText("Starveil", ip))

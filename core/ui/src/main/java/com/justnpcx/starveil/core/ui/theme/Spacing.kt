@@ -16,6 +16,18 @@ object StarveilSpacing {
     /** 0dp — "no inset", named so a caller never writes a bare zero. */
     val none = 0.dp
 
+    /** 2dp — the hairline gap between two lines of one row. */
+    val xxs = 2.dp
+
+    /** 56dp — the one data-row and entry-row height. */
+    val rowHeight = 56.dp
+
+    /** 48dp — the platform's minimum touch target. */
+    val touchTarget = 48.dp
+
+    /** 96dp — a detail sheet's label column. */
+    val detailLabel = 96.dp
+
     /** 4dp — hairline gaps inside a row. */
     val xs = 4.dp
 
@@ -60,6 +72,12 @@ object StarveilSpacing {
      */
     val readingWidth = 640.dp
 
+    /** A card's own inset: text starts 16dp inside it. */
+    val cardInset = lg
+
+    /** From a group's caption to its first card. */
+    val groupTitleToCard = sm
+
     /**
      * The only two gaps allowed between cards.
      *
@@ -68,5 +86,8 @@ object StarveilSpacing {
      * third value is a screen with a grouping problem, not a spacing one.
      */
     val cardGap = 12.dp
-    val groupGap = 40.dp
+    val groupGap = 16.dp
+
+    /** An entry row and a data row are the same height. */
+    val entryRowHeight = rowHeight
 }

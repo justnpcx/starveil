@@ -959,6 +959,7 @@ class DashboardViewModelTest {
                         com.justnpcx.starveil.core.data.diagnostics.probes.PortalVerdict.FAILED,
                     )
             },
+            countryLookup = { null },
         )
     }
 

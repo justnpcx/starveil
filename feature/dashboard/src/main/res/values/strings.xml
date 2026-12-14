@@ -159,6 +159,7 @@
     <string name="dashboard_traffic_down">Down</string>
     <string name="dashboard_traffic_up">Up</string>
     <string name="dashboard_traffic_total">Total %1$s</string>
+    <string name="dashboard_latency_note">Latency is a direct TCP handshake to the node, not a tunnel round-trip.</string>
     <string name="dashboard_picker_manual_sub">Manual pick now; tap to go back to auto</string>
     <string name="dashboard_picker_auto_sub">Picked by latency automatically</string>
     <string name="dashboard_picker_auto_sub_named">Picked by latency — %1$s · %2$d ms</string>
