@@ -249,7 +249,7 @@ export PATH=/opt/jdk17/bin:/usr/local/go1.26/bin:$PATH
 export JAVA_HOME=/opt/jdk17
 export ANDROID_HOME=/opt/android-sdk
 
-cd /root/Starveil
+cd /root/starveil
 PLATFORM=android/arm64 bash tools/build-libbox.sh   # then arm, amd64, 386
 ```
 

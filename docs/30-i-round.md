@@ -8,7 +8,7 @@
 ## 下一次会话从这里开始（I 轮收尾）
 
 ```
-仓库 /root/Starveil。I1–I7 已全部并入 main（`0614ab2c`）。
+仓库 /root/starveil。I1–I7 已全部并入 main（`0614ab2c`）。
 本轮没有剩余代码项；发版是单独决定（最新 tag v0.9.42，.kernel-version 1.14.9）。
 每项独立 commit，message 写项号；编译+单测+checkTranslations 后推分支等 CI。
 ```
