@@ -3,32 +3,43 @@ package com.justnpcx.starveil.core.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * Spacing scale.
+ * Spacing scale and the one ruler every page is measured against.
  *
  * PRD §8.2 requires no bare dp values in the UI, the same way it requires no
  * bare colours: every gap comes from here, so the whole app shares one rhythm
  * and a change lands in one place.
  *
- * Scale: 4 / 8 / 12 / 16 / 24 / 32 dp (a 4dp grid, which is what the existing
- * screens already used informally).
+ * Ruler (each value carries its source):
+ * - touch target / menu row: 48dp — Material 3 and Apple HIG minimum touch target.
+ * - data row / entry row: 56dp — Material 3 single-line list item, and the
+ *   ceiling for two-line information compressed into one row.
+ * - node card: 64dp — engineering compromise between Material's 56dp single
+ *   line and 72dp two-line card; about ten cards fit a phone screen.
+ * - gaps: 8 / 12 / 16dp — 8pt grid shared by Material and HIG, with 12dp as
+ *   the between-cards step.
+ * - card inset: 16dp — Material card padding standard; group title to card
+ *   8dp, group gap 16dp, card gap 12dp, page margin 24dp.
+ *
+ * Scale: 2 / 4 / 8 / 12 / 16 / 24 / 32 dp. 2dp and 4dp are internal row gaps
+ * (main-to-sub line is 4dp); the page rhythm itself stays on 8/12/16.
  */
 object StarveilSpacing {
     /** 0dp — "no inset", named so a caller never writes a bare zero. */
     val none = 0.dp
 
-    /** 2dp — the hairline gap between two lines of one row. */
+    /** 2dp — the hairline gap inside a compact measurement (unit baseline). */
     val xxs = 2.dp
 
     /** 56dp — the one data-row and entry-row height. */
     val rowHeight = 56.dp
 
-    /** 48dp — the platform's minimum touch target. */
+    /** 48dp — the platform's minimum touch target and the height of a menu row. */
     val touchTarget = 48.dp
 
     /** 96dp — a detail sheet's label column. */
     val detailLabel = 96.dp
 
-    /** 4dp — hairline gaps inside a row. */
+    /** 4dp — hairline gaps inside a row (including a data row's main/sub gap). */
     val xs = 4.dp
 
     /** 8dp — between related items. */
@@ -91,18 +102,42 @@ object StarveilSpacing {
     /** An entry row and a data row are the same height. */
     val entryRowHeight = rowHeight
 
-    /** The bento tile's fixed height on the home page (118dp prototype, tightened to content). */
+    /** A data row's main and sub lines are 4dp apart. */
+    val dataMainSubGap = xs
+
+    /** A menu row (sheet actions) is the 48dp touch target. */
+    val menuRowHeight = touchTarget
+
+    /** A node card is 64dp tall; the card gap on the Nodes page is 8dp. */
+    val nodeCardHeight = 64.dp
+    val nodeCardGap = sm
+
+    /** The compact diagnostics input is 52dp tall (Material field tightened). */
+    val inputFieldHeight = 52.dp
+
+    /** A chip's visual capsule is 36dp; its touch target stays 48dp. */
+    val chipHeight = 36.dp
+
+    /** The bento tile's fixed height on the home page (110dp, tightened to content). */
     val tileHeight = 110.dp
 
     /** A reading pill's fixed width, on every page. */
     val pillWidth = 64.dp
-
-    /** A compact row action's width; its height stays the 48dp touch target. */
-    val compactActionWidth = 36.dp
 
     /** A connection's status word column. */
     val statusColumn = 44.dp
 
     /** A DNS outcome column. */
     val outcomeColumn = 88.dp
+
+    /** Service availability: three fixed columns, no nested frame. */
+    val serviceNameColumn = 120.dp
+    val serviceStatusColumn = detailLabel
+    val serviceLatencyColumn = pillWidth
+
+    /** The order column on a rule row: wide enough for three digits. */
+    val ruleOrderColumn = 34.dp
+
+    /** The hub's icon bed and the divider inset that starts after it. */
+    val iconBed = 40.dp
 }

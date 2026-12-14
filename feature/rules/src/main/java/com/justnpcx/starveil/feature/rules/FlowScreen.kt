@@ -1,15 +1,16 @@
 package com.justnpcx.starveil.feature.rules
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,12 +23,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.FlowOutcome
 import com.justnpcx.starveil.core.model.FlowRecord
 import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -41,8 +43,8 @@ import java.time.format.DateTimeFormatter
  *
  * The rules page keeps one summary row ("direct N · proxy N"); the list itself
  * is a table, and a table on an overview page is what the overview was
- * supposed to stop being. A data row is one line: the destination may
- * middle-ellipsis, the outcome never does.
+ * supposed to stop being. A data row is 56dp: destination on top, rule under
+ * it 4dp apart, time and outcome in fixed columns.
  */
 @Composable
 fun FlowScreen(
@@ -95,32 +97,38 @@ fun FlowScreen(
                 ),
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    bottom = StarveilSpacing.navContentInset,
-                ),
-                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+            StarveilCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        bottom = StarveilSpacing.navContentInset,
+                    ),
             ) {
-                items(records, key = { it.connectionId }) { record ->
-                    FlowDetailRow(record)
+                LazyColumn {
+                    itemsIndexed(records, key = { _, record -> record.connectionId }) { index, record ->
+                        FlowDetailRow(record)
+                        if (index < records.lastIndex) {
+                            StarveilDivider(startInset = StarveilSpacing.lg)
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/** One line: time, destination, rule, outcome. */
+/** One 56dp data row: time, destination/rule (main + sub), outcome. */
 @Composable
 private fun FlowDetailRow(record: FlowRecord) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .height(StarveilSpacing.rowHeight)
+            .padding(horizontal = StarveilSpacing.lg),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
     ) {
         Text(
             text = FLOW_DETAIL_TIME.format(
@@ -130,24 +138,28 @@ private fun FlowDetailRow(record: FlowRecord) {
             fontFamily = FontFamily.Monospace,
             color = StarveilColors.ink2,
             maxLines = 1,
-            modifier = Modifier.width(64.dp),
+            modifier = Modifier.width(StarveilSpacing.pillWidth),
         )
-        Text(
-            text = record.label,
-            style = StarveilType.label,
-            color = StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1.2f),
-        )
-        Text(
-            text = record.rule.ifBlank { stringResource(R.string.rules_flow_default_rule) },
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1.3f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = record.label,
+                style = StarveilType.body,
+                color = StarveilColors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+            Text(
+                text = record.rule.ifBlank {
+                    stringResource(R.string.rules_flow_default_rule)
+                },
+                style = StarveilType.labelSmall,
+                color = StarveilColors.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         // The outcome is a fixed word in a fixed slot: a row that elided
         // "block" would be a row that hid the answer.
         Text(

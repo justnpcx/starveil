@@ -39,11 +39,14 @@ fun StarveilLatencyPill(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     outline: Boolean = false,
+    /** False for list rows: an unselected reading has no fill and no frame. */
+    tinted: Boolean = true,
 ) {
     val background = when {
         selected -> StarveilColors.accent
         outline -> Color.Transparent
-        else -> tone.copy(alpha = 0.12f)
+        tinted -> tone.copy(alpha = 0.12f)
+        else -> Color.Transparent
     }
     val border = when {
         selected -> Color.Transparent

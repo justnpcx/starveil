@@ -5,6 +5,8 @@ import com.justnpcx.starveil.core.model.normalizeSiteLockTarget
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -20,11 +22,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
@@ -50,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.data.ruleset.RulePackFailure
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
 import com.justnpcx.starveil.core.data.ruleset.RulePacks
+import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.model.FlowOutcome
 import com.justnpcx.starveil.core.model.FlowRecord
 import com.justnpcx.starveil.core.model.FlowGroup
@@ -115,7 +117,6 @@ import com.justnpcx.starveil.core.ui.components.StarveilTextButton
  * goes. With no rules everything falls through to the proxy (the route's
  * `final`), which is the honest default for a proxy client.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun RulesScreen(
     /** Opens the per-app routing screen, which lives with the other settings. */
@@ -160,36 +161,38 @@ fun RulesScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                // No disc on this page any more, so the list only has to clear
-                // the bar itself: the same 12dp every other tab keeps.
-                contentPadding = PaddingValues(
-                    start = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.xs,
-                    end = StarveilSpacing.pageMargin,
-                    bottom = StarveilSpacing.navContentInset,
-                ),
-                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
-            ) {
-                // One card per question: what the policy is, what it routes
-                // by, and where the rest of the entries live. The mega-card
-                // this replaces made six subjects one screenful of rows.
-                item(key = "mode-header") {
-                    GroupTitle(stringResource(R.string.rules_mode_group))
-                }
-                item(key = PRESET_KEY) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            // The ruler lives on each block: header top 16, header-to-card 8,
+            // card-to-next-group 16. No blanket list spacing that would make
+            // every header-to-card gap 12.
+            contentPadding = PaddingValues(
+                start = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.none,
+                end = StarveilSpacing.pageMargin,
+                bottom = StarveilSpacing.navContentInset,
+            ),
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.none),
+        ) {
+            item(key = "mode") {
+                Column {
+                    StarveilGroupHeader(
+                        text = stringResource(R.string.rules_mode_group),
+                        horizontalInset = StarveilSpacing.none,
+                    )
                     ModeCard(
                         preset = state.preset,
                         failed = state.ruleSetFailure != null,
                         onSelect = viewModel::setPreset,
                     )
                 }
-                item(key = "rulesets-header") {
-                    GroupTitle(stringResource(R.string.rules_ruleset_group))
-                }
-                item(key = "rule-sets") {
+            }
+            item(key = "rulesets") {
+                Column {
+                    StarveilGroupHeader(
+                        text = stringResource(R.string.rules_ruleset_group),
+                        horizontalInset = StarveilSpacing.none,
+                    )
                     RuleSetsCard(
                         failed = state.ruleSetFailure != null,
                         blockAds = state.blockAds,
@@ -198,10 +201,13 @@ fun RulesScreen(
                         onCheckRuleSets = viewModel::checkRuleSets,
                     )
                 }
-                item(key = "more-header") {
-                    GroupTitle(stringResource(R.string.rules_more))
-                }
-                item(key = "more") {
+            }
+            item(key = "more") {
+                Column {
+                    StarveilGroupHeader(
+                        text = stringResource(R.string.rules_more),
+                        horizontalInset = StarveilSpacing.none,
+                    )
                     MoreCard(
                         presetRules = state.presetRules,
                         userRuleCount = state.enabledUserRules,
@@ -213,102 +219,79 @@ fun RulesScreen(
                         onOpenPerApp = onOpenPerApp,
                     )
                 }
+            }
 
-                // The kernel's actual decisions sit above the rules that were
-                // meant to produce them: the list is what was configured, this
-                // is what happened, and the difference is the whole point.
-                item(key = FLOW_HEADER_KEY) {
+            // The kernel's actual decisions sit above the rules that were
+            // meant to produce them: the list is what was configured, this
+            // is what happened, and the difference is the whole point.
+            item(key = FLOW_HEADER_KEY) {
+                Column(modifier = Modifier.padding(top = StarveilSpacing.groupGap)) {
                     FlowSection(
                         records = state.recentFlow,
                         onOpen = onOpenFlow,
                     )
                 }
+            }
 
-                item(key = "rules-header") {
+            item(key = "rules-group") {
+                Column {
                     StarveilGroupHeader(
                         text = stringResource(R.string.rules_rules_group),
                         actionLabel = stringResource(R.string.rules_add),
                         onAction = { onOpenRuleEditor(0L) },
-                        horizontalInset = 0.dp,
+                        horizontalInset = StarveilSpacing.none,
                     )
-                }
-
-                if (state.isEmpty) {
-                    // In a card like every other block on the page: bare text
-                    // between two glass cards read as a hole in the page.
-                    item(key = "empty") {
+                    if (state.isEmpty) {
                         StarveilCard {
                             EmptyState(
                                 title = stringResource(R.string.rules_empty_title),
                                 body = stringResource(R.string.rules_empty_body),
                             )
                         }
-                    }
-                } else {
-                    // The user's own rules are one list, so they are one card.
-                    // A card per rule was a stack of boxes with a box inside.
-                    // animateBounds rather than LazyColumn's animateItem: the
-                    // rows stay in this card, and the lookahead scope still
-                    // gives each one a position to slide from when it moves.
-                    item(key = "rules") {
-                        LookaheadScope {
-                            StarveilCard(modifier = Modifier.animateContentSize()) {
-                                state.rules.forEachIndexed { index, rule ->
-                                    if (index > 0) {
-                                        key("divider-${rule.id}") {
-                                            StarveilDivider(
-                                                modifier = Modifier.animateBounds(this@LookaheadScope),
-                                                startInset = StarveilSpacing.lg,
-                                            )
-                                        }
-                                    }
-                                    key(rule.id) {
-                                        RuleRow(
-                                            modifier = Modifier.animateBounds(this@LookaheadScope),
-                                            rule = rule,
-                                            position = index + 1,
-                                            hits = state.hitsFor(rule),
-                                            highlighted = rule.id == highlight,
-                                            canMoveUp = index > 0,
-                                            canMoveDown = index < state.rules.lastIndex,
-                                            onToggle = { viewModel.setEnabled(rule, it) },
-                                            onEdit = { onOpenRuleEditor(rule.id) },
-                                            onDelete = { pendingDelete = rule },
-                                            onMoveUp = { viewModel.move(rule, up = true) },
-                                            onMoveDown = { viewModel.move(rule, up = false) },
-                                            onMoveTop = { viewModel.moveToTop(rule) },
-                                            onMoveBottom = { viewModel.moveToBottom(rule) },
-                                        )
-                                    }
+                    } else {
+                        // One card for the user's rules. The rows are plain
+                        // children of the card's Column: animateBounds inside
+                        // a LazyColumn item rewrote row placement during
+                        // scroll and made the whole card vanish mid-fling.
+                        StarveilCard {
+                            state.rules.forEachIndexed { index, rule ->
+                                if (index > 0) {
+                                    StarveilDivider(startInset = StarveilSpacing.lg)
                                 }
-                                // The rule that is always there and never shown as a
-                                // row: whatever falls through every rule above goes
-                                // to the preset's own action. Without it the list
-                                // reads as if unmatched traffic vanished.
-                                key("divider-fallback") {
-                                    StarveilDivider(
-                                        modifier = Modifier.animateBounds(this@LookaheadScope),
-                                        startInset = StarveilSpacing.lg,
+                                key(rule.id) {
+                                    RuleRow(
+                                        rule = rule,
+                                        position = index + 1,
+                                        hits = state.hitsFor(rule),
+                                        highlighted = rule.id == highlight,
+                                        canMoveUp = index > 0,
+                                        canMoveDown = index < state.rules.lastIndex,
+                                        onToggle = { viewModel.setEnabled(rule, it) },
+                                        onEdit = { onOpenRuleEditor(rule.id) },
+                                        onDelete = { pendingDelete = rule },
+                                        onMoveTop = { viewModel.moveToTop(rule) },
+                                        onMoveBottom = { viewModel.moveToBottom(rule) },
                                     )
                                 }
-                                FallbackRow(
-                                    position = state.rules.size + 1,
-                                    action = state.fallbackAction(),
-                                )
                             }
+                            StarveilDivider(startInset = StarveilSpacing.lg)
+                            FallbackRow(
+                                position = state.rules.size + 1,
+                                action = state.fallbackAction(),
+                            )
                         }
                     }
                 }
+            }
 
-                item(key = "site-locks-header") {
+            item(key = "site-locks-group") {
+                Column {
                     StarveilGroupHeader(
                         text = stringResource(R.string.site_lock_title),
                         actionLabel = stringResource(R.string.site_lock_add),
                         onAction = { showLockDialog = true },
-                        horizontalInset = 0.dp,
+                        horizontalInset = StarveilSpacing.none,
                     )
-                }
-                item(key = "site-locks") {
                     SiteLocksCard(
                         ui = siteLockUi,
                         onEdit = { lock -> editingLock = lock },
@@ -429,11 +412,11 @@ private fun RuleMarketDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 56.dp)
+                            .height(StarveilSpacing.rowHeight)
                             .clickable(role = Role.Switch) {
                                 onToggle(pack.id, pack.id !in subscribed)
                             }
-                            .padding(vertical = StarveilSpacing.sm),
+                            .padding(vertical = StarveilSpacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -486,6 +469,7 @@ private fun packTitle(context: android.content.Context, id: String): String {
     return context.getString(res)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RuleRow(
     modifier: Modifier = Modifier,
@@ -498,60 +482,41 @@ private fun RuleRow(
     onToggle: (Boolean) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
     onMoveTop: () -> Unit,
     onMoveBottom: () -> Unit,
     /** True for the row just created from the add panel. */
     highlighted: Boolean = false,
 ) {
-    val animations = LocalAnimationsEnabled.current
-    val haptics = LocalHapticFeedback.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(StarveilShapes.card)
-            .background(if (highlighted) StarveilColors.selBg else Color.Transparent),
-    ) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
         Row(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                // The row toggles; the edit and delete actions stay their own
-                // controls below it.
-                .clickable(role = Role.Switch) {
-                    if (animations) {
-                        haptics.performHapticFeedback(
-                            if (rule.enabled) {
-                                HapticFeedbackType.ToggleOff
-                            } else {
-                                HapticFeedbackType.Confirm
-                            },
-                        )
-                    }
-                    onToggle(!rule.enabled)
-                }
-                .padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.md,
-                    top = StarveilSpacing.sm,
-                    bottom = StarveilSpacing.none,
-                ),
+                .height(StarveilSpacing.rowHeight)
+                .background(if (highlighted) StarveilColors.selBg else Color.Transparent)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = onEdit,
+                    onLongClick = { menuOpen = true },
+                )
+                .padding(start = StarveilSpacing.lg, end = StarveilSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "#$position",
                 style = StarveilType.tech,
                 color = StarveilColors.ink2,
-                modifier = Modifier.width(ORDER_COLUMN_WIDTH),
+                modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value,
                     style = StarveilType.headline,
                     color = StarveilColors.ink,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
                 Text(
                     // The count rides on the action line rather than a row of
                     // its own: it qualifies the action, and a fourth line
@@ -560,72 +525,65 @@ private fun RuleRow(
                         stringResource(R.string.rules_hits_suffix, hits),
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            // Fixed action column left of the switch; the switch stays on the
+            // card's right edge so every switch in a card is one straight line.
+            Box(
+                modifier = Modifier.width(StarveilSpacing.touchTarget),
+                contentAlignment = Alignment.Center,
+            ) {
+                StarveilIconAction(
+                    icon = StarveilIcons.More,
+                    contentDescription = stringResource(R.string.rules_actions),
+                    onClick = { menuOpen = true },
+                    tint = StarveilColors.ink2,
                 )
             }
             StarveilSwitch(checked = rule.enabled, onCheckedChange = onToggle)
         }
-        Row(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.sm,
-                bottom = StarveilSpacing.none,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StarveilTextAction(
-                text = stringResource(R.string.rules_edit),
-                onClick = onEdit,
-                horizontalPadding = StarveilSpacing.sm,
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rules_edit)) },
+                onClick = {
+                    menuOpen = false
+                    onEdit()
+                },
             )
-            StarveilTextAction(
-                text = stringResource(R.string.rules_delete),
-                onClick = onDelete,
-                color = StarveilColors.ink2,
-                horizontalPadding = StarveilSpacing.sm,
-            )
-            // The arrows move one place; a rule at the bottom of a long list
-            // needs nineteen of them. These two are the one-action version,
-            // and they are disabled at the ends rather than hidden so the row
-            // does not change width as the rule moves.
-            Text(
-                text = stringResource(R.string.rules_move_top),
-                style = StarveilType.label,
-                color = if (canMoveUp) StarveilColors.accent else StarveilColors.ink2.copy(alpha = 0.4f),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(enabled = canMoveUp, role = Role.Button, onClick = onMoveTop)
-                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
-            )
-            Text(
-                text = stringResource(R.string.rules_move_bottom),
-                style = StarveilType.label,
-                color = if (canMoveDown) StarveilColors.accent else StarveilColors.ink2.copy(alpha = 0.4f),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(enabled = canMoveDown, role = Role.Button, onClick = onMoveBottom)
-                    .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            StarveilIconAction(
-                icon = StarveilIcons.Up,
-                contentDescription = stringResource(R.string.rules_move_up),
-                onClick = onMoveUp,
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rules_move_top)) },
                 enabled = canMoveUp,
-                tint = if (canMoveUp) StarveilColors.ink2 else StarveilColors.ink2.copy(alpha = 0.4f),
+                onClick = {
+                    menuOpen = false
+                    onMoveTop()
+                },
             )
-            StarveilIconAction(
-                icon = StarveilIcons.Down,
-                contentDescription = stringResource(R.string.rules_move_down),
-                onClick = onMoveDown,
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rules_move_bottom)) },
                 enabled = canMoveDown,
-                tint = if (canMoveDown) StarveilColors.ink2 else StarveilColors.ink2.copy(alpha = 0.4f),
+                onClick = {
+                    menuOpen = false
+                    onMoveBottom()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.rules_delete),
+                        color = StarveilColors.errText,
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
             )
         }
     }
 }
 
-/** The order column: wide enough for three digits, which is a long list. */
-private val ORDER_COLUMN_WIDTH = 34.dp
 
 /** How wide the "there is more" fade is at the end of a scrolling row. */
 /**
@@ -639,12 +597,10 @@ private fun FallbackRow(position: Int, action: RuleAction) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.rowHeight)
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.md,
-                top = StarveilSpacing.xs,
-                bottom = StarveilSpacing.xs,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -652,7 +608,7 @@ private fun FallbackRow(position: Int, action: RuleAction) {
             text = "#$position",
             style = StarveilType.tech,
             color = StarveilColors.ink2,
-            modifier = Modifier.width(ORDER_COLUMN_WIDTH),
+            modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
         )
         // Title on the left, the fallback action on the right, on one line.
         Text(
@@ -839,7 +795,7 @@ private fun ModeCard(
         text = stringResource(R.string.rules_lan_footnote),
         style = StarveilType.tech,
         color = StarveilColors.ink2,
-        modifier = Modifier.padding(top = StarveilSpacing.xs),
+        modifier = Modifier.padding(top = StarveilSpacing.sm),
     )
 }
 
@@ -873,15 +829,13 @@ private fun RuleSetsCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .height(StarveilSpacing.rowHeight)
                 // The whole row toggles: a switch is a state readout, not the
                 // only place a finger may land.
                 .clickable(role = Role.Switch) { onToggleAds(!blockAds) }
                 .padding(
                     start = StarveilSpacing.lg,
                     end = StarveilSpacing.md,
-                    top = StarveilSpacing.sm,
-                    bottom = StarveilSpacing.sm,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -899,7 +853,7 @@ private fun RuleSetsCard(
         text = stringResource(R.string.rules_block_ads_desc),
         style = StarveilType.tech,
         color = StarveilColors.ink2,
-        modifier = Modifier.padding(top = StarveilSpacing.xs),
+        modifier = Modifier.padding(top = StarveilSpacing.sm),
     )
 }
 
@@ -953,22 +907,6 @@ private fun MoreCard(
 }
 
 /**
- * A group caption above a card.
- *
- * The list already owns the 24dp page margin, so this caption only adds the
- * air above it; the list's own 12dp gap is what separates it from the card.
- */
-@Composable
-private fun GroupTitle(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = StarveilType.tech,
-        color = StarveilColors.ink2,
-        modifier = Modifier.padding(top = StarveilSpacing.lg),
-    )
-}
-
-/**
  * A card's one-line explanation, under its row.
  *
  * The ruling: a row is one line; whatever it would have said as a subtitle is
@@ -1011,12 +949,12 @@ private fun PresetRow(
                     onSelect()
                 },
             )
-            .heightIn(min = StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.rowHeight)
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.lg,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
+                top = StarveilSpacing.xs,
+                bottom = StarveilSpacing.xs,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1061,13 +999,14 @@ private fun PresetRow(
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
+            Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
             Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
         }
     }
 }
 
 /** Where a preset row's text starts: the card's padding, the mark, the gap. */
-private val TEXT_COLUMN_INSET = 48.dp
+private val TEXT_COLUMN_INSET = StarveilSpacing.touchTarget
 
 /** How long a freshly created rule stays highlighted. */
 private const val HIGHLIGHT_MS = 1200L
@@ -1114,48 +1053,43 @@ private fun RuleSetVersionRow(
         RulesViewModel.RuleSetStatus.State.Failed -> StarveilColors.err
         else -> StarveilColors.ink2
     }
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(StarveilSpacing.rowHeight)
             .padding(
                 start = StarveilSpacing.lg,
                 // 8dp here plus the action's own 4dp puts the label's right
                 // edge on the switches' 12dp, so the card has one right edge.
                 end = StarveilSpacing.sm,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
             ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         // The caption above the card already says "Rule sets"; repeating it
         // here made a group title and a row title out of the same two words.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .background(dotColor, CircleShape),
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            Text(
-                text = statusText,
-                style = StarveilType.label,
-                color = if (failed) StarveilColors.errText else StarveilColors.ink2,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(
-                    if (checking) R.string.rules_version_checking else R.string.rules_version_check,
-                ),
-                style = StarveilType.label,
-                color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                    .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
-                    .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
-            )
-        }
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .background(dotColor, CircleShape),
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+        Text(
+            text = statusText,
+            style = StarveilType.label,
+            color = if (failed) StarveilColors.errText else StarveilColors.ink2,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = stringResource(
+                if (checking) R.string.rules_version_checking else R.string.rules_version_check,
+            ),
+            style = StarveilType.label,
+            color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
+            modifier = Modifier
+                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
+                .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
+        )
     }
 }
 
@@ -1181,78 +1115,205 @@ private fun SiteLocksCard(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.lg,
                     end = StarveilSpacing.lg,
-                    bottom = StarveilSpacing.sm,
+                    top = StarveilSpacing.sm,
                 ),
             )
         }
         if (ui.rows.isEmpty()) {
-            Text(
-                text = stringResource(R.string.site_lock_empty),
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
-                    top = StarveilSpacing.lg,
-                    bottom = StarveilSpacing.lg,
-                ),
-            )
+            // Same structure as a populated lock: lock badge + copy.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(StarveilSpacing.lg),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LockBadge()
+                Spacer(modifier = Modifier.width(StarveilSpacing.md))
+                Text(
+                    text = stringResource(R.string.site_lock_empty),
+                    style = StarveilType.label,
+                    color = StarveilColors.ink2,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         } else {
             ui.rows.forEachIndexed { index, row ->
                 if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = StarveilSpacing.lg,
-                            end = StarveilSpacing.md,
-                            top = StarveilSpacing.md,
-                            bottom = StarveilSpacing.md,
-                        ),
+                SiteLockItem(
+                    row = row,
+                    profiles = ui.profiles,
+                    onEdit = { onEdit(row.lock) },
+                    onRemove = { onRemove(row.lock.id) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LockBadge() {
+    Box(
+        modifier = Modifier
+            .size(StarveilSpacing.iconBed)
+            .clip(CircleShape)
+            .background(StarveilColors.accentSoft),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = StarveilIcons.Lock,
+            contentDescription = null,
+            tint = StarveilColors.accent,
+            modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SiteLockItem(
+    row: SiteLockRow,
+    profiles: List<com.justnpcx.starveil.core.model.Profile>,
+    onEdit: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val lock = row.lock
+    val profile = profiles.firstOrNull {
+        it.name == lock.nodeName && it.server == lock.nodeServer && it.port == lock.nodePort
+    } ?: profiles.firstOrNull { it.server == lock.nodeServer && it.port == lock.nodePort }
+    val flag = CountryFlags.flag(profile?.country)
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = StarveilSpacing.lg,
+                    end = StarveilSpacing.xs,
+                    top = StarveilSpacing.sm,
+                    bottom = StarveilSpacing.sm,
+                ),
+            verticalAlignment = Alignment.Top,
+        ) {
+            LockBadge()
+            Spacer(modifier = Modifier.width(StarveilSpacing.md))
+            Column(modifier = Modifier.weight(1f)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = buildString {
-                                append(
-                                    row.lock.domainSuffixes.joinToString(", ").ifEmpty {
-                                        row.lock.addressRanges.firstOrNull().orEmpty()
-                                    },
-                                )
-                                val ranges = row.lock.addressRanges.size
-                                if (ranges > 0 && row.lock.domainSuffixes.isNotEmpty()) {
-                                    append("  ")
-                                    append(
-                                        stringResource(R.string.site_lock_ranges, ranges),
-                                    )
-                                }
-                            },
-                            style = StarveilType.headline,
-                            color = StarveilColors.ink,
-                            modifier = Modifier.weight(1f),
-                        )
-                        StarveilTextAction(
-                            text = stringResource(R.string.site_lock_edit),
-                            onClick = { onEdit(row.lock) },
-                            horizontalPadding = StarveilSpacing.sm,
-                        )
-                        StarveilTextAction(
-                            text = stringResource(R.string.site_lock_delete),
-                            onClick = { onRemove(row.lock.id) },
-                            color = StarveilColors.ink2,
-                            horizontalPadding = StarveilSpacing.sm,
+                    val targets = if (lock.domainSuffixes.isNotEmpty()) {
+                        lock.domainSuffixes
+                    } else {
+                        lock.addressRanges.take(1)
+                    }
+                    targets.forEach { target -> DomainChip(target) }
+                    if (lock.addressRanges.isNotEmpty() && lock.domainSuffixes.isNotEmpty()) {
+                        DomainChip(
+                            stringResource(R.string.site_lock_ranges, lock.addressRanges.size),
                         )
                     }
+                }
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
+                        text = stringResource(R.string.site_lock_node),
+                        style = StarveilType.techSmall,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    NodePill(
+                        flag = flag,
                         text = if (row.available) {
-                            row.lock.nodeName
+                            lock.nodeName
                         } else {
-                            stringResource(R.string.site_lock_invalid, row.lock.nodeName)
+                            stringResource(R.string.site_lock_invalid, lock.nodeName)
                         },
-                        style = StarveilType.label,
-                        color = if (row.available) StarveilColors.ink2 else StarveilColors.err,
+                        available = row.available,
                     )
                 }
             }
+            Box(
+                modifier = Modifier.width(StarveilSpacing.touchTarget),
+                contentAlignment = Alignment.Center,
+            ) {
+                StarveilIconAction(
+                    icon = StarveilIcons.More,
+                    contentDescription = stringResource(R.string.site_lock_actions),
+                    onClick = { menuOpen = true },
+                    tint = StarveilColors.ink2,
+                )
+            }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.site_lock_edit)) },
+                onClick = {
+                    menuOpen = false
+                    onEdit()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.site_lock_delete),
+                        color = StarveilColors.errText,
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onRemove()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun DomainChip(text: String) {
+    Surface(shape = CircleShape, color = StarveilColors.segBg) {
+        Text(
+            text = text,
+            style = StarveilType.techSmall,
+            color = StarveilColors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(
+                horizontal = StarveilSpacing.sm,
+                vertical = StarveilSpacing.xs,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun NodePill(flag: String?, text: String, available: Boolean) {
+    Surface(
+        shape = CircleShape,
+        color = if (available) {
+            StarveilColors.segBg
+        } else {
+            StarveilColors.err.copy(alpha = 0.12f)
+        },
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = StarveilSpacing.sm,
+                vertical = StarveilSpacing.xs,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (flag != null) {
+                Text(text = flag, style = StarveilType.label, maxLines = 1)
+                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+            }
+            Text(
+                text = text,
+                style = StarveilType.label,
+                color = if (available) StarveilColors.ink else StarveilColors.errText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

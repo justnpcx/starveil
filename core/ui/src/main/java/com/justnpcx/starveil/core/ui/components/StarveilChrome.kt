@@ -132,7 +132,7 @@ fun StarveilSearchField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = StarveilSpacing.touchTarget)
             .clip(StarveilShapes.search)
             .background(StarveilColors.card)
             .border(
@@ -218,7 +218,7 @@ fun StarveilGroupHeader(
     /** 0 when the caller's list already applies the page margin. */
     horizontalInset: Dp = StarveilSpacing.pageMargin,
     /** 0 when the caller's list already separates items. */
-    bottomInset: Dp = StarveilSpacing.sm,
+    bottomInset: Dp = StarveilSpacing.groupTitleToCard,
 ) {
     Row(
         modifier = modifier
@@ -226,9 +226,8 @@ fun StarveilGroupHeader(
             .padding(
                 start = horizontalInset,
                 end = horizontalInset,
-                // 8 above, 8 below: the rhythm table's group gap and
-                // caption-to-card gap, with the list's own spacing on top.
-                top = StarveilSpacing.sm,
+                // 16 above (group gap) and 8 below (caption-to-card).
+                top = StarveilSpacing.groupGap,
                 bottom = bottomInset,
             ),
         verticalAlignment = Alignment.CenterVertically,

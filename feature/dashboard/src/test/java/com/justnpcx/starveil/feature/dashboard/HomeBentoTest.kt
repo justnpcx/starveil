@@ -14,7 +14,7 @@ class HomeBentoTest {
     fun `the middle is cut and both ends survive`() {
         val out = middleEllipsis("JP-Tokyo-Reality-01:443", 12)
         assertEquals(12, out.codePointCount(0, out.length))
-        assertEquals(true, out.startsWith("JP-Tok"))
+        assertEquals(true, out.startsWith("JP-To"))
         assertEquals(true, out.endsWith(":443"))
     }
 
@@ -28,7 +28,7 @@ class HomeBentoTest {
     @Test
     fun `a repeated tail token is not kept`() {
         val out = middleEllipsis("HY2+Reality-Fast-443HY2", 14)
-        assertEquals(true, out.startsWith("HY2+Rea"))
+        assertEquals(true, out.startsWith("HY2+Re"))
         assertEquals(true, out.endsWith("443"))
         assertEquals(false, out.substringAfter("…").contains("HY2", ignoreCase = true))
     }

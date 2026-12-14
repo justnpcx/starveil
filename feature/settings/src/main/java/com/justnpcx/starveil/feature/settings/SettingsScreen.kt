@@ -466,7 +466,7 @@ fun SettingsScreen(
         // about answers, and this one about choices.
         // A single row whose own title is the subject: the caption would
         // only say "DNS" above a row that already says "DNS sampling".
-        Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
         SettingsCard {
             SwitchRow(
                 title = stringResource(R.string.settings_dns_metrics_title),
@@ -548,6 +548,7 @@ fun SettingsScreen(
             }
 
             GroupFootnote(stringResource(R.string.settings_subscription_proxy_desc))
+            Spacer(modifier = Modifier.height(StarveilSpacing.cardGap))
 
             SettingsCard {
                 SwitchRow(
@@ -641,7 +642,7 @@ fun SettingsScreen(
         // ---- Privacy -------------------------------------------------------
         if (showPrivacy) {
             // Same rule: one row, and its title is the subject.
-            Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
             SettingsCard {
                 StarveilEntryRow(
                     title = stringResource(R.string.settings_privacy_policy_title),
@@ -846,21 +847,18 @@ private fun RadioOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(StarveilSpacing.rowHeight)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.lg,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
             ),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         // The mark is an accent ring with an accent dot, or an empty ring: a Material
         // radio button would bring its own tint and its own size.
         Box(
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(20.dp),
+            modifier = Modifier.size(20.dp),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -886,6 +884,7 @@ private fun RadioOption(
         Column {
             Text(text = label, style = StarveilType.headline, color = StarveilColors.ink)
             if (description != null) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
                 Text(
                     text = description,
                     style = StarveilType.label,
@@ -911,7 +910,7 @@ private fun GroupFootnote(text: String) {
         modifier = Modifier.padding(
             start = StarveilSpacing.pageMargin,
             end = StarveilSpacing.pageMargin,
-            top = StarveilSpacing.xs,
+            top = StarveilSpacing.sm,
         ),
     )
 }
@@ -926,7 +925,7 @@ private fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .height(StarveilSpacing.rowHeight)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -936,8 +935,6 @@ private fun SwitchRow(
             .padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.md,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
             ),
         // One line, one rhythm: a switch row says what it is, and the why is
         // the group's footnote.

@@ -69,6 +69,7 @@
     <string name="rules_beginner_ads">Ads and trackers are blocked</string>
     <string name="rules_beginner_customize">Customize</string>
     <string name="rules_fallback_title">Everything else</string>
+    <string name="rules_actions">Rule actions</string>
     <string name="rules_edit">Edit</string>
     <string name="rules_delete">Delete</string>
     <string name="rules_move_up">Move up</string>
@@ -192,6 +193,7 @@
     <string name="site_lock_duplicate">One of these is already locked</string>
     <string name="site_lock_node_search">Search nodes</string>
     <string name="site_lock_node_empty">No node matches</string>
+    <string name="site_lock_actions">Lock actions</string>
     <string name="site_lock_delete">Delete</string>
     <string name="site_lock_edit">Edit</string>
     <string name="site_lock_invalid">%1$s is gone — these sites are blocked</string>

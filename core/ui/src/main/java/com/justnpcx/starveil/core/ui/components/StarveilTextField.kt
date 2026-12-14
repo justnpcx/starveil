@@ -1,13 +1,32 @@
 package com.justnpcx.starveil.core.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
 
 /**
  * The one text field in this app.
@@ -62,4 +81,57 @@ fun StarveilTextField(
             cursorColor = StarveilColors.accent,
         ),
     )
+}
+
+
+/**
+ * A compact single-line field: 52dp, placeholder always visible when empty.
+ *
+ * The diagnostics input is the one field with a two-clause placeholder
+ * ("domain or address — port and path are ignored"). Material's outlined field
+ * is 56dp and, with a floating label, hides the placeholder until focus; this
+ * is the same ink-border grammar tightened to 52dp with no floating label.
+ */
+@Composable
+fun StarveilCompactField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.inputFieldHeight)
+            .clip(StarveilShapes.field)
+            .border(
+                width = 1.dp,
+                color = if (focused) StarveilColors.accent else StarveilColors.ink2,
+                shape = StarveilShapes.field,
+            )
+            .background(StarveilColors.card)
+            .padding(horizontal = StarveilSpacing.lg),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = placeholder,
+                style = StarveilType.label,
+                color = StarveilColors.ink2,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = StarveilType.body.copy(color = StarveilColors.ink),
+            cursorBrush = SolidColor(StarveilColors.accent),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focused = it.isFocused },
+        )
+    }
 }

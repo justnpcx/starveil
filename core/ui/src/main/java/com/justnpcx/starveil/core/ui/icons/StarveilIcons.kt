@@ -662,6 +662,35 @@ object StarveilIcons {
             }
         }
     }
+
+    /** Lock: the site-lock mark. */
+    val Lock: ImageVector by lazy {
+        strokeIcon("Line.Lock") {
+            iconPath {
+                moveTo(7f, 10.5f)
+                lineTo(17f, 10.5f)
+                quadTo(18f, 10.5f, 18f, 11.5f)
+                lineTo(18f, 19f)
+                quadTo(18f, 20f, 17f, 20f)
+                lineTo(7f, 20f)
+                quadTo(6f, 20f, 6f, 19f)
+                lineTo(6f, 11.5f)
+                quadTo(6f, 10.5f, 7f, 10.5f)
+                close()
+            }
+            iconPath {
+                moveTo(8.5f, 10.5f)
+                lineTo(8.5f, 7.5f)
+                curveTo(8.5f, 5.57f, 10.07f, 4f, 12f, 4f)
+                curveTo(13.93f, 4f, 15.5f, 5.57f, 15.5f, 7.5f)
+                lineTo(15.5f, 10.5f)
+            }
+            iconPath {
+                moveTo(12f, 14f)
+                lineTo(12f, 16.5f)
+            }
+        }
+    }
 }
 
 /** One row of the nodes glyph: a dot and a line. */

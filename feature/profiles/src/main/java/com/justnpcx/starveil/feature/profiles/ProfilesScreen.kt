@@ -589,7 +589,7 @@ fun ProfilesScreen(
                         top = StarveilSpacing.xs,
                         bottom = StarveilSpacing.lg,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.nodeCardGap),
                 ) {
                     if (sections.isEmpty()) {
                         item {
@@ -1687,7 +1687,7 @@ private fun AutoCard(
             subtitle = sub,
             selected = auto,
             modifier = Modifier
-                .height(56.dp)
+                .height(StarveilSpacing.rowHeight)
                 .padding(horizontal = StarveilSpacing.md),
             iconSize = 30.dp,
             badgeSize = 22.dp,
@@ -1704,7 +1704,7 @@ private fun GroupSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = StarveilSpacing.xs, bottom = 2.dp),
+            .padding(top = StarveilSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
     ) {
@@ -1770,7 +1770,9 @@ private fun NodeCard(
 ) {
     val reading = latencyReading(profile, health)
     StarveilCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.nodeCardHeight),
         onClick = onSelect,
         block = true,
         tone = when {
@@ -1781,99 +1783,89 @@ private fun NodeCard(
         border = StarveilColors.glassBorder,
         borderWidth = 1.dp,
     ) {
-        // Two lines: the name and its actions above, the endpoint and the
-        // reading below. The bottom inset is 12dp so the latency pill never
-        // sits on the card's border.
-        Column(
-            modifier = Modifier.padding(
-                start = StarveilSpacing.md,
-                end = StarveilSpacing.xs,
-                top = StarveilSpacing.xxs,
-                bottom = StarveilSpacing.md,
-            ),
+        // One 64dp row: flag, name + reading, endpoint + protocol, and the
+        // two 48dp actions on the right. The card is independent (gap 8dp
+        // between cards), not a row inside a shared list card.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(StarveilSpacing.nodeCardHeight)
+                .padding(start = StarveilSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(36.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+            Box(
+                modifier = Modifier.size(36.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                // The same 36dp left column as the picker: the flag's centre
-                // lands where the Auto row's icon centre does.
-                Box(
-                    modifier = Modifier.size(36.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CountryFlags.flag(profile.country)?.let { flag ->
-                        Text(
-                            text = flag,
-                            fontSize = 18.sp,
-                            lineHeight = 20.sp,
-                            maxLines = 1,
-                        )
-                    }
+                CountryFlags.flag(profile.country)?.let { flag ->
+                    Text(
+                        text = flag,
+                        fontSize = 18.sp,
+                        lineHeight = 20.sp,
+                        maxLines = 1,
+                    )
                 }
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                MiddleEllipsisText(
-                    text = profile.name + nameSuffix.orEmpty(),
-                    style = StarveilType.rowTitle,
-                    color = StarveilColors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                // Both row actions live in one right-aligned group, so the
-                // star is not floating in the middle of the row and the group
-                // shares the right edge with the reading pill below.
+            }
+            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+            Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
                 ) {
-                    CardIconButton(
-                        icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
-                        contentDescription = stringResource(
-                            if (profile.favorite) {
-                                R.string.profiles_favorite_remove
-                            } else {
-                                R.string.profiles_favorite_add
-                            },
-                        ),
-                        onClick = onFavorite,
-                        tint = if (profile.favorite) {
-                            StarveilColors.hubSettings.ink
-                        } else {
-                            StarveilColors.ink2
-                        },
+                    MiddleEllipsisText(
+                        text = profile.name + nameSuffix.orEmpty(),
+                        style = StarveilType.rowTitle,
+                        color = StarveilColors.ink,
+                        modifier = Modifier.weight(1f),
                     )
-                    CardIconButton(
-                        icon = StarveilIcons.More,
-                        contentDescription = stringResource(R.string.profiles_node_actions),
-                        onClick = onMenu,
-                        tint = StarveilColors.ink2,
+                    LatencyPill(reading = reading, selected = selected)
+                }
+                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                ) {
+                    MetaBadge(
+                        label = profile.type.shortName(),
+                        bed = profile.type.protocolTone().bg,
+                        ink = profile.type.protocolTextColor(),
+                    )
+                    Text(
+                        text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
+                        style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
             ) {
-                MetaBadge(
-                    label = profile.type.shortName(),
-                    bed = profile.type.protocolTone().bg,
-                    ink = profile.type.protocolTextColor(),
+                CardIconButton(
+                    icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
+                    contentDescription = stringResource(
+                        if (profile.favorite) {
+                            R.string.profiles_favorite_remove
+                        } else {
+                            R.string.profiles_favorite_add
+                        },
+                    ),
+                    onClick = onFavorite,
+                    tint = if (profile.favorite) {
+                        StarveilColors.hubSettings.ink
+                    } else {
+                        StarveilColors.ink2
+                    },
                 )
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                Text(
-                    text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
-                    style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                CardIconButton(
+                    icon = StarveilIcons.More,
+                    contentDescription = stringResource(R.string.profiles_node_actions),
+                    onClick = onMenu,
+                    tint = StarveilColors.ink2,
                 )
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                LatencyPill(reading = reading, selected = selected)
             }
         }
     }
@@ -1890,7 +1882,7 @@ private fun CardIconButton(
     // that cannot afford a thumb-sized miss.
     Box(
         modifier = Modifier
-            .size(width = StarveilSpacing.compactActionWidth, height = StarveilSpacing.touchTarget)
+            .size(StarveilSpacing.touchTarget)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -1935,7 +1927,7 @@ private fun LatencyPill(reading: LatencyReading, selected: Boolean) {
         label = text,
         tone = ink,
         selected = selected,
-        outline = !selected,
+        tinted = false,
     )
 }
 
@@ -2508,7 +2500,7 @@ private fun StarveilSheetRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .height(StarveilSpacing.menuRowHeight)
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = StarveilSpacing.pageMargin),
             verticalAlignment = Alignment.CenterVertically,

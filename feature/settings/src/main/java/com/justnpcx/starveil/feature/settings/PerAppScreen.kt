@@ -6,10 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -178,8 +179,8 @@ private fun GroupLabel(text: String) {
         modifier = Modifier.padding(
             start = StarveilSpacing.pageMargin,
             end = StarveilSpacing.pageMargin,
-            top = StarveilSpacing.md,
-            bottom = StarveilSpacing.xs,
+            top = StarveilSpacing.groupGap,
+            bottom = StarveilSpacing.groupTitleToCard,
         ),
     )
 }
@@ -193,9 +194,9 @@ private fun AppRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .height(StarveilSpacing.rowHeight)
             .clickable(onClick = onEdit, role = Role.Button)
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.sm),
+            .padding(horizontal = StarveilSpacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -206,6 +207,7 @@ private fun AppRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
             Text(
                 text = app.packageName,
                 style = StarveilType.label,

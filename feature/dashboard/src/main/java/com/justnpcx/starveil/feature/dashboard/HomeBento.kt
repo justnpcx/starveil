@@ -151,10 +151,16 @@ private fun Tile(
     content: @Composable () -> Unit,
 ) {
     StarveilCard(modifier = modifier, onClick = onClick, tile = true) {
+        // Symmetric 16dp on all four sides: the top and bottom insets are the
+        // same number, and content is laid from the top rather than pushed
+        // down to the card's bottom edge.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(StarveilSpacing.lg),
+                .padding(
+                    horizontal = StarveilSpacing.cardInset,
+                    vertical = StarveilSpacing.cardInset,
+                ),
         ) {
             content()
         }
@@ -195,7 +201,10 @@ internal fun NodeTile(
         noneLabel = stringResource(R.string.dashboard_no_node),
     )
     Tile(modifier = modifier, onClick = onClick) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Top,
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TileLabel(stringResource(R.string.dashboard_current_node))
                 Spacer(modifier = Modifier.weight(1f))
@@ -214,7 +223,10 @@ internal fun NodeTile(
                 // The per-character allowance is measured at scale 1.0; a
                 // larger system font needs proportionally more room each.
                 val fontScale = LocalDensity.current.fontScale
-                val maxChars = (maxWidth.value / (9.6f * fontScale)).toInt().coerceAtLeast(4)
+                // Relaxed allowance: 8.6dp per glyph rather than 9.6, so the
+                // tile keeps more characters; the middle cut gives the tail
+                // the larger share so the port and suffix survive.
+                val maxChars = (maxWidth.value / (8.6f * fontScale)).toInt().coerceAtLeast(4)
                 Text(
                     text = middleEllipsis(label, maxChars),
                     style = StarveilType.headline,
@@ -289,7 +301,10 @@ internal fun UsageTile(
         0f
     }
     Tile(modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Top,
+        ) {
             TileLabel(stringResource(R.string.dashboard_tile_usage))
             Spacer(modifier = Modifier.height(StarveilSpacing.xs))
             when {
@@ -315,13 +330,19 @@ internal fun UsageTile(
                 }
                 unlimited -> Text(
                     text = stringResource(R.string.dashboard_usage_unlimited),
-                    style = StarveilType.numInline,
+                    // The single glyph carries the hero size; the line box
+                    // stays numInline's 26sp so every tile's main value has
+                    // the same height.
+                    style = StarveilType.numInline.copy(
+                        fontSize = StarveilType.numHero.fontSize,
+                        lineHeight = StarveilType.numInline.lineHeight,
+                    ),
                     color = StarveilColors.ink,
                     maxLines = 1,
                     softWrap = false,
                     autoSize = TextAutoSize.StepBased(
                         minFontSize = 10.sp,
-                        maxFontSize = StarveilType.numInline.fontSize,
+                        maxFontSize = StarveilType.numHero.fontSize,
                     ),
                 )
                 else -> Text(
@@ -432,7 +453,10 @@ internal fun SessionTile(
     }
     val traffic = downlinkBytes + uplinkBytes
     Tile(modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Top,
+        ) {
             TileLabel(stringResource(R.string.dashboard_tile_session))
             Spacer(modifier = Modifier.height(StarveilSpacing.xs))
             Text(
@@ -530,7 +554,10 @@ internal fun ExitTile(
         modifier = modifier,
         onClick = address?.let { full -> { onCopy(full) } },
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Top,
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TileLabel(
                     text = stringResource(R.string.dashboard_exit_address),
