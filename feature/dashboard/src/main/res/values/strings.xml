@@ -75,17 +75,12 @@
     <string name="dashboard_failure_close">Close</string>
     <string name="dashboard_failure_copy">Copy</string>
     <string name="dashboard_notice_kernel_refused_reason">Kernel failed to start: %1$s</string>
-    <string name="dashboard_hint_connect">Tap to connect</string>
-    <string name="dashboard_hint_disconnect">Tap to disconnect</string>
-    <string name="dashboard_hint_connecting">Bringing the tunnel up</string>
-    <string name="dashboard_hint_blocked">Tap to retry</string>
-    <string name="dashboard_hint_wait">Waiting</string>
     <string name="dashboard_view_diagnostics">View diagnostics</string>
 
     <string name="dashboard_exit_details_title">Exit</string>
     <string name="dashboard_exit_address">Exit IP</string>
     <string name="dashboard_exit_rtt_smoothed">Exit latency</string>
-    <string name="dashboard_exit_unmeasured">Exit not measured · tap to retry</string>
+    <string name="dashboard_exit_unmeasured">Exit not measured</string>
     <string name="dashboard_exit_not_connected">Not connected · cannot probe</string>
     <string name="dashboard_exit_rtt">Round trip</string>
     <string name="dashboard_exit_rtt_value">%1$d ms</string>
@@ -93,7 +88,7 @@
 
     <!-- The four destinations the bottom bar does not reach. -->
     <string name="dashboard_exit_time">Time</string>
-    <string name="dashboard_exit_probe_failed">Probe failed · tap to retry</string>
+    <string name="dashboard_exit_probe_failed">Probe failed</string>
     <string name="dashboard_exit_no_record">No record</string>
     <string name="dashboard_exit_session_today">Started today %1$s · ongoing</string>
     <string name="dashboard_exit_session_date">Started %1$s · ongoing</string>
@@ -136,7 +131,8 @@
     <string name="dashboard_tile_session">Session</string>
     <string name="dashboard_tile_switch">Switch ›</string>
     <string name="dashboard_usage_gathering">Gathering…</string>
-    <string name="dashboard_usage_unlimited">Unlimited</string>
+    <string name="dashboard_usage_unlimited">∞</string>
+    <string name="dashboard_usage_unlimited_sub">Unlimited usage</string>
     <string name="dashboard_usage_no_quota">No quota info</string>
     <string name="dashboard_usage_today_none">No reading</string>
     <string name="dashboard_usage_today">Today %1$s</string>
@@ -159,8 +155,8 @@
     <string name="dashboard_traffic_down">Down</string>
     <string name="dashboard_traffic_up">Up</string>
     <string name="dashboard_traffic_total">Total %1$s</string>
-    <string name="dashboard_latency_note">Latency is a direct TCP handshake to the node, not a tunnel round-trip.</string>
-    <string name="dashboard_picker_manual_sub">Manual pick now; tap to go back to auto</string>
+    <string name="dashboard_latency_note">Direct TCP handshake to the node; not a tunnel round-trip.</string>
+    <string name="dashboard_picker_manual_sub">Manual pick</string>
     <string name="dashboard_picker_auto_sub">Picked by latency automatically</string>
     <string name="dashboard_picker_auto_sub_named">Picked by latency — %1$s · %2$d ms</string>
 </resources>

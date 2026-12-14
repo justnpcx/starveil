@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -43,6 +44,7 @@ import com.justnpcx.starveil.core.model.TrafficForecast
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.ui.components.ConnectionState
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
@@ -52,8 +54,8 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 
 /** The two tile rows' heights, fixed so a value never resizes the grid. */
-internal val BENTO_TALL = 118.dp
-internal val BENTO_SHORT = 118.dp
+internal val BENTO_TALL = StarveilSpacing.tileHeight
+internal val BENTO_SHORT = StarveilSpacing.tileHeight
 
 /**
  * The traffic line, compact.
@@ -90,15 +92,14 @@ internal fun CompactTrafficRow(state: DashboardUiState, modifier: Modifier = Mod
 }
 
 /**
- * One direction, in a 148dp column: a label, a fixed slot for the number and a
- * fixed slot for its unit — so a changing rate cannot move the column — then
- * the cumulative bytes centred under it.
+ * One direction, in a 148dp column: a label 8dp from the number, a fixed slot
+ * for the number and a fixed slot for its unit — so a changing rate cannot
+ * move the column — then the cumulative bytes on the same left edge.
  */
 @Composable
 private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boolean) {
     Column(
-        modifier = Modifier.width(148.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -106,36 +107,35 @@ private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boo
                 style = StarveilType.labelSmall,
                 color = StarveilColors.ink2,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(36.dp),
+                softWrap = false,
             )
+            // The label and the number are one group: exactly 8dp apart.
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(
                 text = rate.value,
                 style = StarveilType.headline.copy(fontFeatureSettings = "tnum"),
                 color = if (dim) StarveilColors.ink2 else StarveilColors.ink,
                 maxLines = 1,
                 softWrap = false,
-                textAlign = TextAlign.End,
                 autoSize = TextAutoSize.StepBased(
                     minFontSize = 10.sp,
                     maxFontSize = StarveilType.headline.fontSize,
                 ),
-                modifier = Modifier.width(58.dp),
+                modifier = Modifier.widthIn(max = 76.dp),
             )
+            Spacer(modifier = Modifier.width(StarveilSpacing.xxs))
             Text(
                 text = rate.unit,
                 style = StarveilType.labelSmall,
                 color = StarveilColors.ink2,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .width(40.dp)
-                    .padding(start = 3.dp, bottom = 2.dp),
+                softWrap = false,
+                modifier = Modifier.padding(bottom = 2.dp),
             )
         }
         Text(
             text = stringResource(R.string.dashboard_traffic_total, formatBytes(total)),
-            style = StarveilType.labelSmall,
+            style = StarveilType.labelSmall.copy(fontFeatureSettings = "tnum"),
             color = StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -257,20 +257,10 @@ private fun LatencyPill(health: NodeHealth?) {
     val tone = latencyColor(
         latencyGrade(emaMs, health?.isReliable() ?: true),
     )
-    val label = emaMs?.let { "$it ms" } ?: stringResource(R.string.dashboard_chip_untested)
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(tone.copy(alpha = 0.14f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    ) {
-        Text(
-            text = label,
-            style = StarveilType.techSmall,
-            color = tone,
-            maxLines = 1,
-        )
-    }
+    StarveilLatencyPill(
+        label = emaMs?.let { "$it ms" } ?: stringResource(R.string.dashboard_chip_untested),
+        tone = tone,
+    )
 }
 
 /**
@@ -354,7 +344,7 @@ internal fun UsageTile(
             Text(
                 text = when {
                     hasQuota -> forecastLine(info, forecast)
-                    unlimited -> ""
+                    unlimited -> stringResource(R.string.dashboard_usage_unlimited_sub)
                     else -> stringResource(R.string.dashboard_usage_no_quota)
                 },
                 style = StarveilType.labelSmall,
@@ -362,21 +352,25 @@ internal fun UsageTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .clip(CircleShape)
-                    .background(StarveilColors.sunken),
-            ) {
+            // No quota means no bar: an empty track under "Unlimited" read as
+            // a full/empty meter for a plan that has no meter.
+            if (hasQuota) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progress)
+                        .fillMaxWidth()
                         .height(3.dp)
                         .clip(CircleShape)
-                        .background(StarveilColors.accent),
-                )
+                        .background(StarveilColors.sunken),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(StarveilColors.accent),
+                    )
+                }
             }
         }
     }
@@ -678,18 +672,8 @@ private fun RecentChip(node: RecentNodeUi, onClick: () -> Unit, modifier: Modifi
  * and its endpoint are both identifying, while the middle is usually a city
  * repeated. A surrogate pair is never split.
  */
-internal fun middleEllipsis(text: String, maxCodePoints: Int): String {
-    if (maxCodePoints <= 0) return ""
-    val count = text.codePointCount(0, text.length)
-    if (count <= maxCodePoints) return text
-    if (maxCodePoints == 1) return "…"
-    val keep = maxCodePoints - 1
-    val headCount = (keep + 1) / 2
-    val tailCount = keep - headCount
-    val headEnd = text.offsetByCodePoints(0, headCount)
-    val tailStart = text.offsetByCodePoints(0, count - tailCount)
-    return text.substring(0, headEnd) + "…" + text.substring(tailStart)
-}
+internal fun middleEllipsis(text: String, maxCodePoints: Int): String =
+    com.justnpcx.starveil.core.ui.components.middleEllipsis(text, maxCodePoints)
 
 /**
  * IPv6 in its compressed form, so the longest addresses still fit.

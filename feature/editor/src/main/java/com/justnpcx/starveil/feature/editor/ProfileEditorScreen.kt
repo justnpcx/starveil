@@ -721,13 +721,13 @@ private val LocalFieldFocus = androidx.compose.runtime.compositionLocalOf<
     > { emptyMap() }
 
 /** All protocols as one chip row. Switching only swaps the field set. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ProtocolChips(selected: ProfileType, onSelect: (ProfileType) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
     ) {
         ProfileType.entries.filter { it != ProfileType.OTHER }.forEach { type ->
             StarveilChip(
@@ -909,6 +909,7 @@ private fun Toggle(label: Int, checked: Boolean, onCheckedChange: (Boolean) -> U
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun <T> ChipRow(
     options: List<T>,
@@ -916,13 +917,12 @@ private fun <T> ChipRow(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    Row(
-        // A chip row can be longer than the card: scroll it rather than clip
-        // the last option at the card's edge.
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+    // Chips wrap onto as many lines as they need rather than hiding options
+    // off the edge of a scrolling row.
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
     ) {
         options.forEach { option ->
             StarveilChip(

@@ -28,6 +28,7 @@ import com.justnpcx.starveil.core.ui.components.NodeHealthChart
 import com.justnpcx.starveil.core.ui.components.CardTone
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
@@ -1514,6 +1515,7 @@ private sealed interface NodeGridEntry {
  * actions at the end are about the active group: test its nodes, or open its
  * menu. "All" has no group menu, so only the bolt is shown.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun GroupTabsRow(
     groups: List<ProxyGroup>,
@@ -1525,12 +1527,10 @@ private fun GroupTabsRow(
     onGroupMenu: (ProxyGroup) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState()),
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
         ) {
             GroupTab(
                 name = stringResource(R.string.profiles_tab_all),
@@ -1781,16 +1781,23 @@ private fun NodeCard(
         border = StarveilColors.glassBorder,
         borderWidth = 1.dp,
     ) {
-        // Two lines, 72dp: the name and its actions above, the endpoint and
-        // the reading below. The caption line this replaces was the server
-        // repeated in a quieter face, and it cost a third of the card.
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
+        // Two lines: the name and its actions above, the endpoint and the
+        // reading below. The bottom inset is 12dp so the latency pill never
+        // sits on the card's border.
+        Column(
+            modifier = Modifier.padding(
+                start = StarveilSpacing.md,
+                end = StarveilSpacing.xs,
+                top = StarveilSpacing.xxs,
+                bottom = StarveilSpacing.md,
+            ),
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(36.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
             ) {
                 // The same 36dp left column as the picker: the flag's centre
                 // lands where the Auto row's icon centre does.
@@ -1814,36 +1821,41 @@ private fun NodeCard(
                     color = StarveilColors.ink,
                     modifier = Modifier.weight(1f),
                 )
-                // The star is on every row, filled or not: an action that
-                // only appears after it has been used is an action nobody
-                // finds.
-                CardIconButton(
-                    icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
-                    contentDescription = stringResource(
-                        if (profile.favorite) {
-                            R.string.profiles_favorite_remove
+                // Both row actions live in one right-aligned group, so the
+                // star is not floating in the middle of the row and the group
+                // shares the right edge with the reading pill below.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    CardIconButton(
+                        icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
+                        contentDescription = stringResource(
+                            if (profile.favorite) {
+                                R.string.profiles_favorite_remove
+                            } else {
+                                R.string.profiles_favorite_add
+                            },
+                        ),
+                        onClick = onFavorite,
+                        tint = if (profile.favorite) {
+                            StarveilColors.hubSettings.ink
                         } else {
-                            R.string.profiles_favorite_add
+                            StarveilColors.ink2
                         },
-                    ),
-                    onClick = onFavorite,
-                    tint = if (profile.favorite) {
-                        StarveilColors.hubSettings.ink
-                    } else {
-                        StarveilColors.ink2
-                    },
-                )
-                CardIconButton(
-                    icon = StarveilIcons.More,
-                    contentDescription = stringResource(R.string.profiles_node_actions),
-                    onClick = onMenu,
-                    tint = StarveilColors.ink2,
-                )
+                    )
+                    CardIconButton(
+                        icon = StarveilIcons.More,
+                        contentDescription = stringResource(R.string.profiles_node_actions),
+                        onClick = onMenu,
+                        tint = StarveilColors.ink2,
+                    )
+                }
             }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(16.dp),
+                    .height(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MetaBadge(
@@ -1878,7 +1890,7 @@ private fun CardIconButton(
     // that cannot afford a thumb-sized miss.
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(width = StarveilSpacing.compactActionWidth, height = StarveilSpacing.touchTarget)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -1902,17 +1914,14 @@ private fun CardIconButton(
 /** The latency as one pill: a tinted bed whose colour is the verdict. */
 @Composable
 private fun LatencyPill(reading: LatencyReading, selected: Boolean) {
-    val (bed, ink) = when (reading) {
+    val ink = when (reading) {
         is LatencyReading.Value -> {
             // The same grade the picker and the home tile use; a fast reading
             // from an unreliable window is never green.
-            val tone = latencyColor(latencyGrade(reading.ms, reading.reliable))
-            tone.copy(alpha = 0.12f) to tone
+            latencyColor(latencyGrade(reading.ms, reading.reliable))
         }
-        LatencyReading.Timeout ->
-            StarveilColors.err.copy(alpha = 0.12f) to StarveilColors.err
-        LatencyReading.Untested ->
-            StarveilColors.sunken.copy(alpha = 0.7f) to StarveilColors.ink2
+        LatencyReading.Timeout -> StarveilColors.err
+        LatencyReading.Untested -> StarveilColors.ink2
     }
     val text = when (reading) {
         is LatencyReading.Value -> "${reading.ms} ms"
@@ -1922,25 +1931,12 @@ private fun LatencyPill(reading: LatencyReading, selected: Boolean) {
     // A reading, not a button: the single test lives behind the row's menu
     // (and "test all" in the bar). Four ways to start a probe on one page was
     // three too many.
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(if (selected) StarveilColors.accent else bed)
-            .border(
-                width = if (selected) StarveilSpacing.none else 1.dp,
-                color = if (selected) Color.Transparent else StarveilColors.chipB,
-                shape = CircleShape,
-            )
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
-            color = if (selected) StarveilColors.onAccent else ink,
-            maxLines = 1,
-        )
-    }
+    StarveilLatencyPill(
+        label = text,
+        tone = ink,
+        selected = selected,
+        outline = !selected,
+    )
 }
 
 /** A 34dp action with a 48dp touch target, for the tabs row and a header. */
@@ -2777,7 +2773,7 @@ private const val HOST_CHARS = 20
 private const val FRONT_NAME_MAX = 14
 
 internal fun middleEllipsis(text: String, max: Int = HOST_CHARS): String =
-    if (text.length <= max) text else text.take(max / 2) + "…" + text.takeLast(max - max / 2 - 1)
+    com.justnpcx.starveil.core.ui.components.middleEllipsis(text, max)
 
 /** The protocol as it appears in a suffix: "HY2", "SS", "WG". */
 internal fun ProfileType.shortName(): String = when (this) {

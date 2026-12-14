@@ -90,4 +90,19 @@ object StarveilSpacing {
 
     /** An entry row and a data row are the same height. */
     val entryRowHeight = rowHeight
+
+    /** The bento tile's fixed height on the home page (118dp prototype, tightened to content). */
+    val tileHeight = 110.dp
+
+    /** A reading pill's fixed width, on every page. */
+    val pillWidth = 64.dp
+
+    /** A compact row action's width; its height stays the 48dp touch target. */
+    val compactActionWidth = 36.dp
+
+    /** A connection's status word column. */
+    val statusColumn = 44.dp
+
+    /** A DNS outcome column. */
+    val outcomeColumn = 88.dp
 }

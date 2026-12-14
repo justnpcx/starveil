@@ -246,64 +246,25 @@ fun StarveilGroupHeader(
 }
 
 /**
- * A row of chips, scrolling horizontally when it overflows.
+ * A run of chips that wraps instead of scrolling.
  *
- * The margin belongs to the window, not to the scrolled content: with the
- * padding inside the scroll, a chip that is scrolled to sits flush against the
- * screen edge and the row stops lining up with the search field above it. Here
- * the Box owns the margin and the Row scrolls inside it, so the first and last
- * chips always start and end on the page's text column.
- *
- * The fade on the right is the only hint that there is more: a row that ends
- * mid-chip looks like a row that was cut, not one that continues.
+ * A horizontally scrolling chip row hides its last chip off the edge and
+ * relies on a fade to hint that more exists; on a narrow phone a chip cut in
+ * half looks broken. Chips flow onto as many lines as they need, so every
+ * label is whole and the right edge stays a straight line.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun StarveilChipRow(
     modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit,
+    content: @Composable androidx.compose.foundation.layout.FlowRowScope.() -> Unit,
 ) {
-    val scroll = rememberScrollState()
-    // Read outside the draw lambda: the palette getter is @Composable.
-    val fadeTo = StarveilColors.bg
-    Box(
+    androidx.compose.foundation.layout.FlowRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm)
-            .drawWithContent {
-                drawContent()
-                // Both edges, and only where there is something beyond them: a
-                // fade with nothing behind it dims a chip that is already fully
-                // visible.
-                val fade = CHIP_ROW_FADE.toPx()
-                if (scroll.canScrollBackward) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(fadeTo, Color.Transparent),
-                            startX = 0f,
-                            endX = fade,
-                        ),
-                    )
-                }
-                if (scroll.canScrollForward) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, fadeTo),
-                            startX = size.width - fade,
-                            endX = size.width,
-                        ),
-                    )
-                }
-            },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scroll),
-            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-            content = content,
-        )
-    }
+            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+        content = content,
+    )
 }
-
-/** How wide the right-hand fade is: about one chip's corner. */
-private val CHIP_ROW_FADE = 32.dp

@@ -533,8 +533,8 @@ private fun RuleRow(
                 .padding(
                     start = StarveilSpacing.lg,
                     end = StarveilSpacing.md,
-                    top = StarveilSpacing.md,
-                    bottom = StarveilSpacing.xs,
+                    top = StarveilSpacing.sm,
+                    bottom = StarveilSpacing.none,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -568,7 +568,7 @@ private fun RuleRow(
             modifier = Modifier.padding(
                 start = StarveilSpacing.lg,
                 end = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
+                bottom = StarveilSpacing.none,
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -637,12 +637,15 @@ private val ORDER_COLUMN_WIDTH = 34.dp
 @Composable
 private fun FallbackRow(position: Int, action: RuleAction) {
     Row(
-        modifier = Modifier.padding(
-            start = StarveilSpacing.lg,
-            end = StarveilSpacing.md,
-            top = StarveilSpacing.md,
-            bottom = StarveilSpacing.md,
-        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = StarveilSpacing.rowHeight)
+            .padding(
+                start = StarveilSpacing.lg,
+                end = StarveilSpacing.md,
+                top = StarveilSpacing.xs,
+                bottom = StarveilSpacing.xs,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -651,18 +654,21 @@ private fun FallbackRow(position: Int, action: RuleAction) {
             color = StarveilColors.ink2,
             modifier = Modifier.width(ORDER_COLUMN_WIDTH),
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.rules_fallback_title),
-                style = StarveilType.headline,
-                color = StarveilColors.ink,
-            )
-            Text(
-                text = actionLabel(action),
-                style = StarveilType.label,
-                color = StarveilColors.ink2,
-            )
-        }
+        // Title on the left, the fallback action on the right, on one line.
+        Text(
+            text = stringResource(R.string.rules_fallback_title),
+            style = StarveilType.headline,
+            color = StarveilColors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = actionLabel(action),
+            style = StarveilType.label,
+            color = StarveilColors.ink2,
+            maxLines = 1,
+        )
     }
 }
 
@@ -1187,8 +1193,8 @@ private fun SiteLocksCard(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.lg,
                     end = StarveilSpacing.lg,
-                    top = StarveilSpacing.md,
-                    bottom = StarveilSpacing.md,
+                    top = StarveilSpacing.lg,
+                    bottom = StarveilSpacing.lg,
                 ),
             )
         } else {
@@ -1257,6 +1263,7 @@ private fun SiteLocksCard(
  * Save is live only when both are present: a lock without a node has nothing
  * to be locked to, and the app must not invent one.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun NewSiteLockDialog(
     profiles: List<com.justnpcx.starveil.core.model.Profile>,
@@ -1306,12 +1313,12 @@ private fun NewSiteLockDialog(
                     style = StarveilType.tech,
                     color = StarveilColors.ink2,
                 )
-                Row(
+                androidx.compose.foundation.layout.FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
                         .padding(vertical = StarveilSpacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
                 ) {
                     com.justnpcx.starveil.core.model.SiteLockPresets.ALL.forEach { preset ->
                         StarveilChip(

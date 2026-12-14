@@ -3,7 +3,7 @@
     <string name="profiles_title">節點</string>
     <string name="profiles_empty_title">還沒有節點</string>
     <string name="profiles_empty_body">匯入訂閱或分享連結來新增節點。</string>
-    <string name="profiles_latency_untested">未測</string>
+    <string name="profiles_latency_untested">—</string>
     <string name="profiles_latency_ms">%1$d ms</string>
     <string name="profiles_latency_timeout">逾時</string>
     <string name="profiles_status_up">有回應</string>
@@ -231,7 +231,7 @@
     <string name="profiles_add_or_import">新增或匯入</string>
     <string name="profiles_node_current">目前節點</string>
     <string name="profiles_auto_title">自動選最快</string>
-    <string name="profiles_auto_manual">點按切回自動選擇</string>
+    <string name="profiles_auto_manual">手動選擇</string>
     <string name="profiles_auto_current_none">尚未選取節點</string>
     <string name="profiles_auto_picking">自動挑選最快的節點</string>
     <string name="profiles_auto_picked">已自動選擇 %1$s</string>

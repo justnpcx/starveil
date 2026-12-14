@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -104,13 +106,19 @@ fun RuleHitsScreen(
                                 style = StarveilType.techSmall,
                                 color = StarveilColors.ink2,
                                 maxLines = 1,
-                                modifier = Modifier.padding(horizontal = StarveilSpacing.sm),
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier
+                                    .width(StarveilSpacing.pillWidth)
+                                    .padding(horizontal = StarveilSpacing.xs),
                             )
                             Text(
                                 text = hit.count.toString(),
-                                style = StarveilType.tech,
+                                style = StarveilType.tech.copy(fontFeatureSettings = "tnum"),
                                 color = StarveilColors.ink,
                                 maxLines = 1,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.width(StarveilSpacing.touchTarget),
                             )
                         }
                     }

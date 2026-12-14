@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -111,7 +112,7 @@ fun ConnectionsScreen(
             runCatching {
                 val info = manager.getApplicationInfo(pkg, 0)
                 manager.getApplicationLabel(info).toString()
-            }.getOrDefault(pkg)
+            }.getOrNull()
         }
     }
 
@@ -195,7 +196,7 @@ fun ConnectionsScreen(
                             ConnectionRow(
                                 row = row,
                                 nowMs = state.nowMs,
-                                appLabel = appLabels[row.appPackage] ?: row.appPackage,
+                                appLabel = appLabels[row.appPackage].orEmpty(),
                                 nodeLabel = state.nodeNameByTag[row.outbound] ?: row.outbound,
                                 onClick = { detail = row },
                                 onClose = if (row.open) {
@@ -241,7 +242,7 @@ fun ConnectionsScreen(
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 DetailLine(
                     stringResource(R.string.connections_detail_app),
-                    appLabels[row.appPackage] ?: stringResource(R.string.connections_app_unknown),
+                    appLabels[row.appPackage].orEmpty().ifBlank { "—" },
                 )
                 DetailLine(
                     stringResource(R.string.connections_detail_destination),
@@ -253,7 +254,11 @@ fun ConnectionsScreen(
                 )
                 DetailLine(
                     stringResource(R.string.connections_detail_route),
-                    outcomeLabel(row) + " · " + (state.nodeNameByTag[row.outbound] ?: row.outbound),
+                    if (row.outboundType.lowercase() in setOf("direct", "block")) {
+                        outcomeLabel(row)
+                    } else {
+                        outcomeLabel(row) + " · " + (state.nodeNameByTag[row.outbound] ?: row.outbound)
+                    },
                 )
                 DetailLine(
                     stringResource(R.string.connections_detail_traffic),
@@ -341,14 +346,13 @@ private fun ConnectionRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // The destination is the main line: it is always there, while
-                // an app the kernel could not attribute is not. That is why
-                // the old "Unknown app" wall existed — the app name was the
-                // subject and the one fact every row had was demoted.
+                // When the app is known it names the row; when attribution is
+                // missing, the destination (sniffed domain or address) is the
+                // subject — never a wall of "Unknown app".
                 MiddleEllipsisText(
-                    text = row.label.ifBlank {
-                        appLabel.ifBlank { stringResource(R.string.connections_app_unknown) }
-                    },
+                    text = appLabel.ifBlank {
+                        row.label.ifBlank { row.destination }
+                    }.ifBlank { "—" },
                     style = StarveilType.body,
                     color = StarveilColors.ink,
                     modifier = Modifier.weight(1f),
@@ -362,6 +366,8 @@ private fun ConnectionRow(
                     style = StarveilType.techSmall,
                     color = if (row.open) StarveilColors.ok else StarveilColors.ink2,
                     maxLines = 1,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.width(StarveilSpacing.statusColumn),
                 )
             }
             Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
@@ -391,9 +397,11 @@ private fun ConnectionRow(
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 Text(
                     text = formatBytes(row.totalBytes),
-                    style = StarveilType.techSmall,
+                    style = StarveilType.techSmall.copy(fontFeatureSettings = "tnum"),
                     color = StarveilColors.ink2,
                     maxLines = 1,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.width(StarveilSpacing.pillWidth),
                 )
             }
         }

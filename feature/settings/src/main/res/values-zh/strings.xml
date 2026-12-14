@@ -177,7 +177,7 @@
     <string name="settings_link_failed">这台设备上没有能打开链接的应用</string>
     <string name="rule_test_paste">从剪贴板粘贴</string>
     <string name="rule_test_try">试试</string>
-    <string name="rule_test_placeholder">判定结果会显示命中规则与走向。</string>
+    <string name="rule_test_placeholder">结果会显示在这里。</string>
     <string name="rule_test_sets_label">规则包</string>
     <string name="rule_test_title">诊断自检</string>
     <string name="rule_test_back">返回</string>
@@ -230,7 +230,7 @@
     <string name="connections_no_matches_body">放宽或清除筛选再看看。</string>
     <string name="connections_entry_title">连接明细</string>
     <string name="connections_entry_desc">谁连了哪里、命中哪条规则、走的哪个节点</string>
-    <string name="dns_log_scope">GeoIP 探针采样，非隧道 DNS。这里记的是本应用解析节点域名时发出的 DoH 请求，不代表隧道内 DNS 的质量。</string>
+    <string name="dns_log_scope">GeoIP 探针采样，非隧道 DNS。</string>
     <string name="dns_log_stats">%1$d 次 · p50 %2$d ms · p95 %3$d ms · 回退 %4$d%% · 缓存 %5$d%%</string>
     <string name="dns_log_empty">暂无样本。</string>
     <string name="dns_log_empty_body">解析节点域名时才会产生记录。先连接一次，再回来看看。</string>

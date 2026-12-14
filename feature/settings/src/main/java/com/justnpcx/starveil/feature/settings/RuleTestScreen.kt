@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -586,7 +587,7 @@ fun RuleTestScreen(
                             viewModel.test(it)
                         },
                         label = stringResource(R.string.rule_test_field),
-                        supportingText = stringResource(R.string.rule_test_hint),
+                        placeholder = stringResource(R.string.rule_test_hint),
                         modifier = Modifier.weight(1f),
                     )
                     // Reading the clipboard is an interaction, which is exactly
@@ -649,7 +650,12 @@ fun RuleTestScreen(
             horizontalInset = StarveilSpacing.none,
         )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = StarveilSpacing.lg,
+                    vertical = StarveilSpacing.md,
+                ),
+            ) {
                 StarveilButton(
                     text = stringResource(
                         if (doctor.running) R.string.doctor_running else R.string.doctor_run,
@@ -911,16 +917,20 @@ fun RuleTestScreen(
             horizontalInset = StarveilSpacing.none,
         )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = StarveilSpacing.lg,
+                    vertical = StarveilSpacing.md,
+                ),
+            ) {
                 if (!tunnelUp) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                     Text(
                         text = stringResource(R.string.services_disconnected),
                         style = StarveilType.label,
                         color = StarveilColors.warn,
                     )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                 }
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilButton(
                     text = stringResource(
                         if (services.running) R.string.services_running else R.string.services_run,
@@ -929,19 +939,23 @@ fun RuleTestScreen(
                     onClick = viewModel::runServiceCheck,
                 )
                 for (result in services.results) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 56.dp),
+                            .heightIn(min = StarveilSpacing.rowHeight),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = result.service.label,
                             style = StarveilType.headline,
                             color = StarveilColors.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
+                        // Three fixed columns: site, status, latency. The
+                        // status and latency columns never change width, so
+                        // every row's right edge is one straight line.
                         Text(
                             text = serviceStatusLabel(result.status),
                             style = StarveilType.techSmall,
@@ -952,17 +966,23 @@ fun RuleTestScreen(
                                     StarveilColors.warn
                                 else -> StarveilColors.err
                             },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.width(StarveilSpacing.detailLabel),
                         )
-                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                         Text(
                             text = result.latencyMs.toString() + " ms",
                             style = StarveilType.techSmall,
                             color = StarveilColors.ink2,
+                            maxLines = 1,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.width(StarveilSpacing.pillWidth),
                         )
                     }
                 }
                 if (services.results.isNotEmpty() && services.checkedAtMs > 0L) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                     Text(
                         text = stringResource(
                             R.string.services_checked_at,

@@ -26,6 +26,14 @@ class HomeBentoTest {
     }
 
     @Test
+    fun `a repeated tail token is not kept`() {
+        val out = middleEllipsis("HY2+Reality-Fast-443HY2", 14)
+        assertEquals(true, out.startsWith("HY2+Rea"))
+        assertEquals(true, out.endsWith("443"))
+        assertEquals(false, out.substringAfter("…").contains("HY2", ignoreCase = true))
+    }
+
+    @Test
     fun `a one-code-point budget is only the ellipsis`() {
         assertEquals("…", middleEllipsis("anything", 1))
         assertEquals("", middleEllipsis("anything", 0))
