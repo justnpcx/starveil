@@ -175,17 +175,20 @@ fun ConnectionsScreen(
 
                 else -> StarveilCard(
                     modifier = Modifier
+                        // Padding first, then the card's own height: the other
+                        // order made the 24dp bottom padding eat into the card
+                        // and clipped the last row's second line.
+                        .padding(
+                            start = StarveilSpacing.pageMargin,
+                            end = StarveilSpacing.pageMargin,
+                            bottom = StarveilSpacing.xl,
+                        )
                         // The card is as tall as its rows, not as tall as the
                         // page: a two-row table in a full-height card is a
                         // screen of empty paper.
                         .height(
                             StarveilSpacing.rowHeight * state.rows.size.coerceAtMost(10) +
                                 StarveilSpacing.md,
-                        )
-                        .padding(
-                            start = StarveilSpacing.pageMargin,
-                            end = StarveilSpacing.pageMargin,
-                            bottom = StarveilSpacing.xl,
                         ),
                 ) {
                     // No bottom content padding: the card's height is the
@@ -370,7 +373,7 @@ private fun ConnectionRow(
                     modifier = Modifier.width(StarveilSpacing.statusColumn),
                 )
             }
-            Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+            Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = outcomeLabel(row),

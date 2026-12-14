@@ -152,7 +152,7 @@ fun DnsLogScreen(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.xs,
+                    top = StarveilSpacing.sm,
                 ),
             )
 
@@ -270,7 +270,7 @@ private fun EntryRow(entry: DnsEntry) {
                 modifier = Modifier.width(StarveilSpacing.pillWidth),
             )
         }
-        Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+        Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = entry.resolver.ifBlank { stringResource(R.string.dns_log_resolver_unknown) },

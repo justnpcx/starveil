@@ -8,6 +8,43 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed — M round (global ruler and structured presentation)
+
+- **One ruler.** `StarveilSpacing` now carries the full table with its source:
+  48dp touch/menu rows, 56dp data/entry rows, 64dp node cards, 8/12/16dp gaps,
+  16dp card inset, 8dp caption-to-card, 16dp group gap, 12dp card gap, 24dp
+  page margin, plus 52dp compact input and 36dp chip tokens. `LayoutTokensTest`
+  pins the values and the scale relations; the raw-dp baseline only shrank.
+- **Home.** Four tiles keep symmetric 16dp insets with content laid from the
+  top; unlimited usage shows a hero-size ∞ in the same 26sp line box as the
+  other values; the node name keeps more characters and the middle ellipsis
+  gives the tail the extra code point.
+- **Rules.** Group captions sit 8dp above their card, groups 16dp apart and
+  cards 12dp apart; the recent-flow entry is a 56dp two-line row with a 4dp
+  gap. The rule card drops the permanent action row: tap edits, long-press and
+  ⋮ open the same menu (edit, move to top/bottom, red delete); the switch sits
+  on the card's right edge and ⋮ occupies a fixed column beside it. Site locks
+  are structured as lock badge, domain chips, a locked-to node pill with its
+  flag and a ⋮ menu; the empty state shares the lock-badge layout.
+- **Rules scroll fix.** `animateBounds` inside a LazyColumn item rewrote row
+  placement while scrolling and made the card disappear mid-fling; the scopes
+  and bounds animations are removed (and no other `animateBounds` remains).
+- **Diagnostics.** The rule-test field is a 52dp compact field whose
+  placeholder carries "port and path are ignored"; the three example chips are
+  36dp visual capsules in one equal-width row. The doctor card is three layers
+  (status row with its right-side run action, problem list with warning titles
+  highlighted and remedy links on the right of their row, bottom actions with
+  fix/report), and services are a single-layer card with three fixed columns
+  and no nested button frame.
+- **Data rows and sheets.** Connections, DNS log, rule hits and recent flow use
+  the same 56dp rows, 4dp main/sub gap, dividers and fixed right-aligned
+  numeric columns; rule hits and flow are now card tables. The node picker's
+  selected row keeps the wash + solid pill while unselected rows and readings
+  have no fill and no frame. Node cards are independent 64dp cards with an 8dp
+  gap and 48dp star/⋮ targets; node menu rows are 48dp.
+- **Page baselines** were re-recorded for home, nodes, rules, diagnostics,
+  connections, DNS log, rule hits, settings and More.
+
 ### Changed — L round (device acceptance residuals)
 
 - **The ring says only the state.** The "Tap to disconnect" line under the

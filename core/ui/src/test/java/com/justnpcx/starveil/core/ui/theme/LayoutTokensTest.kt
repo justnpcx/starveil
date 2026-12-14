@@ -8,15 +8,37 @@ class LayoutTokensTest {
 
     @Test
     fun `the density rhythm is the table`() {
-        // The rhythm table, as numbers: a change here is a design decision,
-        // and CI should be the place it is noticed.
+        // The ruler, as numbers: a change here is a design decision, and CI
+        // should be the place it is noticed. Each value is anchored in the
+        // comments in Spacing.kt (Material 3 / Apple HIG / engineering choice).
+        assertEquals(48f, StarveilSpacing.touchTarget.value)
+        assertEquals(48f, StarveilSpacing.menuRowHeight.value)
+        assertEquals(56f, StarveilSpacing.rowHeight.value)
+        assertEquals(56f, StarveilSpacing.entryRowHeight.value)
+        assertEquals(64f, StarveilSpacing.nodeCardHeight.value)
         assertEquals(24f, StarveilSpacing.pageMargin.value)
         assertEquals(16f, StarveilSpacing.cardInset.value)
         assertEquals(8f, StarveilSpacing.groupTitleToCard.value)
         assertEquals(16f, StarveilSpacing.groupGap.value)
         assertEquals(12f, StarveilSpacing.cardGap.value)
-        assertEquals(56f, StarveilSpacing.rowHeight.value)
-        assertEquals(56f, StarveilSpacing.entryRowHeight.value)
+        assertEquals(8f, StarveilSpacing.nodeCardGap.value)
+        assertEquals(4f, StarveilSpacing.dataMainSubGap.value)
+        assertEquals(52f, StarveilSpacing.inputFieldHeight.value)
+        assertEquals(36f, StarveilSpacing.chipHeight.value)
+    }
+
+    @Test
+    fun `the spacing scale is ordered and never looser than the group gap`() {
+        // Bidirectional audit: a gap may not collapse into a hairline, and a
+        // card gap may not grow past the group gap (that reads as two groups).
+        assertTrue(StarveilSpacing.groupTitleToCard <= StarveilSpacing.cardGap)
+        assertTrue(StarveilSpacing.cardGap <= StarveilSpacing.groupGap)
+        assertTrue(StarveilSpacing.sm.value in 8f..16f)
+        assertTrue(StarveilSpacing.md.value in 8f..16f)
+        assertTrue(StarveilSpacing.lg.value in 8f..16f)
+        assertTrue(StarveilSpacing.cardInset == StarveilSpacing.lg)
+        assertTrue(StarveilSpacing.dataMainSubGap >= StarveilSpacing.xxs)
+        assertTrue(StarveilSpacing.dataMainSubGap < StarveilSpacing.sm)
     }
 
     @Test

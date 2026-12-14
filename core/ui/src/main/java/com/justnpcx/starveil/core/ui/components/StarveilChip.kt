@@ -4,7 +4,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -33,10 +35,10 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 private val IN_USE_DOT = 6.dp
 
 /** The platform's minimum touch target. */
-private val MIN_TOUCH_TARGET = 48.dp
+private val MIN_TOUCH_TARGET = StarveilSpacing.touchTarget
 
 /** The capsule's visual height, the same on every page. */
-private val CHIP_HEIGHT = 36.dp
+private val CHIP_HEIGHT = StarveilSpacing.chipHeight
 
 /**
  * What a chip is sitting on.
@@ -70,6 +72,8 @@ fun StarveilChip(
     stateDescription: String? = null,
     enabled: Boolean = true,
     surface: ChipSurface = ChipSurface.Page,
+    /** Fill the offered width (three equal chips on one row). */
+    fillWidth: Boolean = false,
 ) {
     // Named apart from the semantics property it feeds: inside the `semantics`
     // block an unqualified name would resolve to the receiver's, not the
@@ -101,6 +105,7 @@ fun StarveilChip(
     Box(
         modifier = modifier
             .heightIn(min = MIN_TOUCH_TARGET)
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             // Clip before the click, or the ripple is drawn into the bounds
             // rectangle: the target is a capsule, but the press indicator is
             // not, and its four corners show as a grey block wider than the
@@ -119,14 +124,21 @@ fun StarveilChip(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.height(CHIP_HEIGHT),
+            modifier = Modifier
+                .height(CHIP_HEIGHT)
+                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
             shape = CircleShape,
             color = fill,
             border = BorderStroke(1.dp, edge),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = StarveilSpacing.lg),
+                horizontalArrangement = if (fillWidth) Arrangement.Center else Arrangement.Start,
+                modifier = Modifier
+                    .padding(
+                        horizontal = if (fillWidth) StarveilSpacing.sm else StarveilSpacing.lg,
+                    )
+                    .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
             ) {
                 if (inUse) {
                     // A dot rather than another chip colour: "selected" here

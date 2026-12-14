@@ -66,6 +66,7 @@
     <string name="rules_beginner_ads">广告与追踪已拦截</string>
     <string name="rules_beginner_customize">自定义</string>
     <string name="rules_fallback_title">其余流量</string>
+    <string name="rules_actions">规则操作</string>
     <string name="rules_edit">编辑</string>
     <string name="rules_delete">删除</string>
     <string name="rules_move_up">上移</string>
@@ -186,6 +187,7 @@
     <string name="site_lock_duplicate">其中一项已被锁定</string>
     <string name="site_lock_node_search">搜索节点</string>
     <string name="site_lock_node_empty">没有匹配的节点</string>
+    <string name="site_lock_actions">锁定操作</string>
     <string name="site_lock_delete">删除</string>
     <string name="site_lock_edit">编辑</string>
     <string name="site_lock_invalid">%1$s 已不存在——这些站点被阻断</string>

@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -83,8 +83,7 @@ fun HubScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(top = StarveilSpacing.xs),
+            .verticalScroll(rememberScrollState()),
     ) {
         // ---- Diagnostic tools ----------------------------------------------
         StarveilGroupHeader(stringResource(R.string.hub_group_tools))
@@ -178,7 +177,8 @@ fun HubScreen(
 }
 
 /** The row's text starts after 16dp padding, the 40dp bed and 12dp spacer. */
-private val HUB_DIVIDER_INSET = StarveilSpacing.lg + 40.dp + StarveilSpacing.md
+private val HUB_DIVIDER_INSET =
+    StarveilSpacing.lg + StarveilSpacing.iconBed + StarveilSpacing.md
 
 /** One destination: a tinted square, its name, what is behind it, a chevron. */
 @Composable
@@ -200,14 +200,14 @@ private fun HubRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .height(StarveilSpacing.rowHeight)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
+            .padding(horizontal = StarveilSpacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBed(
@@ -241,7 +241,7 @@ private fun HubRow(
                 text = subtitle,
                 style = StarveilType.label,
                 color = StarveilColors.ink2,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -280,14 +280,14 @@ private fun HubAboutRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .height(StarveilSpacing.rowHeight)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
+            .padding(horizontal = StarveilSpacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBed(
@@ -326,7 +326,7 @@ private fun HubAboutRow(
                 text = subtitle,
                 style = StarveilType.label,
                 color = StarveilColors.ink2,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -349,7 +349,7 @@ private fun IconBed(
 ) {
     Box(
         modifier = modifier
-            .size(40.dp)
+            .size(StarveilSpacing.iconBed)
             .clip(RoundedCornerShape(14.dp))
             .background(tone),
         contentAlignment = Alignment.Center,

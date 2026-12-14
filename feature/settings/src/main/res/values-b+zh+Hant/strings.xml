@@ -183,6 +183,7 @@
     <string name="rule_test_back">返回</string>
     <string name="rule_test_intro">只測試已儲存的規則清單，不發起連線。</string>
     <string name="rule_test_field">網域或位址</string>
+    <string name="rule_test_input_placeholder">網域或位址——埠和路徑會被忽略</string>
     <string name="rule_test_hint">埠和路徑會被忽略</string>
     <string name="rule_test_loading">正在載入規則集…</string>
     <string name="rule_test_failed">載入失敗：%1$s</string>
@@ -298,6 +299,9 @@
 
     <string name="doctor_title">診斷醫生</string>
     <string name="doctor_body">檢查時鐘與網路中會打斷隧道的問題。</string>
+    <string name="doctor_status_idle">尚未檢查</string>
+    <string name="doctor_status_issue_one">1 項問題</string>
+    <string name="doctor_status_issues">%1$d 項問題</string>
     <string name="doctor_run">開始檢查</string>
     <string name="doctor_running">檢查中…</string>
     <string name="doctor_clean">未發現問題。</string>
@@ -373,6 +377,7 @@
     <string name="services_body">檢查常用服務能否經目前路由存取。僅手動觸發：會消耗少量流量。</string>
     <string name="services_run">檢查服務</string>
     <string name="services_running">檢查中…</string>
+    <string name="services_ready">已連線——可開始檢測</string>
     <string name="services_disconnected">未連線：檢查需經通道撥號，暫不可用。</string>
     <string name="services_status_available">可用</string>
     <string name="services_status_restricted">受限</string>

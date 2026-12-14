@@ -1,10 +1,11 @@
 package com.justnpcx.starveil.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -71,126 +71,49 @@ fun RuleHitsScreen(
                     modifier = Modifier.padding(StarveilSpacing.lg),
                 )
             } else {
-                Column(
-                    modifier = Modifier.padding(
-                        start = StarveilSpacing.lg,
-                        end = StarveilSpacing.lg,
-                        top = StarveilSpacing.md,
-                        bottom = StarveilSpacing.md,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                ) {
-                    Text(
-                        text = stringResource(R.string.diagnostics_hits_top_title),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
+                SectionCaption(stringResource(R.string.diagnostics_hits_top_title))
+                state.hits.forEachIndexed { index, hit ->
+                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                    HitDataRow(
+                        ruleText = hit.ruleText,
+                        sub = hit.outbound,
+                        count = hit.count,
                     )
-                    state.hits.forEach { hit ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                // Raw kernel text on purpose: this list must be
-                                // able to show a count whose rule no longer
-                                // exists.
-                                text = hit.ruleText,
-                                style = StarveilType.tech,
-                                color = StarveilColors.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = hit.outbound,
-                                style = StarveilType.techSmall,
-                                color = StarveilColors.ink2,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.End,
-                                modifier = Modifier
-                                    .width(StarveilSpacing.pillWidth)
-                                    .padding(horizontal = StarveilSpacing.xs),
-                            )
-                            Text(
-                                text = hit.count.toString(),
-                                style = StarveilType.tech.copy(fontFeatureSettings = "tnum"),
-                                color = StarveilColors.ink,
-                                maxLines = 1,
-                                textAlign = TextAlign.End,
-                                modifier = Modifier.width(StarveilSpacing.touchTarget),
-                            )
-                        }
-                    }
                 }
             }
 
             if (state.knownLabels.isNotEmpty()) {
                 StarveilDivider(startInset = StarveilSpacing.lg)
-                Column(
-                    modifier = Modifier.padding(
-                        start = StarveilSpacing.lg,
-                        end = StarveilSpacing.lg,
-                        top = StarveilSpacing.md,
-                        bottom = StarveilSpacing.md,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-                ) {
+                SectionCaption(stringResource(R.string.diagnostics_hits_zero_title))
+                if (state.zeroHit.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.diagnostics_hits_zero_title),
+                        text = stringResource(R.string.diagnostics_hits_zero_empty),
                         style = StarveilType.label,
                         color = StarveilColors.ink2,
+                        modifier = Modifier.padding(
+                            start = StarveilSpacing.lg,
+                            end = StarveilSpacing.lg,
+                            bottom = StarveilSpacing.md,
+                        ),
                     )
-                    if (state.zeroHit.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.diagnostics_hits_zero_empty),
-                            style = StarveilType.label,
-                            color = StarveilColors.ink2,
-                        )
-                    } else {
-                        state.zeroHit.forEach { label ->
-                            Text(
-                                text = label,
-                                style = StarveilType.tech,
-                                color = StarveilColors.ink2,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                } else {
+                    state.zeroHit.forEachIndexed { index, label ->
+                        if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                        HitDataRow(ruleText = label, sub = null, count = null)
                     }
                 }
             }
 
             if (state.unmapped.isNotEmpty()) {
                 StarveilDivider(startInset = StarveilSpacing.lg)
-                Column(
-                    modifier = Modifier.padding(
-                        start = StarveilSpacing.lg,
-                        end = StarveilSpacing.lg,
-                        top = StarveilSpacing.md,
-                        bottom = StarveilSpacing.md,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-                ) {
-                    Text(
-                        text = stringResource(R.string.diagnostics_hits_unmapped_title),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
+                SectionCaption(stringResource(R.string.diagnostics_hits_unmapped_title))
+                state.unmapped.forEachIndexed { index, hit ->
+                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                    HitDataRow(
+                        ruleText = hit.ruleText,
+                        sub = hit.outbound,
+                        count = hit.count,
                     )
-                    state.unmapped.forEach { hit ->
-                        Text(
-                            text = stringResource(
-                                R.string.diagnostics_hits_row,
-                                hit.ruleText,
-                                hit.outbound,
-                                hit.count,
-                            ),
-                            style = StarveilType.tech,
-                            color = StarveilColors.ink2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
 
@@ -199,17 +122,13 @@ fun RuleHitsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(
-                            start = StarveilSpacing.lg,
-                            end = StarveilSpacing.md,
-                            top = StarveilSpacing.xs,
-                            bottom = StarveilSpacing.xs,
-                        ),
+                        .height(StarveilSpacing.rowHeight)
+                        .padding(horizontal = StarveilSpacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StarveilTextAction(
                         text = stringResource(R.string.diagnostics_hits_reset),
                         onClick = { confirmReset = true },
-                        horizontalPadding = StarveilSpacing.sm,
                     )
                 }
             }
@@ -221,7 +140,7 @@ fun RuleHitsScreen(
                     stringResource(R.string.diagnostics_hits_since, windowLabel(start)),
                 style = StarveilType.tech,
                 color = StarveilColors.ink2,
-                modifier = Modifier.padding(top = StarveilSpacing.xs),
+                modifier = Modifier.padding(top = StarveilSpacing.sm),
             )
         }
     }
@@ -247,5 +166,65 @@ fun RuleHitsScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun SectionCaption(text: String) {
+    Text(
+        text = text,
+        style = StarveilType.label,
+        color = StarveilColors.ink2,
+        modifier = Modifier.padding(
+            start = StarveilSpacing.lg,
+            end = StarveilSpacing.lg,
+            top = StarveilSpacing.md,
+            bottom = StarveilSpacing.sm,
+        ),
+    )
+}
+
+/** One 56dp data row: rule text on top, outbound under it, count fixed right. */
+@Composable
+private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.rowHeight)
+            .padding(horizontal = StarveilSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                // Raw kernel text on purpose: this list must be able to show a
+                // count whose rule no longer exists.
+                text = ruleText,
+                style = StarveilType.body,
+                color = StarveilColors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (sub != null) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+                Text(
+                    text = sub,
+                    style = StarveilType.labelSmall,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (count != null) {
+            Spacer(modifier = Modifier.width(StarveilSpacing.md))
+            Text(
+                text = count.toString(),
+                style = StarveilType.body.copy(fontFeatureSettings = "tnum"),
+                color = StarveilColors.ink,
+                maxLines = 1,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(StarveilSpacing.pillWidth),
+            )
+        }
     }
 }

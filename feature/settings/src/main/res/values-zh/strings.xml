@@ -183,6 +183,7 @@
     <string name="rule_test_back">返回</string>
     <string name="rule_test_intro">只测试已保存的规则列表，不发起连接。</string>
     <string name="rule_test_field">域名或地址</string>
+    <string name="rule_test_input_placeholder">域名或地址——端口和路径会被忽略</string>
     <string name="rule_test_hint">端口和路径会被忽略</string>
     <string name="rule_test_loading">正在加载规则集…</string>
     <string name="rule_test_failed">加载失败：%1$s</string>
@@ -297,6 +298,9 @@
 
     <string name="doctor_title">诊断医生</string>
     <string name="doctor_body">检查时钟与网络里会打断隧道的问题。</string>
+    <string name="doctor_status_idle">尚未检查</string>
+    <string name="doctor_status_issue_one">1 项问题</string>
+    <string name="doctor_status_issues">%1$d 项问题</string>
     <string name="doctor_run">开始检查</string>
     <string name="doctor_running">检查中…</string>
     <string name="doctor_clean">未发现问题。</string>
@@ -372,6 +376,7 @@
     <string name="services_body">检查常用服务能否经当前路由访问。仅手动触发：会消耗少量流量。</string>
     <string name="services_run">检查服务</string>
     <string name="services_running">检查中…</string>
+    <string name="services_ready">已连接——可开始检测</string>
     <string name="services_disconnected">未连接：检查需经隧道拨号，暂不可用。</string>
     <string name="services_status_available">可用</string>
     <string name="services_status_restricted">受限</string>

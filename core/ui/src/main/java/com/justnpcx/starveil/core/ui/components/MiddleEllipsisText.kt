@@ -58,7 +58,10 @@ fun middleEllipsis(text: String, maxCodePoints: Int): String {
     if (count <= maxCodePoints) return text
     if (maxCodePoints == 1) return "…"
     val keep = maxCodePoints - 1
-    val headCount = (keep + 1) / 2
+    // Tail-favoured split: a node name's suffix (city, port) identifies it
+    // more often than its repeated prefix does, so the tail gets the extra
+    // code point when the budget is odd.
+    val headCount = keep / 2
     val tailCount = keep - headCount
     val headEnd = text.offsetByCodePoints(0, headCount)
     val tailStart = text.offsetByCodePoints(0, count - tailCount)

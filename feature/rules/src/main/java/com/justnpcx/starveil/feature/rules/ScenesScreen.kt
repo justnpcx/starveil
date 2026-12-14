@@ -196,11 +196,11 @@ fun ScenesScreen(
                     // No disc on this page: the list only has to clear the bar.
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
                         start = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.lg,
+                        top = StarveilSpacing.none,
                         end = StarveilSpacing.pageMargin,
                         bottom = StarveilSpacing.navContentInset,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.cardGap),
                 ) {
                     items(state.scenes, key = { it.id }) { scene ->
                         SceneCard(
@@ -372,7 +372,6 @@ private fun ColumnScope.SceneEmptyState() {
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.sm,
             ),
         centered = true,
         example = stringResource(R.string.scenes_empty_example),
