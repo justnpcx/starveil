@@ -56,7 +56,7 @@
     <string name="per_app_target_missing">Deleted node</string>
 
     <string name="backup_title">Backup and restore</string>
-    <string name="backup_explainer">Nodes, groups and rules in one encrypted file. It is useless without the passphrase — there is no recovery.</string>
+    <string name="backup_explainer">Nodes, groups and rules in one encrypted file; no passphrase means no recovery.</string>
     <string name="backup_export">Export</string>
     <string name="backup_restore">Restore</string>
     <string name="backup_export_title">Choose a passphrase</string>
@@ -84,9 +84,9 @@
     <!-- Developer options: the local Clash-compatible API. Off by default. -->
     <string name="settings_developer_title">Developer options</string>
     <string name="settings_subscription_proxy_title">Update subscriptions through the tunnel</string>
-    <string name="settings_subscription_proxy_desc">For a subscription URL this network cannot reach. Needs the tunnel to be connected; off means fetch directly.</string>
+    <string name="settings_subscription_proxy_desc">For subscription URLs this network cannot reach; needs the tunnel.</string>
     <string name="settings_local_api_title">Local API</string>
-    <string name="settings_local_api_desc">Clash-compatible. Every request needs the token below.</string>
+    <string name="settings_local_api_desc">Clash-compatible; every request needs the token.</string>
     <string name="settings_local_api_address">Listening on %1$s — not reachable from other devices.</string>
     <string name="settings_local_api_copy">Copy token</string>
     <string name="settings_local_api_reset">Reset token</string>
@@ -128,7 +128,7 @@
 
     <!-- Only shown when the build carries a Sentry DSN. -->
     <string name="crash_reports_title">Send crash reports</string>
-    <string name="crash_reports_desc">Stack trace, app version, Android version and device model. Node addresses, links, UUIDs and keys are replaced before anything is sent. Off sends nothing.</string>
+    <string name="crash_reports_desc">Stack trace, app version, Android version and device model, with secrets replaced; off sends nothing.</string>
 
     <!--
       The privacy screen. Every claim here is checkable against the code, and
@@ -175,7 +175,7 @@
     <string name="diagnostics_exit_probe_failed">Exit probe failed: %1$s (%2$s)</string>
     <string name="settings_dns_metrics_title">DNS sampling</string>
     <string name="settings_group_reconnect">Reconnect</string>
-    <string name="settings_group_reconnect_note">On a drop, reconnect through the next-best node. Open sockets keep the old node unless you interrupt them.</string>
+    <string name="settings_group_reconnect_note">On a drop, reconnect through the next-best node.</string>
     <string name="settings_group_dns">DNS</string>
     <string name="settings_group_privacy">Privacy</string>
     <string name="settings_group_background">Background</string>
@@ -193,7 +193,7 @@
     <string name="rule_test_sets_label">Rule sets</string>
     <string name="rule_test_title">Diagnostics</string>
     <string name="rule_test_back">Back</string>
-    <string name="rule_test_intro">Tests the saved rule list; nothing is dialled.</string>
+    <string name="rule_test_intro">Tests the saved rule list only; packs and per-app routes are excluded.</string>
     <string name="rule_test_field">Domain or address</string>
     <string name="rule_test_input_placeholder">Domain or address — port and path are ignored</string>
     <string name="rule_test_hint">Port and path are ignored</string>
@@ -225,6 +225,9 @@
     <string name="connections_status_open">live</string>
     <string name="connections_status_closed">closed</string>
     <string name="connections_app_unknown">Unknown app</string>
+    <string name="connections_unknown_value">Unknown</string>
+    <string name="connections_app_system">System</string>
+    <string name="connections_unknown_destination">Unknown destination</string>
     <string name="connections_outcome_direct">Direct</string>
     <string name="connections_outcome_proxy">Proxy</string>
     <string name="connections_outcome_block">Blocked</string>
@@ -266,7 +269,7 @@
 <string name="diagnostics_export_title">Export diagnostic bundle</string>
     <string name="diagnostics_export_desc">Version, kernel, DNS stats, leak check and recent log — preview before sharing</string>
     <string name="diagnostics_preview_title">Diagnostic bundle</string>
-    <string name="diagnostics_preview_note">Generated on this device. No node link, password, token, subscription URL, node address or API token is included. Nothing is uploaded.</string>
+    <string name="diagnostics_preview_note">Generated on this device; secrets are redacted and nothing is uploaded.</string>
     <string name="diagnostics_preview_copy">Copy bundle</string>
     <string name="diagnostics_preview_cancel">Cancel</string>
 <string name="settings_dns_log_title">DNS log</string>
@@ -302,7 +305,7 @@
     <string name="diagnostics_hits_reset_confirm_body">All counts are cleared and the window starts again now.</string>
     <string name="diagnostics_hits_summary">Busiest %1$s · %2$d</string>
     <string name="diagnostics_hits_summary_empty">No rule has matched yet</string>
-    <string name="diagnostics_hits_scope">Only connections seen while this app was running are counted. Destinations are not recorded.</string>
+    <string name="diagnostics_hits_scope">Only connections seen while this app was running are counted; destinations are not recorded.</string>
 
     <!-- CD-2: interrupt open connections when the target changes. -->
     <string name="settings_interrupt_title">End connections on node switch</string>
@@ -311,8 +314,14 @@
     <string name="doctor_title">Doctor</string>
     <string name="doctor_body">Checks the clock and the network for problems that break a tunnel.</string>
     <string name="doctor_status_idle">Not checked yet</string>
-    <string name="doctor_status_issue_one">1 issue</string>
-    <string name="doctor_status_issues">%1$d issue(s)</string>
+    <string name="doctor_status_issue_one">1 issue found</string>
+    <string name="doctor_status_issues">%1$d issues found</string>
+    <string name="doctor_action_fix">Fix</string>
+    <string name="doctor_action_open">Open</string>
+    <string name="doctor_normal_checks">Normal checks (%1$d)</string>
+    <string name="doctor_leak_title">Leak check failed</string>
+    <string name="doctor_chain_title">Chain node is down</string>
+    <string name="doctor_exit_probe_title">Exit probe failed</string>
     <string name="doctor_run">Run check</string>
     <string name="doctor_running">Checking…</string>
     <string name="doctor_clean">No problems found.</string>
@@ -385,7 +394,7 @@
     <string name="diagnostics_hits_less">Hide never matched and unmapped</string>
 
     <string name="services_title">Services</string>
-    <string name="services_body">Checks whether common services answer through the current route. Manual only: it spends a little traffic.</string>
+    <string name="services_body">Checks whether common services answer through the current route; manual only.</string>
     <string name="services_run">Check services</string>
     <string name="services_running">Checking services…</string>
     <string name="services_ready">Connected — ready to check</string>

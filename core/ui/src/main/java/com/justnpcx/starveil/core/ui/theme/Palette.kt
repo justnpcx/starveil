@@ -81,6 +81,10 @@ data class StarveilPalette(
     val standby: Color,
     /** The ring when nothing is connected. */
     val ringOff: Color,
+    /** The quiet standby ring track: light warm grey, never amber. */
+    val ringTrack: Color,
+    /** The standby power glyph: a light star-blue stroke. */
+    val ringPower: Color,
     /** A brand mark's bed: the pale accent a link icon sits on. */
     val accentSoft: Color,
     /** A switch, off: the trough. */
@@ -189,6 +193,8 @@ val LightPalette = StarveilPalette(
     warn = Color(0xFFAC4D00),
     standby = Color(0xFFC46A04),
     ringOff = Color(0xFFC4C7C5),
+    ringTrack = Color(0xFFE4DFD6),
+    ringPower = Color(0xFF5B84D7),
     accentSoft = Color(0xFFE9F0FE),
     swOff = Color(0xFFE9E5DE),
     swOut = Color(0xFF74716B),
@@ -227,6 +233,8 @@ val DarkPalette = StarveilPalette(
     warn = Color(0xFFFFB59E),
     standby = Color(0xFFF2B544),
     ringOff = Color(0xFF5F6368),
+    ringTrack = Color(0xFF3B3833),
+    ringPower = Color(0xFF8AB4F8),
     accentSoft = Color(0xFF262E3A),
     swOff = Color(0xFF35322E),
     swOut = Color(0xFF8E8A83),
@@ -262,6 +270,7 @@ val PureBlackPalette = DarkPalette.copy(
     line = Color(0xFF2A2A2A),
     segBg = Color(0xFF171717),
     swOff = Color(0xFF242424),
+    ringTrack = Color(0xFF242424),
 )
 
 /** The default palette. The theme always provides one explicitly. */

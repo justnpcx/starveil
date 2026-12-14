@@ -186,6 +186,22 @@ object StarveilType {
         fontFeatureSettings = "tnum",
     )
 
+    /** A doctor problem row's title: 16sp, between headline and body. */
+    val diagnosisTitle = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
+    )
+
+    /** A doctor problem row's explanation: 13sp, one quiet line. */
+    val diagnosisCause = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+    )
+
     /** A log line: the tech face at reading size. */
     val log = TextStyle(
         fontFamily = MonoFamily,

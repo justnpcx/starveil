@@ -1,0 +1,72 @@
+package com.justnpcx.starveil.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.justnpcx.starveil.R
+import com.justnpcx.starveil.core.ui.components.StarveilBackground
+import com.justnpcx.starveil.core.ui.components.StarveilButton
+import com.justnpcx.starveil.core.ui.components.StarveilStar
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
+
+/**
+ * First launch: one screen, one thing, at most two lines of copy.
+ *
+ * VPN consent is asked when the user connects, notification permission when the
+ * tunnel first needs its foreground notice, and battery optimisation in Keep
+ * alive — none of them are onboarding screens.
+ */
+@Composable
+fun WelcomeScreen(onStart: () -> Unit) {
+    StarveilBackground(showWash = true) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(StarveilSpacing.pageMargin),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            StarveilStar(size = StarveilSpacing.iconBed + StarveilSpacing.lg)
+            Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+            Text(
+                text = stringResource(R.string.welcome_title),
+                style = StarveilType.title,
+                color = StarveilColors.ink,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            Text(
+                text = stringResource(R.string.welcome_body),
+                style = StarveilType.body,
+                color = StarveilColors.ink2,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+            StarveilButton(
+                text = stringResource(R.string.welcome_start),
+                onClick = onStart,
+                confirm = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}

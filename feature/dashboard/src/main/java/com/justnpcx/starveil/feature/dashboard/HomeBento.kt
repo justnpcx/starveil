@@ -53,9 +53,11 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-/** The two tile rows' heights, fixed so a value never resizes the grid. */
-internal val BENTO_TALL = StarveilSpacing.tileHeight
-internal val BENTO_SHORT = StarveilSpacing.tileHeight
+/** The tile's three rows: every tile is label / value / sub, so a row's tiles
+ * share the same content-driven height without a fixed container height. */
+private val TILE_LABEL_ROW = StarveilSpacing.lg + StarveilSpacing.xxs
+private val TILE_VALUE_ROW = StarveilSpacing.xl + StarveilSpacing.xxs
+private val TILE_SUB_ROW = StarveilSpacing.xl
 
 /**
  * The traffic line, compact.
@@ -109,8 +111,8 @@ private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boo
                 maxLines = 1,
                 softWrap = false,
             )
-            // The label and the number are one group: exactly 8dp apart.
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            // The label sits tight against its number.
+            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             Text(
                 text = rate.value,
                 style = StarveilType.headline.copy(fontFeatureSettings = "tnum"),
@@ -121,7 +123,7 @@ private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boo
                     minFontSize = 10.sp,
                     maxFontSize = StarveilType.headline.fontSize,
                 ),
-                modifier = Modifier.widthIn(max = 76.dp),
+                modifier = Modifier.widthIn(max = StarveilSpacing.pillWidth + StarveilSpacing.md),
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.xxs))
             Text(
@@ -143,7 +145,10 @@ private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boo
     }
 }
 
-/** The tile face: one card, one idea, fixed height, no colour wash. */
+/**
+ * The tile face: one card, one idea, content-driven height (no fixed tile
+ * height), no colour wash. Row mates stretch to the tallest tile in the row.
+ */
 @Composable
 private fun Tile(
     modifier: Modifier,
@@ -151,12 +156,10 @@ private fun Tile(
     content: @Composable () -> Unit,
 ) {
     StarveilCard(modifier = modifier, onClick = onClick, tile = true) {
-        // Symmetric 16dp on all four sides: the top and bottom insets are the
-        // same number, and content is laid from the top rather than pushed
-        // down to the card's bottom edge.
+        // Symmetric 16dp on all four sides; content starts at the top.
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(
                     horizontal = StarveilSpacing.cardInset,
                     vertical = StarveilSpacing.cardInset,
@@ -174,7 +177,11 @@ private fun TileLabel(text: String, color: Color = StarveilColors.ink2) {
         style = StarveilType.label,
         color = color,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = 9.sp,
+            maxFontSize = StarveilType.label.fontSize,
+        ),
     )
 }
 
@@ -202,10 +209,13 @@ internal fun NodeTile(
     )
     Tile(modifier = modifier, onClick = onClick) {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Top,
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.height(TILE_LABEL_ROW),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TileLabel(stringResource(R.string.dashboard_current_node))
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
@@ -216,16 +226,11 @@ internal fun NodeTile(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // 4dp: title to the tile's main value. The scale is the 8pt grid
-            // the rest of the system uses; a value is not a new paragraph.
-            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                // The per-character allowance is measured at scale 1.0; a
-                // larger system font needs proportionally more room each.
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth().height(TILE_VALUE_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
                 val fontScale = LocalDensity.current.fontScale
-                // Relaxed allowance: 8.6dp per glyph rather than 9.6, so the
-                // tile keeps more characters; the middle cut gives the tail
-                // the larger share so the port and suffix survive.
                 val maxChars = (maxWidth.value / (8.6f * fontScale)).toInt().coerceAtLeast(4)
                 Text(
                     text = middleEllipsis(label, maxChars),
@@ -235,8 +240,12 @@ internal fun NodeTile(
                     overflow = TextOverflow.Clip,
                 )
             }
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            LatencyPill(health)
+            Box(
+                modifier = Modifier.fillMaxWidth().height(TILE_SUB_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                LatencyPill(health)
+            }
         }
     }
 }
@@ -302,15 +311,57 @@ internal fun UsageTile(
     }
     Tile(modifier = modifier) {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Top,
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
         ) {
-            TileLabel(stringResource(R.string.dashboard_tile_usage))
-            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-            when {
-                parts != null -> Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = parts.first,
+            Box(
+                modifier = Modifier.height(TILE_LABEL_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                TileLabel(stringResource(R.string.dashboard_tile_usage))
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().height(TILE_VALUE_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                when {
+                    parts != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = parts.first,
+                            style = StarveilType.numInline,
+                            color = StarveilColors.ink,
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = 10.sp,
+                                maxFontSize = StarveilType.numInline.fontSize,
+                            ),
+                        )
+                        Text(
+                            text = " " + parts.second,
+                            style = StarveilType.techSmall,
+                            color = StarveilColors.ink2,
+                            maxLines = 1,
+                        )
+                    }
+                    unlimited -> Text(
+                        text = stringResource(R.string.dashboard_usage_unlimited),
+                        style = StarveilType.numInline.copy(
+                            fontSize = StarveilType.numHero.fontSize,
+                            lineHeight = StarveilType.numInline.lineHeight,
+                        ),
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 10.sp,
+                            maxFontSize = StarveilType.numHero.fontSize,
+                        ),
+                    )
+                    else -> Text(
+                        text = todayUsed?.let {
+                            stringResource(R.string.dashboard_usage_today, formatBytes(it))
+                        } ?: stringResource(R.string.dashboard_usage_today_none),
                         style = StarveilType.numInline,
                         color = StarveilColors.ink,
                         maxLines = 1,
@@ -320,77 +371,40 @@ internal fun UsageTile(
                             maxFontSize = StarveilType.numInline.fontSize,
                         ),
                     )
-                    Text(
-                        text = " " + parts.second,
-                        style = StarveilType.techSmall,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        modifier = Modifier.padding(bottom = 3.dp),
-                    )
                 }
-                unlimited -> Text(
-                    text = stringResource(R.string.dashboard_usage_unlimited),
-                    // The single glyph carries the hero size; the line box
-                    // stays numInline's 26sp so every tile's main value has
-                    // the same height.
-                    style = StarveilType.numInline.copy(
-                        fontSize = StarveilType.numHero.fontSize,
-                        lineHeight = StarveilType.numInline.lineHeight,
-                    ),
-                    color = StarveilColors.ink,
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 10.sp,
-                        maxFontSize = StarveilType.numHero.fontSize,
-                    ),
-                )
-                else -> Text(
-                    // No header and no baseline yet: say that the reading is
-                    // missing. A bare dash is a value that looks measured.
-                    text = todayUsed?.let {
-                        stringResource(R.string.dashboard_usage_today, formatBytes(it))
-                    } ?: stringResource(R.string.dashboard_usage_today_none),
-                    style = StarveilType.numInline,
-                    color = StarveilColors.ink,
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 10.sp,
-                        maxFontSize = StarveilType.numInline.fontSize,
-                    ),
-                )
             }
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            Text(
-                text = when {
-                    hasQuota -> forecastLine(info, forecast)
-                    unlimited -> stringResource(R.string.dashboard_usage_unlimited_sub)
-                    else -> stringResource(R.string.dashboard_usage_no_quota)
-                },
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            // No quota means no bar: an empty track under "Unlimited" read as
-            // a full/empty meter for a plan that has no meter.
-            if (hasQuota) {
-                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .clip(CircleShape)
-                        .background(StarveilColors.sunken),
-                ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().height(TILE_SUB_ROW),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = when {
+                        hasQuota -> forecastLine(info, forecast)
+                        unlimited -> stringResource(R.string.dashboard_usage_unlimited_sub)
+                        else -> stringResource(R.string.dashboard_usage_no_quota)
+                    },
+                    style = StarveilType.labelSmall,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (hasQuota) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(progress)
+                            .fillMaxWidth()
                             .height(3.dp)
                             .clip(CircleShape)
-                            .background(StarveilColors.accent),
-                    )
+                            .background(StarveilColors.sunken),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress)
+                                .height(3.dp)
+                                .clip(CircleShape)
+                                .background(StarveilColors.accent),
+                        )
+                    }
                 }
             }
         }
@@ -454,35 +468,46 @@ internal fun SessionTile(
     val traffic = downlinkBytes + uplinkBytes
     Tile(modifier = modifier) {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Top,
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
         ) {
-            TileLabel(stringResource(R.string.dashboard_tile_session))
-            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-            Text(
-                text = formatSessionDuration(elapsed),
-                style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
-                color = if (connected) StarveilColors.ink else StarveilColors.ink2,
-                maxLines = 1,
-                softWrap = false,
-                // The clock must never clip: a large system font shrinks the
-                // number rather than cut the seconds off it.
-                autoSize = TextAutoSize.StepBased(
+            Box(
+                modifier = Modifier.height(TILE_LABEL_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                TileLabel(stringResource(R.string.dashboard_tile_session))
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().height(TILE_VALUE_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = formatSessionDuration(elapsed),
+                    style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
+                    color = if (connected) StarveilColors.ink else StarveilColors.ink2,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
                         minFontSize = 10.sp,
                         maxFontSize = StarveilType.numInline.fontSize,
                     ),
-            )
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            Text(
-                text = stringResource(
-                    R.string.dashboard_session_traffic,
-                    formatBytes(if (connected) traffic else 0L),
-                ),
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+                )
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().height(TILE_SUB_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.dashboard_session_traffic,
+                        formatBytes(if (connected) traffic else 0L),
+                    ),
+                    style = StarveilType.labelSmall,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -555,10 +580,13 @@ internal fun ExitTile(
         onClick = address?.let { full -> { onCopy(full) } },
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Top,
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.height(TILE_LABEL_ROW),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TileLabel(
                     text = stringResource(R.string.dashboard_exit_address),
                     color = StarveilColors.ink2,
@@ -573,12 +601,12 @@ internal fun ExitTile(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth().height(TILE_VALUE_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
                 val full = address ?: "—"
                 val font = ipFontSizeSp(full)
-                // Same allowance as the node name: the estimate is for scale
-                // 1.0, and the rendered text grows with the system font.
                 val charWidth = font * 0.62f * LocalDensity.current.fontScale
                 val maxChars = (maxWidth.value / charWidth).toInt().coerceAtLeast(4)
                 Text(
@@ -590,18 +618,22 @@ internal fun ExitTile(
                     overflow = TextOverflow.Clip,
                 )
             }
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            Text(
-                text = if (regionLabel == null) {
-                    freshness
-                } else {
-                    stringResource(R.string.dashboard_exit_meta, regionLabel, freshness)
-                },
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Box(
+                modifier = Modifier.fillMaxWidth().height(TILE_SUB_ROW),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = if (regionLabel == null) {
+                        freshness
+                    } else {
+                        stringResource(R.string.dashboard_exit_meta, regionLabel, freshness)
+                    },
+                    style = StarveilType.labelSmall,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

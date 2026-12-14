@@ -14,6 +14,14 @@ import java.time.format.DateTimeFormatter
  */
 internal object ConnectionsFormat {
 
+    /** App cell: label, else package name, else System — never a dash. */
+    fun appText(appLabel: String, appPackage: String, systemLabel: String): String =
+        appLabel.trim().ifBlank { appPackage.trim().ifBlank { systemLabel } }
+
+    /** Host cell: sniffed domain, else destination IP:port, else unknown. */
+    fun hostText(domain: String, destination: String, unknownLabel: String): String =
+        domain.trim().ifBlank { destination.trim().ifBlank { unknownLabel } }
+
     /**
      * The clock column: when the connection started, or a dash when the start
      * is not a fact.

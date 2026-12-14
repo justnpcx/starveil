@@ -55,7 +55,7 @@
     <string name="per_app_target_missing">已刪除的節點</string>
 
     <string name="backup_title">備份與還原</string>
-    <string name="backup_explainer">節點、群組和規則打成一個加密檔案。沒有口令就無法還原。</string>
+    <string name="backup_explainer">節點、分組與規則打包為一個加密檔案；沒有口令無法復原。</string>
     <string name="backup_export">匯出</string>
     <string name="backup_restore">還原</string>
     <string name="backup_export_title">設定口令</string>
@@ -82,9 +82,9 @@
     <!-- 开发者选项：本地 Clash 兼容 API，默认关闭 -->
     <string name="settings_developer_title">開發者選項</string>
     <string name="settings_subscription_proxy_title">透過隧道更新訂閱</string>
-    <string name="settings_subscription_proxy_desc">給本機網路到不了的訂閱位址用。需要先連上隧道；關閉時直接連線。</string>
+    <string name="settings_subscription_proxy_desc">用於目前網路無法直達的訂閱位址；需要通道已連線。</string>
     <string name="settings_local_api_title">本機 API</string>
-    <string name="settings_local_api_desc">相容 Clash；每個請求都要帶下方 Token。</string>
+    <string name="settings_local_api_desc">相容 Clash；每個請求都需要權杖。</string>
     <string name="settings_local_api_address">正在監聽 %1$s，其他裝置無法存取。</string>
     <string name="settings_local_api_copy">複製 Token</string>
     <string name="settings_local_api_reset">重設 Token</string>
@@ -121,7 +121,7 @@
 
 
     <string name="crash_reports_title">傳送崩潰報告</string>
-    <string name="crash_reports_desc">崩潰堆疊、應用版本、Android 版本和裝置型號。節點位址、連結、UUID 和金鑰在傳送前會被替換。關閉後不傳送任何內容。</string>
+    <string name="crash_reports_desc">堆疊、應用版本、Android 版本與裝置型號，敏感資訊已替換；關閉則不上報。</string>
 
     <string name="privacy_intro">Starveil 完全在本機執行。這一頁列出所有離開裝置的內容——包括你主動要求的，以及應用自己發起的少量檢查。</string>
     <string name="privacy_data_title">收集什麼</string>
@@ -163,7 +163,7 @@
     <string name="diagnostics_exit_probe_failed">出口探測失敗：%1$s（%2$s）</string>
     <string name="settings_dns_metrics_title">DNS 取樣</string>
     <string name="settings_group_reconnect">重連</string>
-    <string name="settings_group_reconnect_note">掉線時自動連到次佳節點。除非開啟「切換節點時中斷連線」，已開啟的連線會留在舊節點上。</string>
+    <string name="settings_group_reconnect_note">掉線時改用下一個最佳節點重連。</string>
     <string name="settings_group_dns">DNS</string>
     <string name="settings_group_privacy">隱私</string>
     <string name="settings_group_background">背景</string>
@@ -181,7 +181,7 @@
     <string name="rule_test_sets_label">規則包</string>
     <string name="rule_test_title">診斷自檢</string>
     <string name="rule_test_back">返回</string>
-    <string name="rule_test_intro">只測試已儲存的規則清單，不發起連線。</string>
+    <string name="rule_test_intro">只測試已儲存的規則清單；不含規則包與分應用路由。</string>
     <string name="rule_test_field">網域或位址</string>
     <string name="rule_test_input_placeholder">網域或位址——埠和路徑會被忽略</string>
     <string name="rule_test_hint">埠和路徑會被忽略</string>
@@ -213,6 +213,9 @@
     <string name="connections_status_open">進行中</string>
     <string name="connections_status_closed">已結束</string>
     <string name="connections_app_unknown">未知應用</string>
+    <string name="connections_unknown_value">未知</string>
+    <string name="connections_app_system">系統</string>
+    <string name="connections_unknown_destination">未知目標</string>
     <string name="connections_outcome_direct">直連</string>
     <string name="connections_outcome_proxy">代理</string>
     <string name="connections_outcome_block">阻斷</string>
@@ -254,7 +257,7 @@
 <string name="diagnostics_export_title">匯出診斷包</string>
     <string name="diagnostics_export_desc">版本、核心、DNS 統計、洩漏自檢與最近日誌，分享前先預覽</string>
     <string name="diagnostics_preview_title">診斷包預覽</string>
-    <string name="diagnostics_preview_note">只在本機生成。不含節點連結、密碼、Token、訂閱位址、節點伺服器位址與本機 API Token，也不會自動上傳。</string>
+    <string name="diagnostics_preview_note">在本機生成，已隱去敏感資訊，不會上傳。</string>
     <string name="diagnostics_preview_copy">複製診斷包</string>
     <string name="diagnostics_preview_cancel">取消</string>
 <string name="settings_dns_log_title">DNS 日誌</string>
@@ -290,7 +293,7 @@
     <string name="diagnostics_hits_reset_confirm_body">所有計數歸零，統計視窗從現在重新開始。</string>
     <string name="diagnostics_hits_summary">命中最多 %1$s · %2$d 次</string>
     <string name="diagnostics_hits_summary_empty">尚無命中紀錄</string>
-    <string name="diagnostics_hits_scope">只統計本應用程式執行期間看到的連線，不記錄目標位址。</string>
+    <string name="diagnostics_hits_scope">僅統計本應用程式執行期間的連線；不記錄目標位址。</string>
 
     <!-- CD-2：切換目標時打斷既有連線。 -->
     <string name="settings_interrupt_title">切換節點時打斷既有連線</string>
@@ -300,8 +303,14 @@
     <string name="doctor_title">診斷醫生</string>
     <string name="doctor_body">檢查時鐘與網路中會打斷隧道的問題。</string>
     <string name="doctor_status_idle">尚未檢查</string>
-    <string name="doctor_status_issue_one">1 項問題</string>
-    <string name="doctor_status_issues">%1$d 項問題</string>
+    <string name="doctor_status_issue_one">發現 1 項問題</string>
+    <string name="doctor_status_issues">發現 %1$d 項問題</string>
+    <string name="doctor_action_fix">修復</string>
+    <string name="doctor_action_open">開啟</string>
+    <string name="doctor_normal_checks">正常項（%1$d）</string>
+    <string name="doctor_leak_title">洩漏檢查未通過</string>
+    <string name="doctor_chain_title">鏈式節點不可用</string>
+    <string name="doctor_exit_probe_title">出口探測失敗</string>
     <string name="doctor_run">開始檢查</string>
     <string name="doctor_running">檢查中…</string>
     <string name="doctor_clean">未發現問題。</string>
@@ -374,7 +383,7 @@
     <string name="diagnostics_hits_less">收合未命中與未對應</string>
 
     <string name="services_title">服務可用性</string>
-    <string name="services_body">檢查常用服務能否經目前路由存取。僅手動觸發：會消耗少量流量。</string>
+    <string name="services_body">檢查常用服務能否經目前線路回應；僅手動觸發。</string>
     <string name="services_run">檢查服務</string>
     <string name="services_running">檢查中…</string>
     <string name="services_ready">已連線——可開始檢測</string>

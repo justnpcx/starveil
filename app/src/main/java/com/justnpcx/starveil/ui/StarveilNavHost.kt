@@ -1,6 +1,9 @@
 package com.justnpcx.starveil.ui
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
@@ -19,6 +22,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -144,6 +148,10 @@ fun StarveilNavHost(
         descriptors.firstOrNull { it.type == type }?.editorRoute ?: Destination.PROFILES.route
     }
 
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { /* the tunnel runs either way; the notice is the only thing gated */ }
+
     val consentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -153,12 +161,27 @@ fun StarveilNavHost(
         pendingConnect = null
     }
 
+    // On-demand permissions: VPN consent is asked when connecting, and the
+    // notification permission only when the tunnel first needs its foreground
+    // notice (Android 13+). Neither is an onboarding screen.
     val requestVpnConsent: (onGranted: () -> Unit) -> Unit = { onGranted ->
+        val proceed = {
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            onGranted()
+        }
         val intent = vpnConsent.consentIntent()
         if (intent == null) {
-            onGranted() // consent already held
+            proceed() // consent already held
         } else {
-            pendingConnect = onGranted
+            pendingConnect = proceed
             consentLauncher.launch(intent)
         }
     }

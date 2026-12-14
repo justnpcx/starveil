@@ -84,7 +84,7 @@ fun ChainProxySheet(
                 },
                 style = StarveilType.tech,
                 color = StarveilColors.ink,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,

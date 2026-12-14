@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +23,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -92,7 +95,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -375,6 +380,7 @@ fun RulesScreen(
  * user-supplied sources it will need a screen — the entry point is already a
  * single callback, so that is where it changes.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RuleMarketDialog(
     packs: List<RulePack>,
@@ -383,77 +389,110 @@ private fun RuleMarketDialog(
     onToggle: (String, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-            containerColor = StarveilColors.card,
-            shape = StarveilShapes.dialog,
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.rules_market_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
-            ) {
+        sheetState = sheetState,
+        containerColor = StarveilColors.card,
+        shape = StarveilShapes.sheet,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+        ) {
+            Text(
+                text = stringResource(R.string.rules_market_title),
+                style = StarveilType.headline,
+                color = StarveilColors.ink,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.lg,
+                ),
+            )
+            Text(
+                text = stringResource(R.string.rules_market_desc),
+                style = StarveilType.label,
+                color = StarveilColors.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.xs,
+                ),
+            )
+            if (failure != null) {
                 Text(
-                    text = stringResource(R.string.rules_market_desc),
+                    text = stringResource(
+                        R.string.rules_market_failed,
+                        packTitle(LocalContext.current, failure.id),
+                    ),
                     style = StarveilType.label,
-                    color = StarveilColors.ink2,
+                    color = StarveilColors.errText,
+                    modifier = Modifier.padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.sm,
+                    ),
                 )
-                if (failure != null) {
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            packs.forEach { pack ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(StarveilSpacing.rowHeight)
+                        .clickable(role = Role.Switch) {
+                            onToggle(pack.id, pack.id !in subscribed)
+                        }
+                        .padding(horizontal = StarveilSpacing.pageMargin),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = packTitle(LocalContext.current, pack.id),
+                        style = StarveilType.headline,
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                     Text(
                         text = stringResource(
-                            R.string.rules_market_failed,
-                            packTitle(LocalContext.current, failure.id),
+                            if (pack.action == RulePackAction.REJECT) {
+                                R.string.rules_pack_action_reject
+                            } else {
+                                R.string.rules_pack_action_proxy
+                            },
                         ),
-                        style = StarveilType.label,
-                        color = StarveilColors.errText,
+                        style = StarveilType.techSmall,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    StarveilSwitch(
+                        checked = pack.id in subscribed,
+                        onCheckedChange = { onToggle(pack.id, it) },
                     )
                 }
-                packs.forEach { pack ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(StarveilSpacing.rowHeight)
-                            .clickable(role = Role.Switch) {
-                                onToggle(pack.id, pack.id !in subscribed)
-                            }
-                            .padding(vertical = StarveilSpacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = packTitle(LocalContext.current, pack.id),
-                            style = StarveilType.headline,
-                            color = StarveilColors.ink,
-                            modifier = Modifier.weight(1f),
-                        )
-                        // What the pack does, not just its name: a reject pack
-                        // blocks, a proxy pack sends through the tunnel. The
-                        // market is a detail layer, so the effect belongs here.
-                        Text(
-                            text = stringResource(
-                                if (pack.action == RulePackAction.REJECT) {
-                                    R.string.rules_pack_action_reject
-                                } else {
-                                    R.string.rules_pack_action_proxy
-                                },
-                            ),
-                            style = StarveilType.techSmall,
-                            color = StarveilColors.ink2,
-                        )
-                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                        StarveilSwitch(
-                            checked = pack.id in subscribed,
-                            onCheckedChange = { onToggle(pack.id, it) },
-                        )
-                    }
+            }
+            // Close sits 16dp under the last switch row.
+            Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = StarveilSpacing.pageMargin),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StarveilTextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.rules_market_close))
                 }
             }
-        },
-        confirmButton = {
-            StarveilTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.rules_market_close))
-            }
-        },
-    )
+            Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+        }
+    }
 }
 
 /** The pack's name, or its id when a newer build subscribed to something this one does not know. */
@@ -488,102 +527,95 @@ private fun RuleRow(
     highlighted: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(StarveilSpacing.rowHeight)
-                .background(if (highlighted) StarveilColors.selBg else Color.Transparent)
-                .combinedClickable(
-                    role = Role.Button,
-                    onClick = onEdit,
-                    onLongClick = { menuOpen = true },
-                )
-                .padding(start = StarveilSpacing.lg, end = StarveilSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.rowHeight)
+            .background(if (highlighted) StarveilColors.selBg else Color.Transparent)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onEdit,
+                onLongClick = { menuOpen = true },
+            )
+            .padding(start = StarveilSpacing.lg, end = StarveilSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "#$position",
+            style = StarveilType.tech,
+            color = StarveilColors.ink2,
+            modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
+        )
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "#$position",
-                style = StarveilType.tech,
+                text = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value,
+                style = StarveilType.headline,
+                color = StarveilColors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+            Text(
+                text = actionLabel(rule.action) + " " +
+                    stringResource(R.string.rules_hits_suffix, hits),
+                style = StarveilType.label,
                 color = StarveilColors.ink2,
-                modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value,
-                    style = StarveilType.headline,
-                    color = StarveilColors.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
-                Text(
-                    // The count rides on the action line rather than a row of
-                    // its own: it qualifies the action, and a fourth line
-                    // would make this row taller than every other row.
-                    text = actionLabel(rule.action) + " " +
-                        stringResource(R.string.rules_hits_suffix, hits),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            // Fixed action column left of the switch; the switch stays on the
-            // card's right edge so every switch in a card is one straight line.
-            Box(
-                modifier = Modifier.width(StarveilSpacing.touchTarget),
-                contentAlignment = Alignment.Center,
-            ) {
-                StarveilIconAction(
-                    icon = StarveilIcons.More,
-                    contentDescription = stringResource(R.string.rules_actions),
-                    onClick = { menuOpen = true },
-                    tint = StarveilColors.ink2,
-                )
-            }
-            StarveilSwitch(checked = rule.enabled, onCheckedChange = onToggle)
-        }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.rules_edit)) },
-                onClick = {
-                    menuOpen = false
-                    onEdit()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.rules_move_top)) },
-                enabled = canMoveUp,
-                onClick = {
-                    menuOpen = false
-                    onMoveTop()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.rules_move_bottom)) },
-                enabled = canMoveDown,
-                onClick = {
-                    menuOpen = false
-                    onMoveBottom()
-                },
-            )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.rules_delete),
-                        color = StarveilColors.errText,
-                    )
-                },
-                onClick = {
-                    menuOpen = false
-                    onDelete()
-                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+        // The menu anchors to the ⋮ box only, opening under it right-aligned.
+        Box(
+            modifier = Modifier.width(StarveilSpacing.touchTarget),
+            contentAlignment = Alignment.Center,
+        ) {
+            StarveilIconAction(
+                icon = StarveilIcons.More,
+                contentDescription = stringResource(R.string.rules_actions),
+                onClick = { menuOpen = true },
+                tint = StarveilColors.ink2,
+            )
+            StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rules_edit)) },
+                    onClick = {
+                        menuOpen = false
+                        onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rules_move_top)) },
+                    enabled = canMoveUp,
+                    onClick = {
+                        menuOpen = false
+                        onMoveTop()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rules_move_bottom)) },
+                    enabled = canMoveDown,
+                    onClick = {
+                        menuOpen = false
+                        onMoveBottom()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.rules_delete),
+                            color = StarveilColors.errText,
+                        )
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    },
+                )
+            }
+        }
+        StarveilSwitch(checked = rule.enabled, onCheckedChange = onToggle)
     }
 }
-
 
 /** How wide the "there is more" fade is at the end of a scrolling row. */
 /**
@@ -1182,93 +1214,90 @@ private fun SiteLockItem(
         it.name == lock.nodeName && it.server == lock.nodeServer && it.port == lock.nodePort
     } ?: profiles.firstOrNull { it.server == lock.nodeServer && it.port == lock.nodePort }
     val flag = CountryFlags.flag(profile?.country)
-    Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.xs,
-                    top = StarveilSpacing.sm,
-                    bottom = StarveilSpacing.sm,
-                ),
-            verticalAlignment = Alignment.Top,
-        ) {
-            LockBadge()
-            Spacer(modifier = Modifier.width(StarveilSpacing.md))
-            Column(modifier = Modifier.weight(1f)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-                ) {
-                    val targets = if (lock.domainSuffixes.isNotEmpty()) {
-                        lock.domainSuffixes
-                    } else {
-                        lock.addressRanges.take(1)
-                    }
-                    targets.forEach { target -> DomainChip(target) }
-                    if (lock.addressRanges.isNotEmpty() && lock.domainSuffixes.isNotEmpty()) {
-                        DomainChip(
-                            stringResource(R.string.site_lock_ranges, lock.addressRanges.size),
-                        )
-                    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = StarveilSpacing.lg,
+                end = StarveilSpacing.xs,
+                top = StarveilSpacing.sm,
+                bottom = StarveilSpacing.sm,
+            ),
+        verticalAlignment = Alignment.Top,
+    ) {
+        LockBadge()
+        Spacer(modifier = Modifier.width(StarveilSpacing.md))
+        Column(modifier = Modifier.weight(1f)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+            ) {
+                val targets = if (lock.domainSuffixes.isNotEmpty()) {
+                    lock.domainSuffixes
+                } else {
+                    lock.addressRanges.take(1)
                 }
-                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.site_lock_node),
-                        style = StarveilType.techSmall,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                    )
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    NodePill(
-                        flag = flag,
-                        text = if (row.available) {
-                            lock.nodeName
-                        } else {
-                            stringResource(R.string.site_lock_invalid, lock.nodeName)
-                        },
-                        available = row.available,
+                targets.forEach { target -> DomainChip(target) }
+                if (lock.addressRanges.isNotEmpty() && lock.domainSuffixes.isNotEmpty()) {
+                    DomainChip(
+                        stringResource(R.string.site_lock_ranges, lock.addressRanges.size),
                     )
                 }
             }
-            Box(
-                modifier = Modifier.width(StarveilSpacing.touchTarget),
-                contentAlignment = Alignment.Center,
-            ) {
-                StarveilIconAction(
-                    icon = StarveilIcons.More,
-                    contentDescription = stringResource(R.string.site_lock_actions),
-                    onClick = { menuOpen = true },
-                    tint = StarveilColors.ink2,
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.site_lock_node),
+                    style = StarveilType.techSmall,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                NodePill(
+                    flag = flag,
+                    text = if (row.available) {
+                        lock.nodeName
+                    } else {
+                        stringResource(R.string.site_lock_invalid, lock.nodeName)
+                    },
+                    available = row.available,
                 )
             }
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.site_lock_edit)) },
-                onClick = {
-                    menuOpen = false
-                    onEdit()
-                },
+        Box(
+            modifier = Modifier.width(StarveilSpacing.touchTarget),
+            contentAlignment = Alignment.Center,
+        ) {
+            StarveilIconAction(
+                icon = StarveilIcons.More,
+                contentDescription = stringResource(R.string.site_lock_actions),
+                onClick = { menuOpen = true },
+                tint = StarveilColors.ink2,
             )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.site_lock_delete),
-                        color = StarveilColors.errText,
-                    )
-                },
-                onClick = {
-                    menuOpen = false
-                    onRemove()
-                },
-            )
+            StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.site_lock_edit)) },
+                    onClick = {
+                        menuOpen = false
+                        onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.site_lock_delete),
+                            color = StarveilColors.errText,
+                        )
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onRemove()
+                    },
+                )
+            }
         }
     }
 }
-
 @Composable
 private fun DomainChip(text: String) {
     Surface(shape = CircleShape, color = StarveilColors.segBg) {
@@ -1351,95 +1380,118 @@ private fun NewSiteLockDialog(
     val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
     val invalid = parsed.isNotEmpty() && normalized.size != parsed.size
     val duplicate = normalized.any { it in existingDomains }
+    // The list's own caption row plus the search field (over 8 nodes) are part
+    // of its height; omitting them clipped the last node row by 26dp.
+    val listChrome = StarveilSpacing.sm + StarveilSpacing.xxs + StarveilSpacing.lg +
+        if (profiles.size > 8) StarveilSpacing.rowHeight + StarveilSpacing.xs else StarveilSpacing.none
+    val listHeight = StarveilSpacing.rowHeight * profiles.size.coerceIn(1, 4) + listChrome
 
-    AlertDialog(
-        containerColor = StarveilColors.card,
-        shape = StarveilShapes.dialog,
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.site_lock_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        properties = DialogProperties(usePlatformDefaultWidth = true),
+    ) {
+        Surface(
+            shape = StarveilShapes.dialog,
+            color = StarveilColors.card,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(StarveilSpacing.xl),
+            ) {
                 Text(
-                    text = stringResource(R.string.site_lock_domains_hint),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
+                    text = stringResource(R.string.site_lock_title),
+                    style = StarveilType.title,
+                    color = StarveilColors.ink,
                 )
-                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                // One tap fills in a service's whole set: its name suffixes
-                // and the address ranges published for it. The text field
-                // stays editable, so a preset is a starting point rather than
-                // a closed list.
-                Text(
-                    text = stringResource(R.string.site_lock_presets),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-                androidx.compose.foundation.layout.FlowRow(
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = StarveilSpacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
                 ) {
-                    com.justnpcx.starveil.core.model.SiteLockPresets.ALL.forEach { preset ->
-                        StarveilChip(
-                            label = preset.label,
-                            selected = preset.targets.all { it in normalized },
-                            onClick = {
-                                domains = (parsed + preset.targets)
-                                    .distinct()
-                                    .joinToString(", ")
-                            },
+                    Text(
+                        text = stringResource(R.string.site_lock_presets),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(vertical = StarveilSpacing.xs),
+                        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    ) {
+                        com.justnpcx.starveil.core.model.SiteLockPresets.ALL.forEach { preset ->
+                            StarveilChip(
+                                label = preset.label,
+                                selected = preset.targets.all { it in normalized },
+                                onClick = {
+                                    domains = (parsed + preset.targets)
+                                        .distinct()
+                                        .joinToString(", ")
+                                },
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    StarveilTextField(
+                        value = domains,
+                        onValueChange = { domains = it },
+                        label = null,
+                        placeholder = stringResource(R.string.site_lock_domains_placeholder),
+                        singleLine = false,
+                        minLines = 3,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (invalid || duplicate) {
+                        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                        Text(
+                            text = stringResource(
+                                if (invalid) R.string.site_lock_invalid_target
+                                else R.string.site_lock_duplicate,
+                            ),
+                            style = StarveilType.label,
+                            color = StarveilColors.errText,
                         )
                     }
-                }
-                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                OutlinedTextField(
-                    value = domains,
-                    onValueChange = { domains = it },
-                    singleLine = false,
-                    minLines = 2,
-                    label = { Text(stringResource(R.string.site_lock_domains)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (invalid || duplicate) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
                     Text(
-                        text = stringResource(
-                            if (invalid) R.string.site_lock_invalid_target
-                            else R.string.site_lock_duplicate,
-                        ),
+                        text = stringResource(R.string.site_lock_node),
                         style = StarveilType.label,
-                        color = StarveilColors.errText,
+                        color = StarveilColors.ink2,
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    NodeChoiceList(
+                        profiles = profiles,
+                        isSelected = { it.id == selected?.id },
+                        onSelect = { selected = it },
+                        searchLabel = stringResource(R.string.site_lock_node_search),
+                        emptyText = stringResource(R.string.site_lock_node_empty),
+                        height = listHeight,
+                        trailing = { _, isSelected ->
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = StarveilIcons.Check,
+                                    contentDescription = null,
+                                    tint = StarveilColors.accent,
+                                    modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+                                )
+                            }
+                        },
                     )
                 }
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                Text(
-                    text = stringResource(R.string.site_lock_node),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-                // One searchable list for every "which node?" in the app; the
-                // local copy cut the list at eight and had no filter.
-                NodeChoiceList(
-                    profiles = profiles,
-                    isSelected = { it.id == selected?.id },
-                    onSelect = { selected = it },
-                    searchLabel = stringResource(R.string.site_lock_node_search),
-                    emptyText = stringResource(R.string.site_lock_node_empty),
+                // Actions sit directly under the content, 16dp below it.
+                Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+                StarveilDialogActions(
+                    confirmLabel = stringResource(R.string.rules_save),
+                    onConfirm = { selected?.let { onSave(normalized, it) } },
+                    confirmEnabled = normalized.isNotEmpty() && !invalid && !duplicate && selected != null,
+                    dismissLabel = stringResource(R.string.rules_cancel),
+                    onDismiss = onDismiss,
                 )
             }
-        },
-        confirmButton = {
-            StarveilTextButton(
-                onClick = { selected?.let { onSave(normalized, it) } },
-                enabled = normalized.isNotEmpty() && !invalid && !duplicate && selected != null,
-            ) {
-                Text(stringResource(R.string.rules_save))
-            }
-        },
-        dismissButton = {
-            StarveilTextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) }
-        },
-    )
+        }
+    }
 }

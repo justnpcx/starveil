@@ -39,6 +39,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import androidx.compose.foundation.Image
@@ -464,7 +465,7 @@ fun ProfilesScreen(
                     contentDescription = stringResource(R.string.profiles_group_actions),
                     onClick = { showGroupMenu = true },
                 )
-                DropdownMenu(
+                StarveilMoreMenu(
                     expanded = showGroupMenu,
                     onDismissRequest = { showGroupMenu = false },
                 ) {

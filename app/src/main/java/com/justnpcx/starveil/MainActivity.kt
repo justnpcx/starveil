@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
@@ -31,6 +32,7 @@ import com.justnpcx.starveil.core.probe.NodeLatencyTester
 import com.justnpcx.starveil.deeplink.DeepLinkInbox
 import com.justnpcx.starveil.ui.StarveilNavHost
 import com.justnpcx.starveil.ui.StarveilShell
+import com.justnpcx.starveil.ui.WelcomeScreen
 import com.justnpcx.starveil.core.ui.snackbar.UndoSnackbarHost
 import com.justnpcx.starveil.ui.AppUndoBus
 import dagger.hilt.android.AndroidEntryPoint
@@ -101,6 +103,8 @@ class MainActivity : AppCompatActivity() {
                 .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val pureBlack by preferences.pureBlack
                 .collectAsStateWithLifecycle(initialValue = false)
+            val welcomeSeen by preferences.welcomeSeen
+                .collectAsStateWithLifecycle(initialValue = false)
             val systemDark = isSystemInDarkTheme()
             val dark = when (themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -126,7 +130,13 @@ class MainActivity : AppCompatActivity() {
 
             val navController = rememberNavController()
             val snackbarHostState = remember { SnackbarHostState() }
+            val scope = rememberCoroutineScope()
             StarveilTheme(darkTheme = dark, pureBlack = pureBlack) {
+                if (!welcomeSeen) {
+                    WelcomeScreen(onStart = {
+                        scope.launch { preferences.markWelcomeSeen() }
+                    })
+                } else {
                     StarveilShell(
                         navController = navController,
                         snackbarHost = {
@@ -147,6 +157,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                 }
+            }
         }
     }
 

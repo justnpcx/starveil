@@ -309,17 +309,13 @@ fun DashboardScreen(
                     auto = state.selectionMode == NodeSelectionMode.AUTO,
                     health = state.health,
                     onClick = { pickerOpen = true },
-                    modifier = Modifier
-                        .weight(2f)
-                        .height(BENTO_TALL),
+                    modifier = Modifier.weight(2f),
                 )
                 UsageTile(
                     info = state.subscriptionUsage,
                     forecast = state.forecast,
                     todayUsed = state.todayUsedBytes,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(BENTO_TALL),
+                    modifier = Modifier.weight(1f),
                 )
             }
 
@@ -335,9 +331,7 @@ fun DashboardScreen(
                     startedAt = state.sessionStartedAt,
                     downlinkBytes = state.stats.downlinkBytes,
                     uplinkBytes = state.stats.uplinkBytes,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(BENTO_SHORT),
+                    modifier = Modifier.weight(1f),
                 )
                 ExitTile(
                     state = state,
@@ -358,9 +352,7 @@ fun DashboardScreen(
                             )
                         }
                     },
-                    modifier = Modifier
-                        .weight(2f)
-                        .height(BENTO_SHORT),
+                    modifier = Modifier.weight(2f),
                 )
             }
 

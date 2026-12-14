@@ -98,6 +98,12 @@ private val LEGACY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
 interface PreferencesRepository {
     val autoReconnect: Flow<Boolean>
 
+    /** Whether the one-screen welcome has been dismissed. */
+    val welcomeSeen: Flow<Boolean>
+        get() = kotlinx.coroutines.flow.flowOf(true)
+
+    suspend fun markWelcomeSeen() = Unit
+
     /**
      * When the tunnel drops, switch to the next-best node rather than retrying
      * the one that just failed.
@@ -490,6 +496,15 @@ class DataStorePreferencesRepository @Inject constructor(
         val PURE_BLACK = booleanPreferencesKey("pure_black")
         val NODE_SELECTION_MODE = stringPreferencesKey("node_selection_mode")
         val CLIPBOARD_OFFER_HASH = stringPreferencesKey("clipboard_offer_hash")
+        val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")
+    }
+
+    override val welcomeSeen: Flow<Boolean> = dataStore.data
+        .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
+        .map { prefs -> prefs[Keys.WELCOME_SEEN] ?: false }
+
+    override suspend fun markWelcomeSeen() {
+        dataStore.edit { it[Keys.WELCOME_SEEN] = true }
     }
 
     override val autoReconnect: Flow<Boolean> = dataStore.data

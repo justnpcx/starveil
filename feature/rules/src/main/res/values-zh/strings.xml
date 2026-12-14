@@ -146,6 +146,7 @@
     <string name="scenes_any_wifi">任意 Wi-Fi</string>
     <string name="scenes_ssid_unavailable">读取 Wi-Fi 名称需要位置权限。没有它，Wi-Fi 场景只能匹配「任意 Wi-Fi」。</string>
     <string name="scenes_ssids">Wi-Fi 名称</string>
+    <string name="scenes_ssids_placeholder">Wi-Fi 名称——用逗号分隔；留空表示任意 Wi-Fi</string>
     <string name="scenes_ssids_hint">用逗号分隔。留空表示任意 Wi-Fi。</string>
     <string name="scenes_preset">路由预设</string>
     <string name="scenes_target">节点</string>
@@ -154,7 +155,7 @@
     <string name="scenes_target_empty">没有匹配的节点。</string>
     <string name="scenes_save">保存</string>
     <string name="scenes_permission_title">读取 Wi-Fi 名称需要位置权限</string>
-    <string name="scenes_permission_body">仅用于识别你当前连接的 Wi-Fi 名称，供场景匹配。不记录、不上传，也不采集位置轨迹。拒绝后场景仍可按移动数据或「任意 Wi-Fi」触发。</string>
+    <string name="scenes_permission_body">仅用于读取当前 Wi-Fi 名称以匹配场景；不记录，也不上传。</string>
     <string name="scenes_permission_grant">允许</string>
 <string name="scenes_empty_example">连上家里 Wi-Fi → 绕过中国大陆</string>
     <string name="scenes_empty_action">新建第一个场景</string>
@@ -181,6 +182,7 @@
     <string name="site_lock_add">添加锁定</string>
     <string name="site_lock_empty">还没有锁定。锁定会让站点固定走某个节点，即使处于直连模式。</string>
     <string name="site_lock_domains">域名</string>
+    <string name="site_lock_domains_placeholder">域名——每行一个，或用逗号分隔</string>
     <string name="site_lock_domains_hint">每行一个，或用逗号分隔</string>
     <string name="site_lock_node">节点</string>
     <string name="site_lock_invalid_target">不是域名或 CIDR——不能只锁一个 IP</string>

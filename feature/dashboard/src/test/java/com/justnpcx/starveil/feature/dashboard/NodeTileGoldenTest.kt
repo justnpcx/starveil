@@ -55,7 +55,7 @@ class NodeTileGoldenTest {
         )
         rule.setContent {
             StarveilTheme {
-                Box(modifier = Modifier.fillMaxWidth().height(StarveilSpacing.tileHeight)) {
+                Box(modifier = Modifier.fillMaxWidth().height(StarveilSpacing.rowHeight * 2)) {
                     NodeTile(
                         name = "🇺🇸 Tokyo-01",
                         health = health,

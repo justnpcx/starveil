@@ -99,4 +99,7 @@
     <string name="scene_applied_title">Scene applied</string>
     <string name="scene_applied_body">%1$s: switched to %2$s.</string>
 
+    <string name="welcome_title">Welcome to Starveil</string>
+    <string name="welcome_body">One node, one tap, nothing leaves this device.</string>
+    <string name="welcome_start">Get started</string>
 </resources>
