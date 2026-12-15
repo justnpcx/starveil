@@ -31,6 +31,11 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   and IPv6 middle-ellipsis states; the two-part node-name tail test remains in
   `HomeBentoTest`.
 
+### Verification
+
+- `starveil-v1.0.2-armeabi-v7a.apk` installed and launched on Fire TV
+  (Android 11 / API 30): `versionName=1.0.2`, `versionCode=10002`, no crash.
+
 ## [1.0.1] — 2026-12-15
 
 ### Changed — O round final revisions
