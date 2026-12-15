@@ -261,7 +261,7 @@ fun RulesScreen(
                         StarveilCard {
                             state.rules.forEachIndexed { index, rule ->
                                 if (index > 0) {
-                                    StarveilDivider(startInset = StarveilSpacing.lg)
+                                    StarveilDivider(startInset = StarveilSpacing.cardInset)
                                 }
                                 key(rule.id) {
                                     RuleRow(
@@ -279,7 +279,7 @@ fun RulesScreen(
                                     )
                                 }
                             }
-                            StarveilDivider(startInset = StarveilSpacing.lg)
+                            StarveilDivider(startInset = StarveilSpacing.cardInset)
                             FallbackRow(
                                 position = state.rules.size + 1,
                                 action = state.fallbackAction(),
@@ -537,7 +537,7 @@ private fun RuleRow(
                 onClick = onEdit,
                 onLongClick = { menuOpen = true },
             )
-            .padding(start = StarveilSpacing.lg, end = StarveilSpacing.md),
+            .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -631,7 +631,7 @@ private fun FallbackRow(position: Int, action: RuleAction) {
             .fillMaxWidth()
             .height(StarveilSpacing.rowHeight)
             .padding(
-                start = StarveilSpacing.lg,
+                start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.md,
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -753,7 +753,7 @@ private fun RulesLoadingState() {
         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
     ) {
         StarveilCard {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+            Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                 StarveilSkeletonBlock(alpha, Modifier.width(120.dp).height(14.dp))
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
@@ -762,14 +762,14 @@ private fun RulesLoadingState() {
             }
         }
         StarveilCard {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+            Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                 StarveilSkeletonBlock(alpha, Modifier.width(90.dp).height(14.dp))
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(36.dp))
             }
         }
         StarveilCard {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+            Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                 StarveilSkeletonBlock(alpha, Modifier.width(140.dp).height(14.dp))
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(72.dp))
@@ -793,8 +793,8 @@ private fun ModeCard(
                 style = StarveilType.label,
                 color = StarveilColors.errText,
                 modifier = Modifier.padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.cardInset,
                     top = StarveilSpacing.md,
                 ),
             )
@@ -852,12 +852,12 @@ private fun RuleSetsCard(
                 color = StarveilColors.errText,
                 modifier = Modifier.padding(
                     start = TEXT_COLUMN_INSET,
-                    end = StarveilSpacing.lg,
+                    end = StarveilSpacing.cardInset,
                     bottom = StarveilSpacing.md,
                 ),
             )
         }
-        StarveilDivider(startInset = StarveilSpacing.lg)
+        StarveilDivider(startInset = StarveilSpacing.cardInset)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -866,7 +866,7 @@ private fun RuleSetsCard(
                 // only place a finger may land.
                 .clickable(role = Role.Switch) { onToggleAds(!blockAds) }
                 .padding(
-                    start = StarveilSpacing.lg,
+                    start = StarveilSpacing.cardInset,
                     end = StarveilSpacing.md,
                 ),
             verticalAlignment = Alignment.CenterVertically,
@@ -924,13 +924,13 @@ private fun MoreCard(
             value = subscribedPacks.size.toString(),
             onClick = onOpenMarket,
         )
-        StarveilDivider(startInset = StarveilSpacing.lg)
+        StarveilDivider(startInset = StarveilSpacing.cardInset)
         StarveilEntryRow(
             title = stringResource(R.string.rules_per_app_title),
             value = perAppRoutes.toString(),
             onClick = onOpenPerApp,
         )
-        StarveilDivider(startInset = StarveilSpacing.lg)
+        StarveilDivider(startInset = StarveilSpacing.cardInset)
         StarveilEntryRow(
             title = stringResource(R.string.rules_effective_count_title),
             value = (systemRules + userRules).toString(),
@@ -953,7 +953,7 @@ private fun GroupFootnote(text: String) {
         style = StarveilType.tech,
         color = StarveilColors.ink2,
         modifier = Modifier.padding(
-            start = StarveilSpacing.lg,
+            start = StarveilSpacing.cardInset,
             end = StarveilSpacing.md,
             top = StarveilSpacing.xs,
             bottom = StarveilSpacing.md,
@@ -983,8 +983,8 @@ private fun PresetRow(
             )
             .height(StarveilSpacing.rowHeight)
             .padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
+                start = StarveilSpacing.cardInset,
+                end = StarveilSpacing.cardInset,
                 top = StarveilSpacing.xs,
                 bottom = StarveilSpacing.xs,
             ),
@@ -1090,7 +1090,7 @@ private fun RuleSetVersionRow(
             .fillMaxWidth()
             .height(StarveilSpacing.rowHeight)
             .padding(
-                start = StarveilSpacing.lg,
+                start = StarveilSpacing.cardInset,
                 // 8dp here plus the action's own 4dp puts the label's right
                 // edge on the switches' 12dp, so the card has one right edge.
                 end = StarveilSpacing.sm,
@@ -1145,8 +1145,8 @@ private fun SiteLocksCard(
                 style = StarveilType.tech,
                 color = StarveilColors.accent,
                 modifier = Modifier.padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.cardInset,
                     top = StarveilSpacing.sm,
                 ),
             )
@@ -1156,7 +1156,7 @@ private fun SiteLocksCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(StarveilSpacing.lg),
+                    .padding(StarveilSpacing.cardInset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LockBadge()
@@ -1170,7 +1170,7 @@ private fun SiteLocksCard(
             }
         } else {
             ui.rows.forEachIndexed { index, row ->
-                if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                 SiteLockItem(
                     row = row,
                     profiles = ui.profiles,
@@ -1218,7 +1218,7 @@ private fun SiteLockItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = StarveilSpacing.lg,
+                start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.xs,
                 top = StarveilSpacing.sm,
                 bottom = StarveilSpacing.sm,
@@ -1380,10 +1380,13 @@ private fun NewSiteLockDialog(
     val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
     val invalid = parsed.isNotEmpty() && normalized.size != parsed.size
     val duplicate = normalized.any { it in existingDomains }
-    // The list's own caption row plus the search field (over 8 nodes) are part
-    // of its height; omitting them clipped the last node row by 26dp.
-    val listChrome = StarveilSpacing.sm + StarveilSpacing.xxs + StarveilSpacing.lg +
-        if (profiles.size > 8) StarveilSpacing.rowHeight + StarveilSpacing.xs else StarveilSpacing.none
+    // The plain list has no section caption; only the search field (over 8
+    // nodes) adds chrome. The dialog is content-height, so no extra air.
+    val listChrome = if (profiles.size > 8) {
+        StarveilSpacing.rowHeight + StarveilSpacing.xs
+    } else {
+        StarveilSpacing.none
+    }
     val listHeight = StarveilSpacing.rowHeight * profiles.size.coerceIn(1, 4) + listChrome
 
     Dialog(
@@ -1397,7 +1400,7 @@ private fun NewSiteLockDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(StarveilSpacing.xl),
+                    .padding(StarveilSpacing.lg),
             ) {
                 Text(
                     text = stringResource(R.string.site_lock_title),

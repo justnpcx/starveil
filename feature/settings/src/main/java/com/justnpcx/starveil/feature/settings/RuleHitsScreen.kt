@@ -68,12 +68,12 @@ fun RuleHitsScreen(
                     text = stringResource(R.string.diagnostics_hits_top_empty),
                     style = StarveilType.label,
                     color = StarveilColors.ink2,
-                    modifier = Modifier.padding(StarveilSpacing.lg),
+                    modifier = Modifier.padding(StarveilSpacing.cardInset),
                 )
             } else {
                 SectionCaption(stringResource(R.string.diagnostics_hits_top_title))
                 state.hits.forEachIndexed { index, hit ->
-                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                     HitDataRow(
                         ruleText = hit.ruleText,
                         sub = hit.outbound,
@@ -83,7 +83,7 @@ fun RuleHitsScreen(
             }
 
             if (state.knownLabels.isNotEmpty()) {
-                StarveilDivider(startInset = StarveilSpacing.lg)
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
                 SectionCaption(stringResource(R.string.diagnostics_hits_zero_title))
                 if (state.zeroHit.isEmpty()) {
                     Text(
@@ -91,24 +91,24 @@ fun RuleHitsScreen(
                         style = StarveilType.label,
                         color = StarveilColors.ink2,
                         modifier = Modifier.padding(
-                            start = StarveilSpacing.lg,
-                            end = StarveilSpacing.lg,
+                            start = StarveilSpacing.cardInset,
+                            end = StarveilSpacing.cardInset,
                             bottom = StarveilSpacing.md,
                         ),
                     )
                 } else {
                     state.zeroHit.forEachIndexed { index, label ->
-                        if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                        if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                         HitDataRow(ruleText = label, sub = null, count = null)
                     }
                 }
             }
 
             if (state.unmapped.isNotEmpty()) {
-                StarveilDivider(startInset = StarveilSpacing.lg)
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
                 SectionCaption(stringResource(R.string.diagnostics_hits_unmapped_title))
                 state.unmapped.forEachIndexed { index, hit ->
-                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                     HitDataRow(
                         ruleText = hit.ruleText,
                         sub = hit.outbound,
@@ -118,12 +118,12 @@ fun RuleHitsScreen(
             }
 
             if (state.hits.isNotEmpty()) {
-                StarveilDivider(startInset = StarveilSpacing.lg)
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(StarveilSpacing.rowHeight)
-                        .padding(horizontal = StarveilSpacing.lg),
+                        .padding(horizontal = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StarveilTextAction(
@@ -176,8 +176,8 @@ private fun SectionCaption(text: String) {
         style = StarveilType.label,
         color = StarveilColors.ink2,
         modifier = Modifier.padding(
-            start = StarveilSpacing.lg,
-            end = StarveilSpacing.lg,
+            start = StarveilSpacing.cardInset,
+            end = StarveilSpacing.cardInset,
             top = StarveilSpacing.md,
             bottom = StarveilSpacing.sm,
         ),
@@ -191,7 +191,7 @@ private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
         modifier = Modifier
             .fillMaxWidth()
             .height(StarveilSpacing.rowHeight)
-            .padding(horizontal = StarveilSpacing.lg),
+            .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

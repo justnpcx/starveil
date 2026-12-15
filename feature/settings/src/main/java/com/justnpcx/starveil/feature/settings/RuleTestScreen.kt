@@ -607,7 +607,7 @@ fun RuleTestScreen(
             horizontalInset = StarveilSpacing.none,
         )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+            Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -659,14 +659,14 @@ fun RuleTestScreen(
                     }
                 }
             }
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             // The answer's height is its content's: a reserved 148dp block
             // left half a card of empty paper under a one-line result.
             ResultArea(
                 state = state,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(StarveilSpacing.lg),
+                    .padding(StarveilSpacing.cardInset),
             )
         }
         // The card holds the control and the answer; what the answer is made
@@ -762,7 +762,7 @@ fun RuleTestScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(StarveilSpacing.rowHeight)
-                    .padding(horizontal = StarveilSpacing.lg),
+                    .padding(horizontal = StarveilSpacing.cardInset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -789,17 +789,17 @@ fun RuleTestScreen(
                     style = StarveilType.label,
                     color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
                     modifier = Modifier.padding(
-                        start = StarveilSpacing.lg,
-                        end = StarveilSpacing.lg,
+                        start = StarveilSpacing.cardInset,
+                        end = StarveilSpacing.cardInset,
                         bottom = StarveilSpacing.sm,
                     ),
                 )
             }
             if (problemRows.isNotEmpty() || normalItems.isNotEmpty()) {
-                StarveilDivider(startInset = StarveilSpacing.lg)
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
             }
             problemRows.forEachIndexed { index, problem ->
-                if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                 DoctorProblemRow(
                     title = problem.title,
                     cause = problem.cause,
@@ -854,13 +854,13 @@ fun RuleTestScreen(
                 )
             }
             if (normalItems.isNotEmpty()) {
-                if (problemRows.isNotEmpty()) StarveilDivider(startInset = StarveilSpacing.lg)
+                if (problemRows.isNotEmpty()) StarveilDivider(startInset = StarveilSpacing.cardInset)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(StarveilSpacing.rowHeight)
                         .clickable(role = Role.Button) { normalExpanded = !normalExpanded }
-                        .padding(start = StarveilSpacing.lg, end = StarveilSpacing.md),
+                        .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -895,7 +895,7 @@ fun RuleTestScreen(
                         modifier = Modifier.padding(
                             start = StarveilSpacing.lg + StarveilSpacing.diagnosisIconColumn +
                                 StarveilSpacing.sm,
-                            end = StarveilSpacing.lg,
+                            end = StarveilSpacing.cardInset,
                             bottom = StarveilSpacing.sm,
                         ),
                         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
@@ -915,12 +915,12 @@ fun RuleTestScreen(
 
             // Lower section: service availability, three fixed columns, and
             // the check action on the same line as the section label.
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(StarveilSpacing.rowHeight)
-                    .padding(start = StarveilSpacing.lg, end = StarveilSpacing.md),
+                    .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -945,12 +945,12 @@ fun RuleTestScreen(
                 )
             }
             for (result in services.results) {
-                StarveilDivider(startInset = StarveilSpacing.lg)
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(StarveilSpacing.rowHeight)
-                        .padding(horizontal = StarveilSpacing.lg),
+                        .padding(horizontal = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -1090,7 +1090,7 @@ private fun DoctorProblemRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(StarveilSpacing.rowHeight)
-            .padding(start = StarveilSpacing.lg, end = StarveilSpacing.md),
+            .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

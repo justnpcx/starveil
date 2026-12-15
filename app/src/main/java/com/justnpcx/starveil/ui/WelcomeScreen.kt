@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.ui
 
+import android.net.VpnService
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,12 +30,17 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 /**
  * First launch: one screen, one thing, at most two lines of copy.
  *
- * VPN consent is asked when the user connects, notification permission when the
- * tunnel first needs its foreground notice, and battery optimisation in Keep
- * alive — none of them are onboarding screens.
+ * The primary action asks for VPN consent before entering the app: it is the
+ * one permission the product cannot work without. Notification permission is
+ * asked when the tunnel first needs its foreground notice, and battery
+ * optimisation in Keep alive — both stay deferred.
  */
 @Composable
 fun WelcomeScreen(onStart: () -> Unit) {
+    val context = LocalContext.current
+    val consentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { onStart() }
     StarveilBackground(showWash = true) {
         Column(
             modifier = Modifier
@@ -63,7 +72,10 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Spacer(modifier = Modifier.height(StarveilSpacing.xl))
             StarveilButton(
                 text = stringResource(R.string.welcome_start),
-                onClick = onStart,
+                onClick = {
+                    val intent = VpnService.prepare(context)
+                    if (intent == null) onStart() else consentLauncher.launch(intent)
+                },
                 confirm = true,
                 modifier = Modifier.fillMaxWidth(),
             )

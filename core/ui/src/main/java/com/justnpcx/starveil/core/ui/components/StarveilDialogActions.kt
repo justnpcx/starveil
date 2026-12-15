@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
 /**
- * A dialog or form footer: solid confirm + text dismiss, same 48dp height and
+ * A dialog or form footer: solid confirm + text dismiss, same 52dp height and
  * the same 15dp corner, sitting directly under the content they belong to.
  */
 @Composable
@@ -39,13 +39,13 @@ fun StarveilDialogActions(
             wide = true,
             modifier = Modifier
                 .weight(1f)
-                .height(StarveilSpacing.touchTarget),
+                .height(StarveilSpacing.buttonHeight),
         )
         StarveilTextButton(
             onClick = onDismiss,
             modifier = Modifier
                 .weight(1f)
-                .height(StarveilSpacing.touchTarget),
+                .height(StarveilSpacing.buttonHeight),
             shape = shape,
         ) {
             Text(dismissLabel)

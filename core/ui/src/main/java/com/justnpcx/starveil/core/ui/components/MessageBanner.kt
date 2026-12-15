@@ -34,14 +34,14 @@ fun MessageBanner(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.sm),
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.sm),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = StarveilSpacing.lg),
+                .padding(start = StarveilSpacing.cardInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

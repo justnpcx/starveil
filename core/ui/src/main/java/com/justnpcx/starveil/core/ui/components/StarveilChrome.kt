@@ -36,6 +36,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
@@ -66,8 +68,8 @@ fun StarveilPageHeader(
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.md,
-                top = StarveilSpacing.xl,
-                bottom = StarveilSpacing.lg,
+                top = StarveilSpacing.lg,
+                bottom = StarveilSpacing.md,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -140,7 +142,7 @@ fun StarveilSearchField(
                 if (focused) StarveilColors.accent else StarveilColors.line,
                 StarveilShapes.search,
             )
-            .padding(horizontal = StarveilSpacing.lg),
+            .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -239,7 +241,22 @@ fun StarveilGroupHeader(
             modifier = Modifier.weight(1f),
         )
         if (actionLabel != null && onAction != null) {
-            StarveilTextAction(text = actionLabel, onClick = onAction)
+            // The action keeps its 48dp touch target but reports only the
+            // header line's height, so the caption-to-card gap stays one 8dp
+            // layer instead of growing to half the touch target.
+            Box(
+                modifier = Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(
+                        constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity),
+                    )
+                    val h = StarveilSpacing.lg.roundToPx()
+                    layout(placeable.width, h) {
+                        placeable.place(0, (h - placeable.height) / 2)
+                    }
+                },
+            ) {
+                StarveilTextAction(text = actionLabel, onClick = onAction)
+            }
         }
     }
 }

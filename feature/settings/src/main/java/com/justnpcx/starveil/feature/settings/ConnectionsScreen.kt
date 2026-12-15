@@ -221,7 +221,7 @@ fun ConnectionsScreen(
                                 },
                             )
                             if (row != state.rows.last()) {
-                                StarveilDivider(startInset = StarveilSpacing.lg)
+                                StarveilDivider(startInset = StarveilSpacing.cardInset)
                             }
                         }
                     }
@@ -283,17 +283,22 @@ fun ConnectionsScreen(
                         outcomeLabel(row) + " · " + (state.nodeNameByTag[row.outbound] ?: row.outbound)
                     },
                 )
+                val unknown = stringResource(R.string.connections_unknown_value)
+                val durationText = ConnectionsFormat.duration(row.durationMs(state.nowMs))
+                    .takeUnless { it == "—" } ?: unknown
+                val clockText = ConnectionsFormat.clock(row.startedAtMs, state.nowMs)
+                    .takeUnless { it == "—" } ?: unknown
                 DetailLine(
                     stringResource(R.string.connections_detail_traffic),
                     stringResource(
                         R.string.connections_metrics,
                         formatBytes(row.totalBytes),
-                        ConnectionsFormat.duration(row.durationMs(state.nowMs)),
+                        durationText,
                     ),
                 )
                 DetailLine(
                     stringResource(R.string.connections_detail_started),
-                    ConnectionsFormat.clock(row.startedAtMs, state.nowMs),
+                    clockText,
                 )
                 DetailLine(
                     stringResource(R.string.connections_detail_protocol),
@@ -366,7 +371,7 @@ private fun ConnectionRow(
             .height(StarveilSpacing.rowHeight)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
-                start = StarveilSpacing.lg,
+                start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.sm,
                 top = StarveilSpacing.xs,
                 bottom = StarveilSpacing.xs,
@@ -542,7 +547,6 @@ private fun Empty(title: String, body: String) {
     EmptyState(
         title = title,
         body = body,
-        modifier = Modifier.padding(vertical = StarveilSpacing.xl),
         centered = true,
     )
 }

@@ -8,6 +8,36 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed — O round (full UI prototype alignment, seven-page final)
+
+- **Ruler.** Page margin 16dp, card inset 14dp, group title-to-card 8dp (one
+  layer, including group headers with an action), group gap 16dp, card gap
+  12dp, data/entry rows 56dp, node cards 64dp, bento tiles 72dp fixed, history
+  rows 48dp, chips 36dp, buttons 52dp; bottom-bar labels Medium 500, selected
+  SemiBold 600.
+- **Home.** The core is one solid Ø212dp material button with a lit edge and a
+  pressed depression, no static track ring: disconnected shows the light
+  star-blue power glyph, connecting turns an arc at the rim, connected lights
+  the four-stop brand rim with a breathing halo inside a reserved constant
+  footprint (no clipping by the title). Tiles are fixed 72dp with two rows;
+  unlimited usage is 32sp; the exit tile keeps a fixed status-dot column and
+  fixed-height meta so state switches never jump; traffic halves stay equal;
+  recent history rows are 48dp.
+- **Nodes/rules/diagnostics/connections/more/first launch.** Selected node
+  cards fill the whole row with a solid pill; long names keep their tail.
+  Rule group headers sit 8dp above their card; overflow menus anchor under
+  their ⋮; the site-lock dialog is content-height with the list chrome removed;
+  rule-market rows are 56dp. Diagnostics is one card in two sections with
+  automatic check, a one-sentence conclusion, problem rows with one-tap fixes
+  and folded normal checks. Connections keeps the segmented filter plus three
+  36dp chips on one row and no dash placeholders. Hub subtitles stay one line.
+  First launch asks for VPN consent on the welcome screen; notification and
+  battery stay deferred. Empty states share one placeholder height and no bare
+  dashes.
+- **Screenshots** for welcome, home (day and pure black), nodes, rules,
+  rules-lower, rule menu, site lock, rule market, diagnostics, connections,
+  hub and settings were re-recorded at 1080×2400.
+
 ## [0.9.46] — 2026-12-15
 
 ### Changed — N round (full UI prototype alignment)

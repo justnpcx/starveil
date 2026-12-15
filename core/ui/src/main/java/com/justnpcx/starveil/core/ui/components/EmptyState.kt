@@ -3,6 +3,7 @@ package com.justnpcx.starveil.core.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,9 +48,16 @@ fun EmptyState(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(StarveilSpacing.lg),
+                // One placeholder height everywhere: switching between lists
+                // must not make the empty block jump.
+                .heightIn(min = StarveilSpacing.emptyStateHeight)
+                .padding(StarveilSpacing.cardInset),
             horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            verticalArrangement = if (centered) {
+                Arrangement.spacedBy(StarveilSpacing.sm, Alignment.CenterVertically)
+            } else {
+                Arrangement.spacedBy(StarveilSpacing.sm)
+            },
         ) {
             if (leading != null) {
                 leading()

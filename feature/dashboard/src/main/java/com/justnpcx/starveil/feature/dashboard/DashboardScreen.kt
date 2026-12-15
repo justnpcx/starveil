@@ -195,7 +195,7 @@ fun DashboardScreen(
         // below give it three sizes so a short window loses padding rather
         // than content. But a television's content area is shorter than any
         // phone's (540dp against a phone's ~650), and no tier can make a
-        // 204dp ring plus two cards fit in that: without a scroll the exit
+        // 212dp button plus two cards fit in that: without a scroll the exit
         // card is simply cut off by the dock.
         //
         // So the scroll is always attached, and the content decides whether it
@@ -731,7 +731,7 @@ private fun PowerAction.labelRes(): Int = when (this) {
  * the cards' padding and their row heights — gives a little at each step.
  *
  * The 360x800 phone lands in COMPACT: five blocks, three recent rows and a
- * 204dp ring do not fit at the comfortable spacing, and the book says to take
+ * 212dp button do not fit at the comfortable spacing, and the book says to take
  * the difference out of padding and row height rather than out of the ring.
  */
 private enum class HomeTier { STANDARD, COMPACT, SHORT }

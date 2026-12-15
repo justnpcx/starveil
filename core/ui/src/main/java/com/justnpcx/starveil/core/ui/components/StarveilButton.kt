@@ -42,7 +42,7 @@ fun StarveilButton(
     modifier: Modifier = Modifier,
     secondary: Boolean = false,
     enabled: Boolean = true,
-    /** A form's confirm action: selBg fill, selInk label, 48dp tall. */
+    /** A form's confirm action: selBg fill, selInk label. */
     confirm: Boolean = false,
     /** A half-card button: 15dp corners rather than a capsule. */
     wide: Boolean = false,
@@ -50,7 +50,7 @@ fun StarveilButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = StarveilSpacing.buttonHeight),
         shape = if (wide) RoundedCornerShape(15.dp) else CircleShape,
         color = when {
             !enabled -> StarveilColors.segBg
@@ -74,8 +74,8 @@ fun StarveilButton(
     ) {
         Box(
             modifier = Modifier
-                .heightIn(min = 48.dp)
-                .padding(horizontal = StarveilSpacing.xl, vertical = StarveilSpacing.md),
+                .heightIn(min = StarveilSpacing.buttonHeight)
+                .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -104,7 +104,7 @@ fun StarveilButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = StarveilSpacing.buttonHeight),
         shape = CircleShape,
         color = if (enabled) StarveilColors.card else StarveilColors.segBg,
         contentColor = if (enabled) StarveilColors.ink else StarveilColors.ink2,
@@ -115,9 +115,9 @@ fun StarveilButton(
     ) {
         Row(
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .padding(
-                    horizontal = StarveilSpacing.xl,
+                    horizontal = StarveilSpacing.lg,
                     vertical = StarveilSpacing.md,
                 ),
             horizontalArrangement = Arrangement.Center,

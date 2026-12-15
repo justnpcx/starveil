@@ -178,7 +178,7 @@ fun HubScreen(
 
 /** The row's text starts after 16dp padding, the 40dp bed and 12dp spacer. */
 private val HUB_DIVIDER_INSET =
-    StarveilSpacing.lg + StarveilSpacing.iconBed + StarveilSpacing.md
+    StarveilSpacing.cardInset + StarveilSpacing.iconBed + StarveilSpacing.md
 
 /** One destination: a tinted square, its name, what is behind it, a chevron. */
 @Composable
@@ -207,7 +207,7 @@ private fun HubRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = StarveilSpacing.lg),
+            .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBed(
@@ -287,7 +287,7 @@ private fun HubAboutRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = StarveilSpacing.lg),
+            .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBed(

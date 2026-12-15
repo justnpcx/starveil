@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.R
@@ -206,7 +207,10 @@ private fun RowScope.NavItem(
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
-            style = StarveilType.label,
+            // Bottom-bar labels: Medium 500 at rest, SemiBold 600 when selected.
+            style = StarveilType.label.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

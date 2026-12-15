@@ -64,6 +64,7 @@
     <string name="about_licences_body">Starveil 以 GNU 通用公共许可证第 3 版发布。源码公开，修改后的版本同样必须开源。\n\n它内置了自维护的 sing-box fork（GPL-3.0），隧道本体由它承担。\n\n它还链接了 AndroidX 与 Jetpack Compose（Apache-2.0）、Hilt 与 Dagger（Apache-2.0）、Room 与 SQLCipher（Apache-2.0 / BSD 类）、ZXing（Apache-2.0）与 Sentry（MIT）。完整文本随各自依赖分发。</string>
     <string name="about_footer_kernel">内核 sing-box %1$s · 本应用基于 GPL-3.0 开源</string>
     <string name="about_footer_copyright">© 2026 justnpcx</string>
+    <string name="about_kernel_unknown">未知</string>
     <string name="about_close">关闭</string>
 
     <!-- Appearance. -->

@@ -153,7 +153,7 @@ fun ScenesScreen(
                         .fillMaxWidth()
                         .padding(horizontal = StarveilSpacing.pageMargin),
                 ) {
-                    Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                    Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                         Text(
                             text = stringResource(R.string.scenes_permission_title),
                             style = StarveilType.headline,
@@ -284,7 +284,7 @@ private fun SceneCard(
 ) {
     StarveilCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(StarveilSpacing.lg),
+            modifier = Modifier.padding(StarveilSpacing.cardInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {

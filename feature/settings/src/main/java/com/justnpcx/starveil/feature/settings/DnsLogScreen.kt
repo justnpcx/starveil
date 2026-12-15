@@ -113,7 +113,7 @@ fun DnsLogScreen(
                     top = StarveilSpacing.md,
                 ),
             ) {
-                Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                     if (state.snapshot.samples == 0) {
                         Text(
                             text = stringResource(R.string.dns_log_empty),
@@ -175,7 +175,7 @@ fun DnsLogScreen(
                         items(state.entries, key = { "${it.atMs}-${it.host}-${it.durationMs}" }) { entry ->
                             EntryRow(entry)
                             if (entry != state.entries.last()) {
-                                StarveilDivider(startInset = StarveilSpacing.lg)
+                                StarveilDivider(startInset = StarveilSpacing.cardInset)
                             }
                         }
                     }
@@ -239,7 +239,7 @@ private fun EntryRow(entry: DnsEntry) {
         modifier = Modifier
             .fillMaxWidth()
             .height(StarveilSpacing.rowHeight)
-            .padding(horizontal = StarveilSpacing.lg),
+            .padding(horizontal = StarveilSpacing.cardInset),
         verticalArrangement = Arrangement.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -119,7 +119,7 @@ fun StarveilSkeletonRow(
                 }
             }
             .heightIn(min = 64.dp)
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
