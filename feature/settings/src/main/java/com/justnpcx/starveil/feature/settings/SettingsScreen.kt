@@ -979,9 +979,9 @@ private fun KillSwitchMode.descriptionRes(): Int = when (this) {
  * Where the project lives. Not secrets and not configuration — the same three
  * addresses anyone reading the About card could type in.
  */
-private const val PROJECT_REPO = "https://github.com/justnpcx/Starveil"
-private const val PROJECT_CHANGELOG = "https://github.com/justnpcx/Starveil/blob/main/CHANGELOG.md"
-private const val PROJECT_ISSUES = "https://github.com/justnpcx/Starveil/issues/new"
+private const val PROJECT_REPO = com.justnpcx.starveil.core.data.update.UpdateChecker.REPO_URL
+private const val PROJECT_CHANGELOG = com.justnpcx.starveil.core.data.update.UpdateChecker.REPO_URL + "/blob/main/CHANGELOG.md"
+private const val PROJECT_ISSUES = com.justnpcx.starveil.core.data.update.UpdateChecker.REPO_URL + "/issues/new"
 
 /**
  * Hands a URL to whatever the system uses for links.

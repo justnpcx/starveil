@@ -126,7 +126,7 @@ class UpdateChecker internal constructor(
          * artifact-only mirror, which existed solely because the source was
          * private.
          */
-        const val REPO = "justnpcx/Starveil"
+        const val REPO = "justnpcx/starveil"
 
         /**
          * The same repository as a browsable address.

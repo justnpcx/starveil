@@ -115,7 +115,7 @@ jobs:
             APKs for the three supported ABIs, plus SHA256SUMS (run
             sha256sum -c SHA256SUMS in the download directory to verify them).
             What changed is in
-            [CHANGELOG.md](https://github.com/justnpcx/Starveil/blob/main/CHANGELOG.md).
+            [CHANGELOG.md](https://github.com/justnpcx/starveil/blob/main/CHANGELOG.md).
           files: dist/*
           draft: false
           make_latest: true
