@@ -11,7 +11,7 @@
 # values in the environment file.
 set -euo pipefail
 
-REPO="${REPO:-justnpcx/starveil}"
+REPO="${REPO:-justnpcx/Starveil}"
 ENV_FILE="${ENV_FILE:-/root/smart-home/.env}"
 
 : "${GH_TOKEN:?set GH_TOKEN to a token that can manage Actions secrets}"

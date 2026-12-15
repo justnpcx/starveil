@@ -20,7 +20,7 @@
 #   ci-watch.sh --once   poll once and exit (for cron)
 #
 # Env:
-#   CI_WATCH_REPO        default justnpcx/starveil
+#   CI_WATCH_REPO        default justnpcx/Starveil
 #   CI_WATCH_INTERVAL    seconds between polls in loop mode, default 60
 #   CI_WATCH_STATE_DIR   where the reported-run ids live
 #   CI_WATCH_ENV         file holding GH_TOKEN, default /root/smart-home/.env
@@ -32,7 +32,7 @@
 # The token is read from the env file and never echoed.
 set -uo pipefail
 
-REPO="${CI_WATCH_REPO:-justnpcx/starveil}"
+REPO="${CI_WATCH_REPO:-justnpcx/Starveil}"
 INTERVAL="${CI_WATCH_INTERVAL:-60}"
 STATE_DIR="${CI_WATCH_STATE_DIR:-/root/.cache/starveil-ci-watch}"
 ENV_FILE="${CI_WATCH_ENV:-/root/smart-home/.env}"
