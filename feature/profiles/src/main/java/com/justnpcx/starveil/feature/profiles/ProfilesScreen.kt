@@ -1777,8 +1777,7 @@ private fun NodeCard(
         onClick = onSelect,
         block = true,
         tone = when {
-            highlighted -> CardTone.HIGHLIGHT
-            selected -> CardTone.SELECTED
+            highlighted || selected -> CardTone.HIGHLIGHT
             else -> CardTone.BASE
         },
         border = StarveilColors.glassBorder,

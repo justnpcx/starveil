@@ -327,7 +327,7 @@ fun SettingsScreen(
         if (showAppearance) {
             StarveilGroupHeader(stringResource(R.string.appearance_title))
             SettingsCard {
-                Column(modifier = Modifier.padding(StarveilSpacing.lg)) {
+                Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                     StarveilSegmented(
                         options = listOf(
                             stringResource(R.string.appearance_system),
@@ -352,7 +352,7 @@ fun SettingsScreen(
                         },
                     )
                 }
-                StarveilDivider(startInset = StarveilSpacing.lg)
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
                 // One property of Night, not a fourth mode: the segmented
                 // control would otherwise have to mean two things at once.
                 SwitchRow(
@@ -387,7 +387,7 @@ fun SettingsScreen(
             // The card used to start with "Off", which is an answer to a
             // question the card never asked.
             CardHeader(title = stringResource(R.string.kill_switch_title))
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             KillSwitchMode.entries.forEach { mode ->
                 RadioOption(
                     label = stringResource(mode.labelRes()),
@@ -402,13 +402,13 @@ fun SettingsScreen(
             // rather than duplicating the switch is deliberate — only the
             // system can turn its own lock on, and pretending otherwise would
             // be a lie.
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             // The link sits on its own line: beside the paragraph it stole the
             // width the sentence needed and broke it in the middle.
             Column(
                 modifier = Modifier.padding(
-                    start = StarveilSpacing.lg,
-                    end = StarveilSpacing.lg,
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.cardInset,
                     top = StarveilSpacing.md,
                     bottom = StarveilSpacing.sm,
                 ),
@@ -440,13 +440,13 @@ fun SettingsScreen(
                                 checked = state.autoReconnect,
                 onCheckedChange = viewModel::setAutoReconnect,
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             SwitchRow(
                 title = stringResource(R.string.auto_switch_title),
                                 checked = state.autoSwitchOnDrop,
                 onCheckedChange = viewModel::setAutoSwitchOnDrop,
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             // Off by default: a switch already rebuilds the tunnel, and letting
             // open sockets finish on the old node is the behaviour people
             // expect unless they are deliberately starting over.
@@ -505,7 +505,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.backup_export),
                     onClick = { askingForExport = true },
                 )
-                StarveilDivider(startInset = StarveilSpacing.lg)
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
                 StarveilEntryRow(
                     title = stringResource(R.string.backup_restore),
                     onClick = { openBackup.launch(arrayOf("application/octet-stream", "*/*")) },
@@ -557,11 +557,11 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::setLocalApiEnabled,
                 )
                 if (state.localApiEnabled) {
-                    StarveilDivider(startInset = StarveilSpacing.lg)
+                    StarveilDivider(startInset = StarveilSpacing.cardInset)
                     Column(
                         modifier = Modifier.padding(
-                            start = StarveilSpacing.lg,
-                            end = StarveilSpacing.lg,
+                            start = StarveilSpacing.cardInset,
+                            end = StarveilSpacing.cardInset,
                             top = StarveilSpacing.md,
                             bottom = StarveilSpacing.sm,
                         ),
@@ -587,8 +587,8 @@ fun SettingsScreen(
                     }
                     Row(
                         modifier = Modifier.padding(
-                            start = StarveilSpacing.lg,
-                            end = StarveilSpacing.lg,
+                            start = StarveilSpacing.cardInset,
+                            end = StarveilSpacing.cardInset,
                             bottom = StarveilSpacing.md,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.lg),
@@ -815,8 +815,8 @@ private fun ValueRow(title: String, value: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
+                start = StarveilSpacing.cardInset,
+                end = StarveilSpacing.cardInset,
                 top = StarveilSpacing.md,
                 bottom = StarveilSpacing.md,
             ),
@@ -850,8 +850,8 @@ private fun RadioOption(
             .height(StarveilSpacing.rowHeight)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(
-                start = StarveilSpacing.lg,
-                end = StarveilSpacing.lg,
+                start = StarveilSpacing.cardInset,
+                end = StarveilSpacing.cardInset,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -933,7 +933,7 @@ private fun SwitchRow(
                 onValueChange = onCheckedChange,
             )
             .padding(
-                start = StarveilSpacing.lg,
+                start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.md,
             ),
         // One line, one rhythm: a switch row says what it is, and the why is
@@ -1026,8 +1026,8 @@ private fun openSystemVpnSettings(context: Context) {
 private fun CardHeader(title: String, description: String? = null) {
     Column(
         modifier = Modifier.padding(
-            start = StarveilSpacing.lg,
-            end = StarveilSpacing.lg,
+            start = StarveilSpacing.cardInset,
+            end = StarveilSpacing.cardInset,
             top = StarveilSpacing.md,
             bottom = StarveilSpacing.sm,
         ),

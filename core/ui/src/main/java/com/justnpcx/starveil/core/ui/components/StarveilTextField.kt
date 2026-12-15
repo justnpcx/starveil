@@ -111,7 +111,7 @@ fun StarveilCompactField(
                 shape = StarveilShapes.field,
             )
             .background(StarveilColors.card)
-            .padding(horizontal = StarveilSpacing.lg),
+            .padding(horizontal = StarveilSpacing.cardInset),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (value.isEmpty()) {

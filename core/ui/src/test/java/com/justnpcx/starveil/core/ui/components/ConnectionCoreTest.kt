@@ -36,24 +36,24 @@ class ConnectionCoreGeometryTest {
     }
 
     @Test
-    fun `the ring's stroke is 14dp`() {
-        // The spec's weight. A stroke that scaled with the diameter would make
-        // a larger ring a different weight of line.
-        assertEquals(14f, ConnectionCoreGeometry.strokeDp)
+    fun `the button is 212dp on every screen`() {
+        // One size. The design is measured from this box, so a button that
+        // grows with the viewport makes the layout different on every device.
+        assertEquals(212f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 900f))
+        assertEquals(212f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 700f))
     }
 
     @Test
-    fun `the ring is 204dp on every screen`() {
-        // One size. The design is measured from this box, so a ring that grows
-        // with the viewport makes the layout different on every device.
-        assertEquals(204f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 900f))
-        assertEquals(204f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 700f))
+    fun `the halo has a constant reserved footprint`() {
+        assertEquals(12f, ConnectionCoreGeometry.glowReserveDp)
+        assertEquals(236f, ConnectionCoreGeometry.footprintDp)
     }
+
     @Test
-    fun `the state icon is two fifths of the ring with a 5dp stroke`() {
+    fun `the state icon is two fifths of the button with a 5dp stroke`() {
         assertEquals(0.4f, ConnectionCoreGeometry.iconRatio)
         assertEquals(5f, ConnectionCoreGeometry.iconStrokeDp)
-        assertEquals(81.6f, ConnectionCoreGeometry.iconSizeDp(), 0.01f)
+        assertEquals(84.8f, ConnectionCoreGeometry.iconSizeDp(), 0.01f)
     }
 
 }

@@ -17,8 +17,9 @@ import androidx.compose.ui.unit.dp
  *   line and 72dp two-line card; about ten cards fit a phone screen.
  * - gaps: 8 / 12 / 16dp — 8pt grid shared by Material and HIG, with 12dp as
  *   the between-cards step.
- * - card inset: 16dp — Material card padding standard; group title to card
- *   8dp, group gap 16dp, card gap 12dp, page margin 24dp.
+ * - card inset: 14dp — the card's horizontal text inset; group title to card
+ *   8dp, group gap 16dp, card gap 12dp, page margin 16dp.
+ * - bento tile: 72dp fixed, two rows; history row 48dp; button 52dp; chip 36dp.
  *
  * Scale: 2 / 4 / 8 / 12 / 16 / 24 / 32 dp. 2dp and 4dp are internal row gaps
  * (main-to-sub line is 4dp); the page rhythm itself stays on 8/12/16.
@@ -64,8 +65,8 @@ object StarveilSpacing {
     /** 32dp — between a section and the one after it, when it needs air. */
     val xxl = 32.dp
 
-    /** The page's left and right margin. Named so screens stop writing 24.dp. */
-    val pageMargin = xl
+    /** The page's left and right margin: 16dp. */
+    val pageMargin = lg
 
     /** The floating dock's height, above the system gesture inset. */
     val dockHeight = 66.dp
@@ -83,8 +84,8 @@ object StarveilSpacing {
      */
     val readingWidth = 640.dp
 
-    /** A card's own inset: text starts 16dp inside it. */
-    val cardInset = lg
+    /** A card's own inset: text starts 14dp inside it. */
+    val cardInset = 14.dp
 
     /** From a group's caption to its first card. */
     val groupTitleToCard = sm
@@ -114,6 +115,23 @@ object StarveilSpacing {
     /** A node card is 64dp tall; the card gap on the Nodes page is 8dp. */
     val nodeCardHeight = 64.dp
     val nodeCardGap = sm
+
+    /** A home bento tile is 72dp tall with two fixed rows. */
+    val tileHeight = 72.dp
+    val tileTopRow = 16.dp
+    val tileValueRow = 38.dp
+
+    /** The home page's recent-history row is 48dp. */
+    val historyRowHeight = 48.dp
+
+    /** Every button's height: 52dp. */
+    val buttonHeight = 52.dp
+
+    /** The empty-state placeholder block: one height on every page. */
+    val emptyStateHeight = 160.dp
+
+    /** The exit tile's status-dot column: fixed so the address never shifts. */
+    val exitStatusColumn = 12.dp
 
     /** The compact diagnostics input is 52dp tall (Material field tightened). */
     val inputFieldHeight = 52.dp

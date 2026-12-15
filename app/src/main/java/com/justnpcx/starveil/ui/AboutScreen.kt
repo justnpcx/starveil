@@ -94,7 +94,7 @@ fun AboutScreen(
     val kernel = state.kernelVersion
         .takeIf { it.isNotBlank() }
         ?.substringBefore('-')
-        ?: "—"
+        ?: stringResource(R.string.about_kernel_unknown)
 
     Column(
         modifier = Modifier
@@ -187,21 +187,21 @@ fun AboutScreen(
                 title = stringResource(R.string.about_features_title),
                 onClick = { showFeatures = true },
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             AboutRow(
                 icon = StarveilIcons.Link,
                 tone = StarveilColors.hubDiagnostics,
                 title = stringResource(R.string.about_privacy_title),
                 onClick = onOpenPrivacy,
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             AboutRow(
                 icon = StarveilIcons.List,
                 tone = StarveilColors.hubSettings,
                 title = stringResource(R.string.about_licences_title),
                 onClick = { showLicences = true },
             )
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             // One row, not two: the repository is where issues and releases
             // both live, and a second row pointing at either would be the
             // same address twice. No value: this is a jump row like the three
@@ -322,7 +322,7 @@ private fun AboutRow(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

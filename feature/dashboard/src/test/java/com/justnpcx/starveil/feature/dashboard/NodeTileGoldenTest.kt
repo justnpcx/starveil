@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
  * The current-node tile's three facts, pinned as a picture.
  *
  * A regression once left the tile showing only a flag and a latency: the node
- * name was gone. This renders the tile at its real 118dp height and fails if
+ * name was gone. This renders the tile at its real 72dp height and fails if
  * any of flag, name or reading disappears, and compares the layout against a
  * committed baseline so spacing drift is noticed too.
  */
@@ -55,7 +55,7 @@ class NodeTileGoldenTest {
         )
         rule.setContent {
             StarveilTheme {
-                Box(modifier = Modifier.fillMaxWidth().height(StarveilSpacing.rowHeight * 2)) {
+                Box(modifier = Modifier.fillMaxWidth().height(StarveilSpacing.tileHeight)) {
                     NodeTile(
                         name = "🇺🇸 Tokyo-01",
                         health = health,

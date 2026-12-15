@@ -127,7 +127,7 @@ fun PerAppScreen(
                             item(key = "configured") {
                                 StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
                                     configured.forEachIndexed { index, app ->
-                                        if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                                        if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                                         AppRow(
                                             app = app,
                                             target = targetLabel(state.routes[app.packageName], state.nodes),
@@ -143,7 +143,7 @@ fun PerAppScreen(
                         item(key = "all") {
                             StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
                                 others.forEachIndexed { index, app ->
-                                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                                     AppRow(
                                         app = app,
                                         target = targetLabel(state.routes[app.packageName], state.nodes),
@@ -196,7 +196,7 @@ private fun AppRow(
             .fillMaxWidth()
             .height(StarveilSpacing.rowHeight)
             .clickable(onClick = onEdit, role = Role.Button)
-            .padding(horizontal = StarveilSpacing.lg),
+            .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

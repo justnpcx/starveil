@@ -84,7 +84,7 @@ fun LanguageScreen() {
         // on a page of slabs read as an unfinished screen.
         StarveilCard {
             AppLanguage.entries.forEachIndexed { index, language ->
-                if (index > 0) StarveilDivider(startInset = StarveilSpacing.lg)
+                if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                 LanguageRow(
                     label = stringResource(
                         when (language) {
@@ -114,7 +114,7 @@ private fun LanguageRow(label: String, selected: Boolean, onSelect: () -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(

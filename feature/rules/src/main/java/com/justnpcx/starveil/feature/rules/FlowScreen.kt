@@ -111,7 +111,7 @@ fun FlowScreen(
                     itemsIndexed(records, key = { _, record -> record.connectionId }) { index, record ->
                         FlowDetailRow(record)
                         if (index < records.lastIndex) {
-                            StarveilDivider(startInset = StarveilSpacing.lg)
+                            StarveilDivider(startInset = StarveilSpacing.cardInset)
                         }
                     }
                 }
@@ -127,7 +127,7 @@ private fun FlowDetailRow(record: FlowRecord) {
         modifier = Modifier
             .fillMaxWidth()
             .height(StarveilSpacing.rowHeight)
-            .padding(horizontal = StarveilSpacing.lg),
+            .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

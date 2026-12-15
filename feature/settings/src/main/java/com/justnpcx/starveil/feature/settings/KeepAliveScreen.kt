@@ -101,7 +101,7 @@ fun KeepAliveScreen() {
                 },
             )
 
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             KeepAliveRow(
                 title = stringResource(R.string.keepalive_autostart_title),
                 body = stringResource(
@@ -121,7 +121,7 @@ fun KeepAliveScreen() {
                 },
             )
 
-            StarveilDivider(startInset = StarveilSpacing.lg)
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
             KeepAliveRow(
                 title = stringResource(R.string.keepalive_details_title),
                 body = stringResource(R.string.keepalive_details_body),

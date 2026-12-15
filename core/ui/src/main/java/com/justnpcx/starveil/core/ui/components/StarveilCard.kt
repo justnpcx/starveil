@@ -181,7 +181,7 @@ fun StarveilCard(
 @Composable
 fun StarveilDivider(
     modifier: Modifier = Modifier,
-    startInset: Dp = StarveilSpacing.lg,
+    startInset: Dp = StarveilSpacing.cardInset,
     endInset: Dp = 0.dp,
 ) {
     val line = StarveilColors.divider
@@ -214,7 +214,7 @@ fun StarveilRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = StarveilSpacing.lg, vertical = StarveilSpacing.md),
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

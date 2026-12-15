@@ -56,12 +56,8 @@ fun StarveilEntryRow(
                 },
             )
             .padding(
-                start = StarveilSpacing.lg,
-                end = if (value != null || onClick != null || trailing != null) {
-                    StarveilSpacing.md
-                } else {
-                    StarveilSpacing.lg
-                },
+                start = StarveilSpacing.cardInset,
+                end = StarveilSpacing.cardInset,
                 top = StarveilSpacing.xs,
                 bottom = StarveilSpacing.xs,
             ),
