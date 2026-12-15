@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.1] — 2026-12-15
+
 ### Changed — O round final revisions
 
 - **Home tiles.** The current-node tile moves the latency pill to the title row
