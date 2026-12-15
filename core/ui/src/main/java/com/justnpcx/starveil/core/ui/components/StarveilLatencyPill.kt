@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,7 +23,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 
 /** Every latency reading in the app has the same width, so columns never move. */
 private val PILL_WIDTH = 64.dp
-private val PILL_HEIGHT = 24.dp
+private val PILL_HEIGHT = 20.dp
 
 /**
  * The one latency reading pill.
@@ -60,12 +61,18 @@ fun StarveilLatencyPill(
             .clip(CircleShape)
             .background(background)
             .border(width = if (border == Color.Transparent) 0.dp else 1.dp, color = border, shape = CircleShape)
-            .padding(horizontal = StarveilSpacing.xs),
+            .padding(horizontal = 9.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = StarveilType.techSmall.copy(letterSpacing = 0.2f.sp),
+            style = StarveilType.label.copy(
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.sp,
+                fontFeatureSettings = "tnum",
+            ),
             color = if (selected) StarveilColors.onAccent else tone,
             maxLines = 1,
             softWrap = false,

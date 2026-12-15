@@ -641,9 +641,10 @@ fun RuleTestScreen(
                 // examples, and a label only ate the width they needed. A
                 // flow row keeps every label whole and starts on the input's
                 // left edge; a scrolling row cut the third one at the card.
-                Row(
+                androidx.compose.foundation.layout.FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
                 ) {
                     EXAMPLE_DOMAINS.forEach { domain ->
                         StarveilChip(
@@ -653,8 +654,6 @@ fun RuleTestScreen(
                                 query = domain
                                 viewModel.test(domain)
                             },
-                            modifier = Modifier.weight(1f),
-                            fillWidth = true,
                         )
                     }
                 }
@@ -860,7 +859,7 @@ fun RuleTestScreen(
                         .fillMaxWidth()
                         .height(StarveilSpacing.rowHeight)
                         .clickable(role = Role.Button) { normalExpanded = !normalExpanded }
-                        .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.md),
+                        .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -920,7 +919,7 @@ fun RuleTestScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(StarveilSpacing.rowHeight)
-                    .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.md),
+                    .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -974,7 +973,7 @@ fun RuleTestScreen(
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
+                        textAlign = TextAlign.Start,
                         modifier = Modifier.width(StarveilSpacing.serviceStatusColumn),
                     )
                     Text(
@@ -1090,7 +1089,7 @@ private fun DoctorProblemRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(StarveilSpacing.rowHeight)
-            .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.md),
+            .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

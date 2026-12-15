@@ -27,6 +27,8 @@ data class HubTone(val bg: Color, val ink: Color)
 data class StarveilPalette(
     /** True for the dark table. */
     val dark: Boolean,
+    /** True for the OLED pure-black table (a copy of the dark table). */
+    val pureBlack: Boolean,
     /** The page. */
     val bg: Color,
     /** A card, a dialog, a menu, a sheet. Opaque by design. */
@@ -85,6 +87,20 @@ data class StarveilPalette(
     val ringTrack: Color,
     /** The standby power glyph: a light star-blue stroke. */
     val ringPower: Color,
+    /** The core's 1dp neutral border in this mode. */
+    val ringBorder: Color,
+    /** The core's outermost 1.5–2.5dp edge highlight band. */
+    val ringEdgeHighlight: Color,
+    /** The core face material gradient, top to bottom. */
+    val ringFaceTop: Color,
+    val ringFaceMid: Color,
+    val ringFaceBottom: Color,
+    /** The core face's centre brand tint and bottom pink glow. */
+    val ringBrandTint: Color,
+    val ringPinkGlow: Color,
+    /** Exit-tile status dot colours: connecting yellow, connected green. */
+    val exitDotConnecting: Color,
+    val exitDotConnected: Color,
     /** A brand mark's bed: the pale accent a link icon sits on. */
     val accentSoft: Color,
     /** A switch, off: the trough. */
@@ -176,6 +192,7 @@ val WarmShadow = Color(0xFF201D19)
 /** The light table: warm porcelain rather than cool grey, so a white card reads as paper. */
 val LightPalette = StarveilPalette(
     dark = false,
+    pureBlack = false,
     bg = Color(0xFFF4F1EC),
     card = Color(0xFFFFFDFA),
     raised = Color(0xFFFBF8F3),
@@ -195,6 +212,15 @@ val LightPalette = StarveilPalette(
     ringOff = Color(0xFFC4C7C5),
     ringTrack = Color(0xFFE4DFD6),
     ringPower = Color(0xFF5B84D7),
+    ringBorder = Color(0x8CBEAA96),
+    ringEdgeHighlight = Color(0xB8FFFFFF),
+    ringFaceTop = Color(0xFFFFFEFA),
+    ringFaceMid = Color(0xFFFDF8F1),
+    ringFaceBottom = Color(0xFFF0E6D8),
+    ringBrandTint = Color(0x144A63E0),
+    ringPinkGlow = Color(0x1AC04FA8),
+    exitDotConnecting = Color(0xFFE0A63C),
+    exitDotConnected = Color(0xFF1E9E6A),
     accentSoft = Color(0xFFE9F0FE),
     swOff = Color(0xFFE9E5DE),
     swOut = Color(0xFF74716B),
@@ -215,6 +241,7 @@ val LightPalette = StarveilPalette(
 /** The dark table. Not pure black: the page is #121211, the card #1D1C1A. */
 val DarkPalette = StarveilPalette(
     dark = true,
+    pureBlack = false,
     bg = Color(0xFF121211),
     card = Color(0xFF1D1C1A),
     raised = Color(0xFF232220),
@@ -235,6 +262,15 @@ val DarkPalette = StarveilPalette(
     ringOff = Color(0xFF5F6368),
     ringTrack = Color(0xFF3B3833),
     ringPower = Color(0xFF8AB4F8),
+    ringBorder = Color(0x24FFF0DC),
+    ringEdgeHighlight = Color(0x30FFFFFF),
+    ringFaceTop = Color(0xFF3A342E),
+    ringFaceMid = Color(0xFF2B2621),
+    ringFaceBottom = Color(0xFF1F1B17),
+    ringBrandTint = Color(0x1A4A63E0),
+    ringPinkGlow = Color(0x1AC04FA8),
+    exitDotConnecting = Color(0xFFE0A63C),
+    exitDotConnected = Color(0xFF1E9E6A),
     accentSoft = Color(0xFF262E3A),
     swOff = Color(0xFF35322E),
     swOut = Color(0xFF8E8A83),
@@ -263,6 +299,7 @@ val DarkPalette = StarveilPalette(
  * app into a set of grey boxes.
  */
 val PureBlackPalette = DarkPalette.copy(
+    pureBlack = true,
     bg = Color(0xFF000000),
     card = Color(0xFF0B0B0B),
     raised = Color(0xFF141414),
@@ -271,6 +308,11 @@ val PureBlackPalette = DarkPalette.copy(
     segBg = Color(0xFF171717),
     swOff = Color(0xFF242424),
     ringTrack = Color(0xFF242424),
+    ringBorder = Color(0x29FFFFFF),
+    ringEdgeHighlight = Color(0x2EFFFFFF),
+    ringFaceTop = Color(0xFF232326),
+    ringFaceMid = Color(0xFF141416),
+    ringFaceBottom = Color(0xFF070708),
 )
 
 /** The default palette. The theme always provides one explicitly. */

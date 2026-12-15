@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.feature.profiles
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -409,31 +410,35 @@ private fun LinkPreview.describe(): String {
  */
 @Composable
 internal fun NodesEmptyState(onAdd: () -> Unit, onImport: () -> Unit) {
-    EmptyState(
-        title = stringResource(R.string.profiles_empty_title),
-        body = stringResource(R.string.profiles_empty_body),
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .padding(StarveilSpacing.xxl),
-        centered = true,
-        leading = { StarveilStar(size = 56.dp) },
-        action = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-            ) {
-                StarveilButton(
-                    text = stringResource(R.string.add_panel_title_node),
-                    confirm = true,
-                    onClick = onAdd,
-                )
-                StarveilButton(
-                    text = stringResource(R.string.add_row_subscription),
-                    secondary = true,
-                    onClick = onImport,
-                )
-            }
-        },
-    )
+    Box(
+        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+        contentAlignment = Alignment.Center,
+    ) {
+        EmptyState(
+            title = stringResource(R.string.profiles_empty_title),
+            body = stringResource(R.string.profiles_empty_body),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = StarveilSpacing.pageMargin),
+            centered = true,
+            leading = { StarveilStar(size = 56.dp) },
+            action = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                ) {
+                    StarveilButton(
+                        text = stringResource(R.string.add_panel_title_node),
+                        confirm = true,
+                        onClick = onAdd,
+                    )
+                    StarveilButton(
+                        text = stringResource(R.string.add_row_subscription),
+                        secondary = true,
+                        onClick = onImport,
+                    )
+                }
+            },
+        )
+    }
 }

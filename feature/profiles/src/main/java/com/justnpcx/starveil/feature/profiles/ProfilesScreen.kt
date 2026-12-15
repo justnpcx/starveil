@@ -123,6 +123,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1829,6 +1830,7 @@ private fun NodeCard(
                         label = profile.type.shortName(),
                         bed = profile.type.protocolTone().bg,
                         ink = profile.type.protocolTextColor(),
+                        modifier = Modifier.width(StarveilSpacing.protocolChipWidth),
                     )
                     Text(
                         text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
@@ -1927,6 +1929,7 @@ private fun LatencyPill(reading: LatencyReading, selected: Boolean) {
         label = text,
         tone = ink,
         selected = selected,
+        outline = !selected,
         tinted = false,
     )
 }
@@ -2062,13 +2065,19 @@ private fun ProtocolAvatar(label: String, tone: HubTone) {
 
 /** A small metadata tag: protocol family on a row, group on a sheet. */
 @Composable
-private fun MetaBadge(label: String, bed: Color, ink: Color) {
+private fun MetaBadge(
+    label: String,
+    bed: Color,
+    ink: Color,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = label,
         style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
         color = ink,
         maxLines = 1,
-        modifier = Modifier
+        textAlign = TextAlign.Center,
+        modifier = modifier
             .clip(RoundedCornerShape(4.dp))
             .background(bed)
             .padding(horizontal = 5.dp, vertical = 1.dp),

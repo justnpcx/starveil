@@ -314,17 +314,17 @@
     <string name="doctor_title">Doctor</string>
     <string name="doctor_body">Checks the clock and the network for problems that break a tunnel.</string>
     <string name="doctor_status_idle">Not checked yet</string>
-    <string name="doctor_status_issue_one">1 issue found</string>
-    <string name="doctor_status_issues">%1$d issues found</string>
+    <string name="doctor_status_issue_one">1 issue affects connection</string>
+    <string name="doctor_status_issues">%1$d issues affect connection</string>
     <string name="doctor_action_fix">Fix</string>
     <string name="doctor_action_open">Open</string>
-    <string name="doctor_normal_checks">Normal checks (%1$d)</string>
+    <string name="doctor_normal_checks">Other %1$d normal</string>
     <string name="doctor_leak_title">Leak check failed</string>
     <string name="doctor_chain_title">Chain node is down</string>
     <string name="doctor_exit_probe_title">Exit probe failed</string>
     <string name="doctor_run">Run check</string>
     <string name="doctor_running">Checking…</string>
-    <string name="doctor_clean">No problems found.</string>
+    <string name="doctor_clean">All normal</string>
 
     <string name="doctor_fix">Fix everything</string>
     <string name="doctor_fixing">Fixing…</string>

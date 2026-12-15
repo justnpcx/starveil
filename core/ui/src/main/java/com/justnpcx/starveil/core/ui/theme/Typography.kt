@@ -202,6 +202,14 @@ object StarveilType {
         lineHeight = 17.sp,
     )
 
+    /** Bottom-bar labels: 12sp/16sp Medium 500 (selected uses 600). */
+    val navLabel = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+    )
+
     /** A log line: the tech face at reading size. */
     val log = TextStyle(
         fontFamily = MonoFamily,

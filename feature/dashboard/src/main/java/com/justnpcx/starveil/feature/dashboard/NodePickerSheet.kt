@@ -375,6 +375,7 @@ private fun LatencyPill(node: PickerNodeUi, selected: Boolean) {
         },
         tone = tone,
         selected = selected,
+        outline = !selected,
         tinted = false,
     )
 }

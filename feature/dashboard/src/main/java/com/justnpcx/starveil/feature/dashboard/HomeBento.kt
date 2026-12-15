@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -143,9 +144,9 @@ private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boo
 /**
  * The tile face: one card, one idea, fixed 72dp height and two rows.
  *
- * Every tile in both rows shares the same 72dp box, so the grid never moves
- * when a value changes. The horizontal text inset is the card inset (14dp);
- * the two rows are 16dp + 2dp + 38dp inside 8dp top/bottom air.
+ * Every tile in both rows shares the same 72dp box (including border), so the
+ * grid never moves when a value changes. The horizontal text inset is the card
+ * inset (14dp); the two rows are 16dp + 2dp + 34dp inside 10dp top/bottom air.
  */
 @Composable
 private fun Tile(
@@ -161,7 +162,10 @@ private fun Tile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.sm),
+                .padding(
+                    horizontal = StarveilSpacing.cardInset,
+                    vertical = StarveilSpacing.tileVerticalInset,
+                ),
         ) {
             content()
         }
@@ -196,13 +200,13 @@ private fun TileValueRow(
 private fun TileLabel(text: String, color: Color = StarveilColors.ink2) {
     Text(
         text = text,
-        style = StarveilType.labelSmall,
+        style = StarveilType.label.copy(fontSize = 12.sp, lineHeight = 16.sp),
         color = color,
         maxLines = 1,
         softWrap = false,
         autoSize = TextAutoSize.StepBased(
             minFontSize = 9.sp,
-            maxFontSize = StarveilType.labelSmall.fontSize,
+            maxFontSize = 12.sp,
         ),
     )
 }
@@ -222,6 +226,7 @@ internal fun NodeTile(
     auto: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    connecting: Boolean = false,
 ) {
     val label = nodeTileLabel(
         name = name,
@@ -229,38 +234,97 @@ internal fun NodeTile(
         autoLabel = stringResource(R.string.dashboard_picker_auto),
         noneLabel = stringResource(R.string.dashboard_no_node),
     )
+    val (flag, rawName) = splitNodeFlag(label)
+    val (head, tail) = splitNodeNameTail(rawName)
+    val nameStyle = StarveilType.headline.copy(
+        fontSize = 17.5.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.35).sp,
+    )
     Tile(modifier = modifier, onClick = onClick) {
         TileTopRow {
             TileLabel(stringResource(R.string.dashboard_current_node))
             Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = stringResource(R.string.dashboard_tile_switch),
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            LatencyPill(health = health, connecting = connecting)
         }
-        Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
         TileValueRow {
-            BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                val fontScale = LocalDensity.current.fontScale
-                val maxChars = (maxWidth.value / (8.6f * fontScale)).toInt().coerceAtLeast(4)
+            if (flag != null) {
                 Text(
-                    text = middleEllipsis(label, maxChars),
-                    style = StarveilType.headline,
+                    text = flag,
+                    fontSize = 16.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.flagGap))
+            }
+            if (tail.isEmpty()) {
+                Text(
+                    text = head,
+                    style = nameStyle,
                     color = StarveilColors.ink,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Clip,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+            } else {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = head,
+                        style = nameStyle,
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(
+                        text = tail,
+                        style = nameStyle,
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-            LatencyPill(health)
         }
     }
 }
 
+/** Splits a leading flag token from the node name; the flag is laid out 16dp. */
+internal fun splitNodeFlag(label: String): Pair<String?, String> {
+    val trimmed = label.trim()
+    val space = trimmed.indexOf(' ')
+    if (space > 0) {
+        val first = trimmed.substring(0, space)
+        val hasFlag = first.codePoints().anyMatch { it in 0x1F1E6..0x1F1FF }
+        if (hasFlag) return first to trimmed.substring(space + 1).trimStart()
+    }
+    return null to trimmed
+}
+
+/**
+ * Splits the name into a shrinkable head and an unshrunk tail: a port suffix
+ * like "-443" stays whole while the head takes all remaining width and shows
+ * as much as it can before the ellipsis.
+ */
+internal fun splitNodeNameTail(name: String): Pair<String, String> {
+    val trimmed = name.trimEnd()
+    val portMatch = Regex("^(.*?)([-:][0-9]{2,5})$").matchEntire(trimmed)
+    if (portMatch != null && portMatch.groupValues[1].isNotEmpty()) {
+        return portMatch.groupValues[1] to portMatch.groupValues[2]
+    }
+    val space = trimmed.lastIndexOf(' ')
+    if (space > 0 && space < trimmed.lastIndex) {
+        return trimmed.substring(0, space) to trimmed.substring(space)
+    }
+    return trimmed to ""
+}
 /**
  * The tile's name, with the two blanks that are not a node.
  *
@@ -284,13 +348,19 @@ internal fun nodeTileLabel(
 }
 
 @Composable
-private fun LatencyPill(health: NodeHealth?) {
+private fun LatencyPill(health: NodeHealth?, connecting: Boolean = false) {
     val emaMs = health?.emaMs
-    val tone = latencyColor(
-        latencyGrade(emaMs, health?.isReliable() ?: true),
-    )
+    val tone = if (connecting) {
+        StarveilColors.ink2
+    } else {
+        latencyColor(latencyGrade(emaMs, health?.isReliable() ?: true))
+    }
     StarveilLatencyPill(
-        label = emaMs?.let { "$it ms" } ?: stringResource(R.string.dashboard_chip_untested),
+        label = when {
+            connecting -> stringResource(R.string.dashboard_latency_connecting)
+            emaMs != null -> "$emaMs ms"
+            else -> stringResource(R.string.dashboard_chip_untested)
+        },
         tone = tone,
     )
 }
@@ -323,19 +393,34 @@ internal fun UsageTile(
     Tile(modifier = modifier) {
         TileTopRow {
             TileLabel(stringResource(R.string.dashboard_tile_usage))
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = subline,
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-            )
         }
-        Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
         TileValueRow {
             when {
+                unlimited -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.dashboard_usage_unlimited),
+                        style = StarveilType.numInline.copy(
+                            fontSize = 32.sp,
+                            lineHeight = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 10.sp,
+                            maxFontSize = 32.sp,
+                        ),
+                    )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    Text(
+                        text = subline,
+                        style = StarveilType.label.copy(fontSize = 12.5.sp, lineHeight = 16.sp),
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
                 parts != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = parts.first,
@@ -354,34 +439,40 @@ internal fun UsageTile(
                         color = StarveilColors.ink2,
                         maxLines = 1,
                     )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                    Text(
+                        text = subline,
+                        style = StarveilType.labelSmall,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                unlimited -> Text(
-                    text = stringResource(R.string.dashboard_usage_unlimited),
-                    style = StarveilType.numInline.copy(
-                        fontSize = 32.sp,
-                        lineHeight = 34.sp,
-                    ),
-                    color = StarveilColors.ink,
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 10.sp,
-                        maxFontSize = 32.sp,
-                    ),
-                )
-                else -> Text(
-                    text = todayUsed?.let {
-                        stringResource(R.string.dashboard_usage_today, formatBytes(it))
-                    } ?: stringResource(R.string.dashboard_usage_today_none),
-                    style = StarveilType.numInline,
-                    color = StarveilColors.ink,
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 10.sp,
-                        maxFontSize = StarveilType.numInline.fontSize,
-                    ),
-                )
+                else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = todayUsed?.let {
+                            stringResource(R.string.dashboard_usage_today, formatBytes(it))
+                        } ?: stringResource(R.string.dashboard_usage_today_none),
+                        style = StarveilType.numInline,
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 10.sp,
+                            maxFontSize = StarveilType.numInline.fontSize,
+                        ),
+                    )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                    Text(
+                        text = subline,
+                        style = StarveilType.labelSmall,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -455,7 +546,6 @@ internal fun SessionTile(
                 textAlign = TextAlign.End,
             )
         }
-        Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
         TileValueRow {
             Text(
                 text = formatSessionDuration(elapsed),
@@ -513,6 +603,7 @@ internal fun ExitTile(
 ) {
     val connected = state.connectionState == ConnectionState.CONNECTED ||
         state.connectionState == ConnectionState.WARNING
+    val connecting = state.connectionState == ConnectionState.CONNECTING
     val mode = exitCardMode(
         connected = connected,
         hasLive = state.exit != null,
@@ -524,23 +615,17 @@ internal fun ExitTile(
         ExitCardMode.LAST -> state.lastExit?.address
         else -> null
     }
-    // The region is a GeoIP fact about the exit address. When there is none,
-    // there is no region: the device's locale is not a property of the exit,
-    // and using it here labelled a US address "China" on a Chinese phone.
-    val regionLabel = region
-    val freshness = when (mode) {
-        ExitCardMode.LIVE -> freshnessOf(state.exit?.atEpochMs)
-        ExitCardMode.NOT_MEASURED -> stringResource(R.string.dashboard_exit_measuring)
-        ExitCardMode.FAILED -> stringResource(R.string.dashboard_exit_failed_short)
-        ExitCardMode.LAST -> stringResource(R.string.dashboard_exit_last_short)
-        ExitCardMode.NONE -> stringResource(R.string.dashboard_exit_offline_short)
+    val noRecord = stringResource(R.string.dashboard_exit_no_address)
+    val metaText = when {
+        mode == ExitCardMode.NONE -> stringResource(R.string.dashboard_exit_meta_no_record)
+        connected -> stringResource(R.string.dashboard_exit_meta_just_now)
+        else -> stringResource(R.string.dashboard_exit_meta_last_session)
     }
-    val meta = if (regionLabel == null) {
-        freshness
-    } else {
-        stringResource(R.string.dashboard_exit_meta, regionLabel, freshness)
+    val dotColor = when {
+        connected -> StarveilColors.exitDotConnected
+        connecting -> StarveilColors.exitDotConnecting
+        else -> StarveilColors.ink2
     }
-    val noAddress = stringResource(R.string.dashboard_exit_no_address)
     Tile(
         modifier = modifier,
         onClick = address?.let { full -> { onCopy(full) } },
@@ -550,66 +635,78 @@ internal fun ExitTile(
                 text = stringResource(R.string.dashboard_exit_address),
                 color = StarveilColors.ink2,
             )
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-            Box(
-                modifier = Modifier.weight(1f).height(StarveilSpacing.tileTopRow),
-                contentAlignment = Alignment.CenterEnd,
+            Spacer(modifier = Modifier.weight(1f))
+            // Fixed 78dp right block: 8dp dot column + 48dp right-aligned text.
+            Row(
+                modifier = Modifier
+                    .width(StarveilSpacing.exitMetaColumn)
+                    .height(StarveilSpacing.tileTopRow),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(StarveilSpacing.exitStatusColumn)
+                        .clip(CircleShape)
+                        .background(dotColor),
+                )
+                Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = meta,
-                    style = StarveilType.labelSmall,
+                    text = metaText,
+                    style = StarveilType.label.copy(fontSize = 12.sp, lineHeight = 16.sp),
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.End,
+                    modifier = Modifier.width(StarveilSpacing.exitMetaWidth),
                 )
-            }
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-            // Fixed status column: the dot never moves the address row.
-            Box(
-                modifier = Modifier
-                    .width(StarveilSpacing.exitStatusColumn)
-                    .height(StarveilSpacing.tileTopRow),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                if (mode == ExitCardMode.LIVE && verified) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(StarveilColors.ok),
-                    )
-                }
             }
         }
-        Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
         TileValueRow {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val shown = address ?: noAddress
-                val font = ipFontSizeSp(shown)
-                val charWidth = font * 0.62f * LocalDensity.current.fontScale
-                val maxChars = (maxWidth.value / charWidth).toInt().coerceAtLeast(4)
-                Text(
-                    text = if (address == null) {
-                        shown
-                    } else {
-                        middleEllipsis(compressIpv6(shown), maxChars)
-                    },
-                    style = if (address == null) {
-                        StarveilType.body
-                    } else {
-                        StarveilType.numInline.copy(fontSize = font.sp)
-                    },
-                    color = if (address == null) StarveilColors.ink2 else StarveilColors.ink,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                )
+            val shown = if (address == null) {
+                noRecord
+            } else {
+                abbreviateIpv6(address)
             }
+            Text(
+                text = shown,
+                style = StarveilType.numInline.copy(
+                    fontSize = 14.5.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.435).sp,
+                ),
+                color = if (address == null) StarveilColors.ink2 else StarveilColors.ink,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
 
+/** IPv6 in the middle-ellipsis form: first two groups and last two groups. */
+internal fun abbreviateIpv6(address: String): String {
+    if (!address.contains(':')) return address
+    val expanded = expandIpv6Groups(address) ?: return address
+    if (expanded.size <= 4) return address
+    return expanded.take(2).joinToString(":") + ":…:" + expanded.takeLast(2).joinToString(":")
+}
+
+private fun expandIpv6Groups(address: String): List<String>? {
+    if (!address.contains(':')) return null
+    val parts = address.split("::")
+    if (parts.size > 2) return null
+    if (parts.size == 2) {
+        val left = parts[0].split(':').filter { it.isNotEmpty() }
+        val right = parts[1].split(':').filter { it.isNotEmpty() }
+        val zeros = 8 - left.size - right.size
+        if (zeros < 0) return null
+        return left + List(zeros) { "0" } + right
+    }
+    val groups = address.split(':')
+    return if (groups.size == 8) groups else null
+}
 @Composable
 private fun freshnessOf(atEpochMs: Long?): String {
     if (atEpochMs == null || atEpochMs <= 0L) {
@@ -643,7 +740,26 @@ internal fun RecentChips(
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (nodes.isEmpty()) return
+    if (nodes.isEmpty()) {
+        // Same 48dp slot as the populated row: the page never jumps when
+        // history appears or disappears, and there is no bare dash.
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(StarveilSpacing.historyRowHeight)
+                .padding(horizontal = StarveilSpacing.cardInset),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.dashboard_recent_empty),
+                style = StarveilType.labelSmall,
+                color = StarveilColors.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),

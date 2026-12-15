@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -225,6 +226,7 @@ fun StarveilGroupHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .height(StarveilSpacing.groupGap + StarveilSpacing.headerRowHeight + bottomInset)
             .padding(
                 start = horizontalInset,
                 end = horizontalInset,
@@ -249,7 +251,7 @@ fun StarveilGroupHeader(
                     val placeable = measurable.measure(
                         constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity),
                     )
-                    val h = StarveilSpacing.lg.roundToPx()
+                    val h = StarveilSpacing.headerRowHeight.roundToPx()
                     layout(placeable.width, h) {
                         placeable.place(0, (h - placeable.height) / 2)
                     }

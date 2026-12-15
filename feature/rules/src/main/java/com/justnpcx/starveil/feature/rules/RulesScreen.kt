@@ -1156,6 +1156,7 @@ private fun SiteLocksCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = StarveilSpacing.nodeCardHeight)
                     .padding(StarveilSpacing.cardInset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

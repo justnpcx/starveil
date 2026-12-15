@@ -86,6 +86,27 @@ class HomeBentoTest {
     }
 
     @Test
+    fun `the node name keeps its port tail and flag separate`() {
+        val (flag, name) = splitNodeFlag("🇺🇸 HY2+Reality-Fast-443")
+        assertEquals("🇺🇸", flag)
+        assertEquals("HY2+Reality-Fast-443", name)
+        val (head, tail) = splitNodeNameTail(name)
+        assertEquals("HY2+Reality-Fast", head)
+        assertEquals("-443", tail)
+        assertEquals("Tokyo" to "", splitNodeNameTail("Tokyo"))
+    }
+
+    @Test
+    fun `ipv6 keeps the first two and last two groups`() {
+        assertEquals(
+            "2605:52c0:…:feb7:9f11",
+            abbreviateIpv6("2605:52c0:1:2:3:4:feb7:9f11"),
+        )
+        assertEquals("1.2.3.4", abbreviateIpv6("1.2.3.4"))
+        assertEquals("2001:db8:…:0:1", abbreviateIpv6("2001:db8::1"))
+    }
+
+    @Test
     fun `a negative clock is the zero it started from`() {
         assertEquals("0:00:00", formatSessionDuration(-5_000))
     }

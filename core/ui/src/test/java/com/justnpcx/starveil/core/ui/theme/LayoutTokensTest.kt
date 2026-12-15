@@ -19,9 +19,18 @@ class LayoutTokensTest {
         assertEquals(16f, StarveilSpacing.pageMargin.value)
         assertEquals(14f, StarveilSpacing.cardInset.value)
         assertEquals(72f, StarveilSpacing.tileHeight.value)
+        assertEquals(10f, StarveilSpacing.tileVerticalInset.value)
+        assertEquals(20f, StarveilSpacing.tileTopRow.value)
+        assertEquals(32f, StarveilSpacing.tileValueRow.value)
         assertEquals(48f, StarveilSpacing.historyRowHeight.value)
         assertEquals(52f, StarveilSpacing.buttonHeight.value)
         assertEquals(160f, StarveilSpacing.emptyStateHeight.value)
+        assertEquals(8f, StarveilSpacing.exitStatusColumn.value)
+        assertEquals(48f, StarveilSpacing.exitMetaWidth.value)
+        assertEquals(78f, StarveilSpacing.exitMetaColumn.value)
+        assertEquals(5f, StarveilSpacing.flagGap.value)
+        assertEquals(44f, StarveilSpacing.protocolChipWidth.value)
+        assertEquals(14f, StarveilSpacing.headerRowHeight.value)
         assertEquals(8f, StarveilSpacing.groupTitleToCard.value)
         assertEquals(16f, StarveilSpacing.groupGap.value)
         assertEquals(12f, StarveilSpacing.cardGap.value)
@@ -44,6 +53,13 @@ class LayoutTokensTest {
         assertTrue(StarveilSpacing.cardInset < StarveilSpacing.lg)
         assertTrue(StarveilSpacing.dataMainSubGap >= StarveilSpacing.xxs)
         assertTrue(StarveilSpacing.dataMainSubGap < StarveilSpacing.sm)
+    }
+
+    @Test
+    fun `the bottom bar label is 12sp over 16sp medium`() {
+        assertEquals(12f, StarveilType.navLabel.fontSize.value)
+        assertEquals(16f, StarveilType.navLabel.lineHeight.value)
+        assertEquals(androidx.compose.ui.text.font.FontWeight.Medium, StarveilType.navLabel.fontWeight)
     }
 
     @Test

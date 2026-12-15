@@ -204,15 +204,18 @@ private fun RowScope.NavItem(
             tint = tint,
             modifier = Modifier.size(23.dp),
         )
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
         Text(
             text = label,
-            // Bottom-bar labels: Medium 500 at rest, SemiBold 600 when selected.
-            style = StarveilType.label.copy(
+            // Bottom-bar labels: 12sp/16sp, Medium 500 at rest, SemiBold 600
+            // selected. The line box is fixed, so the weight change cannot
+            // move the icon or the row.
+            style = StarveilType.navLabel.copy(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             ),
             color = tint,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
         )
     }
