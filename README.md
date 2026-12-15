@@ -25,21 +25,36 @@
 
 ## 截图
 
-**核心：调试与诊断**
-
-<div align="center">
-<a href="docs/screenshots/rules.png"><img src="docs/screenshots/rules.png" width="200" alt="规则：规则集、自建规则与站点锁定组标题贴卡"></a>
-<a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" width="200" alt="诊断：医生结论、问题行一键修复与服务可用性同卡"></a>
-<a href="docs/screenshots/connections.png"><img src="docs/screenshots/connections.png" width="200" alt="连接明细：实时连接、命中规则与节点"></a>
-</div>
-
-**首页与主题**
-
-<div align="center">
-<a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="200" alt="首页：实体连接按钮与两行磁贴"></a>
-<a href="docs/screenshots/nodes.png"><img src="docs/screenshots/nodes.png" width="200" alt="节点：节点列表、协议与地址"></a>
-<a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="200" alt="首页深色：实体连接按钮与两行磁贴"></a>
-</div>
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="200" alt="首页：实体连接按钮与两行磁贴"></a><br>
+      <sub>首页：实体连接按钮与两行磁贴</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/nodes.png"><img src="docs/screenshots/nodes.png" width="200" alt="节点：节点列表、协议与地址"></a><br>
+      <sub>节点：节点列表、协议与地址</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/rules.png"><img src="docs/screenshots/rules.png" width="200" alt="规则：规则集、自建规则与站点锁定组标题贴卡"></a><br>
+      <sub>规则：规则集、自建规则与站点锁定组标题贴卡</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" width="200" alt="诊断：医生结论、问题行一键修复与服务可用性同卡"></a><br>
+      <sub>诊断：医生结论、问题行一键修复与服务可用性同卡</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/connections.png"><img src="docs/screenshots/connections.png" width="200" alt="连接明细：实时连接、命中规则与节点"></a><br>
+      <sub>连接明细：实时连接、命中规则与节点</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="200" alt="首页深色：实体连接按钮与两行磁贴"></a><br>
+      <sub>首页深色：实体连接按钮与两行磁贴</sub>
+    </td>
+  </tr>
+</table>
 
 <sub>截图取自 1.0.2 页面基线（1080×2400 手机视口生成，非真机照片；图中节点与连接为演示数据）。</sub>
 
@@ -90,9 +105,9 @@
 
 ## 快速上手
 
-1. **导入**：进入 **节点** 页，点右上角 **+**（添加或导入）→ 在「添加节点」面板选择 **扫一扫**、**剪贴板导入**、**导入订阅** 或 **手动添加**。
-2. **连接**：回 **首页**，点中间的实体连接按钮（状态词为「未连接 / 连接中 / 已连接」）。默认预设「绕过中国大陆」为国内直连、其余走代理。
-3. **排障**：**更多 → 诊断自检** 运行自检与诊断医生；**更多 → 连接明细** 查看流量去向与命中规则；提 Issue 时可「导出完整诊断包」。
+1. **下载安装**：到 [Releases](https://github.com/justnpcx/starveil/releases) 下载对应 ABI 的 APK，在 Android 10 / API 29 及以上安装（按系统提示允许「安装未知应用」）。
+2. **导入订阅/添加节点**：进入 **节点** 页，点右上角 **+**（添加或导入）→ 在「添加节点」面板选择 **扫一扫**、**剪贴板导入**、**导入订阅** 或 **手动添加**。
+3. **连接并自检**：回 **首页** 点实体连接按钮连接，再到 **更多 → 诊断自检** 运行自检与诊断医生（**更多 → 连接明细** 查看流量去向与命中规则）。
 
 ## 架构
 

@@ -25,21 +25,36 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 
 ## Screenshots
 
-**Core: debugging & diagnostics**
-
-<div align="center">
-<a href="docs/screenshots/rules.png"><img src="docs/screenshots/rules.png" width="200" alt="Rules: rule sets, custom rules and site locks grouped next to their cards"></a>
-<a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" width="200" alt="Diagnostics: doctor verdict, one-tap fix rows and service availability in one card"></a>
-<a href="docs/screenshots/connections.png"><img src="docs/screenshots/connections.png" width="200" alt="Connections: live connections with matched rule and node"></a>
-</div>
-
-**Home & theme**
-
-<div align="center">
-<a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="200" alt="Home: solid connection button and two-row tiles"></a>
-<a href="docs/screenshots/nodes.png"><img src="docs/screenshots/nodes.png" width="200" alt="Nodes: node list with protocol and address"></a>
-<a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="200" alt="Home in dark theme: solid connection button and two-row tiles"></a>
-</div>
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="200" alt="Home: solid connection button and two-row tiles"></a><br>
+      <sub>Home: solid connection button and two-row tiles</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/nodes.png"><img src="docs/screenshots/nodes.png" width="200" alt="Nodes: node list with protocol and address"></a><br>
+      <sub>Nodes: node list with protocol and address</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/rules.png"><img src="docs/screenshots/rules.png" width="200" alt="Rules: rule sets, custom rules and site locks grouped next to their cards"></a><br>
+      <sub>Rules: rule sets, custom rules and site locks grouped next to their cards</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" width="200" alt="Diagnostics: doctor verdict, one-tap fix rows and service availability in one card"></a><br>
+      <sub>Diagnostics: doctor verdict, one-tap fix rows and service availability in one card</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/connections.png"><img src="docs/screenshots/connections.png" width="200" alt="Connections: live connections with matched rule and node"></a><br>
+      <sub>Connections: live connections with matched rule and node</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="200" alt="Home in dark theme: solid connection button and two-row tiles"></a><br>
+      <sub>Home in dark theme: solid connection button and two-row tiles</sub>
+    </td>
+  </tr>
+</table>
 
 <sub>Captures from the 1.0.2 page baselines (rendered in a 1080×2400 phone viewport; not real-device photographs; nodes and connections are demo data).</sub>
 
@@ -90,9 +105,9 @@ Download the APK for your ABI from [Releases](https://github.com/justnpcx/starve
 
 ## Quick start
 
-1. **Import**: open **Nodes** and tap **+** (Add or import) at the top right → in the **Add node** panel choose **Scan**, **Clipboard**, **Subscription** or **Manually**.
-2. **Connect**: go back to **Home** and tap the solid connection button in the middle (states: Disconnected / Connecting / Connected). The default preset "Bypass mainland China" sends domestic traffic direct and the rest through the proxy.
-3. **Troubleshoot**: **More → Diagnostics** runs the self-check and doctor; **More → Connections** shows where traffic went and which rule matched; use **Export full bundle** when opening an issue.
+1. **Download & install**: get the APK for your ABI from [Releases](https://github.com/justnpcx/starveil/releases) and install it on Android 10 / API 29 or newer (allow "Install unknown apps" if prompted).
+2. **Import a subscription or add a node**: open **Nodes**, tap **+** (**Add or import**) at the top right, then choose **Scan**, **Clipboard**, **Subscription** or **Manually** in the **Add node** panel.
+3. **Connect and self-check**: return to **Home** and tap the solid connection button, then open **More → Diagnostics** to run the self-check and doctor (**More → Connections** shows where traffic went and which rule matched).
 
 ## Architecture
 
