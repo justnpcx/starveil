@@ -8,6 +8,29 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.2] — 2026-12-15
+
+### Fixed
+
+- **Site-lock dialog.** The node list height now includes NodeChoiceList's
+  caption row (the count at the right), so the fourth row's second line is no
+  longer clipped under the footer; `site-lock.png` was re-recorded.
+
+### Changed
+
+- **Repository links.** The repository name is lowercase everywhere:
+  `UpdateChecker.REPO` is `justnpcx/starveil`, the settings About links reuse
+  `UpdateChecker.REPO_URL`, and the release notes template and issue templates
+  use the canonical lowercase URL.
+
+### Tests
+
+- Added `ConnectionCoreGoldenTest` covering disconnected/connecting/connected
+  and the pressed connected face.
+- Added `ExitTileGoldenTest` covering the empty, last-session, connected IPv4
+  and IPv6 middle-ellipsis states; the two-part node-name tail test remains in
+  `HomeBentoTest`.
+
 ## [1.0.1] — 2026-12-15
 
 ### Changed — O round final revisions

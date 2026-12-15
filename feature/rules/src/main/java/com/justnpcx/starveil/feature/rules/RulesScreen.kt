@@ -1381,13 +1381,12 @@ private fun NewSiteLockDialog(
     val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
     val invalid = parsed.isNotEmpty() && normalized.size != parsed.size
     val duplicate = normalized.any { it in existingDomains }
-    // The plain list has no section caption; only the search field (over 8
-    // nodes) adds chrome. The dialog is content-height, so no extra air.
-    val listChrome = if (profiles.size > 8) {
-        StarveilSpacing.rowHeight + StarveilSpacing.xs
-    } else {
-        StarveilSpacing.none
-    }
+    // NodeChoiceList always includes its SectionLabel caption row (the count at
+    // the right, 8dp top + 16dp line + 2dp bottom); the search field appears
+    // only above 8 nodes. Both are part of the list height, or the last row's
+    // second line is clipped under the footer.
+    val listChrome = StarveilSpacing.sm + StarveilSpacing.xxs + StarveilSpacing.lg +
+        if (profiles.size > 8) StarveilSpacing.rowHeight + StarveilSpacing.xs else StarveilSpacing.none
     val listHeight = StarveilSpacing.rowHeight * profiles.size.coerceIn(1, 4) + listChrome
 
     Dialog(
