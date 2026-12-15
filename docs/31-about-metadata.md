@@ -1,6 +1,6 @@
 # GitHub About 元数据（1.0.2）
 
-仓库：`justnpcx/starveil`（链接统一小写；下载只链主仓 Releases；不链接镜像仓）。
+仓库：`justnpcx/starveil`（链接统一小写；下载只链主仓 Releases）。
 
 ## 定稿值
 
