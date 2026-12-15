@@ -1996,11 +1996,11 @@ engine and the node picker are unchanged.
 ### Changed
 
 - **Update channel**: releases are read from this repository
-  (`justnpcx/Starveil`) instead of the artifact-only mirror, which no longer
+  (`justnpcx/starveil`) instead of the artifact-only mirror, which no longer
   exists. The source is public now, so `releases/latest` answers without a
   token. Only 0.7.2 and 0.7.3 point at the deleted mirror and will report
   "no published release" until installed by hand; 0.7.0 and 0.7.1 named
-  `justnpcx/Starveil`, which is this repository today, so they can see it.
+  `justnpcx/starveil`, which is this repository today, so they can see it.
 - **Node page**: group chips are one fixed 16dp shape instead of a circle for
   a short label and a capsule for a long one, an idle node card no longer
   draws an outline, and the chip row sits against the list it filters. The
@@ -2056,7 +2056,7 @@ engine and the node picker are unchanged.
 ### Changed
 
 - **Update channel**: releases are read from the public artifact mirror
-  `justnpcx/Starveil-releases`. The source repository is private, where
+  `justnpcx/starveil-releases`. The source repository is private, where
   `releases/latest` answers 404 without a token, and the app must not ship one.
 - The drop-and-reconnect policy moved out of the dashboard view model into
   `DropRecovery`; the probe, sampler, leak-check and flow-log classes moved
