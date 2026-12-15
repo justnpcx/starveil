@@ -104,21 +104,21 @@ SHA-256 是 `f904a417…0b268c`，与 `$STARVEIL_KEYSTORE` 里 alias `starveil` 
 
 ## 更新通道怎么读到它
 
-`UpdateChecker` 请求 `https://api.github.com/repos/justnpcx/Starveil/releases/latest`，
+`UpdateChecker` 请求 `https://api.github.com/repos/justnpcx/starveil/releases/latest`，
 取 `tag_name` 与当前版本比较，下载名字里带设备 ABI 的 asset，校验：
 
 - SHA-256 对比 asset 的 `digest`
 - 签名证书对比已安装应用
 
-`REPO` 就是源码仓库 `justnpcx/Starveil`——它公开，未鉴权的 `releases/latest`
+`REPO` 就是源码仓库 `justnpcx/starveil`——它公开，未鉴权的 `releases/latest`
 才答得出来，而客户端不能内置 token。**不要**把 `REPO` 指回任何私有仓库：
 私有仓库的 `releases/latest` 未鉴权时返回 404，更新检查会永远报「无法检查」。
 
-> 2026-10-20 之前这里是一个只放 APK 的公开镜像（`justnpcx/Starveil-releases`），
+> 2026-10-20 之前这里是一个只放 APK 的公开镜像（`justnpcx/starveil-releases`），
 > 因为当时源码私有。源码公开后镜像失去意义并被删除，发布与读取都回到本仓库。
 > 存量版本分两类：`0.7.2`/`0.7.3` 指向已删除的镜像，检查更新会报
 > 「无法检查更新：no published release」，需要手动装一次；
-> `0.7.0`/`0.7.1` 写的就是 `justnpcx/Starveil`（当时是私有仓，现在正是本仓库），
+> `0.7.0`/`0.7.1` 写的就是 `justnpcx/starveil`（当时是私有仓，现在正是本仓库），
 > 反而能直接看到新版本。
 
 ## 更新通道验证（2026-10-19）

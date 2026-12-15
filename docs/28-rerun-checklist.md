@@ -2,9 +2,9 @@
 
 **Status: waiting for a device whose adb link is not the radio under test.**
 This is the run order and the acceptance gates for PRs
-[#50](https://github.com/justnpcx/Starveil/pull/50),
-[#51](https://github.com/justnpcx/Starveil/pull/51) and
-[#52](https://github.com/justnpcx/Starveil/pull/52). The harnesses are in
+[#50](https://github.com/justnpcx/starveil/pull/50),
+[#51](https://github.com/justnpcx/starveil/pull/51) and
+[#52](https://github.com/justnpcx/starveil/pull/52). The harnesses are in
 `benchmark/`, `app/src/benchmark/` and `scripts/`; the reports are
 `docs/25`–`docs/27`.
 
