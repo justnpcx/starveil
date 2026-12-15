@@ -308,6 +308,7 @@ fun DashboardScreen(
                     name = state.selectedNodeName,
                     auto = state.selectionMode == NodeSelectionMode.AUTO,
                     health = state.health,
+                    connecting = state.connectionState == ConnectionState.CONNECTING || state.isBusy,
                     onClick = { pickerOpen = true },
                     modifier = Modifier.weight(2f),
                 )
@@ -356,13 +357,11 @@ fun DashboardScreen(
                 )
             }
 
-            if (state.recentNodes.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                RecentChips(
-                    nodes = state.recentNodes,
-                    onSelect = viewModel::selectNode,
-                )
-            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+            RecentChips(
+                nodes = state.recentNodes,
+                onSelect = viewModel::selectNode,
+            )
 
             // Air under the last card, sized by the tier: a tall screen can
             // afford 24dp above the bar, a short one needs the height for the

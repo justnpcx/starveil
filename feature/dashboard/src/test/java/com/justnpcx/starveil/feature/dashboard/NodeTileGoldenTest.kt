@@ -68,7 +68,9 @@ class NodeTileGoldenTest {
         }
         rule.waitForIdle()
 
-        rule.onNodeWithText("🇺🇸 Tokyo-01").assertExists()
+        rule.onNodeWithText("🇺🇸").assertExists()
+        rule.onNodeWithText("Tokyo").assertExists()
+        rule.onNodeWithText("-01").assertExists()
         rule.onNodeWithText("317 ms").assertExists()
 
         val actual = drawDecorView()

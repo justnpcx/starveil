@@ -116,10 +116,11 @@ object StarveilSpacing {
     val nodeCardHeight = 64.dp
     val nodeCardGap = sm
 
-    /** A home bento tile is 72dp tall with two fixed rows. */
+    /** A home bento tile is 72dp tall (including border) with two fixed rows. */
     val tileHeight = 72.dp
-    val tileTopRow = 16.dp
-    val tileValueRow = 38.dp
+    val tileVerticalInset = 10.dp
+    val tileTopRow = 20.dp
+    val tileValueRow = 32.dp
 
     /** The home page's recent-history row is 48dp. */
     val historyRowHeight = 48.dp
@@ -130,8 +131,20 @@ object StarveilSpacing {
     /** The empty-state placeholder block: one height on every page. */
     val emptyStateHeight = 160.dp
 
-    /** The exit tile's status-dot column: fixed so the address never shifts. */
-    val exitStatusColumn = 12.dp
+    /** The exit tile's status-dot column: fixed 8dp, colour only changes. */
+    val exitStatusColumn = 8.dp
+
+    /** The exit tile's meta subline: fixed 4-character slot, right aligned. */
+    val exitMetaWidth = 48.dp
+
+    /** The exit tile's right meta block: 8dp dot + 48dp text inside 78dp. */
+    val exitMetaColumn = 78.dp
+
+    /** The gap between a node flag and its name in a home tile. */
+    val flagGap = 5.dp
+
+    /** A node card's protocol chip: fixed width so the address column aligns. */
+    val protocolChipWidth = 44.dp
 
     /** The compact diagnostics input is 52dp tall (Material field tightened). */
     val inputFieldHeight = 52.dp
@@ -162,4 +175,7 @@ object StarveilSpacing {
 
     /** The hub's icon bed and the divider inset that starts after it. */
     val iconBed = 40.dp
+
+    /** A group header's reported row height (glyph-to-card stays 8±1dp). */
+    val headerRowHeight = 14.dp
 }

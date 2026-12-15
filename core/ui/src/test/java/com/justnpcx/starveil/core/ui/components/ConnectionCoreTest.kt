@@ -44,16 +44,20 @@ class ConnectionCoreGeometryTest {
     }
 
     @Test
-    fun `the halo has a constant reserved footprint`() {
-        assertEquals(12f, ConnectionCoreGeometry.glowReserveDp)
-        assertEquals(236f, ConnectionCoreGeometry.footprintDp)
+    fun `the halo has a constant 264 by 260 reserved footprint`() {
+        assertEquals(264f, ConnectionCoreGeometry.footprintWidthDp)
+        assertEquals(260f, ConnectionCoreGeometry.footprintHeightDp)
+        assertEquals(26f, ConnectionCoreGeometry.glowReserveXDp)
+        assertEquals(24f, ConnectionCoreGeometry.glowReserveYDp)
     }
 
     @Test
-    fun `the state icon is two fifths of the button with a 5dp stroke`() {
-        assertEquals(0.4f, ConnectionCoreGeometry.iconRatio)
+    fun `the icon frame is 84dp and the glyph box is about 61dp`() {
+        assertEquals(84f, ConnectionCoreGeometry.iconFrameDp)
+        assertEquals(61f, ConnectionCoreGeometry.glyphBoxDpTarget)
         assertEquals(5f, ConnectionCoreGeometry.iconStrokeDp)
-        assertEquals(84.8f, ConnectionCoreGeometry.iconSizeDp(), 0.01f)
+        assertEquals(61f, ConnectionCoreGeometry.glyphBoxDp(), 0.01f)
+        assertEquals(84f, ConnectionCoreGeometry.iconSizeDp(), 0.01f)
     }
 
 }

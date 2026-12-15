@@ -303,17 +303,17 @@
     <string name="doctor_title">診斷醫生</string>
     <string name="doctor_body">檢查時鐘與網路中會打斷隧道的問題。</string>
     <string name="doctor_status_idle">尚未檢查</string>
-    <string name="doctor_status_issue_one">發現 1 項問題</string>
-    <string name="doctor_status_issues">發現 %1$d 項問題</string>
+    <string name="doctor_status_issue_one">1 項會影響連線</string>
+    <string name="doctor_status_issues">%1$d 項會影響連線</string>
     <string name="doctor_action_fix">修復</string>
     <string name="doctor_action_open">開啟</string>
-    <string name="doctor_normal_checks">正常項（%1$d）</string>
+    <string name="doctor_normal_checks">其餘 %1$d 項正常</string>
     <string name="doctor_leak_title">洩漏檢查未通過</string>
     <string name="doctor_chain_title">鏈式節點不可用</string>
     <string name="doctor_exit_probe_title">出口探測失敗</string>
     <string name="doctor_run">開始檢查</string>
     <string name="doctor_running">檢查中…</string>
-    <string name="doctor_clean">未發現問題。</string>
+    <string name="doctor_clean">一切正常</string>
 
     <string name="doctor_fix">一鍵修復</string>
     <string name="doctor_fixing">修復中…</string>

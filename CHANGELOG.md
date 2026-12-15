@@ -8,6 +8,40 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed — O round final revisions
+
+- **Home tiles.** The current-node tile moves the latency pill to the title row
+  (12sp/700, tabular) and gives the node name its own second row (17.5sp/700,
+  16dp flag, unshrunk tail such as `-443`); the usage tile shows the complete
+  title and `∞ 32sp` + `Unlimited` on one row; the exit tile uses a fixed 78dp
+  right block (8dp dot colour-only + 48dp right-aligned state) and an IPv6
+  middle ellipsis keeping the first two and last two groups.
+- **Ring.** Single-layer Ø212 face with the mode's 1dp neutral border and a
+  2dp edge highlight band, four-layer material face, 3.6s breathing halo in
+  the 264×260 reserved footprint, 84dp icon frame with a ~61dp glyph, 5dp
+  stroke, and the final brand gradient (#4A63E0→#7B4FD0→#C04FA8).
+- **Ruler and pages.** Bottom-bar labels 12sp/16sp Medium 500 (selected 600);
+  group header row reports 14dp so caption-to-card is 8±1dp; unselected
+  node-card pills are outlined; protocol chips are fixed width; diagnostic
+  chips wrap adaptively; doctor copy and services columns align; welcome adds
+  a one-sentence VPN explanation before the system prompt; empty states share
+  one height and no bare dashes.
+- **Screenshots (`docs/ui-baselines/pages/`).** Re-recorded:
+  `welcome.png`, `welcome-vpn.png`, `home.png`, `home-empty.png`,
+  `home-tiles.png`, `exit-states.png`, `ring-states-day.png`,
+  `ring-states-pressed.png`, `ring-states-dark.png`,
+  `ring-states-pure-black.png`, `home-dark.png`, `home-pure-black.png`,
+  `nodes.png`, `nodes-empty.png`, `rules.png`, `rules-empty.png`,
+  `rules-lower.png`, `rule-menu.png`, `site-lock.png`, `rule-market.png`,
+  `diagnostics.png`, `diagnostics-normal.png`,
+  `diagnostics-normal-expanded.png`, `diagnostics-expanded.png`,
+  `connections.png`, `connections-empty.png`, `hub.png`, `settings.png`,
+  `scenes.png`, `scene-editor.png`, `bundle-preview.png`, `dnslog.png`,
+  `rulehits.png`. `home-tiles.png`, `exit-states.png` and `ring-states-*`
+  are debug preview renders of production components; the rest are real
+  pages. `node-tile.png` and `design-system-{day,night,night-black}.png`
+  were re-recorded as well.
+
 ## [1.0.0] — 2026-12-15
 
 ### Changed — O round (full UI prototype alignment, seven-page final)

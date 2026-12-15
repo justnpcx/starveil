@@ -21,14 +21,13 @@ val LocalStarveilPalette = staticCompositionLocalOf { LightPalette }
 
 /** The brand gradient. Shared by both modes and never re-tinted. */
 object StarveilBrand {
-    // N round de-fluorescent brand gradient: four stops from the prototype.
-    val blue = Color(0xFF4A72D6)
-    val violet = Color(0xFF6D5FD0)
-    val plum = Color(0xFF9A5FB8)
-    val pink = Color(0xFFC45F8F)
+    // O final prototype brand gradient: three stops.
+    val blue = Color(0xFF4A63E0)
+    val violet = Color(0xFF7B4FD0)
+    val pink = Color(0xFFC04FA8)
 
-    val colors = listOf(blue, violet, plum, pink)
-    val stops = arrayOf(0f to blue, 0.34f to violet, 0.68f to plum, 1f to pink)
+    val colors = listOf(blue, violet, pink)
+    val stops = arrayOf(0f to blue, 0.5f to violet, 1f to pink)
 }
 
 /**
@@ -40,6 +39,9 @@ object StarveilColors {
     /** True in the dark table. Components branch on this only for shadows. */
     val isDark: Boolean
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.dark
+    /** True in the OLED pure-black table. */
+    val isPureBlack: Boolean
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.pureBlack
 
     val bg: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.bg
@@ -90,6 +92,24 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringTrack
     val ringPower: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringPower
+    val ringBorder: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringBorder
+    val ringEdgeHighlight: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringEdgeHighlight
+    val ringFaceTop: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringFaceTop
+    val ringFaceMid: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringFaceMid
+    val ringFaceBottom: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringFaceBottom
+    val ringBrandTint: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringBrandTint
+    val ringPinkGlow: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringPinkGlow
+    val exitDotConnecting: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.exitDotConnecting
+    val exitDotConnected: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.exitDotConnected
     val accentSoft: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accentSoft
     val swOff: Color

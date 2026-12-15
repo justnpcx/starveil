@@ -10,8 +10,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -35,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -48,10 +45,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -79,20 +78,22 @@ enum class ConnectionState {
 }
 
 /**
- * ConnectionCore — the ring, and the one control on the home screen.
+ * ConnectionCore — the single solid button on the home screen.
  *
- * O round: one solid material button, Ø212dp, no static track ring. The face
- * carries a soft material gradient, a lit top edge and a pressed depression.
- * The power glyph is the only mark in the middle:
- * - Disconnected: a light star-blue power stroke; quiet.
- * - Connecting: a rotating arc at the rim while the power glyph pulses.
- * - Connected: the four-stop brand gradient rim with a breathing halo, and the
- *   power glyph in the same gradient.
- * - Warning/Blocked: the status colour on the rim and glyph.
+ * O final: one Ø212dp material face, static zero track ring, no inner disc.
+ * The face is a diagonal material gradient with a bevel highlight and a
+ * specular gloss; a press moves the face 1dp down, scales it to 0.97 and
+ * darkens the shadow in every state (including connected).
  *
- * The halo lives in a reserved 12dp ring inside the component's constant
- * footprint, so it never spills into the title or gets clipped. The footprint
- * is the same in every state.
+ * The power glyph is the only mark in the middle: light star-blue stroke when
+ * idle, a transient rotating arc (inside the face, never on the edge) plus a
+ * pulsing glyph while connecting, and the four-stop brand gradient with a
+ * breathing halo when connected. The glyph's real bounding box is ~40% of the
+ * button diameter with a 5dp round stroke.
+ *
+ * The halo lives inside a constant 264×260dp reserved footprint (26dp left and
+ * right, 24dp top and bottom); the drawing never leaves that box, so it does
+ * not depend on a parent clip and cannot be cut by the home title.
  */
 @Composable
 fun ConnectionCore(
@@ -136,7 +137,7 @@ fun ConnectionCore(
         state == ConnectionState.WARNING ||
         state == ConnectionState.BLOCKED
 
-    // Connecting: the arc travels around the rim.
+    // Connecting: the transient arc travels inside the face.
     val spin = remember { Animatable(0f) }
     LaunchedEffect(spinning) {
         if (!spinning) {
@@ -164,18 +165,21 @@ fun ConnectionCore(
         label = "core-pulse-value",
     )
 
-    // Connected: the brand halo breathes; no state change, no size change.
+    // Connected: the brand halo breathes over 3.6s (scale .965–1, opacity
+    // .8–1); no state change, no size change.
     val breathTransition = rememberInfiniteTransition(label = "core-breath")
     val breath by breathTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1700, easing = LinearEasing),
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "core-breath-value",
     )
-    val glowAmount = if (!live) 0.75f else 0.55f + 0.45f * breath
+    val breathValue = if (live) breath else 1f
+    val glowScale = 0.965f + 0.035f * breathValue
+    val glowOpacity = 0.8f + 0.2f * breathValue
 
     val haptics = LocalHapticFeedback.current
     var previous by remember { mutableStateOf(state) }
@@ -199,15 +203,14 @@ fun ConnectionCore(
     val errColor = StarveilColors.err
     val powerColor = StarveilColors.ringPower
     val isDark = StarveilColors.isDark
-    val faceTop = if (isDark) StarveilColors.raised else Color.White
-    val faceBottom = if (isDark) StarveilColors.card else StarveilColors.raised
-    val edgeHighlight = if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.72f)
-    val edgeShadow = StarveilColors.shadowTint.copy(alpha = if (isDark) 0.30f else 0.16f)
-    val statusColor = when (state) {
-        ConnectionState.WARNING -> warnColor
-        ConnectionState.BLOCKED -> errColor
-        else -> null
-    }
+    val faceTop = StarveilColors.ringFaceTop
+    val faceMid = StarveilColors.ringFaceMid
+    val faceBottom = StarveilColors.ringFaceBottom
+    val ringBorder = StarveilColors.ringBorder
+    val ringEdge = StarveilColors.ringEdgeHighlight
+    val brandTint = StarveilColors.ringBrandTint
+    val pinkGlow = StarveilColors.ringPinkGlow
+    val glossColor = Color.White.copy(alpha = if (isDark) 0.10f else 0.26f)
     val connected = state == ConnectionState.CONNECTED || state == ConnectionState.WARNING
 
     val interaction = remember { MutableInteractionSource() }
@@ -217,14 +220,15 @@ fun ConnectionCore(
         animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
         label = "core-press",
     )
-    val iconSize = diameter * ConnectionCoreGeometry.iconRatio
-    val reserve = ConnectionCoreGeometry.glowReserveDp.dp
-    val footprint = diameter + reserve * 2
+    val iconCanvasSize = diameter * ConnectionCoreGeometry.iconCanvasRatio
+    val footprintWidth = ConnectionCoreGeometry.footprintWidthDp.dp
+    val footprintHeight = ConnectionCoreGeometry.footprintHeightDp.dp
+    val shadowTint = StarveilColors.shadowTint
 
     Box(
         modifier = modifier
-            .width(footprint)
-            .height(footprint - bottomTrim)
+            .width(footprintWidth)
+            .height(footprintHeight - bottomTrim)
             .semantics { this.contentDescription = contentDescription }
             .clickable(
                 enabled = enabled && !busy,
@@ -233,34 +237,56 @@ fun ConnectionCore(
             ) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        // Halo canvas: the reserved ring around the button. It is drawn inside
-        // the constant footprint, so it cannot be clipped by the page title.
+        // Halo and shadow canvas: everything stays inside the reserved
+        // 264×260dp footprint, so no parent clip can cut the glow.
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val buttonRadius = diameter.toPx() / 2f
+            val maxRadius = minOf(size.width, size.height) / 2f
+            // Shadow: darkens on press in every state (connected included).
+            val baseShadow = if (connected) 0.26f else 0.18f
+            val shadowAlpha = baseShadow * (if (pressed) 0.55f else 1f)
+            val shadowRadius = (buttonRadius + 22.dp.toPx()).coerceAtMost(maxRadius)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        shadowTint.copy(alpha = shadowAlpha),
+                        shadowTint.copy(alpha = shadowAlpha * 0.45f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(center.x, center.y + 1.dp.toPx()),
+                    radius = shadowRadius,
+                ),
+                radius = shadowRadius,
+                center = Offset(center.x, center.y + 1.dp.toPx()),
+            )
             if (glowing) {
-                val radius = diameter.toPx() / 2f
-                val outer = radius + reserve.toPx()
-                val center = Offset(size.width / 2f, size.height / 2f)
+                val glowRadius = ((buttonRadius + 22.dp.toPx()) * glowScale).coerceAtMost(maxRadius)
                 val colors = when (state) {
                     ConnectionState.WARNING -> listOf(
-                        warnColor.copy(alpha = 0.34f * glowAmount),
-                        warnColor.copy(alpha = 0.10f * glowAmount),
+                        warnColor.copy(alpha = 0.34f * glowOpacity),
+                        warnColor.copy(alpha = 0.12f * glowOpacity),
                         Color.Transparent,
                     )
                     ConnectionState.BLOCKED -> listOf(
-                        errColor.copy(alpha = 0.34f * glowAmount),
-                        errColor.copy(alpha = 0.10f * glowAmount),
+                        errColor.copy(alpha = 0.34f * glowOpacity),
+                        errColor.copy(alpha = 0.12f * glowOpacity),
                         Color.Transparent,
                     )
-                    else -> StarveilBrand.colors.map { it.copy(alpha = 0.22f * glowAmount) } +
-                        Color.Transparent
+                    else -> listOf(
+                        StarveilBrand.blue.copy(alpha = 0.24f * glowOpacity),
+                        StarveilBrand.violet.copy(alpha = 0.22f * glowOpacity),
+                        StarveilBrand.pink.copy(alpha = 0.14f * glowOpacity),
+                        Color.Transparent,
+                    )
                 }
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = colors,
                         center = center,
-                        radius = outer,
+                        radius = glowRadius,
                     ),
-                    radius = outer,
+                    radius = glowRadius,
                     center = center,
                 )
             }
@@ -270,103 +296,93 @@ fun ConnectionCore(
         Box(
             modifier = Modifier
                 .size(diameter)
-                .offset(y = -bottomTrim / 2)
+                .offset(y = (if (pressed) 1.dp else 0.dp) - bottomTrim / 2)
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
                 }
-                .shadow(
-                    elevation = if (connected) 18.dp else 10.dp,
-                    shape = CircleShape,
-                    ambientColor = StarveilColors.shadowTint.copy(alpha = if (connected) 0.24f else 0.16f),
-                    spotColor = StarveilColors.shadowTint.copy(alpha = if (connected) 0.24f else 0.16f),
-                )
-                .clip(CircleShape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = if (pressed) {
-                            listOf(faceBottom, faceTop)
-                        } else {
-                            listOf(faceTop, faceBottom)
-                        },
-                    ),
-                )
-                .border(
-                    width = 1.dp,
-                    color = when {
-                        state == ConnectionState.DISCONNECTED -> StarveilColors.line
-                        connected -> StarveilColors.line.copy(alpha = 0.55f)
-                        else -> StarveilColors.line
-                    },
-                    shape = CircleShape,
-                ),
+                .clip(CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            // Rim state, material edge highlight and pressed depression.
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = 1.5.dp.toPx()
-                val r = size.minDimension / 2f - strokeWidth / 2f
-                // Material edge: lit top-left, shaded bottom-right.
+                val radius = size.minDimension / 2f
+                // Layer 1: 160° material gradient.
                 drawCircle(
                     brush = Brush.linearGradient(
-                        colors = listOf(edgeHighlight, Color.Transparent, edgeShadow),
+                        colors = listOf(faceTop, faceMid, faceBottom),
+                        start = Offset(size.width * 0.80f, 0f),
+                        end = Offset(size.width * 0.20f, size.height),
+                    ),
+                    radius = radius,
+                )
+                // Layer 2: centre brand tint.
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(brandTint, Color.Transparent),
+                        center = center,
+                        radius = radius * 0.78f,
+                    ),
+                    radius = radius,
+                )
+                // Layer 3: bottom pink glow.
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(pinkGlow, Color.Transparent),
+                        center = Offset(size.width / 2f, size.height * 0.86f),
+                        radius = radius * 0.72f,
+                    ),
+                    radius = radius,
+                )
+                // Layer 4: top-left specular gloss.
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(glossColor, Color.Transparent),
+                        center = Offset(size.width * 0.30f, size.height * 0.26f),
+                        radius = size.minDimension * 0.56f,
+                    ),
+                    radius = radius,
+                )
+                // 1dp neutral border plus the outermost 2dp edge highlight
+                // band; never a brand-gradient stroke ring.
+                drawCircle(
+                    color = ringBorder,
+                    radius = radius - 0.5.dp.toPx(),
+                    style = Stroke(1.dp.toPx()),
+                )
+                drawCircle(
+                    brush = Brush.linearGradient(
+                        colors = listOf(ringEdge, Color.Transparent, ringEdge.copy(alpha = ringEdge.alpha * 0.4f)),
                         start = Offset.Zero,
                         end = Offset(size.width, size.height),
                     ),
-                    radius = r,
-                    style = Stroke(strokeWidth),
+                    radius = radius - 1.dp.toPx(),
+                    style = Stroke(2.dp.toPx()),
                 )
                 if (pressed) {
-                    // Pressed inset: a soft dark wash from the top edge.
+                    // Pressed inset: soft dark wash from the top edge.
                     drawCircle(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                Color.Black.copy(alpha = 0.10f),
+                                Color.Black.copy(alpha = 0.14f),
                                 Color.Transparent,
-                                Color.Black.copy(alpha = 0.04f),
+                                Color.Black.copy(alpha = 0.05f),
                             ),
                         ),
                     )
                 }
-                val rimRadius = size.minDimension / 2f - 5.dp.toPx()
-                when {
-                    state == ConnectionState.DISCONNECTED -> Unit // no static track
-                    statusColor != null -> {
-                        drawCircle(
-                            color = statusColor.copy(alpha = 0.85f),
-                            radius = rimRadius,
-                            style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
-                        )
-                    }
-                    state == ConnectionState.CONNECTING || busy -> {
-                        drawArc(
-                            color = accent,
-                            startAngle = rotation - 90f,
-                            sweepAngle = 110f,
-                            useCenter = false,
-                            topLeft = Offset(
-                                center.x - rimRadius,
-                                center.y - rimRadius,
-                            ),
-                            size = Size(rimRadius * 2, rimRadius * 2),
-                            style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
-                        )
-                    }
-                    else -> {
-                        // Connected: the brand rim breathes with its halo.
-                        val brush = Brush.linearGradient(
-                            colors = StarveilBrand.colors.map {
-                                it.copy(alpha = 0.65f + 0.35f * glowAmount)
-                            },
-                            start = Offset.Zero,
-                            end = Offset(size.width, size.height),
-                        )
-                        drawCircle(
-                            brush = brush,
-                            radius = rimRadius,
-                            style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
-                        )
-                    }
+                // Connecting: one transient arc, inset from the rim; no static
+                // track ring in any state.
+                if (state == ConnectionState.CONNECTING || busy) {
+                    val arcRadius = radius - 18.dp.toPx()
+                    drawArc(
+                        color = accent,
+                        startAngle = rotation - 90f,
+                        sweepAngle = 110f,
+                        useCenter = false,
+                        topLeft = Offset(center.x - arcRadius, center.y - arcRadius),
+                        size = Size(arcRadius * 2f, arcRadius * 2f),
+                        style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                    )
                 }
             }
 
@@ -375,10 +391,10 @@ fun ConnectionCore(
                     state = state,
                     pulsing = pulsing,
                     pulse = pulse,
-                    iconSize = iconSize,
+                    iconSize = iconCanvasSize,
                     powerColor = powerColor,
                 )
-                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                Spacer(modifier = Modifier.height(10.dp))
                 Crossfade(
                     targetState = label,
                     animationSpec = tween(durationMillis = if (live) 200 else 0),
@@ -386,7 +402,12 @@ fun ConnectionCore(
                 ) { word ->
                     Text(
                         text = word,
-                        style = StarveilType.body,
+                        style = StarveilType.body.copy(
+                            fontSize = 16.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 2.24.sp,
+                        ),
                         color = when (state) {
                             ConnectionState.BLOCKED -> StarveilColors.err
                             ConnectionState.DISCONNECTED -> StarveilColors.ink2
@@ -404,8 +425,8 @@ fun ConnectionCore(
 
 /**
  * The state, as a mark: one power glyph for idle/connecting/connected (never a
- * checkmark), a warning triangle for faults. 40% of the button diameter, 5dp
- * round stroke.
+ * checkmark), a warning triangle for faults. The glyph's real box is ~40% of
+ * the button diameter with a 5dp round stroke.
  */
 @Composable
 private fun CoreStateIcon(
@@ -481,14 +502,14 @@ private fun CoreStateIcon(
     }
 }
 
-/** The power glyph: an open arc at the top plus the vertical stem. */
+/** The power glyph: an open arc plus the vertical stem, ~40% of the button. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
     color: Color?,
     brush: Brush?,
     stroke: Float,
 ) {
-    val r = size.minDimension * 0.34f
-    val c = Offset(size.width / 2f, size.height * 0.56f)
+    val r = size.minDimension * 0.32f
+    val c = Offset(size.width / 2f, size.height * 0.53f)
     val topLeft = Offset(c.x - r, c.y - r)
     val arcSize = Size(r * 2f, r * 2f)
     if (brush != null) {
@@ -503,8 +524,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
         )
         drawLine(
             brush = brush,
-            start = Offset(size.width / 2f, size.height * 0.10f),
-            end = Offset(size.width / 2f, size.height * 0.46f),
+            start = Offset(size.width / 2f, size.height * 0.16f),
+            end = Offset(size.width / 2f, size.height * 0.44f),
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
@@ -521,8 +542,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
         )
         drawLine(
             color = solid,
-            start = Offset(size.width / 2f, size.height * 0.10f),
-            end = Offset(size.width / 2f, size.height * 0.46f),
+            start = Offset(size.width / 2f, size.height * 0.16f),
+            end = Offset(size.width / 2f, size.height * 0.44f),
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
@@ -541,20 +562,26 @@ object ConnectionCoreGeometry {
     /** The button diameter, in dp. */
     const val diameterDp = 212f
 
-    /** The halo reserve around the button, in dp. */
-    const val glowReserveDp = 12f
+    /** The reserved halo footprint: 264×260dp, constant in every state. */
+    const val footprintWidthDp = 264f
+    const val footprintHeightDp = 260f
+    const val glowReserveXDp = 26f
+    const val glowReserveYDp = 24f
 
-    /** The constant footprint including the halo reserve. */
-    const val footprintDp = diameterDp + glowReserveDp * 2
-
-    /** The state icon is 40% of the button's diameter. */
-    const val iconRatio = 0.4f
+    /** The icon frame is 84dp and the real glyph box is ~61dp. */
+    const val iconFrameDp = 84f
+    const val glyphBoxDpTarget = 61f
+    const val iconCanvasRatio = 0.3962264f
+    const val glyphRatio = 0.28773585f
 
     /** The state icon's round stroke, in dp. */
     const val iconStrokeDp = 5f
 
-    /** The icon's size for the button diameter, in dp. */
-    fun iconSizeDp(diameterDp: Float = this.diameterDp): Float = diameterDp * iconRatio
+    /** The icon frame size for the button diameter, in dp. */
+    fun iconSizeDp(diameterDp: Float = this.diameterDp): Float = diameterDp * iconCanvasRatio
+
+    /** The real glyph bounding-box size for the button diameter, in dp. */
+    fun glyphBoxDp(diameterDp: Float = this.diameterDp): Float = diameterDp * glyphRatio
 
     /** The diameter for a given available height — always the same. */
     @Suppress("UNUSED_PARAMETER")

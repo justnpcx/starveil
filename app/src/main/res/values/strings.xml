@@ -103,4 +103,8 @@
     <string name="welcome_title">Welcome to Starveil</string>
     <string name="welcome_body">One node, one tap, nothing leaves this device.</string>
     <string name="welcome_start">Get started</string>
+    <string name="welcome_vpn_title">VPN permission</string>
+    <string name="welcome_vpn_body">VPN permission routes this device\'s traffic through your chosen node.</string>
+    <string name="welcome_vpn_continue">Continue</string>
+    <string name="welcome_vpn_cancel">Cancel</string>
 </resources>

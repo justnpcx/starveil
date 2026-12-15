@@ -95,4 +95,8 @@
     <string name="welcome_title">歡迎使用 Starveil</string>
     <string name="welcome_body">一個節點，一次點按，資料不離開本機。</string>
     <string name="welcome_start">開始使用</string>
+    <string name="welcome_vpn_title">VPN 權限</string>
+    <string name="welcome_vpn_body">Starveil 需要系統的 VPN 權限，才能將本機流量經你選擇的節點轉送。</string>
+    <string name="welcome_vpn_continue">繼續</string>
+    <string name="welcome_vpn_cancel">取消</string>
 </resources>

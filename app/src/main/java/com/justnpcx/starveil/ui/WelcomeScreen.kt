@@ -11,8 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,10 +27,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.components.StarveilBackground
 import com.justnpcx.starveil.core.ui.components.StarveilButton
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilStar
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import androidx.compose.ui.window.Dialog
 
 /**
  * First launch: one screen, one thing, at most two lines of copy.
@@ -38,9 +46,14 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 @Composable
 fun WelcomeScreen(onStart: () -> Unit) {
     val context = LocalContext.current
+    var showVpnExplain by remember { mutableStateOf(false) }
     val consentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { onStart() }
+    fun requestVpn() {
+        val intent = VpnService.prepare(context)
+        if (intent == null) onStart() else consentLauncher.launch(intent)
+    }
     StarveilBackground(showWash = true) {
         Column(
             modifier = Modifier
@@ -72,13 +85,45 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Spacer(modifier = Modifier.height(StarveilSpacing.xl))
             StarveilButton(
                 text = stringResource(R.string.welcome_start),
-                onClick = {
-                    val intent = VpnService.prepare(context)
-                    if (intent == null) onStart() else consentLauncher.launch(intent)
-                },
+                onClick = { showVpnExplain = true },
                 confirm = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+    if (showVpnExplain) {
+        // One sentence before the system dialog: the user must know why the
+        // VPN permission is being requested before Android asks.
+        Dialog(onDismissRequest = { showVpnExplain = false }) {
+            Surface(shape = StarveilShapes.dialog, color = StarveilColors.card) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(StarveilSpacing.lg),
+                ) {
+                    Text(
+                        text = stringResource(R.string.welcome_vpn_title),
+                        style = StarveilType.title,
+                        color = StarveilColors.ink,
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Text(
+                        text = stringResource(R.string.welcome_vpn_body),
+                        style = StarveilType.body,
+                        color = StarveilColors.ink2,
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+                    StarveilDialogActions(
+                        confirmLabel = stringResource(R.string.welcome_vpn_continue),
+                        onConfirm = {
+                            showVpnExplain = false
+                            requestVpn()
+                        },
+                        dismissLabel = stringResource(R.string.welcome_vpn_cancel),
+                        onDismiss = { showVpnExplain = false },
+                    )
+                }
+            }
         }
     }
 }
