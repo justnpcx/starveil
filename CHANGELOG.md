@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-15
+
 ### Changed — O round (full UI prototype alignment, seven-page final)
 
 - **Ruler.** Page margin 16dp, card inset 14dp, group title-to-card 8dp (one
@@ -37,8 +39,6 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **Screenshots** for welcome, home (day and pure black), nodes, rules,
   rules-lower, rule menu, site lock, rule market, diagnostics, connections,
   hub and settings were re-recorded at 1080×2400.
-
-## [0.9.46] — 2026-12-15
 
 ### Changed — N round (full UI prototype alignment)
 
