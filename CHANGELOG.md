@@ -26,6 +26,21 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   chips wrap adaptively; doctor copy and services columns align; welcome adds
   a one-sentence VPN explanation before the system prompt; empty states share
   one height and no bare dashes.
+- **Screenshots (`docs/ui-baselines/pages/`).** Re-recorded:
+  `welcome.png`, `welcome-vpn.png`, `home.png`, `home-empty.png`,
+  `home-tiles.png`, `exit-states.png`, `ring-states-day.png`,
+  `ring-states-pressed.png`, `ring-states-dark.png`,
+  `ring-states-pure-black.png`, `home-dark.png`, `home-pure-black.png`,
+  `nodes.png`, `nodes-empty.png`, `rules.png`, `rules-empty.png`,
+  `rules-lower.png`, `rule-menu.png`, `site-lock.png`, `rule-market.png`,
+  `diagnostics.png`, `diagnostics-normal.png`,
+  `diagnostics-normal-expanded.png`, `diagnostics-expanded.png`,
+  `connections.png`, `connections-empty.png`, `hub.png`, `settings.png`,
+  `scenes.png`, `scene-editor.png`, `bundle-preview.png`, `dnslog.png`,
+  `rulehits.png`. `home-tiles.png`, `exit-states.png` and `ring-states-*`
+  are debug preview renders of production components; the rest are real
+  pages. `node-tile.png` and `design-system-{day,night,night-black}.png`
+  were re-recorded as well.
 
 ## [1.0.0] — 2026-12-15
 
