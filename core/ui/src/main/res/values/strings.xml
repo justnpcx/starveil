@@ -24,4 +24,7 @@
     <string name="core_chain_latency">%1$d ms</string>
     <string name="core_chain_latency_untested">latency untested</string>
     <string name="core_chain_field">Front node</string>
+    <string name="core_node_favorite_add">Pin to top</string>
+    <string name="core_node_favorite_remove">Unpin</string>
+    <string name="core_node_actions">Node actions</string>
 </resources>

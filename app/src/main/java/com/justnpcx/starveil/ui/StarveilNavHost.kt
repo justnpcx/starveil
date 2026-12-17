@@ -231,6 +231,9 @@ fun StarveilNavHost(
                 },
                 onOpenDiagnostics = { navController.navigate("diagnostics") },
                 onOpenSettings = { navController.navigate("settings_tab") },
+                onTestNode = { id ->
+                    latencyTester.testNode(id)
+                },
             )
         }
         }

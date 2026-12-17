@@ -195,6 +195,19 @@ data class DashboardUiState(
      * cannot say (no history yet).
      */
     val todayUsedBytes: Long? = null,
+
+    /**
+     * Nodes whose latency probe is currently running. The pill draws its
+     * measuring state from this set; switching to a node starts one.
+     */
+    val testingNodeIds: Set<Long> = emptySet(),
+
+    /**
+     * True while the usage tile is still waiting for the newly selected
+     * target's quota. The previous main value stays on screen and the subline
+     * only adds "updating" instead of blanking the tile.
+     */
+    val usageUpdating: Boolean = false,
 ) {
     /**
      * What the core draws.
@@ -332,6 +345,9 @@ class DashboardViewModel @Inject constructor(
     private var trafficWatchJob: Job? = null
     private var exitProbeJob: Job? = null
     private var environmentJob: Job? = null
+
+    /** The last node an automatic probe was started for. */
+    private var autoTestedNodeId: Long? = null
 
     @Volatile
     private var screenVisible = true
@@ -561,6 +577,7 @@ class DashboardViewModel @Inject constructor(
         // The header only arrives with a refresh; this reads the stored copy
         // and re-derives both flags whenever it or the selection changes.
         scope.launch {
+            var lastUsageGroupId: Long? = null
             combine(
                 preferences.connectionTarget,
                 preferences.subscriptionUsage,
@@ -574,6 +591,9 @@ class DashboardViewModel @Inject constructor(
                 }
                 groupId to usage[groupId]
             }.distinctUntilChanged().collect { (groupId, info) ->
+                val previous = _uiState.value
+                val groupChanged = lastUsageGroupId != null && lastUsageGroupId != groupId
+                lastUsageGroupId = groupId
                 // The forecast reads the stored daily readings, which is disk
                 // work; it is computed only when the quota or the target
                 // changes, not on every frame.
@@ -582,21 +602,31 @@ class DashboardViewModel @Inject constructor(
                     ?.let { forecastFor(groupId) }
                 // No quota to show a remainder against: what today used is
                 // the honest number instead.
-                val todayUsed = if (info?.totalBytes == null) todayUsedBytes(groupId) else null
+                val freshToday = if (info?.totalBytes == null) todayUsedBytes(groupId) else null
+                // A node switch must not wipe the last known usage: the new
+                // target may carry no quota header at all. Keep the last main
+                // value and only mark the subline as updating.
+                val shownInfo = info ?: previous.subscriptionUsage
+                val shownForecast = if (info != null) forecast else previous.forecast
+                val todayUsed = freshToday
+                    ?: if (shownInfo?.totalBytes == null) previous.todayUsedBytes else null
+                val updating = info == null && previous.subscriptionUsage != null &&
+                    (groupChanged || previous.usageUpdating)
                 val nowSeconds = System.currentTimeMillis() / 1_000L
-                val expired = info?.expireEpochSeconds?.let { it <= nowSeconds } == true
-                val exhausted = info?.let {
+                val expired = shownInfo?.expireEpochSeconds?.let { it <= nowSeconds } == true
+                val exhausted = shownInfo?.let {
                     val total = it.totalBytes
                     val used = it.usedBytes
                     total != null && total > 0L && used != null && used >= total
                 } == true
                 _uiState.update {
                     it.copy(
-                        subscriptionUsage = info,
-                        forecast = forecast,
+                        subscriptionUsage = shownInfo,
+                        forecast = shownForecast,
                         subscriptionExpired = expired,
                         quotaExhausted = exhausted,
                         todayUsedBytes = todayUsed,
+                        usageUpdating = updating,
                     )
                 }
             }
@@ -989,6 +1019,35 @@ class DashboardViewModel @Inject constructor(
         scope.launch {
             preferences.setNodeSelectionMode(NodeSelectionMode.MANUAL)
             preferences.setSelectedProfileId(id)
+        }
+    }
+
+    /**
+     * Mark a node's latency probe as started. Returns false when a probe for
+     * that node is already running (or, for an automatic switch probe, when
+     * this node was already probed automatically).
+     */
+    fun beginNodeTest(id: Long, auto: Boolean = false): Boolean {
+        if (id <= 0L) return false
+        val state = _uiState.value
+        if (id in state.testingNodeIds) return false
+        if (auto) {
+            if (autoTestedNodeId == id) return false
+            autoTestedNodeId = id
+        }
+        _uiState.update { it.copy(testingNodeIds = it.testingNodeIds + id) }
+        return true
+    }
+
+    fun endNodeTest(id: Long) {
+        _uiState.update { it.copy(testingNodeIds = it.testingNodeIds - id) }
+    }
+
+    /** Star/unstar a node from the switch sheet's inline star. */
+    fun toggleFavorite(id: Long) {
+        scope.launch {
+            val node = profiles.getById(id) ?: return@launch
+            profiles.upsert(node.copy(favorite = !node.favorite))
         }
     }
 

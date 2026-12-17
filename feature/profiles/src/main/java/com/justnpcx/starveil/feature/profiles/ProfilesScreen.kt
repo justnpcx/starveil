@@ -29,6 +29,7 @@ import com.justnpcx.starveil.core.ui.components.CardTone
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
+import com.justnpcx.starveil.core.ui.components.StarveilNodeRow
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
@@ -257,6 +258,12 @@ fun ProfilesScreen(
     // that is importable and has not been offered before raises the card; the
     // hash is stored so a process restart does not raise it again.
     val scope = rememberCoroutineScope()
+    val testingIds = remember { mutableStateMapOf<Long, Boolean>() }
+    fun testNode(id: Long) {
+        if (testingIds[id] == true) return
+        testingIds[id] = true
+        onTestNodes(listOf(id)) { testingIds.remove(id) }
+    }
     fun openAddPanel(startsWithSubscription: Boolean) {
         val payload = readClipboardText(context)
         scope.launch {
@@ -457,7 +464,12 @@ fun ProfilesScreen(
                     // that says what happened. The turn is the only progress
                     // the bar can show without a second widget.
                     spin += 1
-                    onTestNodes(allIds) { message -> viewModel.postMessage(message) }
+                    val ids = allIds
+                    ids.forEach { testingIds[it] = true }
+                    onTestNodes(ids) { message ->
+                        ids.forEach { testingIds.remove(it) }
+                        viewModel.postMessage(message)
+                    }
                 },
             )
             Box {
@@ -635,9 +647,11 @@ fun ProfilesScreen(
                                 health = state.health[entry.profile.id],
                                 selected = entry.profile.id == state.selectedId,
                                 highlighted = entry.profile.id == highlightedNode,
+                                testing = testingIds[entry.profile.id] == true,
                                 onSelect = { viewModel.select(entry.profile.id) },
                                 onMenu = { rowMenu = entry.profile },
                                 onFavorite = { viewModel.toggleFavorite(entry.profile) },
+                                onRetest = { testNode(entry.profile.id) },
                             )
                             is NodeGridEntry.Empty -> Text(
                                 text = stringResource(R.string.profiles_group_empty_body),
@@ -1766,171 +1780,66 @@ private fun NodeCard(
     health: NodeHealth?,
     selected: Boolean,
     highlighted: Boolean,
+    testing: Boolean,
     onSelect: () -> Unit,
     onMenu: () -> Unit,
     onFavorite: () -> Unit,
+    onRetest: () -> Unit,
 ) {
     val reading = latencyReading(profile, health)
-    StarveilCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(StarveilSpacing.nodeCardHeight),
+    StarveilNodeRow(
+        profile = profile,
+        nameSuffix = nameSuffix,
+        selected = selected,
+        highlighted = highlighted,
         onClick = onSelect,
-        block = true,
-        tone = when {
-            highlighted || selected -> CardTone.HIGHLIGHT
-            else -> CardTone.BASE
-        },
-        border = StarveilColors.glassBorder,
-        borderWidth = 1.dp,
-    ) {
-        // One 64dp row: flag, name + reading, endpoint + protocol, and the
-        // two 48dp actions on the right. The card is independent (gap 8dp
-        // between cards), not a row inside a shared list card.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(StarveilSpacing.nodeCardHeight)
-                .padding(start = StarveilSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier.size(36.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CountryFlags.flag(profile.country)?.let { flag ->
-                    Text(
-                        text = flag,
-                        fontSize = 18.sp,
-                        lineHeight = 20.sp,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-                ) {
-                    MiddleEllipsisText(
-                        text = profile.name + nameSuffix.orEmpty(),
-                        style = StarveilType.rowTitle,
-                        color = StarveilColors.ink,
-                        modifier = Modifier.weight(1f),
-                    )
-                    LatencyPill(reading = reading, selected = selected)
-                }
-                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-                ) {
-                    MetaBadge(
-                        label = profile.type.shortName(),
-                        bed = profile.type.protocolTone().bg,
-                        ink = profile.type.protocolTextColor(),
-                        modifier = Modifier.width(StarveilSpacing.protocolChipWidth),
-                    )
-                    Text(
-                        text = middleEllipsis(profile.server, HOST_CHARS) + ":" + profile.port,
-                        style = StarveilType.techSmall.copy(letterSpacing = 0.2.sp),
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
-            ) {
-                CardIconButton(
-                    icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
-                    contentDescription = stringResource(
-                        if (profile.favorite) {
-                            R.string.profiles_favorite_remove
-                        } else {
-                            R.string.profiles_favorite_add
-                        },
-                    ),
-                    onClick = onFavorite,
-                    tint = if (profile.favorite) {
-                        StarveilColors.hubSettings.ink
-                    } else {
-                        StarveilColors.ink2
-                    },
-                )
-                CardIconButton(
-                    icon = StarveilIcons.More,
-                    contentDescription = stringResource(R.string.profiles_node_actions),
-                    onClick = onMenu,
-                    tint = StarveilColors.ink2,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CardIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    tint: androidx.compose.ui.graphics.Color,
-) {
-    // 48dp of touch target around a 24dp visual: the one control on a row
-    // that cannot afford a thumb-sized miss.
-    Box(
-        modifier = Modifier
-            .size(StarveilSpacing.touchTarget)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(15.dp),
+        favorite = profile.favorite,
+        onFavorite = onFavorite,
+        onMenu = onMenu,
+        trailing = {
+            LatencyPill(
+                reading = reading,
+                selected = selected,
+                testing = testing,
+                onRetest = onRetest,
             )
-        }
-    }
+        },
+    )
 }
 
 /** The latency as one pill: a tinted bed whose colour is the verdict. */
 @Composable
-private fun LatencyPill(reading: LatencyReading, selected: Boolean) {
-    val ink = when (reading) {
-        is LatencyReading.Value -> {
+private fun LatencyPill(
+    reading: LatencyReading,
+    selected: Boolean,
+    testing: Boolean,
+    onRetest: () -> Unit,
+) {
+    val ink = when {
+        testing -> StarveilColors.ink2
+        reading is LatencyReading.Value -> {
             // The same grade the picker and the home tile use; a fast reading
             // from an unreliable window is never green.
             latencyColor(latencyGrade(reading.ms, reading.reliable))
         }
-        LatencyReading.Timeout -> StarveilColors.err
-        LatencyReading.Untested -> StarveilColors.ink2
+        reading is LatencyReading.Timeout -> StarveilColors.err
+        else -> StarveilColors.ink2
     }
-    val text = when (reading) {
-        is LatencyReading.Value -> "${reading.ms} ms"
-        LatencyReading.Timeout -> stringResource(R.string.profiles_latency_timeout)
-        LatencyReading.Untested -> stringResource(R.string.profiles_latency_untested)
+    val text = when {
+        testing -> stringResource(R.string.profiles_latency_testing)
+        reading is LatencyReading.Value -> "${reading.ms} ms"
+        reading is LatencyReading.Timeout -> stringResource(R.string.profiles_latency_timeout)
+        else -> stringResource(R.string.profiles_latency_untested)
     }
-    // A reading, not a button: the single test lives behind the row's menu
-    // (and "test all" in the bar). Four ways to start a probe on one page was
-    // three too many.
     StarveilLatencyPill(
         label = text,
         tone = ink,
         selected = selected,
         outline = !selected,
         tinted = false,
+        width = StarveilSpacing.nodePillWidth,
+        measuring = testing,
+        onClick = if (testing) null else onRetest,
     )
 }
 
@@ -2039,7 +1948,7 @@ private fun detailHealthLine(profile: Profile, health: NodeHealth): String {
     val reading = when (val value = latencyReading(profile, health)) {
         is LatencyReading.Value -> "${value.ms} ms"
         LatencyReading.Timeout -> stringResource(R.string.profiles_latency_timeout)
-        LatencyReading.Untested -> stringResource(R.string.profiles_latency_untested)
+        LatencyReading.Untested -> stringResource(R.string.profiles_latency_untested_value)
     }
     return "$status · $reading"
 }
@@ -2082,20 +1991,6 @@ private fun MetaBadge(
             .background(bed)
             .padding(horizontal = 5.dp, vertical = 1.dp),
     )
-}
-
-/**
- * The badge's text colour.
- *
- * The family's own ink is a 3:1 glyph colour; at 10sp the badge is text and
- * needs 4.5:1. Three of the four pass as they are; the amber one uses the
- * warning tone, which is the same hue family at a text-safe value.
- */
-@Composable
-private fun ProfileType.protocolTextColor(): Color = when (this) {
-    ProfileType.WIREGUARD -> StarveilColors.warn
-    ProfileType.OTHER -> StarveilColors.ink2
-    else -> protocolTone().ink
 }
 
 /**

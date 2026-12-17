@@ -1,20 +1,14 @@
 package com.justnpcx.starveil.core.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -25,15 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.model.Profile
-import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -70,6 +59,9 @@ fun NodeChoiceList(
     sections: List<NodeChoiceSection> = emptyList(),
     leading: (@Composable (Profile) -> Unit)? = null,
     trailing: (@Composable (Profile, Boolean) -> Unit)? = null,
+    favorite: (Profile) -> Boolean = { it.favorite },
+    onFavorite: ((Profile) -> Unit)? = null,
+    onMenu: ((Profile) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     val searching = query.isNotBlank()
@@ -109,9 +101,12 @@ fun NodeChoiceList(
         val listModifier = if (height != null) {
             Modifier.fillMaxWidth().height(height)
         } else {
-            Modifier.fillMaxWidth().fillMaxSize()
+            Modifier.fillMaxWidth()
         }
-        LazyColumn(modifier = listModifier) {
+        LazyColumn(
+            modifier = listModifier,
+            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.nodeCardGap),
+        ) {
             // Pinned options are not nodes, so a node search must not hide
             // them: "keep the current node" stays reachable while filtering.
             if (header != null) item(key = "header") { header() }
@@ -127,7 +122,7 @@ fun NodeChoiceList(
                     }
                 } else {
                     items(matches, key = { it.id }) { profile ->
-                        NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing)
+                        NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing, favorite, onFavorite, onMenu)
                     }
                 }
                 return@LazyColumn
@@ -136,7 +131,7 @@ fun NodeChoiceList(
             if (recent.isNotEmpty() && recentLabel != null) {
                 item(key = "recent-cap") { SectionLabel(recentLabel, recent.size) }
                 items(recent, key = { "r-" + it.id }) { profile ->
-                    NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing)
+                    NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing, favorite, onFavorite, onMenu)
                 }
             }
             val shown = mutableSetOf<Long>()
@@ -145,7 +140,7 @@ fun NodeChoiceList(
                 if (members.isNotEmpty()) {
                     item(key = "s-" + section.title) { SectionLabel(section.title, members.size) }
                     items(members, key = { "m-" + it.id }) { profile ->
-                        NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing)
+                        NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing, favorite, onFavorite, onMenu)
                     }
                 }
             }
@@ -156,7 +151,7 @@ fun NodeChoiceList(
             if (rest.isNotEmpty()) {
                 item(key = "rest-cap") { SectionLabel(null, rest.size) }
                 items(rest, key = { "u-" + it.id }) { profile ->
-                    NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing)
+                    NodeChoiceRow(profile, isSelected(profile), onSelect, leading, trailing, favorite, onFavorite, onMenu)
                 }
             }
         }
@@ -186,13 +181,10 @@ private fun SectionLabel(title: String?, count: Int) {
 }
 
 /**
- * One node, in the list's one geometry.
+ * One node row: the shared [StarveilNodeRow] geometry.
  *
- * Left column: a 36dp slot, the same width as the Auto row's icon container,
- * with the flag centred in it. Middle: the name (both ends kept) and the
- * endpoint. Right column: one fixed 64dp slot, right-aligned, for the reading
- * only. Selection is the row's wash and the pill's fill — never a check mark
- * in a reserved column, which left 24dp of blank on every unselected row.
+ * The optional leading slot is for the scene editor's radio; everything else
+ * is the same 72dp two-row card the Nodes page and the home picker use.
  */
 @Composable
 private fun NodeChoiceRow(
@@ -201,57 +193,19 @@ private fun NodeChoiceRow(
     onSelect: (Profile) -> Unit,
     leading: (@Composable (Profile) -> Unit)?,
     trailing: (@Composable (Profile, Boolean) -> Unit)?,
+    favorite: (Profile) -> Boolean,
+    onFavorite: ((Profile) -> Unit)?,
+    onMenu: ((Profile) -> Unit)?,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) StarveilColors.selBg else Color.Transparent)
-            .clickable(role = Role.Button) { onSelect(profile) }
-            .padding(
-                start = StarveilSpacing.md,
-                end = StarveilSpacing.sm,
-                top = 6.dp,
-                bottom = 6.dp,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The caller's own indicator, when it has one: the scene sheet uses a
-        // radio on the left to match the preset rows above its target list.
-        Box(
-            modifier = Modifier.size(36.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (leading != null) {
-                leading(profile)
-            } else {
-                CountryFlags.flag(profile.country)?.let { flag ->
-                    Text(text = flag, fontSize = 18.sp, maxLines = 1)
-                }
-            }
-        }
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
-        Column(modifier = Modifier.weight(1f)) {
-            MiddleEllipsisText(
-                text = profile.name,
-                style = StarveilType.rowTitle,
-                color = StarveilColors.ink,
-            )
-            Text(
-                text = profile.server + ":" + profile.port,
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Box(
-            modifier = Modifier.width(64.dp),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            trailing?.invoke(profile, selected)
-        }
-    }
+    StarveilNodeRow(
+        profile = profile,
+        selected = selected,
+        onClick = { onSelect(profile) },
+        leading = leading?.let { slot -> { slot(profile) } },
+        leadingSize = if (leading != null) 36.dp else StarveilSpacing.nodeFlagSize,
+        favorite = favorite(profile),
+        onFavorite = onFavorite?.let { callback -> { callback(profile) } },
+        onMenu = onMenu?.let { callback -> { callback(profile) } },
+        trailing = trailing?.let { slot -> { slot(profile, selected) } },
+    )
 }

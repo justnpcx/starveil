@@ -132,8 +132,8 @@
     <string name="dashboard_tile_switch">Switch ›</string>
     <string name="dashboard_usage_gathering">Gathering…</string>
     <string name="dashboard_usage_unlimited">∞</string>
-    <string name="dashboard_usage_unlimited_sub">Unlimited</string>
     <string name="dashboard_usage_no_quota">No quota</string>
+    <string name="dashboard_usage_updating">Updating…</string>
     <string name="dashboard_usage_today_none">No reading</string>
     <string name="dashboard_usage_today">Today %1$s</string>
     <string name="dashboard_usage_depleted">Depleted</string>
@@ -157,7 +157,8 @@
     <string name="dashboard_exit_meta_last_session">Last</string>
     <string name="dashboard_exit_meta_just_now">Now</string>
     <string name="dashboard_exit_meta_no_record">None</string>
-    <string name="dashboard_chip_untested">—</string>
+    <string name="dashboard_latency_testing">Testing</string>
+    <string name="dashboard_latency_retest">Retest</string>
     <string name="dashboard_traffic_down">Down</string>
     <string name="dashboard_traffic_up">Up</string>
     <string name="dashboard_traffic_total">Total %1$s</string>

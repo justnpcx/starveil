@@ -125,8 +125,8 @@
     <string name="dashboard_tile_switch">切换 ›</string>
     <string name="dashboard_usage_gathering">统计中…</string>
     <string name="dashboard_usage_unlimited">∞</string>
-    <string name="dashboard_usage_unlimited_sub">无限制</string>
     <string name="dashboard_usage_no_quota">无配额信息</string>
+    <string name="dashboard_usage_updating">更新中</string>
     <string name="dashboard_usage_today_none">今日无数据</string>
     <string name="dashboard_usage_today">今日 %1$s</string>
     <string name="dashboard_usage_depleted">已用尽</string>
@@ -150,7 +150,8 @@
     <string name="dashboard_exit_meta_last_session">上次会话</string>
     <string name="dashboard_exit_meta_just_now">刚刚</string>
     <string name="dashboard_exit_meta_no_record">无记录</string>
-    <string name="dashboard_chip_untested">—</string>
+    <string name="dashboard_latency_testing">测速中</string>
+    <string name="dashboard_latency_retest">重测</string>
     <string name="dashboard_traffic_down">下行</string>
     <string name="dashboard_traffic_up">上行</string>
     <string name="dashboard_traffic_total">累计 %1$s</string>

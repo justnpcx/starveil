@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.feature.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -227,6 +228,8 @@ internal fun NodeTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     connecting: Boolean = false,
+    testing: Boolean = false,
+    onRetest: (() -> Unit)? = null,
 ) {
     val label = nodeTileLabel(
         name = name,
@@ -241,12 +244,18 @@ internal fun NodeTile(
         lineHeight = 22.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = (-0.35).sp,
+        fontFeatureSettings = "tnum",
     )
     Tile(modifier = modifier, onClick = onClick) {
         TileTopRow {
             TileLabel(stringResource(R.string.dashboard_current_node))
             Spacer(modifier = Modifier.weight(1f))
-            LatencyPill(health = health, connecting = connecting)
+            LatencyPill(
+                health = health,
+                connecting = connecting,
+                testing = testing,
+                onRetest = onRetest,
+            )
         }
         TileValueRow {
             if (flag != null) {
@@ -348,20 +357,28 @@ internal fun nodeTileLabel(
 }
 
 @Composable
-private fun LatencyPill(health: NodeHealth?, connecting: Boolean = false) {
+private fun LatencyPill(
+    health: NodeHealth?,
+    connecting: Boolean = false,
+    testing: Boolean = false,
+    onRetest: (() -> Unit)? = null,
+) {
+    val measuring = connecting || testing
     val emaMs = health?.emaMs
-    val tone = if (connecting) {
+    val tone = if (measuring || emaMs == null) {
         StarveilColors.ink2
     } else {
         latencyColor(latencyGrade(emaMs, health?.isReliable() ?: true))
     }
     StarveilLatencyPill(
         label = when {
-            connecting -> stringResource(R.string.dashboard_latency_connecting)
+            measuring -> stringResource(R.string.dashboard_latency_testing)
             emaMs != null -> "$emaMs ms"
-            else -> stringResource(R.string.dashboard_chip_untested)
+            else -> stringResource(R.string.dashboard_latency_retest)
         },
         tone = tone,
+        measuring = measuring,
+        onClick = if (measuring) null else onRetest,
     )
 }
 
@@ -378,6 +395,7 @@ internal fun UsageTile(
     forecast: TrafficForecast?,
     todayUsed: Long?,
     modifier: Modifier = Modifier,
+    updating: Boolean = false,
 ) {
     val total = info?.totalBytes
     val used = info?.usedBytes
@@ -386,8 +404,8 @@ internal fun UsageTile(
     val remaining = if (hasQuota && used != null) (total - used).coerceAtLeast(0L) else null
     val parts = remaining?.let { formatBytesParts(it) }
     val subline = when {
+        updating -> stringResource(R.string.dashboard_usage_updating)
         hasQuota -> forecastLine(info!!, forecast)
-        unlimited -> stringResource(R.string.dashboard_usage_unlimited_sub)
         else -> stringResource(R.string.dashboard_usage_no_quota)
     }
     Tile(modifier = modifier) {
@@ -396,13 +414,17 @@ internal fun UsageTile(
         }
         TileValueRow {
             when {
-                unlimited -> Row(verticalAlignment = Alignment.CenterVertically) {
+                unlimited -> Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
                         text = stringResource(R.string.dashboard_usage_unlimited),
                         style = StarveilType.numInline.copy(
                             fontSize = 32.sp,
                             lineHeight = 32.sp,
                             fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
                         ),
                         color = StarveilColors.ink,
                         maxLines = 1,
@@ -412,19 +434,14 @@ internal fun UsageTile(
                             maxFontSize = 32.sp,
                         ),
                     )
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    Text(
-                        text = subline,
-                        style = StarveilType.label.copy(fontSize = 12.5.sp, lineHeight = 16.sp),
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
                 }
                 parts != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = parts.first,
-                        style = StarveilType.numInline,
+                        style = StarveilType.numInline.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
                         color = StarveilColors.ink,
                         maxLines = 1,
                         softWrap = false,
@@ -454,7 +471,10 @@ internal fun UsageTile(
                         text = todayUsed?.let {
                             stringResource(R.string.dashboard_usage_today, formatBytes(it))
                         } ?: stringResource(R.string.dashboard_usage_today_none),
-                        style = StarveilType.numInline,
+                        style = StarveilType.numInline.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
                         color = StarveilColors.ink,
                         maxLines = 1,
                         softWrap = false,
@@ -549,7 +569,10 @@ internal fun SessionTile(
         TileValueRow {
             Text(
                 text = formatSessionDuration(elapsed),
-                style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
+                style = StarveilType.numInline.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
+                ),
                 color = if (connected) StarveilColors.ink else StarveilColors.ink2,
                 maxLines = 1,
                 softWrap = false,
@@ -636,12 +659,13 @@ internal fun ExitTile(
                 color = StarveilColors.ink2,
             )
             Spacer(modifier = Modifier.weight(1f))
-            // Fixed 78dp right block: 8dp dot column + 48dp right-aligned text.
+            // Right block: 8dp dot, 6dp gap, then the word, the group right-aligned.
             Row(
                 modifier = Modifier
                     .width(StarveilSpacing.exitMetaColumn)
                     .height(StarveilSpacing.tileTopRow),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
             ) {
                 Box(
                     modifier = Modifier
@@ -649,15 +673,15 @@ internal fun ExitTile(
                         .clip(CircleShape)
                         .background(dotColor),
                 )
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(StarveilSpacing.exitMetaGap))
                 Text(
                     text = metaText,
                     style = StarveilType.label.copy(fontSize = 12.sp, lineHeight = 16.sp),
                     color = StarveilColors.ink2,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.End,
-                    modifier = Modifier.width(StarveilSpacing.exitMetaWidth),
                 )
             }
         }
@@ -746,6 +770,13 @@ internal fun RecentChips(
         Row(
             modifier = modifier
                 .fillMaxWidth()
+                .clip(StarveilShapes.chip)
+                .background(StarveilColors.card)
+                .border(
+                    StarveilSpacing.hairline,
+                    StarveilColors.glassBorder,
+                    StarveilShapes.chip,
+                )
                 .height(StarveilSpacing.historyRowHeight)
                 .padding(horizontal = StarveilSpacing.cardInset),
             verticalAlignment = Alignment.CenterVertically,
@@ -782,6 +813,11 @@ private fun RecentChip(node: RecentNodeUi, onClick: () -> Unit, modifier: Modifi
         modifier = modifier
             .clip(StarveilShapes.chip)
             .background(StarveilColors.card)
+            .border(
+                StarveilSpacing.hairline,
+                StarveilColors.glassBorder,
+                StarveilShapes.chip,
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .height(StarveilSpacing.historyRowHeight)
             .padding(horizontal = StarveilSpacing.cardInset),
@@ -804,7 +840,7 @@ private fun RecentChip(node: RecentNodeUi, onClick: () -> Unit, modifier: Modifi
         Spacer(modifier = Modifier.width(StarveilSpacing.xs))
         Text(
             text = node.health?.emaMs?.let { "$it ms" }
-                ?: stringResource(R.string.dashboard_chip_untested),
+                ?: stringResource(R.string.dashboard_recent_untested),
             style = StarveilType.techSmall,
             color = StarveilColors.ink2,
             maxLines = 1,

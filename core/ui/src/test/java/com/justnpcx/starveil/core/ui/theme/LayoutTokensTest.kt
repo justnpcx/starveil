@@ -15,7 +15,7 @@ class LayoutTokensTest {
         assertEquals(48f, StarveilSpacing.menuRowHeight.value)
         assertEquals(56f, StarveilSpacing.rowHeight.value)
         assertEquals(56f, StarveilSpacing.entryRowHeight.value)
-        assertEquals(64f, StarveilSpacing.nodeCardHeight.value)
+        assertEquals(72f, StarveilSpacing.nodeCardHeight.value)
         assertEquals(16f, StarveilSpacing.pageMargin.value)
         assertEquals(14f, StarveilSpacing.cardInset.value)
         assertEquals(72f, StarveilSpacing.tileHeight.value)

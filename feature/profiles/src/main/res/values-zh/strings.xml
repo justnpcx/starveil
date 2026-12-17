@@ -3,9 +3,11 @@
     <string name="profiles_title">节点</string>
     <string name="profiles_empty_title">还没有节点</string>
     <string name="profiles_empty_body">导入订阅或分享链接来添加节点。</string>
-    <string name="profiles_latency_untested">—</string>
+    <string name="profiles_latency_untested">重测</string>
+    <string name="profiles_latency_testing">测速中</string>
     <string name="profiles_latency_ms">%1$d ms</string>
     <string name="profiles_latency_timeout">超时</string>
+    <string name="profiles_latency_untested_value">未测</string>
     <string name="profiles_status_up">有响应</string>
     <string name="profiles_status_down">无响应</string>
     <string name="profiles_status_untested">尚未测量</string>

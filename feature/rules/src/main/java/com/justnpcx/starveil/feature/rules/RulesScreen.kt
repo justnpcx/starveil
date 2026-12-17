@@ -1387,7 +1387,10 @@ private fun NewSiteLockDialog(
     // second line is clipped under the footer.
     val listChrome = StarveilSpacing.sm + StarveilSpacing.xxs + StarveilSpacing.lg +
         if (profiles.size > 8) StarveilSpacing.rowHeight + StarveilSpacing.xs else StarveilSpacing.none
-    val listHeight = StarveilSpacing.rowHeight * profiles.size.coerceIn(1, 4) + listChrome
+    val rows = profiles.size.coerceIn(1, 4)
+    // The caption row above the first node also takes one arrangement gap.
+    val listHeight = StarveilSpacing.nodeCardHeight * rows +
+        StarveilSpacing.nodeCardGap * rows + listChrome
 
     Dialog(
         onDismissRequest = onDismiss,
