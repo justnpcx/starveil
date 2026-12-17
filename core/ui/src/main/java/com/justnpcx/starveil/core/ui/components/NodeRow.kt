@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.model.CountryFlags
@@ -51,6 +52,9 @@ fun StarveilNodeRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     nameSuffix: String? = null,
+    /** Optional leading control (a scene-target radio) in place of the flag. */
+    leading: (@Composable () -> Unit)? = null,
+    leadingSize: Dp = StarveilSpacing.nodeFlagSize,
     highlighted: Boolean = false,
     favorite: Boolean = false,
     onFavorite: (() -> Unit)? = null,
@@ -75,16 +79,20 @@ fun StarveilNodeRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(StarveilSpacing.nodeFlagSize),
+                modifier = Modifier.size(if (leading != null) leadingSize else StarveilSpacing.nodeFlagSize),
                 contentAlignment = Alignment.Center,
             ) {
-                CountryFlags.flag(profile.country)?.let { flag ->
-                    Text(
-                        text = flag,
-                        fontSize = 18.sp,
-                        lineHeight = 20.sp,
-                        maxLines = 1,
-                    )
+                if (leading != null) {
+                    leading()
+                } else {
+                    CountryFlags.flag(profile.country)?.let { flag ->
+                        Text(
+                            text = flag,
+                            fontSize = 18.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.width(StarveilSpacing.xs))
