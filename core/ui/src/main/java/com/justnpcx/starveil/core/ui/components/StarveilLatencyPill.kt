@@ -2,36 +2,44 @@ package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
-/** Every latency reading in the app has the same width, so columns never move. */
-private val PILL_WIDTH = 64.dp
 private val PILL_HEIGHT = 20.dp
 
 /**
  * The one latency reading pill.
  *
- * Fixed 64dp wide and 24dp tall: a dash for "not tested" occupies exactly the
- * same box as "317 ms", so a reading arriving never nudges the row beside it.
- * A selected list row fills it with the accent; an ordinary reading is a tinted
- * capsule; a list row that is not selected outlines it instead of filling it.
+ * Fixed width (64dp on the home tile, 56dp in a node row) and 20dp tall: a
+ * number, the measuring state and "retest" all occupy the same box, so a
+ * reading arriving never nudges the row beside it. A selected list row fills
+ * it with the accent; an ordinary reading is a tinted capsule; a list row that
+ * is not selected outlines it instead of filling it.
  */
 @Composable
 fun StarveilLatencyPill(
@@ -42,6 +50,12 @@ fun StarveilLatencyPill(
     outline: Boolean = false,
     /** False for list rows: an unselected reading has no fill and no frame. */
     tinted: Boolean = true,
+    /** The fixed column width: 64dp by default, 56dp inside a node row. */
+    width: Dp = StarveilSpacing.pillWidth,
+    /** A spinner + label in place of the reading while a probe is running. */
+    measuring: Boolean = false,
+    /** Tap to retest. Null while measuring or when the pill is read-only. */
+    onClick: (() -> Unit)? = null,
 ) {
     val background = when {
         selected -> StarveilColors.accent
@@ -54,29 +68,58 @@ fun StarveilLatencyPill(
         outline -> StarveilColors.chipB
         else -> Color.Transparent
     }
+    val textColor = if (selected) StarveilColors.onAccent else tone
     Box(
         modifier = modifier
-            .width(PILL_WIDTH)
+            .width(width)
             .height(PILL_HEIGHT)
             .clip(CircleShape)
             .background(background)
             .border(width = if (border == Color.Transparent) 0.dp else 1.dp, color = border, shape = CircleShape)
-            .padding(horizontal = 9.dp, vertical = 2.dp),
+            .then(
+                if (onClick != null && !measuring) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(
+                horizontal = if (width < StarveilSpacing.pillWidth) 4.dp else 9.dp,
+                vertical = 2.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = StarveilType.label.copy(
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.sp,
-                fontFeatureSettings = "tnum",
-            ),
-            color = if (selected) StarveilColors.onAccent else tone,
-            maxLines = 1,
-            softWrap = false,
-            textAlign = TextAlign.Center,
-        )
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        ) {
+            if (measuring) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(9.dp),
+                    color = textColor,
+                    strokeWidth = 1.5.dp,
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+            }
+            Text(
+                text = label,
+                style = StarveilType.label.copy(
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.sp,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = textColor,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 7.sp,
+                    maxFontSize = 12.sp,
+                ),
+            )
+        }
     }
 }

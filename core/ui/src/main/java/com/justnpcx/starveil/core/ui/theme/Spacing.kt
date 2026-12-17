@@ -28,6 +28,9 @@ object StarveilSpacing {
     /** 0dp — "no inset", named so a caller never writes a bare zero. */
     val none = 0.dp
 
+    /** 1dp — a hairline border or divider. */
+    val hairline = 1.dp
+
     /** 2dp — the hairline gap inside a compact measurement (unit baseline). */
     val xxs = 2.dp
 
@@ -112,9 +115,18 @@ object StarveilSpacing {
     /** An anchored overflow menu's width: fits the longest action label. */
     val menuWidth = 160.dp
 
-    /** A node card is 64dp tall; the card gap on the Nodes page is 8dp. */
-    val nodeCardHeight = 64.dp
+    /** A node row/card is 72dp tall; the gap between cards is 8dp. */
+    val nodeCardHeight = 72.dp
     val nodeCardGap = sm
+
+    /** The flag slot at the start of a node row. */
+    val nodeFlagSize = 24.dp
+
+    /** The action target (star / overflow) at the end of a node row. */
+    val nodeRowActionSize = 40.dp
+
+    /** The latency pill inside a node row: narrower than the home tile's 64dp. */
+    val nodePillWidth = 56.dp
 
     /** A home bento tile is 72dp tall (including border) with two fixed rows. */
     val tileHeight = 72.dp
@@ -139,6 +151,9 @@ object StarveilSpacing {
 
     /** The exit tile's right meta block: 8dp dot + 48dp text inside 78dp. */
     val exitMetaColumn = 78.dp
+
+    /** The gap between the exit status dot and its word. */
+    val exitMetaGap = 6.dp
 
     /** The gap between a node flag and its name in a home tile. */
     val flagGap = 5.dp

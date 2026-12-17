@@ -745,41 +745,26 @@ fun RuleTestScreen(
                 if (!chainDown && chainText != null) add(chainText)
             }
         }
-        val statusColor = when {
-            doctor.running -> StarveilColors.ink2
-            doctor.ran && problemRows.isEmpty() -> StarveilColors.ok
-            problemRows.any {
-                it.severity == com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.CRITICAL
-            } -> StarveilColors.err
-            problemRows.isNotEmpty() -> StarveilColors.warn
-            else -> StarveilColors.ink2
-        }
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            // Doctor conclusion: one sentence, no run button — the check runs
-            // when the page opens.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(StarveilSpacing.rowHeight)
-                    .padding(horizontal = StarveilSpacing.cardInset),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = doctorConclusionText(doctor, problemRows.size),
-                    style = StarveilType.headline,
-                    color = if (
-                        doctor.ran && !doctor.running && problemRows.isNotEmpty()
-                    ) {
-                        statusColor
-                    } else {
-                        StarveilColors.ink
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+            // The problem rows are the conclusion. Only a clean run gets a
+            // single sentence; running/idle are quiet status lines.
+            var hasAbove = false
+            when {
+                doctor.running -> {
+                    DoctorStatusRow(stringResource(R.string.doctor_running))
+                    hasAbove = true
+                }
+                !doctor.ran -> {
+                    DoctorStatusRow(stringResource(R.string.doctor_status_idle))
+                    hasAbove = true
+                }
+                problemRows.isEmpty() -> {
+                    DoctorCleanRow()
+                    hasAbove = true
+                }
             }
             doctor.fix?.let { outcome ->
+                if (hasAbove) StarveilDivider(startInset = StarveilSpacing.cardInset)
                 Text(
                     text = stringResource(
                         if (outcome.verified) R.string.doctor_fixed else R.string.doctor_fix_broken,
@@ -790,12 +775,15 @@ fun RuleTestScreen(
                     modifier = Modifier.padding(
                         start = StarveilSpacing.cardInset,
                         end = StarveilSpacing.cardInset,
+                        top = StarveilSpacing.sm,
                         bottom = StarveilSpacing.sm,
                     ),
                 )
+                hasAbove = true
             }
-            if (problemRows.isNotEmpty() || normalItems.isNotEmpty()) {
-                StarveilDivider(startInset = StarveilSpacing.cardInset)
+            if (problemRows.isNotEmpty()) {
+                if (hasAbove) StarveilDivider(startInset = StarveilSpacing.cardInset)
+                hasAbove = true
             }
             problemRows.forEachIndexed { index, problem ->
                 if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
@@ -853,7 +841,7 @@ fun RuleTestScreen(
                 )
             }
             if (normalItems.isNotEmpty()) {
-                if (problemRows.isNotEmpty()) StarveilDivider(startInset = StarveilSpacing.cardInset)
+                if (hasAbove) StarveilDivider(startInset = StarveilSpacing.cardInset)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1055,14 +1043,54 @@ private data class DoctorProblem(
 )
 
 @Composable
-private fun doctorConclusionText(doctor: RuleTestViewModel.DoctorUi, problemCount: Int): String =
-    when {
-        doctor.running -> stringResource(R.string.doctor_running)
-        !doctor.ran -> stringResource(R.string.doctor_status_idle)
-        problemCount == 0 -> stringResource(R.string.doctor_clean)
-        problemCount == 1 -> stringResource(R.string.doctor_status_issue_one)
-        else -> stringResource(R.string.doctor_status_issues, problemCount)
+private fun DoctorStatusRow(text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.rowHeight)
+            .padding(horizontal = StarveilSpacing.cardInset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = StarveilType.body,
+            color = StarveilColors.ink2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
+}
+
+@Composable
+private fun DoctorCleanRow() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.rowHeight)
+            .padding(horizontal = StarveilSpacing.cardInset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.width(StarveilSpacing.diagnosisIconColumn),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Icon(
+                imageVector = StarveilIcons.Check,
+                contentDescription = null,
+                tint = StarveilColors.ok,
+                modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+            )
+        }
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+        Text(
+            text = stringResource(R.string.doctor_clean),
+            style = StarveilType.body,
+            color = StarveilColors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Composable
 private fun DoctorProblemRow(
@@ -1077,13 +1105,6 @@ private fun DoctorProblemRow(
         com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.WARNING ->
             StarveilColors.warn
         else -> StarveilColors.ink2
-    }
-    val titleColor = when (severity) {
-        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.CRITICAL ->
-            StarveilColors.err
-        com.justnpcx.starveil.core.data.diagnostics.doctor.Severity.WARNING ->
-            StarveilColors.warn
-        else -> StarveilColors.ink
     }
     Row(
         modifier = Modifier
@@ -1108,7 +1129,7 @@ private fun DoctorProblemRow(
             Text(
                 text = title,
                 style = StarveilType.diagnosisTitle,
-                color = titleColor,
+                color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

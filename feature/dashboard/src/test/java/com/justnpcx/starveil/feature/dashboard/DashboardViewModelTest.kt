@@ -47,6 +47,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import com.justnpcx.starveil.core.model.LatencySample
+import com.justnpcx.starveil.core.model.SubscriptionUserInfo
+import com.justnpcx.starveil.core.data.entity.UsageSnapshotEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -941,6 +943,72 @@ class DashboardViewModelTest {
         assertTrue(viewModel.uiState.value.recentNodes.isEmpty())
     }
 
+    @Test
+    fun `switching node keeps the last usage value and marks it updating`() = runBlocking {
+        val one = profile(ONE, "one").copy(groupId = 11L)
+        val two = profile(TWO, "two").copy(groupId = 22L)
+        val preferences = FakePreferences(ONE)
+        preferences.storeUsage(
+            mapOf(11L to SubscriptionUserInfo(totalBytes = 1_000L, uploadBytes = 100L)),
+        )
+        val viewModel = viewModel(preferences, RecordingKernel(), nodes = listOf(one, two))
+        yield()
+        assertEquals(1_000L, viewModel.uiState.value.subscriptionUsage?.totalBytes)
+
+        preferences.setSelectedProfileId(TWO)
+        yield()
+
+        // The new node's group has no quota header; the last value stays on
+        // screen and the subline only says it is updating.
+        assertEquals(1_000L, viewModel.uiState.value.subscriptionUsage?.totalBytes)
+        assertTrue(viewModel.uiState.value.usageUpdating)
+    }
+
+    @Test
+    fun `today usage is kept across a switch and only missing when never obtained`() = runBlocking {
+        val today = java.time.LocalDate.now().toEpochDay()
+        val one = profile(ONE, "one").copy(groupId = 11L)
+        val two = profile(TWO, "two").copy(groupId = 22L)
+        val preferences = FakePreferences(ONE)
+        preferences.storeUsage(
+            mapOf(11L to SubscriptionUserInfo(uploadBytes = 500L, downloadBytes = 0L)),
+        )
+        preferences.storeHistory(
+            11L,
+            listOf(
+                UsageSnapshotEntity(11L, today - 1, usedBytes = 1_000L, recordedAt = 1L),
+                UsageSnapshotEntity(11L, today, usedBytes = 1_500L, recordedAt = 2L),
+            ),
+        )
+        val viewModel = viewModel(preferences, RecordingKernel(), nodes = listOf(one, two))
+        yield()
+        assertEquals(500L, viewModel.uiState.value.todayUsedBytes)
+
+        preferences.setSelectedProfileId(TWO)
+        yield()
+        assertEquals(500L, viewModel.uiState.value.todayUsedBytes)
+
+        // A fresh install with no history is the only case that has no number.
+        val fresh = viewModel(FakePreferences(ONE), RecordingKernel(), nodes = listOf(one, two))
+        yield()
+        assertNull(fresh.uiState.value.todayUsedBytes)
+        assertNull(fresh.uiState.value.subscriptionUsage)
+    }
+
+    @Test
+    fun `node probes are marked once and automatic retries are deduplicated per node`() = runBlocking {
+        val viewModel = viewModel(FakePreferences(ONE), RecordingKernel())
+        assertTrue(viewModel.beginNodeTest(TWO, auto = true))
+        assertTrue(TWO in viewModel.uiState.value.testingNodeIds)
+        assertFalse(viewModel.beginNodeTest(TWO, auto = true))
+        viewModel.endNodeTest(TWO)
+        assertFalse(TWO in viewModel.uiState.value.testingNodeIds)
+        // A manual retest is allowed even for the same node.
+        assertTrue(viewModel.beginNodeTest(TWO))
+        viewModel.endNodeTest(TWO)
+        assertFalse(viewModel.beginNodeTest(TWO, auto = true))
+    }
+
     /** The exit probe is a network call; the tests here are not about it. */
     private object NoExit : ExitProbe(AppLogSink()) {
         override suspend fun probe(): ExitInfo? = null
@@ -1078,6 +1146,20 @@ private class FakePreferences(
     private val lastExitFlow = MutableStateFlow<ExitSnapshot?>(null)
     private val sessionStartFlow = MutableStateFlow(0L)
     private val recentUsesFlow = MutableStateFlow<List<RecentNodeUse>>(emptyList())
+    private val usageFlow = MutableStateFlow<Map<Long, SubscriptionUserInfo>>(emptyMap())
+    private val historyByGroup = mutableMapOf<Long, List<UsageSnapshotEntity>>()
+
+    fun storeUsage(usage: Map<Long, SubscriptionUserInfo>) {
+        usageFlow.value = usage
+    }
+
+    fun storeHistory(groupId: Long, history: List<UsageSnapshotEntity>) {
+        historyByGroup[groupId] = history
+    }
+
+    override val subscriptionUsage: Flow<Map<Long, SubscriptionUserInfo>> = usageFlow
+    override suspend fun usageHistory(groupId: Long, days: Int): List<UsageSnapshotEntity> =
+        historyByGroup[groupId].orEmpty()
 
     override val lastExit: Flow<ExitSnapshot?> = lastExitFlow
     override suspend fun recordLastExit(address: String, rttMs: Long, sessionStartedAt: Long) {

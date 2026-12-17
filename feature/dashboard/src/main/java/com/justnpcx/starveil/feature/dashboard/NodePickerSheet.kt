@@ -91,9 +91,15 @@ fun NodePickerSheet(
     onAuto: () -> Unit,
     onManage: () -> Unit,
     onDismiss: () -> Unit,
+    testingNodeIds: Set<Long> = emptySet(),
+    onRetest: (Long) -> Unit = {},
+    onFavorite: (Long) -> Unit = {},
+    onMenu: (Long) -> Unit = {},
 ) {
     val television = LocalConfiguration.current.uiMode and
         Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    val maxHeight = (screenHeight * 0.6f).dp
 
     if (television) {
         Dialog(
@@ -105,7 +111,7 @@ fun NodePickerSheet(
                 color = StarveilColors.card,
                 modifier = Modifier
                     .width(560.dp)
-                    .heightIn(max = 640.dp),
+                    .heightIn(max = maxHeight),
             ) {
                 PickerContent(
                     nodes = nodes,
@@ -118,6 +124,10 @@ fun NodePickerSheet(
                     onSelect = onSelect,
                     onAuto = onAuto,
                     onManage = onManage,
+                    testingNodeIds = testingNodeIds,
+                    onRetest = onRetest,
+                    onFavorite = onFavorite,
+                    onMenu = onMenu,
                 )
             }
         }
@@ -125,10 +135,8 @@ fun NodePickerSheet(
     }
 
     // Six tenths of the screen (480dp on a 360×800 phone), not Material's
-    // half anchor. The content owns the height, so the sheet opens at 60% and
-    // still dismisses on a downward drag.
-    val screenHeight = LocalConfiguration.current.screenHeightDp
-    val sheetHeight = (screenHeight * 0.6f).dp
+    // half anchor. The content owns the height: short lists open short, and
+    // the cap keeps a long list scrollable inside the sheet.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -147,8 +155,12 @@ fun NodePickerSheet(
             onSelect = onSelect,
             onAuto = onAuto,
             onManage = onManage,
+            testingNodeIds = testingNodeIds,
+            onRetest = onRetest,
+            onFavorite = onFavorite,
+            onMenu = onMenu,
             modifier = Modifier
-                .height(sheetHeight)
+                .heightIn(max = maxHeight)
                 .navigationBarsPadding(),
         )
     }
@@ -166,6 +178,10 @@ private fun PickerContent(
     onSelect: (Long) -> Unit,
     onAuto: () -> Unit,
     onManage: () -> Unit,
+    testingNodeIds: Set<Long> = emptySet(),
+    onRetest: (Long) -> Unit = {},
+    onFavorite: (Long) -> Unit = {},
+    onMenu: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // One list component for every "which node?" in the app. The picker keeps
@@ -187,7 +203,7 @@ private fun PickerContent(
             searchLabel = stringResource(R.string.dashboard_picker_search),
             emptyText = stringResource(R.string.dashboard_picker_no_match_plain),
             modifier = Modifier
-                .weight(1f)
+                .weight(1f, fill = false)
                 .padding(horizontal = StarveilSpacing.pageMargin),
             height = null,
             auto = {
@@ -211,7 +227,19 @@ private fun PickerContent(
                     .filter { node -> groups.none { it.id == node.profile.groupId } }
                     .map { it.profile },
             ),
-            trailing = { profile, selected -> byId[profile.id]?.let { LatencyPill(it, selected) } },
+            trailing = { profile, selected ->
+                byId[profile.id]?.let { node ->
+                    LatencyPill(
+                        node = node,
+                        selected = selected,
+                        testing = node.profile.id in testingNodeIds,
+                        onRetest = { onRetest(node.profile.id) },
+                    )
+                }
+            },
+            favorite = { it.favorite },
+            onFavorite = { onFavorite(it.id) },
+            onMenu = { onMenu(it.id) },
         )
 
         // What the number is: a direct TCP handshake, not a tunnel round
@@ -356,27 +384,35 @@ private fun PickerSection(title: String, count: Int) {
  * is in force, and an empty check column cost 24dp on every other row.
  */
 @Composable
-private fun LatencyPill(node: PickerNodeUi, selected: Boolean) {
+private fun LatencyPill(
+    node: PickerNodeUi,
+    selected: Boolean,
+    testing: Boolean,
+    onRetest: () -> Unit,
+) {
     val ms = node.health?.emaMs ?: node.profile.latencyMs.takeIf { it >= 0 }
     val grade = com.justnpcx.starveil.core.model.latencyGrade(
         ms,
         node.health?.isReliable() ?: true,
     )
-    val tone = if (grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN) {
+    val tone = if (testing || grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN) {
         StarveilColors.ink2
     } else {
         latencyColor(grade)
     }
     StarveilLatencyPill(
-        label = if (ms == null) {
-            stringResource(R.string.dashboard_chip_untested)
-        } else {
-            stringResource(R.string.dashboard_recent_health, ms)
+        label = when {
+            testing -> stringResource(R.string.dashboard_latency_testing)
+            ms != null -> stringResource(R.string.dashboard_recent_health, ms)
+            else -> stringResource(R.string.dashboard_latency_retest)
         },
         tone = tone,
         selected = selected,
         outline = !selected,
         tinted = false,
+        width = StarveilSpacing.nodePillWidth,
+        measuring = testing,
+        onClick = if (testing) null else onRetest,
     )
 }
 

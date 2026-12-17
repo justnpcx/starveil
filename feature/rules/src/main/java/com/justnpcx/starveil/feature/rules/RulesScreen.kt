@@ -1387,7 +1387,9 @@ private fun NewSiteLockDialog(
     // second line is clipped under the footer.
     val listChrome = StarveilSpacing.sm + StarveilSpacing.xxs + StarveilSpacing.lg +
         if (profiles.size > 8) StarveilSpacing.rowHeight + StarveilSpacing.xs else StarveilSpacing.none
-    val listHeight = StarveilSpacing.rowHeight * profiles.size.coerceIn(1, 4) + listChrome
+    val rows = profiles.size.coerceIn(1, 4)
+    val listHeight = StarveilSpacing.nodeCardHeight * rows +
+        StarveilSpacing.nodeCardGap * (rows - 1) + listChrome
 
     Dialog(
         onDismissRequest = onDismiss,

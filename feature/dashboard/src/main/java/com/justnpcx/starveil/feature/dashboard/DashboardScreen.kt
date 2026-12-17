@@ -89,6 +89,8 @@ fun DashboardScreen(
     onOpenDiagnostics: () -> Unit = {},
     /** The settings page, for clock and routing fixes. */
     onOpenSettings: () -> Unit = {},
+    /** Measures one node's direct TCP latency; supplied by :app. */
+    onTestNode: suspend (Long) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -141,6 +143,24 @@ fun DashboardScreen(
     // One-off feedback that is not a state change: the same Snackbar the
     // notices use, raised from a tap rather than from the view model.
     val scope = rememberCoroutineScope()
+
+    // A switch to another node starts its probe immediately; the pill shows
+    // the measuring state until the result lands.
+    fun startNodeTest(id: Long, auto: Boolean = false) {
+        if (!viewModel.beginNodeTest(id, auto)) return
+        scope.launch {
+            try {
+                onTestNode(id)
+            } finally {
+                viewModel.endNodeTest(id)
+            }
+        }
+    }
+
+    LaunchedEffect(state.selectedNodeId) {
+        val id = state.selectedNodeId ?: return@LaunchedEffect
+        startNodeTest(id, auto = true)
+    }
     // The notice whose details are open, if any. Held here rather than in the
     // view model: it is whether a dialog is showing, not what the app knows.
     var details by remember { mutableStateOf<DashboardNotice?>(null) }
@@ -309,6 +329,11 @@ fun DashboardScreen(
                     auto = state.selectionMode == NodeSelectionMode.AUTO,
                     health = state.health,
                     connecting = state.connectionState == ConnectionState.CONNECTING || state.isBusy,
+                    testing = state.selectedNodeId?.let { it in state.testingNodeIds } == true,
+                    onRetest = {
+                        val id = state.selectedNodeId
+                        if (id != null) startNodeTest(id) else pickerOpen = true
+                    },
                     onClick = { pickerOpen = true },
                     modifier = Modifier.weight(2f),
                 )
@@ -316,6 +341,7 @@ fun DashboardScreen(
                     info = state.subscriptionUsage,
                     forecast = state.forecast,
                     todayUsed = state.todayUsedBytes,
+                    updating = state.usageUpdating,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -398,6 +424,13 @@ fun DashboardScreen(
                     viewModel.setSelectionMode(NodeSelectionMode.AUTO)
                 },
                 onManage = {
+                    pickerOpen = false
+                    onOpenNodes()
+                },
+                testingNodeIds = state.testingNodeIds,
+                onRetest = { id -> startNodeTest(id) },
+                onFavorite = { id -> viewModel.toggleFavorite(id) },
+                onMenu = {
                     pickerOpen = false
                     onOpenNodes()
                 },
