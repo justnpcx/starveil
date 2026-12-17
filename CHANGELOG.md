@@ -8,6 +8,42 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.3] — 2026-12-17
+
+### Changed — P round device audit
+
+- **Home tiles.** The exit tile groups the 8dp status dot and its word on the
+  right with a 6dp gap; all four tile main values use Bold tabular numerals;
+  the unlimited usage tile shows only a centred `∞`; recent-history rows gain
+  the same 1dp border as tiles.
+- **Latency pills.** `StarveilLatencyPill` has fixed 64dp (home) and 56dp
+  (node row) widths and a measuring state (spinner + Testing, same width);
+  untested pills show a clickable Retest instead of a bare dash; switching or
+  selecting a node starts a probe automatically; the usage tile keeps its last
+  main value across a target switch and only adds "Updating" to the subline.
+- **Shared node row.** Nodes page, switch sheet, site-lock/per-app dialogs and
+  the scene editor share `StarveilNodeRow`: 72dp two-row card with a 24dp flag
+  and tail-preserving middle-ellipsis name, an 11.5sp grey protocol label with
+  a colour dot (no host:port or protocol-chip fill), and a right-aligned
+  star 40 + pill 56 + overflow 40 cluster; selected rows use `selBg` and the
+  solid pill.
+- **Switch sheet.** Content-driven height capped at 60% of the screen on both
+  phone and TV, with the footnote and manage row attached to the content.
+- **Doctor.** The large conclusion row is gone; problem rows are the
+  conclusion, only an all-normal run shows one "All normal" line, and problem
+  titles are no longer coloured red alongside their icons.
+- **Site-lock list height** accounts for the caption-to-first-row gap added by
+  the node-row spacing.
+
+### Tests
+
+- Added `DashboardViewModelTest` cases for usage retention/updating across
+  target switches and automatic probe deduplication; `LayoutTokensTest` now
+  pins the 72dp node card height.
+- Refreshed page and preview baselines (`home`, `nodes`, `diagnostics`,
+  `site-lock`, `scene-editor`, `home-tiles`, `exit-states`, and related
+  states); re-recorded the `exit-tiles` golden.
+
 ## [1.0.2] — 2026-12-15
 
 ### Fixed
