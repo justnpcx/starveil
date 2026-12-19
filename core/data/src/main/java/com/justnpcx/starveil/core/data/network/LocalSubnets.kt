@@ -42,7 +42,12 @@ class AndroidLocalSubnets @Inject constructor(
     override fun current(): List<String> {
         val manager = context.getSystemService(ConnectivityManager::class.java)
             ?: return emptyList()
-        val network = manager.activeNetwork ?: return emptyList()
+        // The tunnel is not the network the phone is standing in: once the
+        // VPN is up the active network is the tun, and its 172.19.0.1/30
+        // would replace the LAN subnet this answer exists to report — the
+        // config built during a rebuild would then call the tunnel direct,
+        // and the next evaluation would read a "change" on every connect.
+        val network = physicalNetwork(manager) ?: return emptyList()
         val properties = manager.getLinkProperties(network) ?: return emptyList()
         return properties.linkAddresses.mapNotNull { link ->
             val address = link.address ?: return@mapNotNull null
@@ -69,6 +74,30 @@ class AndroidLocalSubnets @Inject constructor(
         return properties.linkAddresses.any { link ->
             val address = link.address ?: return@any false
             address is Inet6Address && !address.isLoopbackAddress && !address.isLinkLocalAddress
+        }
+    }
+
+    /**
+     * The non-VPN network the phone is actually on.
+     *
+     * Prefers the active network when it is not a VPN; otherwise finds the
+     * internet-capable network underneath. Returns null when the only network
+     * is the tunnel, so a reading is never taken from the tun itself.
+     */
+    private fun physicalNetwork(manager: ConnectivityManager): Network? {
+        val active = manager.activeNetwork
+        if (active != null) {
+            val capabilities = manager.getNetworkCapabilities(active)
+            if (capabilities != null &&
+                !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            ) {
+                return active
+            }
+        }
+        return manager.allNetworks.firstOrNull { network ->
+            val capabilities = manager.getNetworkCapabilities(network) ?: return@firstOrNull false
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
         }
     }
 

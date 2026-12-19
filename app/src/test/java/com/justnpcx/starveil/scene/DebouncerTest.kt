@@ -65,4 +65,35 @@ class DebouncerTest {
 
         assertEquals(listOf(3), seen)
     }
+
+    @Test
+    fun `an event while the action runs does not cancel it`() = runTest {
+        // The tunnel rebuild takes the VPN down and up, which fires the same
+        // network callback that schedules this action. That event must not
+        // cancel the rebuild halfway — the tunnel would stay down.
+        var started = 0
+        var finished = 0
+        val debouncer = Debouncer(this, windowMs = 5_000)
+
+        debouncer.submit {
+            started++
+            kotlinx.coroutines.delay(2_000)
+            finished++
+        }
+        advanceTimeBy(5_001)
+        runCurrent()
+        assertEquals(1, started)
+
+        debouncer.submit { started++ }
+        advanceTimeBy(500)
+        runCurrent()
+        assertEquals(1, started)
+
+        advanceTimeBy(2_000)
+        assertEquals(1, finished)
+
+        // The event during the run still gets one follow-up evaluation.
+        advanceTimeBy(5_001)
+        assertEquals(2, started)
+    }
 }
