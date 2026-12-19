@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.6] — 2026-12-20
+
 ### Changed
 
 - **Kernel sync:** sing-box 1.14.9 → 1.14.10. The six Starveil patches replayed
@@ -15,6 +17,42 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   `458f501d7`); libbox was rebuilt for arm64-v8a, armeabi-v7a and x86_64. The
   core reports `1.14.10-458f501d7`; the checked-in AAR is sha256
   `40dc64a3…` (58.7 MB), and the arm64 `libbox.so` grew by 138 KB (+0.22%).
+- **Home breathing room.** The row under the ring no longer pushes hints or
+  warnings between the traffic line and the node card: the traffic-to-node
+  gap stays 20dp in the disconnected, connected and failed states. Connection
+  failures now post a low-importance system notification that opens the
+  Diagnostics page; the full reason stays in Diagnostics and the logs.
+- **Six-line alignment.** The node, history, subscription and manual-source
+  cards share one ruler across the page: icon column at 14, text at 62,
+  separator at 164, right ring at 178, right text at 226, trailing control
+  right edge at 314. The subscription update time and the manual-source
+  "Local config" label share the same left edge (178) and trailing slot.
+- **Manual node source card.** A manually added node now shows a "Node source"
+  card in the subscription row (Manual entry / No subscription quota) with a
+  pencil that opens the node editor, on the same 80dp card and six-line grid
+  as the subscription card.
+- **Single-line traffic rates.** The traffic area is one centred line of
+  down/up arrow groups (↓ / ↑) with tabular numerals; the cumulative session
+  totals moved to the Diagnostics page ("This session" card).
+- **Connection core rim.** The 2dp inner highlight band inside the rim is
+  removed, so the material face reaches the single 1dp neutral border
+  directly; the connecting arc keeps its 18dp inset from the edge.
+- **Update time spacing.** The gap from the subscription update text box to
+  the refresh button slot is widened from 4dp to 8dp by narrowing the update
+  text track from 114dp to 110dp; the text stays at x=178, the refresh button
+  right edge at 314, its 40dp touch target, the 18dp header row and the 80dp
+  card. The manual-source "Local config" label and edit pencil use the same
+  fix, and the text remains complete at fontScale 1.3.
+
+### Fixed
+
+- **Tunnel drop after connect.** About five seconds after a connection came
+  up, the network-change watcher treated the VPN interface's own address as a
+  new local subnet and rebuilt the tunnel; the debouncer then cancelled the
+  in-flight rebuild when the VPN interface disappeared, leaving the UI
+  "Connected" with no tun interface and no Kill Switch. The watcher now reads
+  the physical network rather than the tunnel, and a debounced action is no
+  longer cancelled by an event that arrives while it is running.
 
 ## [1.0.5] — 2026-12-19
 

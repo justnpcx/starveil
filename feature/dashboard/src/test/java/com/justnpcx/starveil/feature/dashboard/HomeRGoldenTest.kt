@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
@@ -714,7 +716,8 @@ class HomeRGoldenTest {
         assertEquals(62f, historyText.left.value - historyCard.left.value, 0.5f)
 
         // Subscription card: title 14, left text 62, right text 226,
-        // update text 178, refresh box right edge 314 (box centre 305).
+        // update text 178, refresh box right edge 314 (box centre 305),
+        // update text box right edge to refresh slot left edge >= 8dp.
         scene = GridScene.SUB
         rule.waitForIdle()
         val subCard = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
@@ -732,9 +735,15 @@ class HomeRGoldenTest {
         assertEquals(178f, updated.left.value - subLeft, 0.5f)
         val refresh = rule.onNodeWithContentDescription("刷新订阅").getUnclippedBoundsInRoot()
         assertEquals(305f, (refresh.left.value + refresh.right.value) / 2f - subLeft, 0.5f)
+        val subSlotLeft = subCard.right.value - StarveilSpacing.cardInset.value -
+            StarveilSpacing.homeSubHeader.value
+        assertTrue(
+            "update-to-refresh gap ${subSlotLeft - updated.right.value}dp is below 8dp",
+            subSlotLeft - updated.right.value >= 8f - 0.5f,
+        )
 
         // Manual source card: same six lines; title 14, local config 178,
-        // left text 62, right text 226, pencil centre 305.
+        // left text 62, right text 226, pencil centre 305, gap >= 8dp.
         scene = GridScene.MANUAL
         rule.waitForIdle()
         val manualCard = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
@@ -755,6 +764,12 @@ class HomeRGoldenTest {
         assertEquals(226f, notUpdated.left.value - manualLeft, 0.5f)
         val pencil = rule.onNodeWithContentDescription("编辑节点").getUnclippedBoundsInRoot()
         assertEquals(305f, (pencil.left.value + pencil.right.value) / 2f - manualLeft, 0.5f)
+        val manualSlotLeft = manualCard.right.value - StarveilSpacing.cardInset.value -
+            StarveilSpacing.homeSubHeader.value
+        assertTrue(
+            "local-config-to-edit gap ${manualSlotLeft - localConfig.right.value}dp is below 8dp",
+            manualSlotLeft - localConfig.right.value >= 8f - 0.5f,
+        )
         rule.onNodeWithText("手动节点").assertDoesNotExist()
         rule.onNodeWithText("无订阅").assertDoesNotExist()
         rule.onNodeWithText("此节点不来自订阅").assertDoesNotExist()
@@ -836,6 +851,41 @@ class HomeRGoldenTest {
         assertEquals(24f, com.justnpcx.starveil.core.ui.theme.StarveilType.trafficUnit.lineHeight.value)
         assertEquals(48f, StarveilSpacing.homeTrafficGroupGap.value)
         assertEquals(20f, StarveilSpacing.homeTrafficGap.value)
+    }
+
+    @Test
+    fun `update text stays complete with an 8dp gap at fontScale 1_3`() {
+        val expected = "更新于 ${formatUpdatedAt(now - 30_000L)}"
+        rule.setContent {
+            val base = LocalDensity.current
+            StarveilTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(base.density, 1.3f),
+                ) {
+                    SingleRow { SubRow(usage = finite, modifier = Modifier.testTag("card")) }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val card = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
+        assertEquals(80f, (card.bottom - card.top).value, 0.5f)
+        val node = rule.onNodeWithText(expected, useUnmergedTree = true)
+        val updated = node.getUnclippedBoundsInRoot()
+        assertEquals(178f, updated.left.value - card.left.value, 0.5f)
+        val slotLeft = card.right.value - StarveilSpacing.cardInset.value -
+            StarveilSpacing.homeSubHeader.value
+        assertTrue(
+            "fontScale 1.3 update-to-refresh gap ${slotLeft - updated.right.value}dp is below 8dp",
+            slotLeft - updated.right.value >= 8f - 0.5f,
+        )
+        val results = mutableListOf<TextLayoutResult>()
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult]
+            .action?.invoke(results)
+        assertTrue("no text layout result at fontScale 1.3", results.isNotEmpty())
+        assertTrue(
+            "update text is truncated at fontScale 1.3",
+            !results.first().hasVisualOverflow,
+        )
     }
 
     @Test
