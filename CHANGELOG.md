@@ -8,6 +8,44 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.4] — 2026-12-19
+
+### Changed — Q round: home, subscriptions, WireGuard, editor
+
+- **Home.** Exactly three 80dp rows (node card, subscription card, history
+  pair) 8dp apart inside 16dp margins; the tile area uses only the five type
+  sizes 17.5/15/12.5/12/11.5sp. The node card shows mode, a state dot, exit IP
+  and conditional freshness (fresh/stale/failed), copies the full address on
+  tap, and never truncates an IPv4 warning. The subscription card shows the
+  name, relative update time, a fixed refresh button aligned with the pill,
+  traffic (vector ∞ at 22×13dp, remaining quota with a thin progress bar, or
+  today's usage) and expiry (∞ / days left with date / not provided), with
+  per-group last-refresh timestamps. History cards show protocol and last-used
+  or subscription name, plus an 11.5sp latency pill. Session duration moved to
+  the status line under the ring; SessionTile and ExitTile were removed.
+- **Subscription expiry.** `SubscriptionUserInfo` distinguishes `expire=0`
+  (never) from "not provided"; usage encoding gains a sixth field while still
+  reading legacy five-field data.
+- **WireGuard.** Whole `.conf` files are imported as one unit across paste,
+  clipboard, QR scan and editor quick fill, with mixed-text rules and
+  deduplication. DNS lines are parsed, stored, editable and validated. Pure
+  IPv6-only targets enable tun IPv6, DNS64 through the imported WG DNS servers
+  over the WG endpoint (ordered fallback), `prefer_ipv6` for proxied domains
+  and `::/1 + 8000::/1`, leaving non-v6-only configs byte-identical; a v6-only
+  node without DNS fails explicitly with a persistent notice.
+- **Editor.** Four-column protocol grid (48dp cells, 8dp gaps), equal-height
+  52dp quick-fill row, full-width 52dp save bar with a 1:2 cancel:save split,
+  no field loss across all protocols including the new WG DNS field, and
+  REALITY limited to VLESS/VMess/Trojan.
+
+### Tests
+
+- Added `HomeQGoldenTest` (27 home states including pressure and fontScale
+  1.3), `ProfileEditorScreenshotTest` (7 protocols), `ConfigBuilderV6OnlyTest`,
+  `WireGuardSettingsV6OnlyTest`, `SubscriptionUserInfoTest`, `UsageCodecTest`,
+  `SettingsJsonDnsTest`, `LinkImporterTest`, `EditorFormTest` and profile
+  import/preview tests; refreshed `node-tile.png` and removed `exit-tiles.png`.
+
 ## [1.0.3] — 2026-12-17
 
 ### Changed — P round device audit
