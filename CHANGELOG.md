@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.5] — 2026-12-19
+
 ### Changed — R round: home icon weight and same-kind sweep
 
 - **Home icon fills.** Node and history icon circles are 36dp: the flag emoji
