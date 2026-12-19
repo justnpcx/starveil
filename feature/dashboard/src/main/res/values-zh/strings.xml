@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dashboard_current_node">当前节点</string>
-    <string name="dashboard_no_node_hint">在「节点」页选择一个。</string>
 
     <!-- The core's accessibility description: state + what tapping does. -->
 
@@ -34,9 +32,6 @@
     <string name="dashboard_action_desc_open_diagnostics">点按打开诊断。</string>
     <string name="dashboard_action_desc_open_settings">点按打开设置。</string>
     <string name="dashboard_action_desc_open_vpn_settings">点按打开 VPN 设置。</string>
-    <string name="dashboard_speed_down">↓ 下行</string>
-    <string name="dashboard_speed_up">↑ 上行</string>
-    <string name="dashboard_speed_total">累计 %1$s</string>
 
     <string name="dashboard_notice_kill_switch">Kill Switch 正在阻断全部流量</string>
     <string name="dashboard_notice_site_locks">站点锁定要求隧道保持运行；被锁站点保持阻断</string>
@@ -50,12 +45,6 @@
     <string name="dashboard_notice_kernel_refused">内核启动失败</string>
 
     <!-- §7.2 node health history. -->
-    <string name="dashboard_latency_label">节点延迟</string>
-    <string name="dashboard_node_health_line">延迟 %1$d ms</string>
-    <string name="dashboard_traffic_chart_desc">最近 %1$d 秒的流量，下行峰值 %2$s。</string>
-
-    <string name="dashboard_auto_select">自动选择</string>
-    <string name="dashboard_notice_auto_selected">已自动选择 %1$s——%2$s。</string>
     <string name="dashboard_notice_switching_node">连接已断开，正在尝试另一个节点。</string>
     <string name="dashboard_notice_tunnel_silent">已连接，但没有任何流量通过。节点可能已失效或配置有误。</string>
     <string name="dashboard_reason_health">延迟 %1$d ms</string>
@@ -70,35 +59,8 @@
     <string name="dashboard_failure_copy">复制</string>
     <string name="dashboard_notice_kernel_refused_reason">内核启动失败：%1$s</string>
     <string name="dashboard_view_diagnostics">查看诊断</string>
-
-    <string name="dashboard_exit_details_title">出口</string>
-    <string name="dashboard_exit_address">出口 IP</string>
-    <string name="dashboard_exit_rtt_smoothed">出口延迟</string>
-    <string name="dashboard_exit_unmeasured">出口未测得</string>
-    <string name="dashboard_exit_not_connected">未连接，无法探测</string>
-    <string name="dashboard_exit_rtt">往返时延</string>
-    <string name="dashboard_exit_rtt_value">%1$d ms</string>
-    <string name="dashboard_exit_note">往返时延包含一次第三方请求的 DNS、连接与 TLS 耗时，不是 ping。</string>
-
-    <string name="dashboard_exit_time">时间</string>
-    <string name="dashboard_exit_probe_failed">探测失败</string>
-    <string name="dashboard_exit_no_record">暂无记录</string>
-    <string name="dashboard_exit_session_today">今天 %1$s 开始 · 进行中</string>
-    <string name="dashboard_exit_session_date">%1$s 开始 · 进行中</string>
     <string name="dashboard_recent_health">%1$d ms</string>
     <string name="dashboard_recent_untested">未测得</string>
-    <string name="dashboard_exit_last_address">上次出口 IP</string>
-    <string name="dashboard_exit_last_latency">上次出口延迟</string>
-    <string name="dashboard_exit_last_session">上次会话</string>
-    <string name="dashboard_exit_last_empty">暂无上次会话</string>
-    <string name="dashboard_exit_last_today_value">今天 %1$s</string>
-    <string name="dashboard_exit_last_date_value">%1$s</string>
-    <string name="dashboard_bento_live">实时</string>
-    <string name="dashboard_bento_minutes">%1$d 分钟</string>
-    <string name="dashboard_bento_hours">%1$d 小时 %2$02d 分</string>
-
-    <string name="dashboard_switch">切换</string>
-    <string name="dashboard_picker_title">切换节点</string>
     <string name="dashboard_picker_search">搜索名称或地址</string>
     <string name="dashboard_picker_auto">自动 — 最快</string>
     <string name="dashboard_picker_manual">手动选择</string>
@@ -107,9 +69,6 @@
     <string name="dashboard_picker_no_match">没有匹配「%1$s」的节点</string>
     <string name="dashboard_picker_no_match_plain">没有匹配的节点</string>
     <string name="dashboard_picker_group_none">未分组</string>
-    <string name="dashboard_exit_no_measurement">还没有出口测量</string>
-
-    <string name="dashboard_bento_verified">已验证</string>
     <string name="dashboard_action_connect">连接</string>
     <string name="dashboard_action_disconnect">断开</string>
     <string name="dashboard_action_retry">重试</string>
@@ -120,36 +79,13 @@
     <string name="dashboard_action_wait">等待中</string>
 
     <!-- G1 磁贴 -->
-    <string name="dashboard_tile_usage">订阅用量</string>
-    <string name="dashboard_tile_session">会话</string>
-    <string name="dashboard_tile_switch">切换 ›</string>
-    <string name="dashboard_usage_gathering">统计中…</string>
-    <string name="dashboard_usage_unlimited">∞</string>
-    <string name="dashboard_usage_no_quota">无配额信息</string>
     <string name="dashboard_usage_updating">更新中</string>
     <string name="dashboard_usage_today_none">今日无数据</string>
     <string name="dashboard_usage_today">今日 %1$s</string>
-    <string name="dashboard_usage_depleted">已用尽</string>
-    <string name="dashboard_usage_plenty">用量充足</string>
-    <string name="dashboard_usage_lasts">距套餐结束 %1$d 天</string>
-    <string name="dashboard_usage_days">约剩 %1$d 天</string>
-    <string name="dashboard_usage_early">将提前 %1$d 天用完</string>
-    <string name="dashboard_session_traffic">本次 %1$s</string>
-    <string name="dashboard_exit_meta">%1$s · %2$s</string>
     <string name="dashboard_fresh_now">刚刚</string>
-    <string name="dashboard_fresh_seconds">%1$d 秒前</string>
     <string name="dashboard_fresh_minutes">%1$d 分钟前</string>
-    <string name="dashboard_exit_no_address">暂无出口记录</string>
-    <string name="dashboard_exit_measuring">测量中</string>
-    <string name="dashboard_exit_failed_short">探测失败</string>
-    <string name="dashboard_exit_offline_short">未连接</string>
-    <string name="dashboard_exit_last_short">上次会话</string>
     <string name="dashboard_ip_copied">已复制 IP</string>
     <string name="dashboard_recent_empty">暂无历史节点</string>
-    <string name="dashboard_latency_connecting">··· ms</string>
-    <string name="dashboard_exit_meta_last_session">上次会话</string>
-    <string name="dashboard_exit_meta_just_now">刚刚</string>
-    <string name="dashboard_exit_meta_no_record">无记录</string>
     <string name="dashboard_latency_testing">测速中</string>
     <string name="dashboard_latency_retest">重测</string>
     <string name="dashboard_traffic_down">下行</string>
@@ -159,4 +95,44 @@
     <string name="dashboard_picker_manual_sub">当前手动选择</string>
     <string name="dashboard_picker_auto_sub">已按延迟自动选择</string>
     <string name="dashboard_picker_auto_sub_named">已按延迟自动选择 — %1$s · %2$d ms</string>
+
+    <!-- Q 轮首页：三排（节点卡、订阅卡、历史成对）。 -->
+    <string name="dashboard_node_mode_manual">手动</string>
+    <string name="dashboard_node_mode_auto">自动</string>
+    <string name="dashboard_node_exit">出口</string>
+    <string name="dashboard_node_unconnected">未连接</string>
+    <string name="dashboard_node_connecting">连接中…</string>
+    <string name="dashboard_node_probing">检测中…</string>
+    <string name="dashboard_node_exit_failed">检测失败</string>
+    <string name="dashboard_status_connected">已连接 %1$s</string>
+    <string name="dashboard_status_unprotected">未受保护 · 点击连接</string>
+    <string name="dashboard_sub_manual_title">手动节点</string>
+    <string name="dashboard_sub_none">无订阅</string>
+    <string name="dashboard_sub_manual_body">此节点不来自订阅</string>
+    <string name="dashboard_sub_refresh">刷新订阅</string>
+    <string name="dashboard_sub_unlimited">无限流量</string>
+    <string name="dashboard_sub_remaining">剩余流量</string>
+    <string name="dashboard_sub_today">今日已用</string>
+    <string name="dashboard_sub_expire_never">无到期日</string>
+    <string name="dashboard_sub_expire_not_provided">未提供到期日</string>
+    <string name="dashboard_sub_expires_on">到期 %1$s</string>
+    <string name="dashboard_sub_days_left">剩 %1$d 天</string>
+    <string name="dashboard_sub_expired">已过期</string>
+    <string name="dashboard_sub_value_missing">—</string>
+    <string name="dashboard_sub_updated_just_now">更新于刚刚</string>
+    <string name="dashboard_sub_updated_minutes">更新于 %1$d 分钟前</string>
+    <string name="dashboard_sub_updated_hours">更新于 %1$d 小时前</string>
+    <string name="dashboard_sub_updated_days">更新于 %1$d 天前</string>
+    <string name="dashboard_sub_never_refreshed">尚未刷新</string>
+    <string name="dashboard_sub_not_subscription">非订阅分组</string>
+    <string name="dashboard_sub_last_updated">上次更新</string>
+    <string name="dashboard_fresh_hours">%1$d 小时前</string>
+    <string name="dashboard_fresh_days">%1$d 天前</string>
+    <string name="dashboard_history_just_now">刚刚</string>
+    <string name="dashboard_history_minutes">%1$d 分钟前</string>
+    <string name="dashboard_history_hours">%1$d 小时前</string>
+    <string name="dashboard_history_yesterday">昨天</string>
+    <string name="dashboard_history_days">%1$d 天前</string>
+    <string name="dashboard_history_manual">手动</string>
+    <string name="dashboard_notice_wg_dns">纯 IPv6 的 WireGuard 节点需要 DNS64 服务器，请先填写该节点的 DNS</string>
 </resources>

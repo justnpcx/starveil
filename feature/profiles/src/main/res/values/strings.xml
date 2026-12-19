@@ -29,6 +29,7 @@
     <string name="scan_permission">Camera access is needed to scan a code.</string>
     <string name="scan_open_settings">Open settings</string>
     <string name="scan_gallery_empty">No code found in that picture</string>
+    <string name="scan_unrecognized">That code is not a link Starveil can import</string>
     <string name="scan_subscription_confirm">This is a subscription address. Import it as a subscription?</string>
     <string name="scan_subscription_accept">Import subscription</string>
     <string name="scan_subscription_skip">Skip</string>

@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -207,6 +208,17 @@ fun DashboardScreen(
         }
     }
 
+    fun copyIp(ip: String) {
+        context.getSystemService(ClipboardManager::class.java)
+            ?.setPrimaryClip(ClipData.newPlainText("Starveil", ip))
+        scope.launch {
+            snackbar.showSnackbar(
+                context.getString(R.string.dashboard_ip_copied),
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // The first screen is the whole page — on a phone.
@@ -228,6 +240,10 @@ fun DashboardScreen(
         val selectedProfile = state.pickerNodes
             .firstOrNull { it.profile.id == state.selectedNodeId }
             ?.profile
+        // One clock drives the session duration and the exit freshness. It
+        // ticks only while the tunnel is up; a disconnected page has no live
+        // clock to advance.
+        val nowMs = rememberOneSecondNow(state.sessionStartedAt ?: 0L, connected)
         // What the status slot says: a persistent condition, and nothing else.
         // The first-connect hint that used to live here was a second copy of
         // the ring's own "Tap to connect", 24dp below it — the ring already
@@ -283,110 +299,119 @@ fun DashboardScreen(
                     .height(slotHeight),
                 contentAlignment = Alignment.Center,
             ) {
-                if (!persistent && face.secondary == PowerAction.OPEN_DIAGNOSTICS) {
-                    // The face's second way out, on the page rather than in a
-                    // menu: it is the entry the doctor exists for.
-                    StarveilTextAction(
-                        text = stringResource(R.string.dashboard_view_diagnostics),
-                        onClick = { runAction(PowerAction.OPEN_DIAGNOSTICS) },
-                        horizontalPadding = StarveilSpacing.sm,
-                    )
-                }
-                if (persistent && noticeText != null) {
-                    val expandable = notice is DashboardNotice.KernelRefused
-                    Text(
-                        text = noticeText,
-                        style = StarveilType.label,
-                        color = when (notice) {
-                            DashboardNotice.KillSwitchBlocking,
-                            DashboardNotice.SiteLocksBlocking,
-                            -> StarveilColors.errText
-                            else -> StarveilColors.warn
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (expandable) {
-                            Modifier
+                when {
+                    persistent && noticeText != null -> {
+                        val expandable = notice is DashboardNotice.KernelRefused
+                        Text(
+                            text = noticeText,
+                            style = StarveilType.label,
+                            color = when (notice) {
+                                DashboardNotice.KillSwitchBlocking,
+                                DashboardNotice.SiteLocksBlocking,
+                                -> StarveilColors.errText
+                                else -> StarveilColors.warn
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = if (expandable) {
+                                Modifier
+                                    .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                    .clickable { details = notice }
+                                    .padding(horizontal = StarveilSpacing.xs)
+                            } else {
+                                Modifier
+                            },
+                        )
+                    }
+                    !persistent && face.secondary == PowerAction.OPEN_DIAGNOSTICS -> {
+                        // The face's second way out, on the page rather than in a
+                        // menu: it is the entry the doctor exists for.
+                        StarveilTextAction(
+                            text = stringResource(R.string.dashboard_view_diagnostics),
+                            onClick = { runAction(PowerAction.OPEN_DIAGNOSTICS) },
+                            horizontalPadding = StarveilSpacing.sm,
+                        )
+                    }
+                    connected -> {
+                        val elapsed = state.sessionStartedAt
+                            ?.let { (nowMs - it).coerceAtLeast(0L) }
+                            ?: 0L
+                        Text(
+                            text = annotateDigits(
+                                stringResource(
+                                    R.string.dashboard_status_connected,
+                                    formatSessionDuration(elapsed),
+                                ),
+                            ),
+                            style = StarveilType.label,
+                            color = StarveilColors.ink2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    face.primary == PowerAction.CONNECT -> {
+                        Text(
+                            text = stringResource(R.string.dashboard_status_unprotected),
+                            style = StarveilType.label,
+                            color = StarveilColors.ink2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
                                 .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable { details = notice }
-                                .padding(horizontal = StarveilSpacing.xs)
-                        } else {
-                            Modifier
-                        },
-                    )
+                                .clickable(role = Role.Button) {
+                                    runAction(PowerAction.CONNECT)
+                                }
+                                .padding(horizontal = StarveilSpacing.xs),
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
-            // Row one: the node (two thirds) and the quota (one third).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
-            ) {
-                NodeTile(
-                    name = state.selectedNodeName,
-                    auto = state.selectionMode == NodeSelectionMode.AUTO,
-                    health = state.health,
-                    connecting = state.connectionState == ConnectionState.CONNECTING || state.isBusy,
-                    testing = state.selectedNodeId?.let { it in state.testingNodeIds } == true,
-                    onRetest = {
-                        val id = state.selectedNodeId
-                        if (id != null) startNodeTest(id) else pickerOpen = true
-                    },
-                    onClick = { pickerOpen = true },
-                    modifier = Modifier.weight(2f),
-                )
-                UsageTile(
-                    info = state.subscriptionUsage,
-                    forecast = state.forecast,
-                    todayUsed = state.todayUsedBytes,
-                    updating = state.usageUpdating,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            // The three equal rows: node, subscription, history pair.
+            // Each is 80dp, 8dp apart (256dp total); the same heights hold in
+            // every state so the block never moves under the reader.
+            NodeCard(
+                name = state.selectedNodeName,
+                protocol = state.selectedProtocol,
+                health = state.health,
+                auto = state.selectionMode == NodeSelectionMode.AUTO,
+                connected = connected,
+                connecting = state.connectionState == ConnectionState.CONNECTING || state.isBusy,
+                exitAddress = state.exit?.address,
+                exitAtEpochMs = state.exit?.atEpochMs,
+                exitProbeFailed = state.exitProbeFailed,
+                nowMs = nowMs,
+                testing = state.selectedNodeId?.let { it in state.testingNodeIds } == true,
+                onRetest = {
+                    val id = state.selectedNodeId
+                    if (id != null) startNodeTest(id) else pickerOpen = true
+                },
+                onClick = { pickerOpen = true },
+                onCopy = { ip -> copyIp(ip) },
+            )
 
-            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+            Spacer(modifier = Modifier.height(StarveilSpacing.homeRowGap))
 
-            // Row two, mirrored: the session (one third) and the exit (two).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
-            ) {
-                SessionTile(
-                    connected = connected,
-                    startedAt = state.sessionStartedAt,
-                    downlinkBytes = state.stats.downlinkBytes,
-                    uplinkBytes = state.stats.uplinkBytes,
-                    modifier = Modifier.weight(1f),
-                )
-                ExitTile(
-                    state = state,
-                    verified = face.verified,
-                    // The exit's own country, from GeoIP on the address the
-                    // probe reported — never the node's country and never the
-                    // phone's locale.
-                    region = state.exitCountry?.let { code ->
-                        com.justnpcx.starveil.core.model.CountryFlags.regionName(code)
-                    },
-                    onCopy = { ip ->
-                        context.getSystemService(ClipboardManager::class.java)
-                            ?.setPrimaryClip(ClipData.newPlainText("Starveil", ip))
-                        scope.launch {
-                            snackbar.showSnackbar(
-                                context.getString(R.string.dashboard_ip_copied),
-                                duration = SnackbarDuration.Short,
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(2f),
-                )
-            }
+            SubscriptionCard(
+                name = state.subscriptionName,
+                refreshable = state.subscriptionRefreshable,
+                refreshedAt = state.subscriptionRefreshedAt,
+                refreshing = state.subscriptionRefreshing,
+                usage = state.subscriptionUsage,
+                todayUsed = state.todayUsedBytes,
+                updating = state.usageUpdating,
+                nowMs = nowMs,
+                onRefresh = viewModel::refreshSubscription,
+            )
 
-            Spacer(modifier = Modifier.height(StarveilSpacing.md))
-            RecentChips(
+            Spacer(modifier = Modifier.height(StarveilSpacing.homeRowGap))
+
+            HistoryPair(
                 nodes = state.recentNodes,
                 onSelect = viewModel::selectNode,
+                nowMs = nowMs,
             )
 
             // Air under the last card, sized by the tier: a tall screen can
@@ -495,29 +520,6 @@ private fun FailureDetailsDialog(notice: DashboardNotice, onDismiss: () -> Unit)
  * not a ping.
  */
 
-/** Which of the exit card's five states is in force. */
-internal enum class ExitCardMode { LIVE, NOT_MEASURED, FAILED, LAST, NONE }
-
-/**
- * The matrix, as one function.
- *
- * A live measurement is always the answer. A running tunnel with no answer is
- * either still asking or has failed — two different verdicts. A stopped tunnel
- * shows the last snapshot; with no snapshot it says so.
- */
-internal fun exitCardMode(
-    connected: Boolean,
-    hasLive: Boolean,
-    probeFailed: Boolean,
-    hasLast: Boolean,
-): ExitCardMode = when {
-    connected && hasLive -> ExitCardMode.LIVE
-    connected && probeFailed -> ExitCardMode.FAILED
-    connected -> ExitCardMode.NOT_MEASURED
-    hasLast -> ExitCardMode.LAST
-    else -> ExitCardMode.NONE
-}
-
 /**
  * A notice as the user reads it.
  *
@@ -537,6 +539,7 @@ private fun DashboardNotice.text(): String = when (this) {
         stringResource(R.string.dashboard_notice_tunnel_keeps_dropping)
     DashboardNotice.NoTarget -> stringResource(R.string.dashboard_notice_no_target)
     DashboardNotice.ConfigUnbuildable -> stringResource(R.string.dashboard_notice_config)
+    DashboardNotice.WireGuardDnsMissing -> stringResource(R.string.dashboard_notice_wg_dns)
     // The kernel's own reason is the useful part; without one, say only that it
     // refused rather than inventing a detail.
     is DashboardNotice.KernelRefused -> reason
@@ -846,6 +849,7 @@ private fun DashboardNotice.isPersistent(): Boolean = when (this) {
     DashboardNotice.KillSwitchFailed,
     DashboardNotice.NoTarget,
     DashboardNotice.ConfigUnbuildable,
+    DashboardNotice.WireGuardDnsMissing,
     // Up but carrying nothing: true until traffic arrives or the tunnel goes
     // down, and the whole point is that it must not scroll past.
     DashboardNotice.TunnelSilent,

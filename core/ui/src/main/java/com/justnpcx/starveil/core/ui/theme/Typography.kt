@@ -217,6 +217,78 @@ object StarveilType {
         fontSize = 12.5.sp,
         lineHeight = 19.sp,
     )
+
+    // ---- Q-round home tile scale: exactly 17.5 / 15 / 12.5 / 12 / 11.5sp. ----
+    // Line heights are deliberately tight (1.0x) so the fixed 80dp cards still
+    // hold every line without vertical clipping at fontScale 1.3.
+
+    /** 17.5sp bold: the node name and the subscription's main values. */
+    val tileHero = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 17.5.sp,
+        lineHeight = 17.5.sp,
+        letterSpacing = (-0.35).sp,
+    )
+
+    /** 17.5sp bold mono tnum: the same tier for numbers. */
+    val tileNumber = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 17.5.sp,
+        lineHeight = 17.5.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /** 15sp semibold: the subscription name and a history node name. */
+    val tileTitle = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 15.sp,
+    )
+
+    /** 12.5sp: the node card's subline. */
+    val tileBody = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.5.sp,
+        lineHeight = 14.sp,
+    )
+
+    /** 12.5sp mono tnum: the node card's IP on its subline. */
+    val tileMono = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.5.sp,
+        lineHeight = 14.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /** 12sp: the subscription dimensions' labels. */
+    val tileLabel = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 12.5.sp,
+    )
+
+    /** 11.5sp: the subscription header time and a history card's subline. */
+    val tileMeta = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.5.sp,
+        lineHeight = 13.sp,
+    )
+
+    /** 11.5sp mono tnum: a history card's subline numbers. */
+    val tileMetaMono = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.5.sp,
+        lineHeight = 13.sp,
+        fontFeatureSettings = "tnum",
+    )
 }
 
 /**

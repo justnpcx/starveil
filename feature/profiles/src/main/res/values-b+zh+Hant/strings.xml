@@ -27,6 +27,7 @@
     <string name="scan_permission">需要相機權限才能掃碼。</string>
     <string name="scan_open_settings">開啟系統設定</string>
     <string name="scan_gallery_empty">這張圖片裡沒有 QR Code</string>
+    <string name="scan_unrecognized">無法識別二維碼內容，不是可匯入的連結</string>
     <string name="scan_subscription_confirm">這是訂閱位址，轉為匯入訂閱？</string>
     <string name="scan_subscription_accept">匯入訂閱</string>
     <string name="scan_subscription_skip">跳過</string>

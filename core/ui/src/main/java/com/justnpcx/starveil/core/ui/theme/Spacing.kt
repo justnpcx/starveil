@@ -193,4 +193,32 @@ object StarveilSpacing {
 
     /** A group header's reported row height (glyph-to-card stays 8±1dp). */
     val headerRowHeight = 14.dp
+
+    // ---- Q-round home: three equal 80dp rows, 8dp apart (256dp total). ----
+    /** One of the home page's three bento rows: 80dp tall in every state. */
+    val homeRowHeight = 80.dp
+    /** The gap between the three home rows: 8dp (ring/traffic untouched). */
+    val homeRowGap = sm
+    /** The current-node card's icon circle. */
+    val homeNodeIcon = 44.dp
+    /** The subscription card's two dimension icons. */
+    val homeSubIcon = 36.dp
+    /** A history card's icon circle. */
+    val homeHistoryIcon = 28.dp
+    /** The subscription card's header line: 18dp. */
+    val homeSubHeader = 18.dp
+    /** The subscription card's lower dimension area: 38dp. */
+    val homeSubLower = 38.dp
+    /** One value row in a subscription dimension: 23dp (baseline-aligned). */
+    val homeSubValueRow = 23.dp
+    /** The refresh button's fixed square, never compressed by the name. */
+    val homeRefreshSize = 20.dp
+    /** The infinity ink box: 22dp x 13dp, stroke 2.25dp, round caps. */
+    val homeInfinityWidth = 22.dp
+    val homeInfinityHeight = 13.dp
+    val homeInfinityStroke = 2.25.dp
+    /** The thin remaining-quota bar under the value row (does not grow the card). */
+    val homeProgressHeight = 3.dp
+    /** The small dot column before the exit line: fixed 8dp. */
+    val homeDotSize = 8.dp
 }

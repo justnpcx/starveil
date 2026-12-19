@@ -7,6 +7,7 @@ import com.justnpcx.starveil.core.data.repository.ProfileRepository
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.subscription.LinkResolver
+import com.justnpcx.starveil.core.subscription.splitImportUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,7 +128,11 @@ class ProfileEditorViewModel @Inject constructor(
      */
     fun pasteLink(text: String): Boolean {
         val form = _uiState.value.form ?: return false
-        val profile = resolver.resolve(text.trim()) ?: return false
+        val profile = splitImportUnits(text).asSequence()
+            .mapNotNull { resolver.resolve(it) }
+            .firstOrNull()
+            ?: resolver.resolve(text.trim())
+            ?: return false
         val filled = EditorForm.from(profile).copy(
             id = form.id,
             groupId = form.groupId,

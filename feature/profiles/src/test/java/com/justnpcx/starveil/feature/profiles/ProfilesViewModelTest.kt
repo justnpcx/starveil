@@ -20,6 +20,7 @@ import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.subscription.Clock
 import com.justnpcx.starveil.core.subscription.HttpStatusException
+import com.justnpcx.starveil.core.subscription.ImportFailure
 import com.justnpcx.starveil.core.subscription.LinkImporter
 import com.justnpcx.starveil.core.subscription.LinkExporter
 import com.justnpcx.starveil.core.subscription.LinkResolver
@@ -902,6 +903,21 @@ class ProfilesViewModelTest {
         assertTrue("a new group becomes the filter", viewModel.uiState.value.filter is NodeFilter.Group)
         assertTrue("and the list is that (empty) group", viewModel.uiState.value.profiles.isEmpty())
 
+        job.cancel()
+    }
+
+    @Test
+    fun `unrecognized scanned text reports a visible failure instead of silence`() = runBlocking {
+        val viewModel = viewModel(FakeProfiles(mutableListOf()), FakePreferences(0L))
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+
+        viewModel.importMany("not a link at all")
+
+        assertEquals(
+            ProfilesMessage.ImportFailed(ImportFailure.LinkUnparseable),
+            awaitMessage(viewModel),
+        )
         job.cancel()
     }
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,7 @@ fun StarveilTextField(
     supportingText: String? = null,
     /** An example of what belongs here, shown while the field is empty. */
     placeholder: String? = null,
+    shape: Shape = androidx.compose.material3.OutlinedTextFieldDefaults.shape,
 ) {
     OutlinedTextField(
         value = value,
@@ -72,6 +74,7 @@ fun StarveilTextField(
         placeholder = placeholder?.let { text -> { Text(text) } },
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
+        shape = shape,
         supportingText = supportingText?.let { text -> { Text(text) } },
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = StarveilColors.accent,

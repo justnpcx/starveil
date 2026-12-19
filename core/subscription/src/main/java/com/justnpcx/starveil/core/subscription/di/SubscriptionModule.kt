@@ -42,6 +42,11 @@ object SubscriptionModule {
             override suspend fun recordSuccess(atEpochMs: Long) =
                 preferences.recordSubscriptionSuccess(atEpochMs)
 
+            override suspend fun recordGroupSuccess(groupId: Long, atEpochMs: Long) {
+                preferences.recordSubscriptionSuccess(atEpochMs)
+                preferences.recordSubscriptionRefreshed(groupId, atEpochMs)
+            }
+
             override suspend fun recordFailure(atEpochMs: Long, reason: String) =
                 preferences.recordSubscriptionFailure(atEpochMs, reason)
         }

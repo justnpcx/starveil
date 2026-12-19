@@ -540,9 +540,9 @@ object StarveilProtocols {
      * There is no URI scheme to key on, so the registry matches this by
      * sniffing for the `[Interface]` / `[Peer]` sections instead.
      *
-     * The file's `DNS` line is deliberately ignored: this app runs a tunnel
-     * inside a tun that already hijacks DNS, so a second resolver would fight
-     * it. `Address` is the tunnel address, which the endpoint does need.
+     * The file's `DNS` line is kept in order: IPv6-only WireGuard configs use
+     * those resolvers (usually DNS64) inside the tunnel. `Address` is the
+     * tunnel address, which the endpoint does need.
      */
     fun parseWireGuardConf(text: String): Profile? {
         val sections = parseIni(text)
@@ -581,6 +581,7 @@ object StarveilProtocols {
                 peers = peers,
                 mtu = iface["mtu"]?.trim()?.toIntOrNull()?.takeIf { it > 0 },
                 listenPort = iface["listenport"]?.trim()?.toIntOrNull()?.takeIf { it > 0 },
+                dns = iface["dns"].csv(),
             ),
         )
     }

@@ -109,7 +109,7 @@ class LinkImporter @Inject constructor(
     fun preview(text: String): LinkPreview {
         val nodes = mutableListOf<Profile>()
         var subscription: String? = null
-        for (token in splitLinks(text)) {
+        for (token in splitImportUnits(text)) {
             if (isSubscriptionUrl(token)) {
                 if (subscription == null) subscription = token
             } else {
@@ -129,7 +129,7 @@ class LinkImporter @Inject constructor(
         val addedIds = mutableListOf<Long>()
         val duplicates = mutableListOf<Long>()
         val failures = mutableListOf<ImportFailure>()
-        for (token in splitLinks(text)) {
+        for (token in splitImportUnits(text)) {
             when (val outcome = import(token)) {
                 is ImportOutcome.AddedNode -> {
                     added++
@@ -235,13 +235,125 @@ class LinkImporter @Inject constructor(
         token.startsWith("http://", ignoreCase = true) ||
             token.startsWith("https://", ignoreCase = true)
 
-    private fun splitLinks(text: String): List<String> =
-        text.split(WHITESPACE).map { it.trim() }.filter { it.isNotEmpty() }
-
     private companion object {
         const val SUBSCRIPTION_GROUP_NAME = "Subscription"
-
-        /** Newlines, tabs and spaces all separate entries in a pasted block. */
-        val WHITESPACE = Regex("\\s+")
     }
 }
+
+/**
+ * True when [text] carries both WireGuard section markers, ignoring comments
+ * and blank lines. Shared by import paths and scanners so a `.conf` is never
+ * treated as a bag of whitespace-separated links.
+ */
+fun isWireGuardConf(text: String): Boolean {
+    var hasInterface = false
+    var hasPeer = false
+    for (raw in text.lineSequence()) {
+        val line = raw.trim()
+        if (line.isEmpty() || line.startsWith("#") || line.startsWith(";")) continue
+        when (line.lowercase()) {
+            "[interface]" -> hasInterface = true
+            "[peer]" -> hasPeer = true
+        }
+    }
+    return hasInterface && hasPeer
+}
+
+/**
+ * Splits pasted text into import units.
+ *
+ * A WireGuard `.conf` is one unit from `[Interface]` through the last section,
+ * key/value, comment or blank line of that block — never split on whitespace.
+ * Everything else is whitespace-separated links. Mixed input keeps both: the
+ * conf block imports as one node and the surrounding links import normally,
+ * in the order they appear. A comment line outside a conf block is ignored
+ * rather than reported as a broken link.
+ */
+fun splitImportUnits(text: String): List<String> {
+    if (text.isBlank()) return emptyList()
+    val units = mutableListOf<String>()
+    val conf = StringBuilder()
+    var inConf = false
+
+    fun flushConf() {
+        if (!inConf) return
+        val block = conf.toString().trim()
+        if (block.isNotEmpty()) units += block
+        conf.clear()
+        inConf = false
+    }
+
+    for (raw in text.lineSequence()) {
+        val line = raw.trim()
+        if (inConf) {
+            if (isConfContinuation(line)) {
+                if (conf.isNotEmpty()) conf.append('\n')
+                conf.append(raw)
+                continue
+            }
+            flushConf()
+        }
+        if (line.isEmpty()) continue
+        if (line.startsWith("#") || line.startsWith(";")) continue
+        if (line.equals("[Interface]", ignoreCase = true)) {
+            inConf = true
+            conf.append(raw)
+            continue
+        }
+        if (isLinkLine(line)) {
+            line.split(WHITESPACE).map { it.trim() }.filter { it.isNotEmpty() }.forEach { units += it }
+        } else if (line.startsWith("[") && line.endsWith("]")) {
+            // A stray section outside a conf has nothing to import; keep the
+            // text as a unit so the caller reports it instead of swallowing it.
+            units += line
+        } else if (line.contains('=')) {
+            // Key/value outside a conf is not a share link, but treating the
+            // whole line as one failing unit is more honest than splitting it
+            // into nonsense tokens.
+            units += line
+        } else {
+            line.split(WHITESPACE).map { it.trim() }.filter { it.isNotEmpty() }.forEach { units += it }
+        }
+    }
+    flushConf()
+    return units
+}
+
+/**
+ * A cheap recognition check for scanners and previews: WireGuard conf blocks
+ * and known share/subscription schemes only. It does not parse the fields —
+ * [LinkResolver] still does that.
+ */
+fun looksImportableText(text: String): Boolean {
+    if (isWireGuardConf(text)) return true
+    val units = splitImportUnits(text)
+    if (units.isEmpty()) return false
+    return units.all { unit ->
+        val lower = unit.lowercase()
+        lower.startsWith("http://") || lower.startsWith("https://") ||
+            SHARE_SCHEMES.any { lower.startsWith(it) }
+    }
+}
+
+private val SHARE_SCHEMES = listOf(
+    "vless://", "vmess://", "trojan://", "ss://", "hysteria2://", "hy2://",
+    "tuic://", "wireguard://",
+)
+
+private fun isConfContinuation(line: String): Boolean {
+    if (line.isEmpty() || line.startsWith("#") || line.startsWith(";")) return true
+    if (line.startsWith("[") && line.endsWith("]")) return true
+    if (line.contains('=') && !isLinkLine(line)) return true
+    return false
+}
+
+private fun isLinkLine(line: String): Boolean {
+    val lower = line.lowercase()
+    return lower.startsWith("vless://") || lower.startsWith("vmess://") ||
+        lower.startsWith("trojan://") || lower.startsWith("ss://") ||
+        lower.startsWith("hysteria2://") || lower.startsWith("hy2://") ||
+        lower.startsWith("tuic://") || lower.startsWith("wireguard://") ||
+        lower.startsWith("http://") || lower.startsWith("https://")
+}
+
+private val WHITESPACE = Regex("\\s+")

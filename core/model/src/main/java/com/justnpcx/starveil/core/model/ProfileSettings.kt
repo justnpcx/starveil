@@ -341,4 +341,26 @@ data class WireGuardSettings(
     val peers: List<WireGuardPeer>,
     val mtu: Int? = null,
     val listenPort: Int? = null,
+    /** Resolver addresses from the `.conf` `DNS` line, in order. */
+    val dns: List<String> = emptyList(),
 ) : ProfileSettings
+
+/**
+ * True when the tunnel only carries IPv6: none of the interface addresses or
+ * peer AllowedIPs is an IPv4 address/CIDR, and at least one IPv6 entry exists.
+ * A dual-stack config (any v4 entry alongside v6) and a v4-only config are
+ * both false; the runtime keeps its existing IPv4-first behavior for them.
+ */
+fun WireGuardSettings.isV6Only(): Boolean {
+    val entries = address + peers.flatMap { it.allowedIps }
+    if (entries.isEmpty()) return false
+    var hasV6 = false
+    for (raw in entries) {
+        val item = raw.trim().removePrefix("[").substringBefore("]").substringBefore("/")
+        if (item.isEmpty()) continue
+        // Dotted-quad, including IPv4-mapped IPv6 text, counts as IPv4.
+        if (item.contains('.')) return false
+        if (item.contains(':')) hasV6 = true
+    }
+    return hasV6
+}

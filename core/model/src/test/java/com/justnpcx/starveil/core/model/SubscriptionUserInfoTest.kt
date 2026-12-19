@@ -43,6 +43,35 @@ class SubscriptionUserInfoTest {
     }
 
     @Test
+    fun `expire zero, expire date and missing expire are three distinct states`() {
+        val never = parseSubscriptionUserInfo("total=0; expire=0")!!
+        assertNull(never.expireEpochSeconds)
+        assertEquals("explicit expire=0 is never, not missing", true, never.expireNever)
+
+        val dated = parseSubscriptionUserInfo("total=0; expire=1800000000")!!
+        assertEquals(1800000000L, dated.expireEpochSeconds)
+        assertEquals(false, dated.expireNever)
+
+        val missing = parseSubscriptionUserInfo("total=10000")!!
+        assertNull(missing.expireEpochSeconds)
+        assertEquals("no expire field must not read as never", false, missing.expireNever)
+    }
+
+    @Test
+    fun `an expire-only zero header is still usable and keeps never`() {
+        val info = parseSubscriptionUserInfo("expire=0")
+        assertEquals(true, info?.expireNever)
+        assertNull(info?.totalBytes)
+        assertNull("never has no days-left count", info?.daysLeft(1_000_000L))
+    }
+
+    @Test
+    fun `expire never wins over a stale epoch if both are set`() {
+        val info = SubscriptionUserInfo(expireEpochSeconds = 1_800_000_000L, expireNever = true)
+        assertNull(info.daysLeft(1_000_000L))
+    }
+
+    @Test
     fun `separators and spacing are tolerated`() {
         val info = parseSubscriptionUserInfo(" upload = 10 ;download=20, total=30 ")
         assertEquals(10L, info?.uploadBytes)

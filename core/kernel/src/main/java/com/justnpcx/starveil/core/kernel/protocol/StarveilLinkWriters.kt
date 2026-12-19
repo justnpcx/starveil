@@ -147,6 +147,8 @@ internal object StarveilLinkWriters {
             appendLine("[Interface]")
             appendLine("PrivateKey = ${s.privateKey}")
             appendLine("Address = ${s.address.joinToString(", ")}")
+            s.dns.takeIf { it.isNotEmpty() }
+                ?.let { appendLine("DNS = ${it.joinToString(", ")}") }
             s.mtu?.let { appendLine("MTU = $it") }
             s.listenPort?.let { appendLine("ListenPort = $it") }
             for (peer in s.peers) {

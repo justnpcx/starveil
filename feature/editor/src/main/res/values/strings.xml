@@ -56,6 +56,7 @@
     <string name="editor_field_wg_peer_port">Peer port</string>
     <string name="editor_field_wg_allowed_ips">Allowed IPs (comma separated)</string>
     <string name="editor_field_wg_mtu">MTU (optional)</string>
+    <string name="editor_field_wg_dns">DNS (comma separated, optional)</string>
 
     <string name="editor_error_required">Required</string>
     <string name="editor_error_number">Enter a number between 1 and 65535</string>

@@ -55,6 +55,7 @@
     <string name="editor_field_wg_peer_port">对端端口</string>
     <string name="editor_field_wg_allowed_ips">允许的 IP（逗号分隔）</string>
     <string name="editor_field_wg_mtu">MTU（可选）</string>
+    <string name="editor_field_wg_dns">DNS（逗号分隔，可选）</string>
 
     <string name="editor_error_required">必填</string>
     <string name="editor_error_number">请输入 1 到 65535 之间的数字</string>

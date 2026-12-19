@@ -57,6 +57,10 @@ class EditorFormTest {
         wgPeerPort = "51820",
         wgAllowedIps = "0.0.0.0/0",
         wgMtu = "1420",
+        wgDns = "2001:db8::53, 2001:db8:1::53",
+        wgPreSharedKey = "psk-value",
+        wgPersistentKeepalive = "15",
+        wgListenPort = "51821",
     )
 
     private val allTypes = listOf(
@@ -281,5 +285,60 @@ class EditorFormTest {
 
         assertEquals(listOf("10.0.0.2/32", "fd00::2/128"), settings.address)
         assertEquals(listOf("0.0.0.0/0", "::/0"), settings.peers.single().allowedIps)
+    }
+
+
+    @Test
+    fun `wireguard dns accepts a comma separated IP list and keeps order`() {
+        val form = validForm(ProfileType.WIREGUARD).copy(
+            wgDns = "2001:db8::53, 1.1.1.1 , 2001:db8:1::53",
+        )
+        val settings = form.toProfile()!!.settings as com.justnpcx.starveil.core.model.WireGuardSettings
+        assertEquals(
+            listOf("2001:db8::53", "1.1.1.1", "2001:db8:1::53"),
+            settings.dns,
+        )
+        assertEquals(settings, EditorForm.from(form.toProfile()!!).toProfile()!!.settings)
+    }
+
+    @Test
+    fun `wireguard dns rejects a non-IP value at field level`() {
+        for (bad in listOf("dns.example.com", "2001:db8::53, nope", "1.1.1.1/32", "999.1.1.1")) {
+            val form = validForm(ProfileType.WIREGUARD).copy(wgDns = bad)
+            assertEquals(
+                "dns '$bad' should be rejected",
+                EditorError.INVALID_FORMAT,
+                form.validate()[EditorField.WG_DNS],
+            )
+            assertNull(form.toProfile())
+        }
+    }
+
+    @Test
+    fun `wireguard dns can be cleared`() {
+        val form = validForm(ProfileType.WIREGUARD).copy(wgDns = "")
+        val settings = form.toProfile()!!.settings as com.justnpcx.starveil.core.model.WireGuardSettings
+        assertTrue(settings.dns.isEmpty())
+        assertEquals("", EditorForm.from(form.toProfile()!!).wgDns)
+    }
+
+    @Test
+    fun `wireguard edit round trip preserves dns, psk, keepalive and listen port`() {
+        val form = validForm(ProfileType.WIREGUARD)
+        val settings = form.toProfile()!!.settings as com.justnpcx.starveil.core.model.WireGuardSettings
+        assertEquals(
+            listOf("2001:db8::53", "2001:db8:1::53"),
+            settings.dns,
+        )
+        assertEquals("psk-value", settings.peers.single().preSharedKey)
+        assertEquals(15, settings.peers.single().persistentKeepalive)
+        assertEquals(51821, settings.listenPort)
+
+        val refilled = EditorForm.from(form.toProfile()!!)
+        assertEquals("2001:db8::53, 2001:db8:1::53", refilled.wgDns)
+        assertEquals("psk-value", refilled.wgPreSharedKey)
+        assertEquals("15", refilled.wgPersistentKeepalive)
+        assertEquals("51821", refilled.wgListenPort)
+        assertEquals(settings, refilled.toProfile()!!.settings)
     }
 }

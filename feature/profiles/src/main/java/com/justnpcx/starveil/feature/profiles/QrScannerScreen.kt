@@ -65,6 +65,7 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.multi.GenericMultipleBarcodeReader
+import com.justnpcx.starveil.core.subscription.looksImportableText
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -101,6 +102,7 @@ fun QrScannerScreen(
     var flash by remember { mutableStateOf(false) }
     var pendingSubscription by remember { mutableStateOf<String?>(null) }
     var galleryHint by remember { mutableStateOf(false) }
+    var unrecognized by remember { mutableStateOf(false) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var granted by remember {
         mutableStateOf(
@@ -121,13 +123,17 @@ fun QrScannerScreen(
     val accept: (List<String>) -> Unit = { found ->
         val fresh = found.filter { it.isNotBlank() && it !in scanned }
         if (fresh.isNotEmpty()) {
-            val subscription = fresh.firstOrNull { isSubscriptionUrl(it) }
-            if (subscription != null && pendingSubscription == null && fresh.size == 1) {
-                pendingSubscription = subscription
-            } else {
-                scanned = scanned + fresh
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                flash = true
+            val (valid, invalid) = fresh.partition { looksImportableText(it) }
+            unrecognized = invalid.isNotEmpty()
+            if (valid.isNotEmpty()) {
+                val subscription = valid.firstOrNull { isSubscriptionUrl(it) }
+                if (subscription != null && pendingSubscription == null && valid.size == 1) {
+                    pendingSubscription = subscription
+                } else {
+                    scanned = scanned + valid
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    flash = true
+                }
             }
         }
     }
@@ -278,6 +284,13 @@ fun QrScannerScreen(
                         color = Color.White,
                     )
                 }
+                if (unrecognized) {
+                    Text(
+                        text = stringResource(R.string.scan_unrecognized),
+                        style = StarveilType.label,
+                        color = StarveilColors.warn,
+                    )
+                }
                 pendingSubscription?.let { url ->
                     // A subscription link is not a node: say so, and let the
                     // user turn it into the import it actually is.
@@ -307,6 +320,7 @@ fun QrScannerScreen(
                                 onClick = {
                                     scanned = scanned + url
                                     pendingSubscription = null
+                                    unrecognized = false
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     flash = true
                                 },

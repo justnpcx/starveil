@@ -1,11 +1,14 @@
 package com.justnpcx.starveil.feature.editor
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -15,13 +18,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.R as CoreR
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +52,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +71,7 @@ import com.justnpcx.starveil.core.model.TuicCongestionControl
 import com.justnpcx.starveil.core.model.TuicUdpRelayMode
 import com.justnpcx.starveil.core.model.XhttpMode
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
@@ -72,7 +83,6 @@ import com.justnpcx.starveil.core.ui.components.StarveilTextButton
  * by a `when` over the protocol in the layout — that is what keeps this from
  * being seven screens. Only the protocol-specific section switches on type.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileEditorScreen(
     type: ProfileType,
@@ -82,10 +92,36 @@ fun ProfileEditorScreen(
 ) {
     LaunchedEffect(type, profileId) { viewModel.load(type, profileId) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showChainEditor by rememberSaveable { mutableStateOf(false) }
-
     LaunchedEffect(state.saved) { if (state.saved) onDone() }
+    ProfileEditorScreenContent(
+        type = type,
+        profileId = profileId,
+        state = state,
+        onDone = onDone,
+        onType = viewModel::setType,
+        onUpdate = viewModel::update,
+        onPaste = viewModel::pasteLink,
+        onUndo = viewModel::undoAutofill,
+        onSave = viewModel::save,
+    )
+}
 
+/** The editor body without the ViewModel wiring, so screenshots can drive any form. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ProfileEditorScreenContent(
+    type: ProfileType,
+    profileId: Long,
+    state: EditorUiState,
+    onDone: () -> Unit,
+    onType: (ProfileType) -> Unit,
+    onUpdate: (EditorForm) -> Unit,
+    onPaste: (String) -> Boolean,
+    onUndo: () -> Unit,
+    onSave: () -> Unit,
+    initialAdvancedOpen: Boolean = false,
+) {
+    var showChainEditor by rememberSaveable { mutableStateOf(false) }
     val form = state.form
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -120,10 +156,10 @@ fun ProfileEditorScreen(
         val requesters = remember {
             EditorField.entries.associateWith { FocusRequester() }
         }
-        var advancedOpen by rememberSaveable { mutableStateOf(false) }
+        var advancedOpen by rememberSaveable { mutableStateOf(initialAdvancedOpen) }
         val errors = form.validate()
 
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
             CompositionLocalProvider(LocalFieldFocus provides requesters) {
                 Column(
                     modifier = Modifier
@@ -139,17 +175,17 @@ fun ProfileEditorScreen(
                         // The protocol is a chip in a row, not a page: switching
                         // it swaps the field set and leaves the shared fields
                         // alone.
-                        ProtocolChips(selected = form.type, onSelect = viewModel::setType)
+                        ProtocolChips(selected = form.type, onSelect = onType)
                         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                         PasteLinkRow(
                             autofilled = state.autofilled,
-                            onPaste = viewModel::pasteLink,
-                            onUndo = viewModel::undoAutofill,
+                            onPaste = onPaste,
+                            onUndo = onUndo,
                         )
                     }
 
                     EditorCard(stringResource(R.string.editor_section_basic)) {
-                        BasicFields(form, state.errors, viewModel::update)
+                        BasicFields(form, state.errors, onUpdate)
                     }
 
                     val currentFront = state.allProfiles.firstOrNull { it.nodeKey == form.frontNodeKey }
@@ -179,10 +215,10 @@ fun ProfileEditorScreen(
                     if (form.type == ProfileType.WIREGUARD) {
                         // Two cards of its own: a WireGuard config is this
                         // device's key and address, and the peer it dials.
-                        WireGuardFields(form, state.errors, viewModel::update)
+                        WireGuardFields(form, state.errors, onUpdate)
                     } else {
                         EditorCard(stringResource(R.string.editor_section_protocol, form.type.displayName())) {
-                            ProtocolFields(form, state.errors, viewModel::update)
+                            ProtocolFields(form, state.errors, onUpdate)
                         }
                     }
 
@@ -215,12 +251,12 @@ fun ProfileEditorScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
                                 if (form.supportsSecurity) {
                                     EditorCard(stringResource(R.string.editor_section_security)) {
-                                        SecurityFields(form, state.errors, viewModel::update)
+                                        SecurityFields(form, state.errors, onUpdate)
                                     }
                                 }
                                 if (form.supportsTransport) {
                                     EditorCard(stringResource(R.string.editor_section_transport)) {
-                                        TransportFields(form, errors, viewModel::update)
+                                        TransportFields(form, errors, onUpdate)
                                     }
                                 }
                             }
@@ -232,16 +268,17 @@ fun ProfileEditorScreen(
             // Sticky: the save action does not scroll away, and the line beside
             // it says what is still missing instead of greying the button out
             // and saying nothing.
+            val firstMissing = EditorField.entries.firstOrNull { it in errors }
             SaveBar(
-                missing = errors.keys.firstOrNull(),
+                missing = firstMissing,
                 saving = state.saving,
+                onCancel = onDone,
                 onSave = {
-                    val first = EditorField.entries.firstOrNull { it in errors }
-                    if (first == null) {
-                        viewModel.save()
+                    if (firstMissing == null) {
+                        onSave()
                     } else {
-                        if (first in ADVANCED_FIELDS) advancedOpen = true
-                        runCatching { requesters[first]?.requestFocus() }
+                        if (firstMissing in ADVANCED_FIELDS) advancedOpen = true
+                        runCatching { requesters[firstMissing]?.requestFocus() }
                     }
                 },
             )
@@ -260,7 +297,7 @@ fun ProfileEditorScreen(
                 all = state.allProfiles,
                 groupNames = state.groupNames,
                 onPick = { front ->
-                    viewModel.update(form.copy(frontNodeKey = front?.nodeKey))
+                    onUpdate(form.copy(frontNodeKey = front?.nodeKey))
                     showChainEditor = false
                 },
                 onDismiss = { showChainEditor = false },
@@ -304,8 +341,12 @@ private fun SecurityFields(
 ) {
     ChipRow(
         // Hysteria2 and TUIC are QUIC: TLS is not something you can turn off,
-        // so "None" is not offered for them at all.
-        options = SecurityMode.entries.filter { form.allowsNoSecurity || it != SecurityMode.NONE },
+        // so "None" is not offered for them; REALITY only applies to the
+        // transports that can carry it (VLESS / VMess / Trojan).
+        options = SecurityMode.entries.filter { mode ->
+            (form.allowsNoSecurity || mode != SecurityMode.NONE) &&
+                (form.supportsReality || mode != SecurityMode.REALITY)
+        },
         selected = form.security,
         label = { stringResource(it.labelRes()) },
         onSelect = { onChange(form.copy(security = it)) },
@@ -534,6 +575,12 @@ private fun WireGuardFields(
             onValueChange = { onChange(form.copy(wgAddress = it)) },
         )
         Field(
+            label = R.string.editor_field_wg_dns,
+            value = form.wgDns,
+            error = errors[EditorField.WG_DNS],
+            onValueChange = { onChange(form.copy(wgDns = it)) },
+        )
+        Field(
             label = R.string.editor_field_wg_mtu,
             value = form.wgMtu,
             error = errors[EditorField.WG_MTU],
@@ -679,6 +726,7 @@ private val NUMERIC_FIELDS = setOf(
 private val SECRET_FIELDS = setOf(
     EditorField.PASSWORD,
     EditorField.OBFS_PASSWORD,
+    EditorField.WG_PRIVATE_KEY,
 )
 
 /** Which field a given label renders, for the focus lookup. */
@@ -698,6 +746,7 @@ private fun fieldFor(label: Int): EditorField? = when (label) {
     R.string.editor_field_wg_peer_endpoint -> EditorField.WG_PEER_ENDPOINT
     R.string.editor_field_wg_peer_port -> EditorField.WG_PEER_PORT
     R.string.editor_field_wg_mtu -> EditorField.WG_MTU
+    R.string.editor_field_wg_dns -> EditorField.WG_DNS
     R.string.editor_field_flow -> EditorField.FLOW
     R.string.editor_field_vmess_security -> EditorField.VMESS_SECURITY
     R.string.editor_field_sni -> EditorField.SNI
@@ -713,6 +762,11 @@ private fun fieldFor(label: Int): EditorField? = when (label) {
 /** The fields that live behind "advanced", so a failed save can open the drawer. */
 private val ADVANCED_FIELDS = setOf(
     EditorField.REALITY_PUBLIC_KEY,
+    EditorField.REALITY_SHORT_ID,
+    EditorField.SNI,
+    EditorField.FINGERPRINT,
+    EditorField.TRANSPORT_PATH,
+    EditorField.TRANSPORT_HOST,
 )
 
 /** Where each field's focus target lives, provided once for the whole form. */
@@ -720,20 +774,69 @@ private val LocalFieldFocus = androidx.compose.runtime.compositionLocalOf<
     Map<EditorField, FocusRequester>,
     > { emptyMap() }
 
-/** All protocols as one chip row. Switching only swaps the field set. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/**
+ * All protocols in a 4-column equal-width grid, 48dp cells with 8dp gaps.
+ * The last row keeps the same column width (7 = 4 + 3, left aligned) instead
+ * of stretching its three cells. Switching only swaps the field set.
+ */
 @Composable
 private fun ProtocolChips(selected: ProfileType, onSelect: (ProfileType) -> Unit) {
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+    val types = ProfileType.entries.filter { it != ProfileType.OTHER }
+    Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+        types.chunked(4).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
+                row.forEach { type ->
+                    ProtocolCell(
+                        label = type.displayName(),
+                        selected = type == selected,
+                        onClick = { onSelect(type) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(4 - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProtocolCell(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .height(StarveilSpacing.touchTarget)
+            .semantics { this.selected = selected },
+        shape = StarveilShapes.field,
+        color = if (selected) StarveilColors.selBg else StarveilColors.card,
+        contentColor = if (selected) StarveilColors.selInk else StarveilColors.ink2,
+        border = BorderStroke(
+            StarveilSpacing.hairline,
+            if (selected) StarveilColors.selBg else StarveilColors.chipB,
+        ),
     ) {
-        ProfileType.entries.filter { it != ProfileType.OTHER }.forEach { type ->
-            StarveilChip(
-                label = type.displayName(),
-                selected = type == selected,
-                onClick = { onSelect(type) },
+        Box(
+            modifier = Modifier.fillMaxSize().padding(horizontal = StarveilSpacing.xs),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = StarveilType.label,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 9.5.sp,
+                    maxFontSize = StarveilType.label.fontSize,
+                ),
             )
         }
     }
@@ -771,37 +874,52 @@ private fun PasteLinkRow(
         return
     }
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = StarveilSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-    ) {
-        StarveilTextField(
-            value = text,
-            onValueChange = {
-                text = it
-                rejected = false
-            },
-            label = stringResource(R.string.editor_paste_hint),
-            isError = rejected,
-            supportingText = if (rejected) stringResource(R.string.editor_paste_failed) else null,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                imeAction = androidx.compose.ui.text.input.ImeAction.Done,
-            ),
-            modifier = Modifier.weight(1f),
-        )
-        StarveilButton(
-            text = stringResource(R.string.editor_paste_fill),
-            enabled = text.isNotBlank(),
-            onClick = {
-                if (onPaste(text)) {
-                    text = ""
+    Column(modifier = Modifier.fillMaxWidth().padding(top = StarveilSpacing.sm)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        ) {
+            StarveilTextField(
+                value = text,
+                onValueChange = {
+                    text = it
                     rejected = false
-                } else {
-                    rejected = true
-                }
-            },
-        )
+                },
+                label = null,
+                placeholder = stringResource(R.string.editor_paste_hint),
+                isError = rejected,
+                shape = StarveilShapes.field,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(StarveilSpacing.buttonHeight),
+            )
+            StarveilButton(
+                text = stringResource(R.string.editor_paste_fill),
+                enabled = text.isNotBlank(),
+                shape = StarveilShapes.field,
+                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                onClick = {
+                    if (onPaste(text)) {
+                        text = ""
+                        rejected = false
+                    } else {
+                        rejected = true
+                    }
+                },
+            )
+        }
+        if (rejected) {
+            Text(
+                text = stringResource(R.string.editor_paste_failed),
+                style = StarveilType.labelSmall,
+                color = StarveilColors.warn,
+                modifier = Modifier.padding(top = StarveilSpacing.xs),
+            )
+        }
     }
 }
 
@@ -838,29 +956,55 @@ private fun AdvancedHeader(open: Boolean, onToggle: () -> Unit) {
  * that field and focuses it.
  */
 @Composable
-private fun SaveBar(missing: EditorField?, saving: Boolean, onSave: () -> Unit) {
-    Row(
+private fun SaveBar(
+    missing: EditorField?,
+    saving: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(StarveilColors.card)
-            .navigationBarsPadding()
-            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+            .navigationBarsPadding(),
     ) {
-        Text(
-            text = missing?.let {
-                stringResource(R.string.editor_missing_field, stringResource(it.labelRes()))
-            }.orEmpty(),
-            style = StarveilType.label,
-            color = StarveilColors.ink2,
-            modifier = Modifier.weight(1f),
-        )
-        StarveilButton(
-            text = stringResource(R.string.editor_save),
-            enabled = !saving,
-            onClick = onSave,
-        )
+        // The hint sits just above the 52dp strip so the cancel:save 1:2
+        // width ratio is never disturbed by a variable-length message.
+        if (missing != null) {
+            Text(
+                text = stringResource(R.string.editor_missing_field, stringResource(missing.labelRes())),
+                style = StarveilType.labelSmall,
+                color = StarveilColors.ink2,
+                modifier = Modifier.padding(
+                    horizontal = StarveilSpacing.pageMargin,
+                    vertical = StarveilSpacing.xs,
+                ),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(StarveilSpacing.buttonHeight)
+                .padding(horizontal = StarveilSpacing.pageMargin),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        ) {
+            StarveilButton(
+                text = stringResource(R.string.editor_cancel),
+                secondary = true,
+                shape = StarveilShapes.field,
+                modifier = Modifier.weight(1f).height(StarveilSpacing.buttonHeight),
+                onClick = onCancel,
+            )
+            StarveilButton(
+                text = stringResource(R.string.editor_save),
+                enabled = !saving,
+                confirm = true,
+                shape = StarveilShapes.field,
+                modifier = Modifier.weight(2f).height(StarveilSpacing.buttonHeight),
+                onClick = onSave,
+            )
+        }
     }
 }
 
@@ -881,6 +1025,7 @@ private fun EditorField.labelRes(): Int = when (this) {
     EditorField.WG_PEER_ENDPOINT -> R.string.editor_field_wg_peer_endpoint
     EditorField.WG_PEER_PORT -> R.string.editor_field_wg_peer_port
     EditorField.WG_MTU -> R.string.editor_field_wg_mtu
+    EditorField.WG_DNS -> R.string.editor_field_wg_dns
     EditorField.FLOW -> R.string.editor_field_flow
     EditorField.VMESS_SECURITY -> R.string.editor_field_vmess_security
     EditorField.SNI -> R.string.editor_field_sni

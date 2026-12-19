@@ -42,6 +42,8 @@ import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.model.Rule
 import com.justnpcx.starveil.core.model.VlessSettings
+import com.justnpcx.starveil.core.model.WireGuardPeer
+import com.justnpcx.starveil.core.model.WireGuardSettings
 import com.justnpcx.starveil.core.ui.components.ConnectionState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -996,6 +998,177 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `subscription card metadata follows the current target group`() = runBlocking {
+        val node = profile(ONE, "one").copy(groupId = SUB)
+        val group = ProxyGroup(
+            id = SUB,
+            name = "My Sub",
+            mode = GroupMode.MANUAL,
+            profileIds = listOf(ONE),
+            subscriptionUrl = "https://sub.example.com/x",
+        )
+        val preferences = FakePreferences(ONE)
+        preferences.storeSubscriptionRefreshed(SUB, 12_345L)
+        val viewModel = viewModel(
+            preferences,
+            RecordingKernel(),
+            groups = FakeGroups(listOf(group)),
+            nodes = listOf(node, profile(TWO, "two")),
+        )
+        yield()
+
+        val state = viewModel.uiState.value
+        assertEquals(ProfileType.VLESS, state.selectedProtocol)
+        assertEquals("My Sub", state.subscriptionName)
+        assertEquals(12_345L, state.subscriptionRefreshedAt)
+        assertTrue(state.subscriptionRefreshable)
+
+        // A manual node has no subscription group: name stays null and the
+        // refresh button is not offered.
+        preferences.setSelectedProfileId(TWO)
+        yield()
+        assertNull(viewModel.uiState.value.subscriptionName)
+        assertFalse(viewModel.uiState.value.subscriptionRefreshable)
+    }
+
+    @Test
+    fun `refreshSubscription calls the refresher for the target group and shows a marker`() = runBlocking {
+        val node = profile(ONE, "one").copy(groupId = SUB)
+        val group = ProxyGroup(
+            id = SUB,
+            name = "My Sub",
+            mode = GroupMode.MANUAL,
+            profileIds = listOf(ONE),
+            subscriptionUrl = "https://sub.example.com/x",
+        )
+        val gate = CompletableDeferred<Boolean>()
+        var called: Pair<Long, String>? = null
+        val refresher = SubscriptionRefresher { groupId, url ->
+            called = groupId to url
+            gate.await()
+        }
+        val viewModel = viewModel(
+            FakePreferences(ONE),
+            RecordingKernel(),
+            groups = FakeGroups(listOf(group)),
+            nodes = listOf(node),
+            subscriptionRefresher = refresher,
+        )
+        yield()
+
+        viewModel.refreshSubscription()
+        yield()
+        assertEquals(SUB to "https://sub.example.com/x", called)
+        assertTrue(viewModel.uiState.value.subscriptionRefreshing)
+
+        gate.complete(false)
+        yield()
+        assertFalse(viewModel.uiState.value.subscriptionRefreshing)
+    }
+
+    @Test
+    fun `recent nodes carry their use time and subscription name`() = runBlocking {
+        val a = profile(ONE, "one").copy(groupId = SUB)
+        val b = profile(TWO, "two")
+        val group = ProxyGroup(
+            id = SUB,
+            name = "My Sub",
+            mode = GroupMode.MANUAL,
+            profileIds = listOf(ONE),
+            subscriptionUrl = "https://sub.example.com/x",
+        )
+        val preferences = FakePreferences(THREE)
+        preferences.storeRecentUses(
+            listOf(
+                RecentNodeUse(a.nodeKey, 500L),
+                RecentNodeUse(b.nodeKey, 400L),
+            ),
+        )
+        val viewModel = viewModel(
+            preferences,
+            RecordingKernel(),
+            groups = FakeGroups(listOf(group)),
+            nodes = listOf(a, b, profile(THREE, "three")),
+        )
+        yield()
+
+        val recent = viewModel.uiState.value.recentNodes
+        assertEquals(listOf("one", "two"), recent.map { it.profile.name })
+        assertEquals(500L, recent[0].atEpochMs)
+        assertEquals("My Sub", recent[0].subscriptionName)
+        assertEquals(400L, recent[1].atEpochMs)
+        assertNull(recent[1].subscriptionName)
+    }
+
+    @Test
+    fun `connecting a v6-only WireGuard node puts IPv6 in the tun even without network IPv6`() = runBlocking {
+        val wg = Profile(
+            id = ONE,
+            name = "wg",
+            type = ProfileType.WIREGUARD,
+            server = "198.51.100.10",
+            port = 51820,
+            settings = WireGuardSettings(
+                privateKey = "PLACEHOLDER_PRIVATE_KEY_NOT_REAL",
+                address = listOf("2001:db8:1:2::3/64"),
+                peers = listOf(
+                    WireGuardPeer(
+                        publicKey = "PLACEHOLDER_PUBLIC_KEY_NOT_REAL",
+                        endpointAddress = "198.51.100.10",
+                        endpointPort = 51820,
+                        allowedIps = listOf("::/1", "8000::/1"),
+                        persistentKeepalive = 15,
+                    ),
+                ),
+                dns = listOf("2001:db8::53", "2001:db8:1::53"),
+            ),
+        )
+        val kernel = RecordingKernel()
+        val viewModel = viewModel(FakePreferences(ONE), kernel, nodes = listOf(wg))
+
+        viewModel.onCoreClick()
+        yield()
+
+        assertEquals(ConnectionState.CONNECTED, viewModel.uiState.value.connectionState)
+        val config = kernel.lastConfig.orEmpty()
+        assertTrue(config.contains("\"fdfe:dcba:9876::1/126\""))
+        assertTrue(config.contains("\"strategy\":\"prefer_ipv6\""))
+        assertTrue(config.contains("\"detour\":\"proxy\""))
+    }
+
+    @Test
+    fun `connecting a v6-only WireGuard node without DNS reports the DNS notice`() = runBlocking {
+        val wg = Profile(
+            id = ONE,
+            name = "wg",
+            type = ProfileType.WIREGUARD,
+            server = "198.51.100.10",
+            port = 51820,
+            settings = WireGuardSettings(
+                privateKey = "PLACEHOLDER_PRIVATE_KEY_NOT_REAL",
+                address = listOf("2001:db8:1:2::3/64"),
+                peers = listOf(
+                    WireGuardPeer(
+                        publicKey = "PLACEHOLDER_PUBLIC_KEY_NOT_REAL",
+                        endpointAddress = "198.51.100.10",
+                        endpointPort = 51820,
+                        allowedIps = listOf("::/1", "8000::/1"),
+                    ),
+                ),
+            ),
+        )
+        val kernel = RecordingKernel()
+        val viewModel = viewModel(FakePreferences(ONE), kernel, nodes = listOf(wg))
+
+        viewModel.onCoreClick()
+        yield()
+
+        assertEquals(ConnectionState.DISCONNECTED, viewModel.uiState.value.connectionState)
+        assertEquals(DashboardNotice.WireGuardDnsMissing, viewModel.uiState.value.notice)
+        assertEquals(0, kernel.starts)
+    }
+
+    @Test
     fun `node probes are marked once and automatic retries are deduplicated per node`() = runBlocking {
         val viewModel = viewModel(FakePreferences(ONE), RecordingKernel())
         assertTrue(viewModel.beginNodeTest(TWO, auto = true))
@@ -1021,6 +1194,7 @@ class DashboardViewModelTest {
         nodeHealth: NodeHealthRepository = FakeNodeHealth(),
         nodes: List<Profile> = listOf(profile(ONE, "one"), profile(TWO, "two")),
         exitProbe: ExitProbe = NoExit,
+        subscriptionRefresher: SubscriptionRefresher = SubscriptionRefresher { _, _ -> true },
     ): DashboardViewModel {
         val profiles = FakeProfiles(nodes)
         // The view model delegates the connect path to this; giving both the
@@ -1072,6 +1246,7 @@ class DashboardViewModelTest {
                     )
             },
             countryLookup = { null },
+            subscriptionRefresher = subscriptionRefresher,
         )
     }
 
@@ -1171,6 +1346,17 @@ private class FakePreferences(
     override suspend fun recordSessionStart(atEpochMs: Long) {
         sessionStartFlow.value = atEpochMs
         wrote()
+    }
+
+    private val subscriptionRefreshedFlow = MutableStateFlow<Map<Long, Long>>(emptyMap())
+    override val subscriptionRefreshedAt: Flow<Map<Long, Long>> = subscriptionRefreshedFlow
+    override suspend fun recordSubscriptionRefreshed(groupId: Long, atEpochMs: Long) {
+        subscriptionRefreshedFlow.value = subscriptionRefreshedFlow.value + (groupId to atEpochMs)
+        wrote()
+    }
+
+    fun storeSubscriptionRefreshed(groupId: Long, atEpochMs: Long) {
+        subscriptionRefreshedFlow.value = subscriptionRefreshedFlow.value + (groupId to atEpochMs)
     }
 
     override val recentNodeUses: Flow<List<RecentNodeUse>> = recentUsesFlow

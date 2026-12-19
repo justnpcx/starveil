@@ -39,6 +39,7 @@ enum class EditorField {
     WG_PEER_ENDPOINT,
     WG_PEER_PORT,
     WG_MTU,
+    WG_DNS,
     FLOW,
     VMESS_SECURITY,
     SNI,
@@ -130,6 +131,12 @@ data class EditorForm(
     val wgPeerPort: String = "",
     val wgAllowedIps: String = "",
     val wgMtu: String = "",
+    /** Comma-separated DNS64 resolver addresses from the `.conf` DNS line. */
+    val wgDns: String = "",
+    /** Carry-through fields preserved across an edit (not shown as inputs). */
+    val wgPreSharedKey: String = "",
+    val wgPersistentKeepalive: String = "",
+    val wgListenPort: String = "",
 ) {
 
     /** VLESS / VMess / Trojan carry a stream transport; the QUIC ones do not. */
@@ -227,6 +234,11 @@ data class EditorForm(
             wgAllowedIps.split(',').any { !validCidr(it.trim()) }
         ) {
             errors[EditorField.WG_ALLOWED_IPS] = EditorError.INVALID_FORMAT
+        }
+        if (wgDns.isNotBlank() &&
+            wgDns.split(',').any { !validIpLiteral(it.trim()) }
+        ) {
+            errors[EditorField.WG_DNS] = EditorError.INVALID_FORMAT
         }
         // Obfs is a pair: a type without a password used to be dropped whole at
         // build time, which read as "the setting did nothing".
@@ -338,9 +350,13 @@ data class EditorForm(
                     endpointAddress = wgPeerEndpoint.trim(),
                     endpointPort = ProfileValidation.parsePort(wgPeerPort) ?: 0,
                     allowedIps = wgAllowedIps.split(',').map { it.trim() }.filter { it.isNotEmpty() },
+                    preSharedKey = wgPreSharedKey.trim().ifBlank { null },
+                    persistentKeepalive = wgPersistentKeepalive.trim().toIntOrNull()?.takeIf { it > 0 },
                 ),
             ),
             mtu = wgMtu.trim().toIntOrNull(),
+            listenPort = wgListenPort.trim().toIntOrNull()?.takeIf { it > 0 },
+            dns = wgDns.split(',').map { it.trim() }.filter { it.isNotEmpty() },
         )
 
         ProfileType.OTHER -> error("no settings for OTHER")
@@ -455,6 +471,10 @@ data class EditorForm(
                     wgPeerPort = peer?.endpointPort?.takeIf { it > 0 }?.toString().orEmpty(),
                     wgAllowedIps = peer?.allowedIps?.joinToString(", ").orEmpty(),
                     wgMtu = settings.mtu?.toString().orEmpty(),
+                    wgDns = settings.dns.joinToString(", "),
+                    wgPreSharedKey = peer?.preSharedKey.orEmpty(),
+                    wgPersistentKeepalive = peer?.persistentKeepalive?.toString().orEmpty(),
+                    wgListenPort = settings.listenPort?.toString().orEmpty(),
                 )
             }
 
@@ -531,6 +551,20 @@ private fun validCidr(value: String): Boolean {
             (prefix ?: 128) in 0..128
     }.getOrDefault(false)
 }
+
+/** An IPv4 or IPv6 literal, no CIDR prefix and no hostname. */
+private fun validIpLiteral(value: String): Boolean {
+    if (value.isEmpty()) return false
+    IPV4_NO_PREFIX.matchEntire(value)?.let { match ->
+        return (1..4).all { match.groupValues[it].toInt() <= 255 }
+    }
+    if (!value.contains(':')) return false
+    return runCatching {
+        java.net.InetAddress.getByName(value) is java.net.Inet6Address
+    }.getOrDefault(false)
+}
+
+private val IPV4_NO_PREFIX = Regex("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$")
 
 /** REALITY's short id: up to 16 hex digits, in pairs. */
 private fun validShortId(value: String): Boolean =

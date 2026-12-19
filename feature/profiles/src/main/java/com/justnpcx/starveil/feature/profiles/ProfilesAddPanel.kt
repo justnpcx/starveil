@@ -386,7 +386,7 @@ private fun ClipboardImportDialog(
  * be screenshotted; what identifies the node for the person importing it is the
  * protocol, the host and the port.
  */
-private fun LinkPreview.describe(): String {
+internal fun LinkPreview.describe(): String {
     val node = nodes.firstOrNull()
     if (node == null) {
         // A subscription is identified by where it comes from, not by its path

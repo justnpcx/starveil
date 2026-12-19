@@ -14,6 +14,12 @@ data class SubscriptionUserInfo(
     val downloadBytes: Long? = null,
     val totalBytes: Long? = null,
     val expireEpochSeconds: Long? = null,
+    /**
+     * True only when the provider explicitly sent `expire=0` ("never
+     * expires"). [expireEpochSeconds] is then null, but a missing `expire`
+     * field leaves both null/false — "not stated" must not read as "never".
+     */
+    val expireNever: Boolean = false,
 ) {
     /** Upload plus download, or null when the provider stated neither. */
     val usedBytes: Long?
@@ -28,6 +34,7 @@ data class SubscriptionUserInfo(
      * expiry or it has already passed (0 would read as "expires today").
      */
     fun daysLeft(nowEpochSeconds: Long): Long? {
+        if (expireNever) return null
         val expire = expireEpochSeconds ?: return null
         val seconds = expire - nowEpochSeconds
         if (seconds <= 0L) return null
@@ -58,16 +65,18 @@ fun parseSubscriptionUserInfo(header: String?): SubscriptionUserInfo? {
         }
         .toMap()
     if (fields.isEmpty()) return null
+    val expireRaw = fields["expire"]
     val info = SubscriptionUserInfo(
         uploadBytes = fields["upload"],
         downloadBytes = fields["download"],
         totalBytes = fields["total"],
         // expire=0 is the widespread "never expires" marker, not a date in
-        // 1970: the store keeps it as "no expiry".
-        expireEpochSeconds = fields["expire"]?.takeIf { it > 0L },
+        // 1970. It stays distinct from a missing expire field via expireNever.
+        expireEpochSeconds = expireRaw?.takeIf { it > 0L },
+        expireNever = expireRaw == 0L,
     )
     return if (info.uploadBytes == null && info.downloadBytes == null &&
-        info.totalBytes == null && info.expireEpochSeconds == null
+        info.totalBytes == null && info.expireEpochSeconds == null && !info.expireNever
     ) {
         null
     } else {

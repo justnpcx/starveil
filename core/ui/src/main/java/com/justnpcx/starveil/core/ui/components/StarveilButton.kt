@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -46,12 +47,14 @@ fun StarveilButton(
     confirm: Boolean = false,
     /** A half-card button: 15dp corners rather than a capsule. */
     wide: Boolean = false,
+    /** Explicit shape override (e.g. the editor's 14dp quick-fill/save controls). */
+    shape: Shape? = null,
 ) {
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = StarveilSpacing.buttonHeight),
-        shape = if (wide) RoundedCornerShape(15.dp) else CircleShape,
+        shape = shape ?: if (wide) RoundedCornerShape(15.dp) else CircleShape,
         color = when {
             !enabled -> StarveilColors.segBg
             confirm -> StarveilColors.selBg

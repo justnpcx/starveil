@@ -1360,13 +1360,6 @@ private val QR_SIZE = 200.dp
 
 
 /**
- * Cheap "could this be a node?" check, used only to decide whether to prefill
- * from the clipboard. Deliberately permissive: anything with a scheme.
- */
-private fun looksImportable(text: String): Boolean =
-    text.contains("://") || text.startsWith("http", ignoreCase = true)
-
-/**
  * A message as the user reads it.
  *
  * The one place this feature's copy lives, so the view model can stay free of

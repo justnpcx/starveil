@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dashboard_current_node">Current node</string>
-    <string name="dashboard_no_node_hint">Pick one on the Nodes tab.</string>
 
     <!-- The core's accessibility description: state + what tapping does. -->
     <!-- The tunnel is up, but the self-check found traffic escaping. -->
@@ -40,9 +38,6 @@
     <string name="dashboard_action_desc_open_diagnostics">Tap to open diagnostics.</string>
     <string name="dashboard_action_desc_open_settings">Tap to open settings.</string>
     <string name="dashboard_action_desc_open_vpn_settings">Tap to open VPN settings.</string>
-    <string name="dashboard_speed_down">↓ DOWN</string>
-    <string name="dashboard_speed_up">↑ UP</string>
-    <string name="dashboard_speed_total">total %1$s</string>
 
     <string name="dashboard_notice_kill_switch">Kill Switch is blocking all traffic</string>
     <string name="dashboard_notice_site_locks">Site locks keep the tunnel up; locked sites stay blocked</string>
@@ -56,12 +51,6 @@
     <string name="dashboard_notice_kernel_refused">Kernel failed to start</string>
 
     <!-- §7.2 node health history. -->
-    <string name="dashboard_latency_label">Node latency</string>
-    <string name="dashboard_node_health_line">%1$d ms</string>
-    <string name="dashboard_traffic_chart_desc">Traffic history for the last %1$d seconds, peak downlink %2$s.</string>
-
-    <string name="dashboard_auto_select">Auto select</string>
-    <string name="dashboard_notice_auto_selected">Auto-selected %1$s — %2$s.</string>
     <string name="dashboard_notice_switching_node">Connection dropped; trying another node.</string>
     <string name="dashboard_notice_tunnel_silent">Connected, but nothing has gone through. The node may be down or misconfigured.</string>
     <string name="dashboard_reason_health">latency %1$d ms</string>
@@ -77,35 +66,9 @@
     <string name="dashboard_notice_kernel_refused_reason">Kernel failed to start: %1$s</string>
     <string name="dashboard_view_diagnostics">View diagnostics</string>
 
-    <string name="dashboard_exit_details_title">Exit</string>
-    <string name="dashboard_exit_address">Exit IP</string>
-    <string name="dashboard_exit_rtt_smoothed">Exit latency</string>
-    <string name="dashboard_exit_unmeasured">Exit not measured</string>
-    <string name="dashboard_exit_not_connected">Not connected · cannot probe</string>
-    <string name="dashboard_exit_rtt">Round trip</string>
-    <string name="dashboard_exit_rtt_value">%1$d ms</string>
-    <string name="dashboard_exit_note">The round trip covers DNS, the connection and TLS for one request to a third party — it is not a ping.</string>
-
     <!-- The four destinations the bottom bar does not reach. -->
-    <string name="dashboard_exit_time">Time</string>
-    <string name="dashboard_exit_probe_failed">Probe failed</string>
-    <string name="dashboard_exit_no_record">No record</string>
-    <string name="dashboard_exit_session_today">Started today %1$s · ongoing</string>
-    <string name="dashboard_exit_session_date">Started %1$s · ongoing</string>
     <string name="dashboard_recent_health">%1$d ms</string>
     <string name="dashboard_recent_untested">Not measured</string>
-    <string name="dashboard_exit_last_address">Last exit IP</string>
-    <string name="dashboard_exit_last_latency">Last exit latency</string>
-    <string name="dashboard_exit_last_session">Last session</string>
-    <string name="dashboard_exit_last_empty">No previous session</string>
-    <string name="dashboard_exit_last_today_value">today %1$s</string>
-    <string name="dashboard_exit_last_date_value">%1$s</string>
-    <string name="dashboard_bento_live">LIVE</string>
-    <string name="dashboard_bento_minutes">%1$d min</string>
-    <string name="dashboard_bento_hours">%1$d h %2$02d m</string>
-
-    <string name="dashboard_switch">Switch</string>
-    <string name="dashboard_picker_title">Switch node</string>
     <string name="dashboard_picker_search">Search name or address</string>
     <string name="dashboard_picker_auto">Auto — fastest</string>
     <string name="dashboard_picker_manual">By hand</string>
@@ -114,9 +77,6 @@
     <string name="dashboard_picker_no_match">No node matches \"%1$s\"</string>
     <string name="dashboard_picker_no_match_plain">No node matches</string>
     <string name="dashboard_picker_group_none">No group</string>
-    <string name="dashboard_exit_no_measurement">No exit measured yet</string>
-
-    <string name="dashboard_bento_verified">Verified</string>
     <string name="dashboard_action_connect">Connect</string>
     <string name="dashboard_action_disconnect">Disconnect</string>
     <string name="dashboard_action_retry">Retry</string>
@@ -127,36 +87,13 @@
     <string name="dashboard_action_wait">Waiting</string>
 
     <!-- G1 bento tiles -->
-    <string name="dashboard_tile_usage">Subscription</string>
-    <string name="dashboard_tile_session">Session</string>
-    <string name="dashboard_tile_switch">Switch ›</string>
-    <string name="dashboard_usage_gathering">Gathering…</string>
-    <string name="dashboard_usage_unlimited">∞</string>
-    <string name="dashboard_usage_no_quota">No quota</string>
     <string name="dashboard_usage_updating">Updating…</string>
     <string name="dashboard_usage_today_none">No reading</string>
     <string name="dashboard_usage_today">Today %1$s</string>
-    <string name="dashboard_usage_depleted">Depleted</string>
-    <string name="dashboard_usage_plenty">Plenty left</string>
-    <string name="dashboard_usage_lasts">%1$d days left</string>
-    <string name="dashboard_usage_days">≈%1$dd left</string>
-    <string name="dashboard_usage_early">Early %1$dd</string>
-    <string name="dashboard_session_traffic">Session %1$s</string>
-    <string name="dashboard_exit_meta">%1$s · %2$s</string>
     <string name="dashboard_fresh_now">just now</string>
-    <string name="dashboard_fresh_seconds">%1$d s ago</string>
     <string name="dashboard_fresh_minutes">%1$d min ago</string>
-    <string name="dashboard_exit_no_address">No exit record</string>
-    <string name="dashboard_exit_measuring">probing</string>
-    <string name="dashboard_exit_failed_short">failed</string>
-    <string name="dashboard_exit_offline_short">offline</string>
-    <string name="dashboard_exit_last_short">last</string>
     <string name="dashboard_ip_copied">IP copied</string>
     <string name="dashboard_recent_empty">No recent nodes</string>
-    <string name="dashboard_latency_connecting">··· ms</string>
-    <string name="dashboard_exit_meta_last_session">Last</string>
-    <string name="dashboard_exit_meta_just_now">Now</string>
-    <string name="dashboard_exit_meta_no_record">None</string>
     <string name="dashboard_latency_testing">Testing</string>
     <string name="dashboard_latency_retest">Retest</string>
     <string name="dashboard_traffic_down">Down</string>
@@ -166,4 +103,44 @@
     <string name="dashboard_picker_manual_sub">Manual pick</string>
     <string name="dashboard_picker_auto_sub">Picked by latency automatically</string>
     <string name="dashboard_picker_auto_sub_named">Picked by latency — %1$s · %2$d ms</string>
+
+    <!-- Q-round home: three rows (node, subscription, history pair). -->
+    <string name="dashboard_node_mode_manual">Manual</string>
+    <string name="dashboard_node_mode_auto">Auto</string>
+    <string name="dashboard_node_exit">Exit</string>
+    <string name="dashboard_node_unconnected">Not connected</string>
+    <string name="dashboard_node_connecting">Connecting…</string>
+    <string name="dashboard_node_probing">Checking…</string>
+    <string name="dashboard_node_exit_failed">Check failed</string>
+    <string name="dashboard_status_connected">Connected %1$s</string>
+    <string name="dashboard_status_unprotected">Unprotected · Tap to connect</string>
+    <string name="dashboard_sub_manual_title">Manual node</string>
+    <string name="dashboard_sub_none">No subscription</string>
+    <string name="dashboard_sub_manual_body">This node is not from a subscription</string>
+    <string name="dashboard_sub_refresh">Refresh subscription</string>
+    <string name="dashboard_sub_unlimited">Unlimited</string>
+    <string name="dashboard_sub_remaining">Remaining</string>
+    <string name="dashboard_sub_today">Used today</string>
+    <string name="dashboard_sub_expire_never">No expiry</string>
+    <string name="dashboard_sub_expire_not_provided">Expiry not provided</string>
+    <string name="dashboard_sub_expires_on">Expires %1$s</string>
+    <string name="dashboard_sub_days_left">%1$d days left</string>
+    <string name="dashboard_sub_expired">Expired</string>
+    <string name="dashboard_sub_value_missing">—</string>
+    <string name="dashboard_sub_updated_just_now">Updated just now</string>
+    <string name="dashboard_sub_updated_minutes">Updated %1$d min ago</string>
+    <string name="dashboard_sub_updated_hours">Updated %1$d h ago</string>
+    <string name="dashboard_sub_updated_days">Updated %1$d d ago</string>
+    <string name="dashboard_sub_never_refreshed">Not refreshed yet</string>
+    <string name="dashboard_sub_not_subscription">Not a subscription</string>
+    <string name="dashboard_sub_last_updated">Last updated</string>
+    <string name="dashboard_fresh_hours">%1$d h ago</string>
+    <string name="dashboard_fresh_days">%1$d d ago</string>
+    <string name="dashboard_history_just_now">Just now</string>
+    <string name="dashboard_history_minutes">%1$d min ago</string>
+    <string name="dashboard_history_hours">%1$d h ago</string>
+    <string name="dashboard_history_yesterday">Yesterday</string>
+    <string name="dashboard_history_days">%1$d days ago</string>
+    <string name="dashboard_history_manual">Manual</string>
+    <string name="dashboard_notice_wg_dns">IPv6-only WireGuard needs DNS64 servers; add its DNS line before connecting</string>
 </resources>

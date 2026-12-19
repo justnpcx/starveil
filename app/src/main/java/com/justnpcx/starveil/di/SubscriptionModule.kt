@@ -1,7 +1,10 @@
 package com.justnpcx.starveil.di
 
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
+import com.justnpcx.starveil.core.subscription.SubscriptionUpdateOutcome
+import com.justnpcx.starveil.core.subscription.SubscriptionUpdater
 import com.justnpcx.starveil.core.subscription.SubscriptionUsageSink
+import com.justnpcx.starveil.feature.dashboard.SubscriptionRefresher
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,6 +21,13 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object SubscriptionModule {
+
+    @Provides
+    @Singleton
+    fun subscriptionRefresher(updater: SubscriptionUpdater): SubscriptionRefresher =
+        SubscriptionRefresher { groupId, url ->
+            updater.update(groupId, url) is SubscriptionUpdateOutcome.Success
+        }
 
     @Provides
     @Singleton
