@@ -109,7 +109,7 @@ class StarveilPlatformInterface(
     override fun checkPlatformShell() {}
 
     /**
-     * 1.14.9 asks whether the app came from a store; it gates store-only
+     * 1.14.9+ asks whether the app came from a store; it gates store-only
      * behaviour the kernel does not need here. Starveil is sideloaded, so the
      * honest answer is no.
      */

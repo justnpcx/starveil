@@ -13,7 +13,7 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 [![Downloads](https://img.shields.io/github/downloads/justnpcx/starveil/total)](https://github.com/justnpcx/starveil/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B-green.svg)](#download--install)
-[![Kernel](https://img.shields.io/badge/kernel-sing--box%201.14.9-orange.svg)](docs/04-libbox-build.md)
+[![Kernel](https://img.shields.io/badge/kernel-sing--box%201.14.10-orange.svg)](docs/04-libbox-build.md)
 
 [Download](#download--install) · [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Build](#build) · [Documentation](#documentation) · [Changelog](CHANGELOG.md) · [简体中文](README.md)
 
@@ -121,7 +121,7 @@ Single Activity + Jetpack Compose with strict module boundaries:
   ├── :feature:editor      Node editor
   ├── :feature:logs        Logs
   └── :feature:settings    Settings / diagnostics / connections / backup
-:core:kernel       ── self-maintained sing-box 1.14.9 fork (libbox) + the single KernelBridge contract
+:core:kernel       ── self-maintained sing-box 1.14.10 fork (libbox) + the single KernelBridge contract
 :core:probe        ── latency probes / health sampling / DNS sampling / leak self-check
 :core:ui           ── design system (theme / components / icons)
 :core:model        ── data models (Profile / ProxyGroup / Rule / health score / node picking)
