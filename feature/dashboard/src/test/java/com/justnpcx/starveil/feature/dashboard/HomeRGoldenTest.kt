@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,11 +18,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -39,11 +42,12 @@ import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.SubscriptionUserInfo
 import com.justnpcx.starveil.core.kernel.TrafficStats
+import com.justnpcx.starveil.core.ui.components.ConnectionCore
+import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
 import com.justnpcx.starveil.core.ui.components.ConnectionState
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
-import com.justnpcx.starveil.feature.dashboard.power.PowerAction
 import java.io.File
 import java.util.TimeZone
 import kotlin.math.abs
@@ -153,6 +157,66 @@ class HomeRGoldenTest {
         expireNever = false,
     )
 
+    private val trafficConnected = DashboardUiState(
+        connectionState = ConnectionState.CONNECTED,
+        stats = TrafficStats(
+            uplinkBytes = 12L * 1024L * 1024L,
+            downlinkBytes = 345L * 1024L * 1024L,
+            uplinkRate = 120_000L,
+            downlinkRate = 2_400_000L,
+        ),
+    )
+    private val trafficDisconnected = DashboardUiState(
+        connectionState = ConnectionState.DISCONNECTED,
+        stats = TrafficStats(),
+    )
+    private val trafficFailure = DashboardUiState(
+        connectionState = ConnectionState.DISCONNECTED,
+        notice = DashboardNotice.KillSwitchBlocking,
+    )
+    private val trafficMax = DashboardUiState(
+        connectionState = ConnectionState.CONNECTED,
+        stats = TrafficStats(
+            downlinkRate = 999L * 1024L * 1024L,
+            uplinkRate = 999L * 1024L * 1024L,
+        ),
+    )
+
+    @Composable
+    private fun HomeStackHarness(state: DashboardUiState) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = StarveilSpacing.pageMargin),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+            ConnectionCore(
+                state = state.coreState,
+                busy = false,
+                diameter = ConnectionCoreGeometry.diameterDp.dp,
+                label = if (state.connectionState == ConnectionState.CONNECTED) "已连接" else "未连接",
+                contentDescription = "core",
+                onClick = {},
+            )
+            CompactTrafficRow(
+                state = state,
+                modifier = Modifier.padding(top = StarveilSpacing.homeTrafficGap),
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.homeTrafficGap))
+            NodeRow()
+            Spacer(modifier = Modifier.height(StarveilSpacing.homeRowGap))
+            SubRow(usage = finite)
+            Spacer(modifier = Modifier.height(StarveilSpacing.homeRowGap))
+            HistoryPair(
+                nodes = listOf(history14m, historyFallback),
+                onSelect = {},
+                nowMs = now,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+        }
+    }
+
     @Composable
     private fun NodeRow(
         name: String? = "🇺🇸 Tokyo-01",
@@ -194,6 +258,8 @@ class HomeRGoldenTest {
         usage: SubscriptionUserInfo? = unlimited,
         todayUsed: Long? = null,
         updating: Boolean = false,
+        protocol: ProfileType? = null,
+        onEdit: (() -> Unit)? = null,
         modifier: Modifier = Modifier,
     ) {
         SubscriptionCard(
@@ -209,6 +275,8 @@ class HomeRGoldenTest {
             nowMs = now,
             onRefresh = {},
             modifier = modifier,
+            protocol = protocol,
+            onEdit = onEdit,
         )
     }
 
@@ -277,7 +345,14 @@ class HomeRGoldenTest {
                             RScene.SUB_EXPIRE_NOT_PROVIDED -> SingleRow {
                                 SubRow(usage = quotaNoExpire)
                             }
-                            RScene.SUB_MANUAL -> SingleRow { SubRow(name = null, refreshable = false) }
+                            RScene.SUB_MANUAL -> SingleRow {
+                                SubRow(
+                                    name = null,
+                                    refreshable = false,
+                                    protocol = ProfileType.WIREGUARD,
+                                    onEdit = {},
+                                )
+                            }
                             RScene.SUB_REFRESH_DISABLED -> SingleRow {
                                 SubRow(refreshable = false, refreshedAt = null)
                             }
@@ -325,38 +400,34 @@ class HomeRGoldenTest {
                             RScene.HISTORY_EMPTY -> SingleRow {
                                 HistoryPair(nodes = emptyList(), onSelect = {}, nowMs = now)
                             }
-                            RScene.CONTEXT_COLLAPSED -> ContextHarness(
-                                show = false,
-                                persistent = false,
-                                notice = null,
-                                noticeText = null,
-                                secondary = null,
-                                primary = PowerAction.DISCONNECT,
-                            )
-                            RScene.CONTEXT_NOTICE -> ContextHarness(
-                                show = true,
-                                persistent = true,
-                                notice = DashboardNotice.KillSwitchBlocking,
-                                noticeText = "Kill Switch 已拦截所有连接",
-                                secondary = null,
-                                primary = PowerAction.OPEN_SETTINGS,
-                            )
-                            RScene.CONTEXT_DIAGNOSTICS -> ContextHarness(
-                                show = true,
-                                persistent = false,
-                                notice = null,
-                                noticeText = null,
-                                secondary = PowerAction.OPEN_DIAGNOSTICS,
-                                primary = PowerAction.WAIT,
-                            )
-                            RScene.CONTEXT_UNPROTECTED -> ContextHarness(
-                                show = true,
-                                persistent = false,
-                                notice = null,
-                                noticeText = null,
-                                secondary = null,
-                                primary = PowerAction.CONNECT,
-                            )
+                            RScene.SUB_MANUAL_DARK, RScene.SUB_MANUAL_BLACK -> SingleRow {
+                                SubRow(
+                                    name = null,
+                                    refreshable = false,
+                                    protocol = ProfileType.WIREGUARD,
+                                    onEdit = {},
+                                )
+                            }
+                            RScene.SUB_MANUAL_UNKNOWN -> SingleRow {
+                                SubRow(
+                                    name = null,
+                                    refreshable = false,
+                                    protocol = ProfileType.OTHER,
+                                    onEdit = {},
+                                )
+                            }
+                            RScene.TRAFFIC_CONNECTED -> SingleRow {
+                                CompactTrafficRow(state = trafficConnected)
+                            }
+                            RScene.TRAFFIC_DISCONNECTED -> SingleRow {
+                                CompactTrafficRow(state = trafficDisconnected)
+                            }
+                            RScene.TRAFFIC_FONT_1_3 -> SingleRow {
+                                CompactTrafficRow(state = trafficMax)
+                            }
+                            RScene.NET_CONNECTED -> HomeStackHarness(trafficConnected)
+                            RScene.NET_DISCONNECTED -> HomeStackHarness(trafficDisconnected)
+                            RScene.NET_FAILURE -> HomeStackHarness(trafficFailure)
                         }
                     }
                 }
@@ -366,44 +437,6 @@ class HomeRGoldenTest {
             scene = candidate
             rule.waitForIdle()
             assertGolden(candidate.fileName, candidate.heightDp)
-        }
-    }
-
-    @Composable
-    private fun ContextHarness(
-        show: Boolean,
-        persistent: Boolean,
-        notice: DashboardNotice?,
-        noticeText: String?,
-        secondary: PowerAction?,
-        primary: PowerAction,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(StarveilSpacing.pageMargin),
-        ) {
-            CompactTrafficRow(
-                state = DashboardUiState(
-                    connectionState = ConnectionState.CONNECTED,
-                    stats = TrafficStats(
-                        uplinkBytes = 12L * 1024L * 1024L,
-                        downlinkBytes = 345L * 1024L * 1024L,
-                        uplinkRate = 120_000L,
-                        downlinkRate = 2_400_000L,
-                    ),
-                ),
-            )
-            HomeContextSection(
-                show = show,
-                persistent = persistent,
-                notice = notice,
-                noticeText = noticeText,
-                secondary = secondary,
-                primary = primary,
-                onDetails = {},
-                onOpenDiagnostics = {},
-                onConnect = {},
-            )
-            NodeRow()
         }
     }
 
@@ -520,60 +553,7 @@ class HomeRGoldenTest {
         assertEquals(36f, StarveilSpacing.homeRingSize.value)
         assertEquals(56f, StarveilSpacing.nodePillWidth.value)
         assertEquals(52f, StarveilSpacing.historyPillWidth.value)
-        assertEquals(20f, StarveilSpacing.homeContextGap.value)
-    }
-
-    @Test
-    fun `context slot collapses to 20dp and expands by its content height`() {
-        var showNotice by mutableStateOf(false)
-        rule.setContent {
-            StarveilTheme {
-                Column(Modifier.fillMaxWidth().padding(StarveilSpacing.pageMargin)) {
-                    CompactTrafficRow(
-                        state = DashboardUiState(
-                            connectionState = ConnectionState.CONNECTED,
-                            stats = TrafficStats(downlinkRate = 2_400_000L),
-                        ),
-                        modifier = Modifier.testTag("traffic"),
-                    )
-                    HomeContextSection(
-                        show = showNotice,
-                        persistent = showNotice,
-                        notice = if (showNotice) DashboardNotice.KillSwitchBlocking else null,
-                        noticeText = if (showNotice) "Kill Switch 已拦截所有连接" else null,
-                        secondary = null,
-                        primary = if (showNotice) PowerAction.OPEN_SETTINGS else PowerAction.DISCONNECT,
-                        onDetails = {},
-                        onOpenDiagnostics = {},
-                        onConnect = {},
-                    )
-                    NodeRow(modifier = Modifier.testTag("node"))
-                }
-            }
-        }
-        rule.waitForIdle()
-        val traffic0 = rule.onNodeWithTag("traffic").getUnclippedBoundsInRoot()
-        val node0 = rule.onNodeWithTag("node").getUnclippedBoundsInRoot()
-        assertEquals(20f, (node0.top - traffic0.bottom).value, 1f)
-
-        showNotice = true
-        rule.waitForIdle()
-        val traffic1 = rule.onNodeWithTag("traffic").getUnclippedBoundsInRoot()
-        val node1 = rule.onNodeWithTag("node").getUnclippedBoundsInRoot()
-        val notice = rule.onNodeWithText("Kill Switch 已拦截所有连接").getUnclippedBoundsInRoot()
-        val shift = (node1.top - node0.top).value
-        assertTrue("notice must push the rows down, shift=$shift", shift > 8f)
-        assertEquals(shift, (notice.bottom - notice.top).value, 1.5f)
-        assertEquals(shift, (node1.top - traffic1.bottom).value - 20f, 1.5f)
-    }
-
-    @Test
-    fun `context slot visibility keeps the three branches`() {
-        assertEquals(false, homeContextSlotVisible(false, false, null, PowerAction.DISCONNECT))
-        assertEquals(true, homeContextSlotVisible(true, true, null, PowerAction.WAIT))
-        assertEquals(false, homeContextSlotVisible(true, false, null, PowerAction.WAIT))
-        assertEquals(true, homeContextSlotVisible(false, false, PowerAction.OPEN_DIAGNOSTICS, PowerAction.WAIT))
-        assertEquals(true, homeContextSlotVisible(false, false, null, PowerAction.CONNECT))
+        assertEquals(20f, StarveilSpacing.homeTrafficGap.value)
     }
 
     @Test
@@ -657,6 +637,214 @@ class HomeRGoldenTest {
         )
     }
 
+    @Test
+    fun `home net space stays 20dp and rows do not move in three states`() {
+        var state by mutableStateOf(trafficConnected)
+        rule.setContent {
+            StarveilTheme {
+                Column(Modifier.fillMaxWidth().padding(StarveilSpacing.pageMargin)) {
+                    CompactTrafficRow(state = state, modifier = Modifier.testTag("traffic"))
+                    Spacer(Modifier.height(StarveilSpacing.homeTrafficGap))
+                    NodeRow(modifier = Modifier.testTag("node"))
+                }
+            }
+        }
+        rule.waitForIdle()
+        val firstNode = rule.onNodeWithTag("node").getUnclippedBoundsInRoot()
+        val firstTraffic = rule.onNodeWithTag("traffic").getUnclippedBoundsInRoot()
+        assertEquals(20f, (firstNode.top - firstTraffic.bottom).value, 0.5f)
+
+        for (candidate in listOf(trafficDisconnected, trafficFailure, trafficConnected)) {
+            state = candidate
+            rule.waitForIdle()
+            val traffic = rule.onNodeWithTag("traffic").getUnclippedBoundsInRoot()
+            val node = rule.onNodeWithTag("node").getUnclippedBoundsInRoot()
+            assertEquals(20f, (node.top - traffic.bottom).value, 0.5f)
+            assertEquals(firstNode.top.value, node.top.value, 0.5f)
+        }
+        rule.onNodeWithText("未受保护 · 点击连接").assertDoesNotExist()
+        rule.onNodeWithText("查看诊断").assertDoesNotExist()
+        rule.onNodeWithText("Kill Switch 已拦截所有连接").assertDoesNotExist()
+    }
+
+    @Test
+    fun `six line grid aligns node history subscription and manual source`() {
+        var scene by mutableStateOf(GridScene.NODE)
+        rule.setContent {
+            StarveilTheme {
+                when (scene) {
+                    GridScene.NODE -> SingleRow {
+                        NodeRow(modifier = Modifier.testTag("card"))
+                    }
+                    GridScene.HISTORY -> SingleRow {
+                        HistoryPair(
+                            nodes = listOf(history14m, historyFallback),
+                            onSelect = {},
+                            nowMs = now,
+                            modifier = Modifier.testTag("card"),
+                        )
+                    }
+                    GridScene.SUB -> SingleRow {
+                        SubRow(usage = finite, modifier = Modifier.testTag("card"))
+                    }
+                    GridScene.MANUAL -> SingleRow {
+                        SubRow(
+                            name = null,
+                            refreshable = false,
+                            protocol = ProfileType.WIREGUARD,
+                            onEdit = {},
+                            modifier = Modifier.testTag("card"),
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        // Node card: icon at 14, text at 62.
+        val nodeCard = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
+        val nodeText = rule.onNodeWithText("Tokyo-01", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(62f, nodeText.left.value - nodeCard.left.value, 0.5f)
+
+        // History card: icon at 14, text at 62.
+        scene = GridScene.HISTORY
+        rule.waitForIdle()
+        val historyCard = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
+        val historyText = rule.onNodeWithText("Osaka-02", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(62f, historyText.left.value - historyCard.left.value, 0.5f)
+
+        // Subscription card: title 14, left text 62, right text 226,
+        // update text 178, refresh box right edge 314 (box centre 305).
+        scene = GridScene.SUB
+        rule.waitForIdle()
+        val subCard = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
+        val subLeft = subCard.left.value
+        val subTitle = rule.onNodeWithText("订阅用量", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(14f, subTitle.left.value - subLeft, 0.5f)
+        val subLeftValue = rule.onNodeWithText("剩余 86.0 GB", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(62f, subLeftValue.left.value - subLeft, 0.5f)
+        val subLeftLabel = rule.onNodeWithText("剩余流量", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(62f, subLeftLabel.left.value - subLeft, 0.5f)
+        val subRightValue = rule.onNodeWithText("剩 128 天", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(226f, subRightValue.left.value - subLeft, 0.5f)
+        val updated = rule.onNodeWithText("更新于 ${formatUpdatedAt(now - 30_000L)}", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(178f, updated.left.value - subLeft, 0.5f)
+        val refresh = rule.onNodeWithContentDescription("刷新订阅").getUnclippedBoundsInRoot()
+        assertEquals(305f, (refresh.left.value + refresh.right.value) / 2f - subLeft, 0.5f)
+
+        // Manual source card: same six lines; title 14, local config 178,
+        // left text 62, right text 226, pencil centre 305.
+        scene = GridScene.MANUAL
+        rule.waitForIdle()
+        val manualCard = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
+        val manualLeft = manualCard.left.value
+        val sourceTitle = rule.onNodeWithText("节点来源", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(14f, sourceTitle.left.value - manualLeft, 0.5f)
+        val localConfig = rule.onNodeWithText("本地配置", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(178f, localConfig.left.value - manualLeft, 0.5f)
+        val manualMain = rule.onNodeWithText("手动添加", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(62f, manualMain.left.value - manualLeft, 0.5f)
+        val manualSub = rule.onNodeWithText("WireGuard · 本地保存", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(62f, manualSub.left.value - manualLeft, 0.5f)
+        val noQuota = rule.onNodeWithText("无订阅配额", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(226f, noQuota.left.value - manualLeft, 0.5f)
+        val notUpdated = rule.onNodeWithText("不随订阅更新", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(226f, notUpdated.left.value - manualLeft, 0.5f)
+        val pencil = rule.onNodeWithContentDescription("编辑节点").getUnclippedBoundsInRoot()
+        assertEquals(305f, (pencil.left.value + pencil.right.value) / 2f - manualLeft, 0.5f)
+        rule.onNodeWithText("手动节点").assertDoesNotExist()
+        rule.onNodeWithText("无订阅").assertDoesNotExist()
+        rule.onNodeWithText("此节点不来自订阅").assertDoesNotExist()
+    }
+
+    @Test
+    fun `long subscription title truncates without moving update or refresh`() {
+        val longName = "超级长的订阅名称-用于验证标题截断不挤压右侧更新时间与刷新按钮-2026"
+        rule.setContent {
+            StarveilTheme {
+                SubRow(
+                    name = longName,
+                    multipleSubscriptions = true,
+                    usage = finite,
+                    modifier = Modifier.padding(StarveilSpacing.pageMargin).testTag("card"),
+                )
+            }
+        }
+        rule.waitForIdle()
+        val card = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
+        val title = rule.onNodeWithText(longName, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val updated = rule.onNodeWithText("更新于 ${formatUpdatedAt(now - 30_000L)}", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val refresh = rule.onNodeWithContentDescription("刷新订阅").getUnclippedBoundsInRoot()
+        assertTrue(title.right.value <= updated.left.value + 0.5f)
+        assertEquals(178f, updated.left.value - card.left.value, 0.5f)
+        assertEquals(305f, (refresh.left.value + refresh.right.value) / 2f - card.left.value, 0.5f)
+    }
+
+    @Test
+    fun `manual source pencil edits and the protocol subline follows the node`() {
+        var edited = false
+        var protocol by mutableStateOf<ProfileType?>(ProfileType.WIREGUARD)
+        rule.setContent {
+            StarveilTheme {
+                SubRow(
+                    name = null,
+                    refreshable = false,
+                    protocol = protocol,
+                    onEdit = { edited = true },
+                )
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("WireGuard · 本地保存").assertExists()
+        rule.onNodeWithContentDescription("编辑节点").performClick()
+        rule.waitForIdle()
+        assertTrue(edited)
+
+        protocol = ProfileType.VLESS
+        rule.waitForIdle()
+        rule.onNodeWithText("VLESS · 本地保存").assertExists()
+
+        protocol = ProfileType.OTHER
+        rule.waitForIdle()
+        rule.onNodeWithText("本地保存").assertExists()
+        rule.onNodeWithText("WireGuard · 本地保存").assertDoesNotExist()
+    }
+
+    @Test
+    fun `traffic line is one row with arrow semantics and no cumulative text`() {
+        rule.setContent {
+            StarveilTheme {
+                SingleRow { CompactTrafficRow(state = trafficConnected) }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("↓", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("↑", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("累计 345 MB").assertDoesNotExist()
+        rule.onNodeWithContentDescription("下行 2.3 MB/s").assertExists()
+        rule.onNodeWithContentDescription("上行 117 KB/s").assertExists()
+        val down = rule.onNodeWithContentDescription("下行 2.3 MB/s").getUnclippedBoundsInRoot()
+        assertEquals(24f, (down.bottom - down.top).value, 0.5f)
+        assertEquals(15f, com.justnpcx.starveil.core.ui.theme.StarveilType.trafficNumber.fontSize.value)
+        assertEquals(24f, com.justnpcx.starveil.core.ui.theme.StarveilType.trafficNumber.lineHeight.value)
+        assertEquals("tnum", com.justnpcx.starveil.core.ui.theme.StarveilType.trafficNumber.fontFeatureSettings)
+        assertEquals(12.5f, com.justnpcx.starveil.core.ui.theme.StarveilType.trafficUnit.fontSize.value)
+        assertEquals(24f, com.justnpcx.starveil.core.ui.theme.StarveilType.trafficUnit.lineHeight.value)
+        assertEquals(48f, StarveilSpacing.homeTrafficGroupGap.value)
+        assertEquals(20f, StarveilSpacing.homeTrafficGap.value)
+    }
+
+    @Test
+    fun `update time is the fixed local MM-dd HH-mm stamp`() {
+        assertEquals("11-14 22:12", formatUpdatedAt(now - 30_000L))
+    }
+
+    private enum class GridScene { NODE, HISTORY, SUB, MANUAL }
+
     private fun assertGolden(name: String, heightDp: Int) {
         val actual = drawContent(heightDp)
         val file = File(baselineDir, name)
@@ -727,7 +915,16 @@ class HomeRGoldenTest {
         SUB_FINITE("subscription-finite.png", 112),
         SUB_NO_QUOTA("subscription-no-quota-header.png", 112),
         SUB_EXPIRE_NOT_PROVIDED("subscription-expire-not-provided.png", 112),
-        SUB_MANUAL("subscription-manual-node.png", 112),
+        SUB_MANUAL("node-source-manual.png", 112),
+        SUB_MANUAL_DARK("node-source-manual-dark.png", 112, dark = true),
+        SUB_MANUAL_BLACK("node-source-manual-black.png", 112, dark = true, black = true),
+        SUB_MANUAL_UNKNOWN("node-source-manual-unknown.png", 112),
+        TRAFFIC_CONNECTED("traffic-connected.png", 64),
+        TRAFFIC_DISCONNECTED("traffic-disconnected.png", 64),
+        TRAFFIC_FONT_1_3("traffic-font-1.3-max.png", 80, fontScale = 1.3f),
+        NET_CONNECTED("net-space-connected.png", 620),
+        NET_DISCONNECTED("net-space-disconnected.png", 620),
+        NET_FAILURE("net-space-failure.png", 620),
         SUB_REFRESH_DISABLED("subscription-refresh-disabled.png", 112),
         SUB_REFRESHING("subscription-refreshing.png", 112),
         SUB_UPDATING("subscription-updating.png", 112),
@@ -738,9 +935,5 @@ class HomeRGoldenTest {
         HISTORY_LONG_SUB("history-long-subscription.png", 112),
         HISTORY_TIMEOUT("history-timeout.png", 112),
         HISTORY_EMPTY("history-empty.png", 112),
-        CONTEXT_COLLAPSED("context-collapsed.png", 224),
-        CONTEXT_NOTICE("context-notice.png", 224),
-        CONTEXT_DIAGNOSTICS("context-diagnostics.png", 224),
-        CONTEXT_UNPROTECTED("context-unprotected.png", 224),
     }
 }

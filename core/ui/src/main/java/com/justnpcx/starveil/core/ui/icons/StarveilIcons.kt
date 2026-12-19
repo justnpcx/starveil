@@ -741,6 +741,42 @@ object StarveilIcons {
             }
         }
     }
+
+    /** Wrench: a locally saved node, drawn at the 18dp ring glyph weight. */
+    val Wrench: ImageVector by lazy {
+        strokeIcon("Line.Wrench") {
+            iconPath(width = 2f) {
+                moveTo(15f, 9f)
+                lineTo(5f, 19f)
+            }
+            iconPath(width = 2f) {
+                moveTo(15.2f, 8.8f)
+                curveTo(13.9f, 8.2f, 13.4f, 6.7f, 14.1f, 5.4f)
+                curveTo(15.0f, 3.7f, 17.1f, 3.1f, 18.8f, 4.0f)
+                lineTo(16.4f, 6.4f)
+                lineTo(17.6f, 7.6f)
+                lineTo(20.0f, 5.2f)
+                curveTo(20.9f, 6.9f, 20.3f, 9.0f, 18.6f, 9.9f)
+                curveTo(17.3f, 10.6f, 15.8f, 10.1f, 15.2f, 8.8f)
+                close()
+            }
+        }
+    }
+
+    /** Shield: no subscription quota, drawn at the 18dp ring glyph weight. */
+    val Shield: ImageVector by lazy {
+        strokeIcon("Line.Shield") {
+            iconPath(width = 2f) {
+                moveTo(12f, 3f)
+                lineTo(19f, 5.8f)
+                verticalLineTo(11.2f)
+                curveTo(19f, 15.5f, 16.2f, 18.9f, 12f, 20.5f)
+                curveTo(7.8f, 18.9f, 5f, 15.5f, 5f, 11.2f)
+                verticalLineTo(5.8f)
+                close()
+            }
+        }
+    }
 }
 
 /** One row of the nodes glyph: a dot and a line. */

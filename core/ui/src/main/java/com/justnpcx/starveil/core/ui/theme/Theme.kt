@@ -86,16 +86,10 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.warn
     val standby: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.standby
-    val ringOff: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringOff
-    val ringTrack: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringTrack
     val ringPower: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringPower
     val ringBorder: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringBorder
-    val ringEdgeHighlight: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringEdgeHighlight
     val ringFaceTop: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringFaceTop
     val ringFaceMid: Color
@@ -155,8 +149,6 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = accent
     val errText: Color
         @Composable @ReadOnlyComposable get() = err
-    val ringIdle: Color
-        @Composable @ReadOnlyComposable get() = ringOff
     val accentWash: Color
         @Composable @ReadOnlyComposable get() = selBg
     val curveFillAlpha: Float

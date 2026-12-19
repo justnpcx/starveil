@@ -306,6 +306,25 @@ object StarveilType {
         lineHeight = 20.sp,
         fontFeatureSettings = "tnum",
     )
+
+    // ---- W-round traffic line: one 24dp line, numbers 15sp mono, units 12.5sp. ----
+
+    /** 15sp mono tnum: the traffic rate numbers and their arrows. */
+    val trafficNumber = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 24.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /** 12.5sp: the unit beside a traffic number. */
+    val trafficUnit = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.5.sp,
+        lineHeight = 24.sp,
+    )
 }
 
 /**

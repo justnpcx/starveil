@@ -9,26 +9,17 @@ import com.justnpcx.starveil.feature.dashboard.power.PowerAction
 import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
 import com.justnpcx.starveil.feature.dashboard.power.PowerState
 import com.justnpcx.starveil.feature.dashboard.power.resolvePowerFace
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,11 +33,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,19 +42,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.model.RecommendationReason
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
-import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.components.ConnectionCore
 import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
 import com.justnpcx.starveil.core.model.NodeSelectionMode
+import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.ui.components.ConnectionState
-import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
-import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.RateParts
 import com.justnpcx.starveil.core.ui.util.rememberNetworkAvailable
-import java.util.Locale
 import kotlinx.coroutines.launch
-import kotlin.math.round
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Dashboard — the cockpit. Tap the core to connect/disconnect.
@@ -92,6 +76,10 @@ fun DashboardScreen(
     onOpenSettings: () -> Unit = {},
     /** Measures one node's direct TCP latency; supplied by :app. */
     onTestNode: suspend (Long) -> Unit = {},
+    /** Opens the editor for the current node; supplied by :app. */
+    onEditNode: (ProfileType, Long) -> Unit = { _, _ -> },
+    /** Posts the persistent-failure system notification; supplied by :app. */
+    onFailureNotice: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -141,8 +129,8 @@ fun DashboardScreen(
         }
     }
     val snackbar = remember { SnackbarHostState() }
-    // One-off feedback that is not a state change: the same Snackbar the
-    // notices use, raised from a tap rather than from the view model.
+    // Confirmation for a user action (copying an exit IP), never for a
+    // connection warning or failure.
     val scope = rememberCoroutineScope()
 
     // A switch to another node starts its probe immediately; the pill shows
@@ -162,9 +150,6 @@ fun DashboardScreen(
         val id = state.selectedNodeId ?: return@LaunchedEffect
         startNodeTest(id, auto = true)
     }
-    // The notice whose details are open, if any. Held here rather than in the
-    // view model: it is whether a dialog is showing, not what the app knows.
-    var details by remember { mutableStateOf<DashboardNotice?>(null) }
     // The node picker is a sheet over this page, not a trip to the Nodes tab:
     // switching is a light, in-place decision; managing is the tab's job.
     var pickerOpen by remember { mutableStateOf(false) }
@@ -174,15 +159,16 @@ fun DashboardScreen(
     val connected = state.connectionState == ConnectionState.CONNECTED ||
         state.connectionState == ConnectionState.WARNING
 
-    // A persistent notice is a condition that lasts until something changes —
-    // it gets the fixed slot. Everything else is a one-off confirmation and
-    // goes to a Snackbar, so it can never push the layout around.
+    // Persistent conditions leave the home page entirely: they go to a
+    // low-importance system notification that opens diagnostics, and their
+    // full reason stays in diagnostics/logs. No warning or failure notice is
+    // shown on the home page, in a Snackbar or in a slot.
     val notice = state.notice
     val noticeText = notice?.text()
     val persistent = notice?.isPersistent() == true
     LaunchedEffect(notice) {
-        if (noticeText != null && !persistent) {
-            snackbar.showSnackbar(noticeText, duration = SnackbarDuration.Short)
+        if (persistent && noticeText != null) {
+            onFailureNotice(noticeText)
         }
     }
 
@@ -223,9 +209,11 @@ fun DashboardScreen(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // The first screen is the whole page — on a phone.
         //
-        // The stack is ring, rates, context line, two cards, and the tiers
-        // below give it three sizes so a short window loses padding rather
-        // than content. But a television's content area is shorter than any
+        // The stack is ring, rates, three cards, and the tiers below give it
+        // three sizes so a short window loses padding rather than content.
+        // The home page is always clear of warning text: the ring-to-traffic
+        // and traffic-to-card gaps are a constant 20dp in every state. But a
+        // television's content area is shorter than any
         // phone's (540dp against a phone's ~650), and no tier can make a
         // 212dp button plus two cards fit in that: without a scroll the exit
         // card is simply cut off by the dock.
@@ -237,25 +225,10 @@ fun DashboardScreen(
         // threshold neither fit nor scrolled, and the bottom was unreachable.
         val metrics = homeMetricsFor(maxHeight)
         val scrollState = rememberScrollState()
-        val selectedProfile = state.pickerNodes
-            .firstOrNull { it.profile.id == state.selectedNodeId }
-            ?.profile
-        // One clock drives the exit freshness and the subscription/history
-        // relative times. It ticks only while the tunnel is up; a disconnected
-        // page has no live clock to advance.
+        // One clock drives the exit freshness and the history relative times.
+        // It ticks only while the tunnel is up; a disconnected page has no
+        // live clock to advance.
         val nowMs = rememberOneSecondNow(state.sessionStartedAt ?: 0L, connected)
-        // What the status slot says: a persistent condition, the diagnostics
-        // entry, or the unprotected prompt. The connected session duration is
-        // gone from the home page; the slot now costs no height when it has
-        // nothing to report, so traffic-to-node gap is 20dp. When a notice
-        // does appear the slot grows by its own content height and the three
-        // rows below move down by exactly that much (an accepted behaviour).
-        val showSlot = homeContextSlotVisible(
-            persistent = persistent,
-            hasNoticeText = noticeText != null,
-            secondary = face.secondary,
-            primary = face.primary,
-        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -289,27 +262,14 @@ fun DashboardScreen(
 
             CompactTrafficRow(
                 state = state,
-                modifier = Modifier.padding(top = StarveilSpacing.sm),
+                modifier = Modifier.padding(top = StarveilSpacing.homeTrafficGap),
             )
 
-            // The context line sits under the group it explains. It occupies
-            // height only when it has content; a failure that names a reason
-            // is tappable, and the line is the only place the kernel's own
-            // words appear. The connected session duration no longer lives
-            // here — it stays in the diagnostics/detail surfaces.
-            HomeContextSection(
-                show = showSlot,
-                persistent = persistent,
-                notice = notice,
-                noticeText = noticeText,
-                secondary = face.secondary,
-                primary = face.primary,
-                onDetails = { details = it },
-                onOpenDiagnostics = { runAction(PowerAction.OPEN_DIAGNOSTICS) },
-                onConnect = { runAction(PowerAction.CONNECT) },
-            )
+            // Net-space law: the gap between traffic and the first card is
+            // always 20dp, in every connection state, with nothing between.
+            Spacer(modifier = Modifier.height(StarveilSpacing.homeTrafficGap))
 
-            // The three equal rows: node, subscription, history pair.
+            // The three equal rows: node, subscription/source, history pair.
             // Each is 80dp, 8dp apart (256dp total); the same heights hold in
             // every state so the block never moves under the reader.
             NodeCard(
@@ -334,6 +294,8 @@ fun DashboardScreen(
 
             Spacer(modifier = Modifier.height(StarveilSpacing.homeRowGap))
 
+            val editNodeId = state.selectedNodeId
+            val editNodeType = state.selectedProtocol
             SubscriptionCard(
                 name = state.subscriptionName,
                 multipleSubscriptions = state.subscriptionCount > 1,
@@ -346,6 +308,12 @@ fun DashboardScreen(
                 updating = state.usageUpdating,
                 nowMs = nowMs,
                 onRefresh = viewModel::refreshSubscription,
+                protocol = editNodeType,
+                onEdit = if (editNodeId != null && editNodeType != null) {
+                    { onEditNode(editNodeType, editNodeId) }
+                } else {
+                    null
+                },
             )
 
             Spacer(modifier = Modifier.height(StarveilSpacing.homeRowGap))
@@ -368,10 +336,6 @@ fun DashboardScreen(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
-
-        details?.let { notice ->
-            FailureDetailsDialog(notice = notice, onDismiss = { details = null })
-        }
 
         if (pickerOpen) {
             NodePickerSheet(
@@ -405,134 +369,6 @@ fun DashboardScreen(
             )
         }
     }
-}
-
-/** The context slot is present only when it has something to say (R3). */
-internal fun homeContextSlotVisible(
-    persistent: Boolean,
-    hasNoticeText: Boolean,
-    secondary: PowerAction?,
-    primary: PowerAction,
-): Boolean = (persistent && hasNoticeText) ||
-    (!persistent && secondary == PowerAction.OPEN_DIAGNOSTICS) ||
-    primary == PowerAction.CONNECT
-
-/**
- * The context slot and the 20dp gap under it. The slot itself is collapsed
- * when it has no content, so the traffic row to node card gap stays 20dp;
- * a notice grows the slot by its own content height and pushes the cards
- * down by exactly that much.
- */
-@Composable
-internal fun HomeContextSection(
-    show: Boolean,
-    persistent: Boolean,
-    notice: DashboardNotice?,
-    noticeText: String?,
-    secondary: PowerAction?,
-    primary: PowerAction,
-    onDetails: (DashboardNotice) -> Unit,
-    onOpenDiagnostics: () -> Unit,
-    onConnect: () -> Unit,
-) {
-    if (show) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            when {
-                persistent && noticeText != null -> {
-                    val expandable = notice is DashboardNotice.KernelRefused
-                    Text(
-                        text = noticeText,
-                        style = StarveilType.label,
-                        color = when (notice) {
-                            DashboardNotice.KillSwitchBlocking,
-                            DashboardNotice.SiteLocksBlocking,
-                            -> StarveilColors.errText
-                            else -> StarveilColors.warn
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (expandable) {
-                            Modifier
-                                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable { onDetails(notice) }
-                                .padding(horizontal = StarveilSpacing.xs)
-                        } else {
-                            Modifier
-                        },
-                    )
-                }
-                !persistent && secondary == PowerAction.OPEN_DIAGNOSTICS -> {
-                    // The face's second way out, on the page rather than in a
-                    // menu: it is the entry the doctor exists for.
-                    StarveilTextAction(
-                        text = stringResource(R.string.dashboard_view_diagnostics),
-                        onClick = onOpenDiagnostics,
-                        horizontalPadding = StarveilSpacing.sm,
-                    )
-                }
-                primary == PowerAction.CONNECT -> {
-                    Text(
-                        text = stringResource(R.string.dashboard_status_unprotected),
-                        style = StarveilType.label,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(StarveilSpacing.xs))
-                            .clickable(role = Role.Button, onClick = onConnect)
-                            .padding(horizontal = StarveilSpacing.xs),
-                    )
-                }
-            }
-        }
-    }
-    Spacer(modifier = Modifier.height(StarveilSpacing.homeContextGap))
-}
-
-/**
- * The whole failure, and a way to keep it.
- *
- * One line in the context slot is enough to notice something went wrong; it is
- * not enough to act on, and the reason is the part a bug report needs. Copying
- * is the point of this dialog.
- */
-@Composable
-private fun FailureDetailsDialog(notice: DashboardNotice, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val text = notice.text()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dashboard_failure_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
-                Text(text, style = StarveilType.body)
-                Text(
-                    text = stringResource(R.string.dashboard_failure_hint),
-                    style = StarveilType.label,
-                    color = StarveilColors.ink2,
-                )
-            }
-        },
-        confirmButton = {
-            StarveilTextButton(
-                onClick = {
-                    val clipboard = context.getSystemService(ClipboardManager::class.java)
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("Starveil", text))
-                    onDismiss()
-                },
-            ) {
-                Text(stringResource(R.string.dashboard_failure_copy))
-            }
-        },
-        dismissButton = {
-            StarveilTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dashboard_failure_close))
-            }
-        },
-    )
 }
 
 /**
@@ -665,35 +501,8 @@ private fun PowerAction.actionDescRes(): Int = when (this) {
     PowerAction.OPEN_VPN_SETTINGS -> R.string.dashboard_action_desc_open_vpn_settings
 }
 
-internal data class RateParts(val value: String, val unit: String)
-
 internal fun formatRateParts(bytesPerSecond: Long): RateParts =
-    formatScaledParts(bytesPerSecond.toDouble(), RATE_UNITS)
-
-/**
- * [value] in the largest unit that keeps it readable, with the unit separate.
- *
- * The mantissa never exceeds four characters: the unit is chosen from the
- * **rounded** value, so 999.6 KB becomes 1.0 MB rather than "1000 KB". That is
- * what stops a long number from overlapping its neighbour in a 50% column.
- */
-internal fun formatScaledParts(value: Double, units: List<String>): RateParts {
-    var scaled = value
-    for (index in units.indices) {
-        val decimals = if (index <= 1) 0 else 1
-        val rounded = roundTo(scaled, decimals)
-        if (index == units.lastIndex || rounded < SCALE) {
-            val text = if (decimals == 0) {
-                rounded.toLong().toString()
-            } else {
-                String.format(Locale.US, "%.1f", rounded)
-            }
-            return RateParts(text, units[index])
-        }
-        scaled /= SCALE
-    }
-    return RateParts(value.toLong().toString(), units.first())
-}
+    com.justnpcx.starveil.core.ui.util.formatRateParts(bytesPerSecond)
 
 /**
  * The connection, as one card with two targets.
@@ -822,7 +631,8 @@ private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
 /**
  * A condition that lasts, as opposed to a one-off confirmation.
  *
- * Only these get the slot; everything else is a Snackbar.
+ * Only these post the low-importance failure notification; transient notices
+ * are not shown on the home page.
  */
 private fun DashboardNotice.isPersistent(): Boolean = when (this) {
     // Conditions that last until something changes. A refused start is one:
@@ -850,26 +660,8 @@ private fun DashboardNotice.isPersistent(): Boolean = when (this) {
     -> false
 }
 
-private val RATE_UNITS = listOf("B/s", "KB/s", "MB/s", "GB/s")
-private val BYTE_UNITS = listOf("B", "KB", "MB", "GB")
+internal fun formatRate(bytesPerSecond: Long): String =
+    com.justnpcx.starveil.core.ui.util.formatRate(bytesPerSecond)
 
-/** One kibibyte, the step between every pair of units above. */
-private const val SCALE = 1024.0
-
-/** [value] rounded to [decimals] places. */
-private fun roundTo(value: Double, decimals: Int): Double {
-    var factor = 1.0
-    repeat(decimals) { factor *= 10 }
-    return round(value * factor) / factor
-}
-
-/** A rate with its unit, for copy and for tests. */
-internal fun formatRate(bytesPerSecond: Long): String {
-    val parts = formatRateParts(bytesPerSecond)
-    return parts.value + " " + parts.unit
-}
-
-internal fun formatBytes(bytes: Long): String {
-    val parts = formatScaledParts(bytes.toDouble(), BYTE_UNITS)
-    return "${parts.value} ${parts.unit}"
-}
+internal fun formatBytes(bytes: Long): String =
+    com.justnpcx.starveil.core.ui.util.formatBytes(bytes)

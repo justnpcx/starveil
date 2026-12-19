@@ -22,9 +22,9 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
  * the 13dp list mark, the 30dp ring mark and the launcher icon are recognisably
  * one thing.
  *
- * [hollow] defaults to the idle grey, and the connection ring passes the
- * standby amber when it is disconnected — the star and the ring around it are
- * one object, so they take the same colour in that state.
+ * [hollow] defaults to the neutral outline grey, and the connection ring passes
+ * the standby amber when it is disconnected — the star and the ring around it
+ * are one object, so they take the same colour in that state.
  */
 @Composable
 fun StarveilStar(
@@ -32,7 +32,7 @@ fun StarveilStar(
     filled: Boolean = true,
     size: Dp = 30.dp,
     /** The outline's colour when [filled] is false. */
-    hollow: Color = StarveilColors.ringOff,
+    hollow: Color = StarveilColors.chipB,
 ) {
     val off = hollow
     Canvas(modifier = modifier.size(size)) {

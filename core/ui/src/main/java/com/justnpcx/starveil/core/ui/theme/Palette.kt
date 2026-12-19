@@ -81,16 +81,10 @@ data class StarveilPalette(
      * line.
      */
     val standby: Color,
-    /** The ring when nothing is connected. */
-    val ringOff: Color,
-    /** The quiet standby ring track: light warm grey, never amber. */
-    val ringTrack: Color,
     /** The standby power glyph: a light star-blue stroke. */
     val ringPower: Color,
     /** The core's 1dp neutral border in this mode. */
     val ringBorder: Color,
-    /** The core's outermost 1.5–2.5dp edge highlight band. */
-    val ringEdgeHighlight: Color,
     /** The core face material gradient, top to bottom. */
     val ringFaceTop: Color,
     val ringFaceMid: Color,
@@ -168,9 +162,6 @@ data class StarveilPalette(
     /** @deprecated Failure text is the failure colour; use [err]. */
     val errText: Color get() = err
 
-    /** @deprecated The idle ring is [ringOff]. */
-    val ringIdle: Color get() = ringOff
-
     /** A selected row's wash, now the selected fill. */
     val accentWash: Color get() = selBg
 
@@ -209,11 +200,8 @@ val LightPalette = StarveilPalette(
     ok = Color(0xFF137333),
     warn = Color(0xFFAC4D00),
     standby = Color(0xFFC46A04),
-    ringOff = Color(0xFFC4C7C5),
-    ringTrack = Color(0xFFE4DFD6),
     ringPower = Color(0xFF5B84D7),
     ringBorder = Color(0x8CBEAA96),
-    ringEdgeHighlight = Color(0xB8FFFFFF),
     ringFaceTop = Color(0xFFFFFEFA),
     ringFaceMid = Color(0xFFFDF8F1),
     ringFaceBottom = Color(0xFFF0E6D8),
@@ -259,11 +247,8 @@ val DarkPalette = StarveilPalette(
     // Measured 10.92:1 on bg / 9.71:1 on card, so the candidate stands.
     warn = Color(0xFFFFB59E),
     standby = Color(0xFFF2B544),
-    ringOff = Color(0xFF5F6368),
-    ringTrack = Color(0xFF3B3833),
     ringPower = Color(0xFF8AB4F8),
     ringBorder = Color(0x24FFF0DC),
-    ringEdgeHighlight = Color(0x30FFFFFF),
     ringFaceTop = Color(0xFF3A342E),
     ringFaceMid = Color(0xFF2B2621),
     ringFaceBottom = Color(0xFF1F1B17),
@@ -307,9 +292,7 @@ val PureBlackPalette = DarkPalette.copy(
     line = Color(0xFF2A2A2A),
     segBg = Color(0xFF171717),
     swOff = Color(0xFF242424),
-    ringTrack = Color(0xFF242424),
     ringBorder = Color(0x29FFFFFF),
-    ringEdgeHighlight = Color(0x2EFFFFFF),
     ringFaceTop = Color(0xFF232326),
     ringFaceMid = Color(0xFF141416),
     ringFaceBottom = Color(0xFF070708),

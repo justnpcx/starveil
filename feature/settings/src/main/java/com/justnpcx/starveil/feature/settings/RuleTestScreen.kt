@@ -53,6 +53,8 @@ import com.justnpcx.starveil.core.data.repository.NodeHealthRepository
 import com.justnpcx.starveil.core.data.repository.ProfileRepository
 import com.justnpcx.starveil.core.data.repository.RuleRepository
 import com.justnpcx.starveil.core.data.ruleset.MainlandRuleSetStore
+import com.justnpcx.starveil.core.kernel.KernelBridge
+import com.justnpcx.starveil.core.kernel.TrafficStats
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
 import com.justnpcx.starveil.core.kernel.config.DecisionReason
 import com.justnpcx.starveil.core.kernel.config.RouteEvaluator
@@ -81,6 +83,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.formatBytes
 import com.justnpcx.starveil.core.ui.util.readClipboardText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
@@ -204,6 +207,7 @@ class RuleTestViewModel @Inject constructor(
     private val tunnelControl: com.justnpcx.starveil.core.data.diagnostics.doctor.TunnelControl,
     private val pathVerification: com.justnpcx.starveil.core.data.diagnostics.probes.PathVerification,
     private val serviceChecker: com.justnpcx.starveil.core.data.diagnostics.services.ServiceChecker,
+    private val kernel: KernelBridge,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<RuleTestUiState>(RuleTestUiState.Loading)
@@ -262,6 +266,18 @@ class RuleTestViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = tunnelControl.isUp(),
+    )
+
+    /** The current session's cumulative bytes, carried over from the home page. */
+    val sessionTraffic: StateFlow<TrafficStats> = kotlinx.coroutines.flow.flow {
+        while (true) {
+            emit(runCatching { kernel.queryStats() }.getOrDefault(TrafficStats()))
+            delay(2_000)
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = TrafficStats(),
     )
 
     fun runServiceCheck() {
@@ -566,11 +582,14 @@ fun RuleTestScreen(
     val doctor by viewModel.doctor.collectAsStateWithLifecycle()
     val services by viewModel.services.collectAsStateWithLifecycle()
     val tunnelUp by viewModel.tunnelUp.collectAsStateWithLifecycle()
+    val sessionTraffic by viewModel.sessionTraffic.collectAsStateWithLifecycle()
     val chain by viewModel.chain.collectAsStateWithLifecycle()
     val hits by viewModel.ruleHitsState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var normalExpanded by remember { mutableStateOf(false) }
+    var failureCopied by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val lastFailure = com.justnpcx.starveil.core.kernel.KernelDiagnostics.lastFailureReason
 
     // A doctor that has to be asked is a doctor nobody runs. One check when
     // the page opens; the button re-runs it.
@@ -1031,6 +1050,71 @@ fun RuleTestScreen(
             )
         }
         DiagnosticsFootnote(stringResource(R.string.settings_dns_metrics_desc))
+
+        // ---- Session traffic + last kernel failure -------------------------
+        StarveilGroupHeader(
+            text = stringResource(R.string.diagnostics_session_title),
+            horizontalInset = StarveilSpacing.none,
+        )
+        StarveilCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = StarveilSpacing.cardInset,
+                        vertical = StarveilSpacing.md,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.diagnostics_session_traffic,
+                        formatBytes(sessionTraffic.downlinkBytes),
+                        formatBytes(sessionTraffic.uplinkBytes),
+                    ),
+                    style = StarveilType.tileMetaMono,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+        lastFailure?.let { reason ->
+            StarveilGroupHeader(
+                text = stringResource(R.string.diagnostics_last_failure_title),
+                horizontalInset = StarveilSpacing.none,
+            )
+            StarveilCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
+                    Text(
+                        text = reason,
+                        style = StarveilType.body,
+                        color = StarveilColors.ink,
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Text(
+                        text = stringResource(R.string.diagnostics_last_failure_hint),
+                        style = StarveilType.label,
+                        color = StarveilColors.ink2,
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    StarveilTextAction(
+                        text = stringResource(
+                            if (failureCopied) {
+                                R.string.diagnostics_last_failure_copied
+                            } else {
+                                R.string.diagnostics_last_failure_copy
+                            },
+                        ),
+                        onClick = {
+                            context.getSystemService(ClipboardManager::class.java)
+                                ?.setPrimaryClip(ClipData.newPlainText("Starveil", reason))
+                            failureCopied = true
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 

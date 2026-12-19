@@ -159,6 +159,12 @@
     <string name="settings_group_advanced">進階</string>
     <string name="settings_group_diagnostics">資料、安全與診斷</string>
     <string name="diagnostics_card_check_title">自檢</string>
+    <string name="diagnostics_session_title">本次工作階段</string>
+    <string name="diagnostics_session_traffic">↓ %1$s  /  ↑ %2$s</string>
+    <string name="diagnostics_last_failure_title">最近一次失敗</string>
+    <string name="diagnostics_last_failure_hint">可將原因複製到問題回報；核心已對敏感資訊去識別化。</string>
+    <string name="diagnostics_last_failure_copy">複製原因</string>
+    <string name="diagnostics_last_failure_copied">已複製</string>
     <string name="diagnostics_card_dns_title">DNS</string>
     <string name="diagnostics_exit_probe_failed">出口探測失敗：%1$s（%2$s）</string>
     <string name="settings_dns_metrics_title">DNS 取樣</string>

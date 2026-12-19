@@ -43,7 +43,7 @@
 | `selBg` / `selInk` | `#DCE7FB` / `#0B57D0` | 选中填充 / 选中文字 |
 | `segBg` | `#ECE7E0` | 分段控件底 |
 | `err` / `ok` / `warn` | `#B3261E` / `#137333` / `#AC4D00` | 失败 / 健康 / 告警 |
-| `standby` / `ringOff` | `#C46A04` / `#C4C7C5` | 待机环 / 未连环节 |
+| `standby` / `ringBorder` | `#C46A04` / `#8CBEAA96` | 待机环 / 圆环 1dp 边 |
 | `shadowTint` / `scrim` | `#201D19` | 所有阴影与遮罩 |
 
 ### 深色
@@ -56,7 +56,7 @@
 | `selBg` / `selInk` | `#14324F` / `#C2E7FF` |
 | `segBg` | `#262421` |
 | `err` / `ok` / `warn` | `#F2B8B5` / `#81C995` / `#FFB59E` |
-| `standby` / `ringOff` | `#F2B544` / `#5F6368` |
+| `standby` / `ringBorder` | `#F2B544` / `#24FFF0DC` |
 | `shadowTint` / `scrim` | `#201D19` |
 
 **品牌渐变** `#4285F4 → #7C6CF0（55%）→ #E85D9E` 只用于两处：连接圆环、品牌星。任何按钮、卡片、选中态都不得使用。

@@ -71,4 +71,17 @@ class LayoutTokensTest {
         assertTrue("reading width $width is too narrow", width >= 600f)
         assertTrue("reading width $width is too wide", width <= 720f)
     }
+
+    @Test
+    fun `home six-line and traffic tokens are the table`() {
+        assertEquals(20f, StarveilSpacing.homeTrafficGap.value)
+        assertEquals(48f, StarveilSpacing.homeTrafficGroupGap.value)
+        assertEquals(12f, StarveilSpacing.homeIconTextGap.value)
+        assertEquals(114f, StarveilSpacing.homeSubTrailingWidth.value)
+        assertEquals(15f, StarveilType.trafficNumber.fontSize.value)
+        assertEquals(24f, StarveilType.trafficNumber.lineHeight.value)
+        assertEquals("tnum", StarveilType.trafficNumber.fontFeatureSettings)
+        assertEquals(12.5f, StarveilType.trafficUnit.fontSize.value)
+        assertEquals(24f, StarveilType.trafficUnit.lineHeight.value)
+    }
 }

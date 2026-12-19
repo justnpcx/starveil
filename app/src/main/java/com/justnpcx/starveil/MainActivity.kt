@@ -30,6 +30,7 @@ import com.justnpcx.starveil.core.probe.LeakCheckRunner
 import com.justnpcx.starveil.core.probe.NodeHealthSampler
 import com.justnpcx.starveil.core.probe.NodeLatencyTester
 import com.justnpcx.starveil.deeplink.DeepLinkInbox
+import com.justnpcx.starveil.notification.FailureNotifications
 import com.justnpcx.starveil.ui.StarveilNavHost
 import com.justnpcx.starveil.ui.StarveilShell
 import com.justnpcx.starveil.ui.WelcomeScreen
@@ -37,6 +38,7 @@ import com.justnpcx.starveil.core.ui.snackbar.UndoSnackbarHost
 import com.justnpcx.starveil.ui.AppUndoBus
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -78,6 +80,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var deepLinks: DeepLinkInbox
 
+    /** A failure notification tap asked for the diagnostics page. */
+    private val openDiagnosticsRequest = MutableStateFlow(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -88,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         // being imported twice, but not re-offering it here keeps the intent
         // from being re-read at all.
         if (savedInstanceState == null) offerDeepLink(intent)
+        consumeDiagnosticsIntent(intent)
 
         // Sampling stops when the app is not visible and resumes when it is.
         // The sampler loops until its coroutine is cancelled, so there is no
@@ -131,6 +137,7 @@ class MainActivity : AppCompatActivity() {
             val navController = rememberNavController()
             val snackbarHostState = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
+            val openDiagnostics by openDiagnosticsRequest.collectAsStateWithLifecycle()
             StarveilTheme(darkTheme = dark, pureBlack = pureBlack) {
                 if (!welcomeSeen) {
                     WelcomeScreen(onStart = {
@@ -153,6 +160,8 @@ class MainActivity : AppCompatActivity() {
                             latencyTester = latencyTester,
                             leakCheckRunner = leakCheckRunner,
                             deepLinks = deepLinks,
+                            openDiagnostics = openDiagnostics,
+                            onOpenDiagnosticsHandled = { openDiagnosticsRequest.value = false },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -174,6 +183,14 @@ class MainActivity : AppCompatActivity() {
         // than the launch intent from before the tap.
         setIntent(intent)
         offerDeepLink(intent)
+        consumeDiagnosticsIntent(intent)
+    }
+
+    private fun consumeDiagnosticsIntent(intent: Intent?) {
+        if (intent?.action == FailureNotifications.ACTION_OPEN_DIAGNOSTICS) {
+            openDiagnosticsRequest.value = true
+            intent.action = null
+        }
     }
 
     /**

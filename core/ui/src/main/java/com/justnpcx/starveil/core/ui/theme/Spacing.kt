@@ -226,8 +226,17 @@ object StarveilSpacing {
     val homeRingSize = 36.dp
     val homeRingStroke = 4.5.dp
     val homeRingIcon = 18.dp
-    /** The gap between the traffic row and the node card: 20dp when the slot is empty. */
-    val homeContextGap = 20.dp
+    /**
+     * The gap on both sides of the traffic row: ring → traffic 20dp and
+     * traffic → node card 20dp. Constant in every connection state.
+     */
+    val homeTrafficGap = 20.dp
+    /** The gap between the two traffic rate groups: 48dp. */
+    val homeTrafficGroupGap = 48.dp
+    /** The icon-to-text gap on the home rows (node, history, subscription rings): 12dp. */
+    val homeIconTextGap = 12.dp
+    /** The subscription header's trailing slot (update time / local config): 114dp. */
+    val homeSubTrailingWidth = 114.dp
     /** A history card's fixed latency pill: 52dp (the node card keeps 56dp). */
     val historyPillWidth = 52.dp
     /** The small dot column before the exit line: fixed 8dp. */
