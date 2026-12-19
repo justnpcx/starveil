@@ -573,8 +573,8 @@ internal fun SubscriptionCard(
                 ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Header: title at x=14, update text pinned at x=178 (114dp slot),
-            // refresh box right-aligned at x=314.
+            // Header: title at x=14, update text pinned at x=178 (110dp slot),
+            // 8dp gap to the refresh slot, box right-aligned at x=314.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -610,7 +610,7 @@ internal fun SubscriptionCard(
                         .width(StarveilSpacing.homeSubTrailingWidth)
                         .tileLineHeight(StarveilType.tileMeta),
                 )
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 RefreshButton(
                     enabled = refreshable && !refreshing,
                     refreshing = refreshing,
@@ -740,7 +740,7 @@ private fun NodeSourceCard(
                         .width(StarveilSpacing.homeSubTrailingWidth)
                         .tileLineHeight(StarveilType.tileMeta),
                 )
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 if (onEdit != null) {
                     EditButton(onEdit = onEdit)
                 } else {

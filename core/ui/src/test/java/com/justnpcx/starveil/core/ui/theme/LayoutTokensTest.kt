@@ -77,7 +77,7 @@ class LayoutTokensTest {
         assertEquals(20f, StarveilSpacing.homeTrafficGap.value)
         assertEquals(48f, StarveilSpacing.homeTrafficGroupGap.value)
         assertEquals(12f, StarveilSpacing.homeIconTextGap.value)
-        assertEquals(114f, StarveilSpacing.homeSubTrailingWidth.value)
+        assertEquals(110f, StarveilSpacing.homeSubTrailingWidth.value)
         assertEquals(15f, StarveilType.trafficNumber.fontSize.value)
         assertEquals(24f, StarveilType.trafficNumber.lineHeight.value)
         assertEquals("tnum", StarveilType.trafficNumber.fontFeatureSettings)

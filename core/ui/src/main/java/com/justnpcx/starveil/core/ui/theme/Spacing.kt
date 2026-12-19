@@ -235,8 +235,12 @@ object StarveilSpacing {
     val homeTrafficGroupGap = 48.dp
     /** The icon-to-text gap on the home rows (node, history, subscription rings): 12dp. */
     val homeIconTextGap = 12.dp
-    /** The subscription header's trailing slot (update time / local config): 114dp. */
-    val homeSubTrailingWidth = 114.dp
+    /**
+     * The subscription header's trailing text slot (update time / local
+     * config): 110dp, leaving 8dp to the refresh/edit button slot (right edge
+     * stays at x=314, update text left edge at x=178).
+     */
+    val homeSubTrailingWidth = 110.dp
     /** A history card's fixed latency pill: 52dp (the node card keeps 56dp). */
     val historyPillWidth = 52.dp
     /** The small dot column before the exit line: fixed 8dp. */
