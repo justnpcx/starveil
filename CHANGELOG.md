@@ -8,6 +8,96 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed — R round: home icon weight and same-kind sweep
+
+- **Home icon fills.** Node and history icon circles are 36dp: the flag emoji
+  is drawn from 30sp and clipped to fill the circle, with a 1dp `line` border
+  on an `accentSoft` bed. Without a flag the circle shows the protocol short
+  name (Bold `ink`); with neither it shows the 20dp Nodes glyph (`ink2`).
+  Subscription icon circles no longer use a filled bed (replaced by the R8
+  ring); the refresh button is transparent; the thin progress bar is removed.
+  `chipB` is no longer used as a solid fill anywhere (audited: only outline,
+  border and drag-handle uses remain).
+- **Refresh button.** Transparent in all states with a 16dp `ink2` icon; while
+  refreshing a same-size `ink2` spinner; disabled state at 35% icon alpha.
+  Touch target is 40dp, centred on and overflowing the 18dp header, keeping
+  the 18dp header and 80dp card height. Press feedback is an `accentSoft`
+  circular tint inside the 40dp box (ripple retained).
+- **Session duration removed.** Only the connected-duration branch is removed
+  from the home context slot; failure notice, diagnostics entry and
+  unprotected prompt remain. The slot now occupies height only when it has
+  content: collapsed in the connected state without a notice (traffic-to-node
+  gap 20dp), expanded by its content height when a notice/entry/prompt shows.
+  `formatSessionDuration` is kept for tests/future diagnostics; dead
+  `HomeMetrics` fields are trimmed to `topGap` / `bottomGap`.
+- **Latency bands.** Global `latencyGrade` thresholds widened: reliable
+  ≤350ms GOOD (green) / 351–900ms FAIR (amber) / >900ms POOR (red);
+  unreliable ≤350ms FAIR / >350ms POOR, never green. Timeout/failure state is
+  unified to `segBg` bed + `err` text on all four surfaces (home node pill,
+  history pill, nodes page, switch sheet), keeping the "untested" vs "timeout"
+  wording distinction. `LatencyTone` mapping and selected state are unchanged;
+  confirmed no non-UI callers (health score / auto-pick) depend on the bands.
+- **History subline.** Compact relative time (`14m ago`, `2h ago`,
+  `Yesterday`, `3d ago`; minutes omit the word "minutes"). History pill is
+  fixed at 52dp, node card pill at 56dp. All three states avoid truncation:
+  `WG · 14m ago` complete; subscription-name fallback `Protocol · name` with
+  the name middle-ellipsized keeping its tail and protocol/separator intact;
+  at fontScale 1.3 protocol + time take priority and the name is ellipsized
+  first.
+- **Two-line blocks and 36dp circles.** Every block keeps two text lines:
+  node (name / exit subline), subscription (header / value halves), history
+  (icon + name / subline + pill). All icon circles are 36dp (node 44→36,
+  history 28→36, subscription 36 unchanged); Spacing converges on
+  `homeIcon = 36.dp` with aliases. Node name 17.5sp/22, exit subline 12.5sp/17,
+  6dp gap, 45dp text block centred, pill 56dp vertically centred across both
+  lines; history name 15sp/20, subline 11.5sp/16, 4dp gap, pill 52dp at the
+  subline's right end. Rows stay 80dp high / 8dp apart / 256dp total.
+- **Subscription title.** The header left is fixed to "Subscription usage";
+  the right keeps the update time and refresh button. Bare hostnames never
+  appear on home. With multiple subscriptions it shows the user's custom name,
+  else the provider name, else "Subscription usage"; hostnames stay in the
+  subscription detail/edit screens. Strings synced across all three locales.
+- **Subscription anchors (plan D).** Both halves use a 36dp ring with a 4.5dp
+  stroke and brand gradient `#4A63E0→#7B4FD0→#C04FA8` on a transparent bed;
+  inside is an 18dp `accent` glyph (traffic = wave, expiry = calendar, no
+  clock with its own circle). The ∞ glyph and `InfinityGlyph` are deleted;
+  unlimited main values are 15sp Bold ("Unlimited traffic" / "No expiry"),
+  with ring and text grouped and centred in the half. The ring encodes data:
+  full ring = unlimited; finite quota arc = remaining / total; expiry arc =
+  days left / total days, only when the denominator is known, otherwise full
+  ring (never a fake ratio); arcs start at 12 o'clock clockwise with round
+  caps on a same-width `segBg` track. Finite main values are "86 GB left" /
+  "128 days left" 15sp Bold plus the existing subline; the thin progress bar
+  is removed. No-quota headers show today's usage plus next refresh with a
+  full ring. Expiry tri-state semantics are unchanged ("not provided" stays a
+  full ring).
+- **Same-kind sweep.** `ProfilesScreen.GroupKindBadge` switches from a `chipB`
+  solid fill to `accentSoft` + `ink2` text (subscription selected state
+  unchanged); `ProfilesScreen.SmallAction` becomes transparent without a
+  border, keeping the 48dp touch target and adding a light pressed tint;
+  `StarveilAutoRow` unifies its icon circle to 36dp, transparent when selected
+  and `accentSoft` when not. Explicitly untouched: chip/pill `chipB` outlines,
+  status/radio dots, semantic tint beds, `segBg` tracks and label beds,
+  QrScanner scrim buttons, AddPanel drag handle, selected-state fills.
+
+### Tests
+
+- Added `HomeRGoldenTest` (34 scenes: light/dark/pure-black, fontScale 1.3,
+  no-flag, latency bands, subscription tri-state, refresh disabled/spinning/
+  pressed, notice-state slot shift, history states, context states),
+  `PickerRGoldenTest` and `ProfilesRGoldenTest`.
+- Updated `LatencyGradeTest`, `DashboardViewModelTest`, `HomeBentoTest` and
+  `NodeTileGoldenTest`; new golden baselines live in
+  `docs/ui-baselines/r-round/{home,picker,profiles}/` (old `q-round/` kept) and
+  `docs/ui-baselines/node-tile.png` was re-recorded.
+- Verified locally with `testDebugUnitTest`, `checkTranslations` (10 modules,
+  1102 strings), `uiTokenCheck`, `lintDebug` and `leak-scan.sh`.
+
+### Verification
+
+- CI `build` green on commit `e79e1951` (run 50465148032).
+- Not merged or released; `Palette.kt` untouched.
+
 ## [1.0.4] — 2026-12-19
 
 ### Changed — Q round: home, subscriptions, WireGuard, editor
