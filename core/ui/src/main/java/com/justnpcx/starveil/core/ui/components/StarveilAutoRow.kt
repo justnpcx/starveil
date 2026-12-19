@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,7 @@ fun StarveilAutoRow(
     subtitle: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
+    /** Kept at 36dp on both callers: the one icon size on every Auto row. */
     iconSize: Dp = 36.dp,
     badgeSize: Dp = 20.dp,
 ) {
@@ -47,11 +49,14 @@ fun StarveilAutoRow(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // No solid card bed: an unselected Auto row gets the soft accent
+        // circle, while a selected row already sits on accentSoft and the
+        // circle stays transparent so the two beds do not stack.
         Box(
             modifier = Modifier
                 .size(iconSize)
                 .clip(CircleShape)
-                .background(StarveilColors.card),
+                .background(if (selected) Color.Transparent else StarveilColors.accentSoft),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

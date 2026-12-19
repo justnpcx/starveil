@@ -199,26 +199,37 @@ object StarveilSpacing {
     val homeRowHeight = 80.dp
     /** The gap between the three home rows: 8dp (ring/traffic untouched). */
     val homeRowGap = sm
+    /**
+     * The one icon circle on the home rows: 36dp for the node flag, the
+     * history flag and the two subscription rings alike (R6).
+     */
+    val homeIcon = 36.dp
     /** The current-node card's icon circle. */
-    val homeNodeIcon = 44.dp
-    /** The subscription card's two dimension icons. */
-    val homeSubIcon = 36.dp
+    val homeNodeIcon = homeIcon
+    /** The subscription card's two dimension rings. */
+    val homeSubIcon = homeIcon
     /** A history card's icon circle. */
-    val homeHistoryIcon = 28.dp
+    val homeHistoryIcon = homeIcon
     /** The subscription card's header line: 18dp. */
     val homeSubHeader = 18.dp
     /** The subscription card's lower dimension area: 38dp. */
     val homeSubLower = 38.dp
-    /** One value row in a subscription dimension: 23dp (baseline-aligned). */
-    val homeSubValueRow = 23.dp
-    /** The refresh button's fixed square, never compressed by the name. */
-    val homeRefreshSize = 20.dp
-    /** The infinity ink box: 22dp x 13dp, stroke 2.25dp, round caps. */
-    val homeInfinityWidth = 22.dp
-    val homeInfinityHeight = 13.dp
-    val homeInfinityStroke = 2.25.dp
-    /** The thin remaining-quota bar under the value row (does not grow the card). */
-    val homeProgressHeight = 3.dp
+    /** The 6dp gap between the node name and its exit subline. */
+    val homeNodeTextGap = 6.dp
+    /** The refresh button's 40dp touch target (overflows the 18dp header row). */
+    val homeRefreshTouch = 40.dp
+    /** The refresh glyph inside that target: 16dp. */
+    val homeRefreshGlyph = 16.dp
+    /** The empty node circle's Nodes glyph: 20dp. */
+    val homeNodeEmptyGlyph = 20.dp
+    /** The subscription ring: 36dp diameter, 4.5dp stroke, 18dp icon. */
+    val homeRingSize = 36.dp
+    val homeRingStroke = 4.5.dp
+    val homeRingIcon = 18.dp
+    /** The gap between the traffic row and the node card: 20dp when the slot is empty. */
+    val homeContextGap = 20.dp
+    /** A history card's fixed latency pill: 52dp (the node card keeps 56dp). */
+    val historyPillWidth = 52.dp
     /** The small dot column before the exit line: fixed 8dp. */
     val homeDotSize = 8.dp
 }

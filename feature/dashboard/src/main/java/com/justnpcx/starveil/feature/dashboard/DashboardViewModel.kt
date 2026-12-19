@@ -158,6 +158,10 @@ data class DashboardUiState(
     val subscriptionGroupId: Long? = null,
     /** That group's name, shown on the subscription card. Null = manual node. */
     val subscriptionName: String? = null,
+    /** How many subscription groups exist; only more than one may show a name. */
+    val subscriptionCount: Int = 0,
+    /** True when the group name is just the subscription URL's host (a bare domain). */
+    val subscriptionNameIsHost: Boolean = false,
     /** Whether the group has a subscription URL and can be refreshed. */
     val subscriptionRefreshable: Boolean = false,
     /** Last successful refresh of that group (per-group stamp), null = never. */
@@ -914,10 +918,17 @@ class DashboardViewModel @Inject constructor(
                 val group = allGroups.firstOrNull {
                     it.id == groupId && it.region == null && !it.subscriptionUrl.isNullOrBlank()
                 }
+                val subscriptionGroups = allGroups.filter {
+                    it.region == null && !it.subscriptionUrl.isNullOrBlank()
+                }
                 SubscriptionMeta(
                     protocol = node?.type,
                     groupId = group?.id,
                     name = group?.name,
+                    nameIsHost = group?.let {
+                        subscriptionNameIsHost(it.name, it.subscriptionUrl)
+                    } ?: false,
+                    count = subscriptionGroups.size,
                     url = group?.subscriptionUrl?.takeIf { it.isNotBlank() },
                     refreshedAt = group?.let { refreshed[it.id] },
                 )
@@ -930,6 +941,8 @@ class DashboardViewModel @Inject constructor(
                         selectedProtocol = meta.protocol,
                         subscriptionGroupId = meta.groupId,
                         subscriptionName = meta.name,
+                        subscriptionCount = meta.count,
+                        subscriptionNameIsHost = meta.nameIsHost,
                         subscriptionRefreshable = meta.url != null,
                         subscriptionRefreshedAt = meta.refreshedAt,
                     )
@@ -959,6 +972,8 @@ class DashboardViewModel @Inject constructor(
         val protocol: com.justnpcx.starveil.core.model.ProfileType?,
         val groupId: Long?,
         val name: String?,
+        val nameIsHost: Boolean,
+        val count: Int,
         val url: String?,
         val refreshedAt: Long?,
     )
@@ -1649,3 +1664,16 @@ internal fun smoothRtt(previous: Long?, sample: Long): Long =
     } else {
         Math.round(EXIT_EMA_ALPHA * sample + (1 - EXIT_EMA_ALPHA) * previous)
     }
+
+/** Domain-looking subscription names are never shown on the home card. */
+private val SUBSCRIPTION_HOST_LIKE =
+    Regex("""^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$""")
+
+internal fun subscriptionNameIsHost(name: String, url: String?): Boolean {
+    val trimmed = name.trim()
+    if (trimmed.isEmpty()) return true
+    val host = url?.let { runCatching { java.net.URI(it).host }.getOrNull() }?.takeIf { it.isNotBlank() }
+    if (host != null && trimmed.equals(host, ignoreCase = true)) return true
+    if (trimmed.contains(':')) return true
+    return SUBSCRIPTION_HOST_LIKE.matches(trimmed)
+}

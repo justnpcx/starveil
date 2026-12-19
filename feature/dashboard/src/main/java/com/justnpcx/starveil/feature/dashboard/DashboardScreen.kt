@@ -240,19 +240,22 @@ fun DashboardScreen(
         val selectedProfile = state.pickerNodes
             .firstOrNull { it.profile.id == state.selectedNodeId }
             ?.profile
-        // One clock drives the session duration and the exit freshness. It
-        // ticks only while the tunnel is up; a disconnected page has no live
-        // clock to advance.
+        // One clock drives the exit freshness and the subscription/history
+        // relative times. It ticks only while the tunnel is up; a disconnected
+        // page has no live clock to advance.
         val nowMs = rememberOneSecondNow(state.sessionStartedAt ?: 0L, connected)
-        // What the status slot says: a persistent condition, and nothing else.
-        // The first-connect hint that used to live here was a second copy of
-        // the ring's own "Tap to connect", 24dp below it — the ring already
-        // carries the instruction, so the slot now costs nothing until there
-        // is something to report.
-        // Fixed, not collapsed: a notice that appears must not push the two
-        // cards below it down. The slot is empty most of the time, and that
-        // is the price of a page that never moves under the reader.
-        val slotHeight = metrics.contextSlot
+        // What the status slot says: a persistent condition, the diagnostics
+        // entry, or the unprotected prompt. The connected session duration is
+        // gone from the home page; the slot now costs no height when it has
+        // nothing to report, so traffic-to-node gap is 20dp. When a notice
+        // does appear the slot grows by its own content height and the three
+        // rows below move down by exactly that much (an accepted behaviour).
+        val showSlot = homeContextSlotVisible(
+            persistent = persistent,
+            hasNoticeText = noticeText != null,
+            secondary = face.secondary,
+            primary = face.primary,
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -289,85 +292,22 @@ fun DashboardScreen(
                 modifier = Modifier.padding(top = StarveilSpacing.sm),
             )
 
-            // The context line sits under the group it explains, in a fixed
-            // slot, so a state change cannot move anything below it. A failure
-            // that names a reason is tappable: the slot shows one line, and the
-            // line is the only place the kernel's own words appear.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(slotHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                when {
-                    persistent && noticeText != null -> {
-                        val expandable = notice is DashboardNotice.KernelRefused
-                        Text(
-                            text = noticeText,
-                            style = StarveilType.label,
-                            color = when (notice) {
-                                DashboardNotice.KillSwitchBlocking,
-                                DashboardNotice.SiteLocksBlocking,
-                                -> StarveilColors.errText
-                                else -> StarveilColors.warn
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = if (expandable) {
-                                Modifier
-                                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                    .clickable { details = notice }
-                                    .padding(horizontal = StarveilSpacing.xs)
-                            } else {
-                                Modifier
-                            },
-                        )
-                    }
-                    !persistent && face.secondary == PowerAction.OPEN_DIAGNOSTICS -> {
-                        // The face's second way out, on the page rather than in a
-                        // menu: it is the entry the doctor exists for.
-                        StarveilTextAction(
-                            text = stringResource(R.string.dashboard_view_diagnostics),
-                            onClick = { runAction(PowerAction.OPEN_DIAGNOSTICS) },
-                            horizontalPadding = StarveilSpacing.sm,
-                        )
-                    }
-                    connected -> {
-                        val elapsed = state.sessionStartedAt
-                            ?.let { (nowMs - it).coerceAtLeast(0L) }
-                            ?: 0L
-                        Text(
-                            text = annotateDigits(
-                                stringResource(
-                                    R.string.dashboard_status_connected,
-                                    formatSessionDuration(elapsed),
-                                ),
-                            ),
-                            style = StarveilType.label,
-                            color = StarveilColors.ink2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    face.primary == PowerAction.CONNECT -> {
-                        Text(
-                            text = stringResource(R.string.dashboard_status_unprotected),
-                            style = StarveilType.label,
-                            color = StarveilColors.ink2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                .clickable(role = Role.Button) {
-                                    runAction(PowerAction.CONNECT)
-                                }
-                                .padding(horizontal = StarveilSpacing.xs),
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+            // The context line sits under the group it explains. It occupies
+            // height only when it has content; a failure that names a reason
+            // is tappable, and the line is the only place the kernel's own
+            // words appear. The connected session duration no longer lives
+            // here — it stays in the diagnostics/detail surfaces.
+            HomeContextSection(
+                show = showSlot,
+                persistent = persistent,
+                notice = notice,
+                noticeText = noticeText,
+                secondary = face.secondary,
+                primary = face.primary,
+                onDetails = { details = it },
+                onOpenDiagnostics = { runAction(PowerAction.OPEN_DIAGNOSTICS) },
+                onConnect = { runAction(PowerAction.CONNECT) },
+            )
 
             // The three equal rows: node, subscription, history pair.
             // Each is 80dp, 8dp apart (256dp total); the same heights hold in
@@ -396,6 +336,8 @@ fun DashboardScreen(
 
             SubscriptionCard(
                 name = state.subscriptionName,
+                multipleSubscriptions = state.subscriptionCount > 1,
+                nameIsHost = state.subscriptionNameIsHost,
                 refreshable = state.subscriptionRefreshable,
                 refreshedAt = state.subscriptionRefreshedAt,
                 refreshing = state.subscriptionRefreshing,
@@ -463,6 +405,91 @@ fun DashboardScreen(
             )
         }
     }
+}
+
+/** The context slot is present only when it has something to say (R3). */
+internal fun homeContextSlotVisible(
+    persistent: Boolean,
+    hasNoticeText: Boolean,
+    secondary: PowerAction?,
+    primary: PowerAction,
+): Boolean = (persistent && hasNoticeText) ||
+    (!persistent && secondary == PowerAction.OPEN_DIAGNOSTICS) ||
+    primary == PowerAction.CONNECT
+
+/**
+ * The context slot and the 20dp gap under it. The slot itself is collapsed
+ * when it has no content, so the traffic row to node card gap stays 20dp;
+ * a notice grows the slot by its own content height and pushes the cards
+ * down by exactly that much.
+ */
+@Composable
+internal fun HomeContextSection(
+    show: Boolean,
+    persistent: Boolean,
+    notice: DashboardNotice?,
+    noticeText: String?,
+    secondary: PowerAction?,
+    primary: PowerAction,
+    onDetails: (DashboardNotice) -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onConnect: () -> Unit,
+) {
+    if (show) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                persistent && noticeText != null -> {
+                    val expandable = notice is DashboardNotice.KernelRefused
+                    Text(
+                        text = noticeText,
+                        style = StarveilType.label,
+                        color = when (notice) {
+                            DashboardNotice.KillSwitchBlocking,
+                            DashboardNotice.SiteLocksBlocking,
+                            -> StarveilColors.errText
+                            else -> StarveilColors.warn
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (expandable) {
+                            Modifier
+                                .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                .clickable { onDetails(notice) }
+                                .padding(horizontal = StarveilSpacing.xs)
+                        } else {
+                            Modifier
+                        },
+                    )
+                }
+                !persistent && secondary == PowerAction.OPEN_DIAGNOSTICS -> {
+                    // The face's second way out, on the page rather than in a
+                    // menu: it is the entry the doctor exists for.
+                    StarveilTextAction(
+                        text = stringResource(R.string.dashboard_view_diagnostics),
+                        onClick = onOpenDiagnostics,
+                        horizontalPadding = StarveilSpacing.sm,
+                    )
+                }
+                primary == PowerAction.CONNECT -> {
+                    Text(
+                        text = stringResource(R.string.dashboard_status_unprotected),
+                        style = StarveilType.label,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(StarveilSpacing.xs))
+                            .clickable(role = Role.Button, onClick = onConnect)
+                            .padding(horizontal = StarveilSpacing.xs),
+                    )
+                }
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(StarveilSpacing.homeContextGap))
 }
 
 /**
@@ -773,66 +800,24 @@ private enum class HomeTier { STANDARD, COMPACT, SHORT }
 
 private data class HomeMetrics(
     val topGap: Dp,
-    val telemetry: Dp,
-    /** The status slot's height when it has something to say. */
-    val contextSlot: Dp,
-    /** The gap between the traffic block and the connection card: the largest. */
-    val cardGap: Dp,
-    /** The gap between the connection card and the recent card. */
-    val sectionGap: Dp,
-    val cardPadding: Dp,
     /** Air under the last card, before the navigation bar. */
     val bottomGap: Dp,
-    /** Vertical padding of a row inside either card. */
-    val rowPadding: Dp,
-    /** The recent rows' floor, so a row stays a touch target. */
-    val recentRowMin: Dp,
-    /**
-     * Whether an empty status slot collapses to nothing.
-     *
-     * True below the standard tier: the slot exists so a notice cannot move
-     * the ring, and on a screen short of height a 24dp hole with nothing in it
-     * is height spent on nothing.
-     */
 )
 
 private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
     contentHeight >= 640.dp -> HomeMetrics(
         topGap = StarveilSpacing.md,
-        telemetry = 84.dp,
-        contextSlot = CONTEXT_SLOT_HEIGHT,
-        cardGap = 20.dp,
-        sectionGap = StarveilSpacing.md,
-        cardPadding = StarveilSpacing.lg,
         bottomGap = StarveilSpacing.md,
-        rowPadding = 10.dp,
-        recentRowMin = 40.dp,
     )
     contentHeight >= 560.dp -> HomeMetrics(
         topGap = StarveilSpacing.sm,
-        telemetry = 80.dp,
-        contextSlot = 20.dp,
-        cardGap = 20.dp,
-        sectionGap = StarveilSpacing.md,
-        cardPadding = StarveilSpacing.lg,
         bottomGap = StarveilSpacing.sm,
-        rowPadding = StarveilSpacing.sm,
-        recentRowMin = 36.dp,
     )
     else -> HomeMetrics(
         topGap = StarveilSpacing.xs,
-        telemetry = 76.dp,
-        contextSlot = 20.dp,
-        cardGap = StarveilSpacing.md,
-        sectionGap = StarveilSpacing.xs,
-        cardPadding = StarveilSpacing.md,
         bottomGap = StarveilSpacing.xs,
-        rowPadding = 6.dp,
-        recentRowMin = 34.dp,
     )
 }
-
-private val CONTEXT_SLOT_HEIGHT = 24.dp
 
 /**
  * A condition that lasts, as opposed to a one-off confirmation.

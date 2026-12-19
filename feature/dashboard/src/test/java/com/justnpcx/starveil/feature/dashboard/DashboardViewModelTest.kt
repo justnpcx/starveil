@@ -1032,6 +1032,55 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `subscription count and host-like name feed the multi-subscription title`() = runBlocking {
+        val node = profile(ONE, "one").copy(groupId = SUB)
+        val hostNamed = ProxyGroup(
+            id = SUB,
+            name = "api.example.com",
+            mode = GroupMode.MANUAL,
+            profileIds = listOf(ONE),
+            subscriptionUrl = "https://api.example.com/sub",
+        )
+        val second = ProxyGroup(
+            id = 999L,
+            name = "Second Sub",
+            mode = GroupMode.MANUAL,
+            profileIds = emptyList(),
+            subscriptionUrl = "https://second.example.com/sub",
+        )
+        val preferences = FakePreferences(ONE)
+        val viewModel = viewModel(
+            preferences,
+            RecordingKernel(),
+            groups = FakeGroups(listOf(hostNamed, second)),
+            nodes = listOf(node, profile(TWO, "two")),
+        )
+        yield()
+
+        val state = viewModel.uiState.value
+        assertEquals(2, state.subscriptionCount)
+        assertEquals("api.example.com", state.subscriptionName)
+        assertTrue(state.subscriptionNameIsHost)
+
+        val named = ProxyGroup(
+            id = SUB,
+            name = "工作订阅",
+            mode = GroupMode.MANUAL,
+            profileIds = listOf(ONE),
+            subscriptionUrl = "https://api.example.com/sub",
+        )
+        val namedVm = viewModel(
+            FakePreferences(ONE),
+            RecordingKernel(),
+            groups = FakeGroups(listOf(named, second)),
+            nodes = listOf(node, profile(TWO, "two")),
+        )
+        yield()
+        assertEquals(2, namedVm.uiState.value.subscriptionCount)
+        assertFalse(namedVm.uiState.value.subscriptionNameIsHost)
+    }
+
+    @Test
     fun `refreshSubscription calls the refresher for the target group and shows a marker`() = runBlocking {
         val node = profile(ONE, "one").copy(groupId = SUB)
         val group = ProxyGroup(

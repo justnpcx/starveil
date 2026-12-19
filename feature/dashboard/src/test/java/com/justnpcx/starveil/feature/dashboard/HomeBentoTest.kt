@@ -107,4 +107,15 @@ class HomeBentoTest {
         assertEquals("SS", protocolShortName(com.justnpcx.starveil.core.model.ProfileType.SHADOWSOCKS))
         assertEquals("WG", protocolShortName(com.justnpcx.starveil.core.model.ProfileType.WIREGUARD))
     }
+
+    @Test
+    fun `a subscription title hides bare hosts and keeps real names`() {
+        assertEquals(false, subscriptionNameIsHost("My Sub", "https://sub.example.com/x"))
+        assertEquals(false, subscriptionNameIsHost("工作订阅", "https://api.justnpc.com/sub"))
+        assertEquals(true, subscriptionNameIsHost("api.justnpc.com", "https://api.justnpc.com/sub"))
+        assertEquals(true, subscriptionNameIsHost("sub.example.com", null))
+        assertEquals(true, subscriptionNameIsHost("", "https://sub.example.com/x"))
+        assertEquals(true, subscriptionNameIsHost("   ", null))
+        assertEquals(true, subscriptionNameIsHost("2001:db8::1", "https://sub.example.com/x"))
+    }
 }

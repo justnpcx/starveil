@@ -711,6 +711,36 @@ object StarveilIcons {
             }
         }
     }
+    /** Calendar: a page with two binding ticks, for a subscription's expiry ring. */
+    val Calendar: ImageVector by lazy {
+        strokeIcon("Line.Calendar") {
+            iconPath(width = 2f) {
+                roundRect(4f, 5f, 16f, 15f, 2f)
+            }
+            iconPath(width = 2f) {
+                moveTo(8f, 3f)
+                verticalLineTo(6f)
+                moveTo(16f, 3f)
+                verticalLineTo(6f)
+                moveTo(4f, 10f)
+                horizontalLineTo(20f)
+            }
+        }
+    }
+
+    /** Wave: the traffic pulse, drawn heavier for the 18dp ring glyph. */
+    val Wave: ImageVector by lazy {
+        strokeIcon("Line.Wave") {
+            iconPath(width = 2.25f) {
+                moveTo(3f, 12.5f)
+                horizontalLineTo(6.5f)
+                lineTo(9.5f, 4.5f)
+                lineTo(14f, 19.5f)
+                lineTo(16.5f, 12.5f)
+                horizontalLineTo(21f)
+            }
+        }
+    }
 }
 
 /** One row of the nodes glyph: a dot and a line. */
@@ -781,11 +811,14 @@ private fun strokeIcon(name: String, content: ImageVector.Builder.() -> Unit): I
     ).apply(content).build()
 
 /** One stroked path; caps and joins are set here so no path has to remember. */
-private fun ImageVector.Builder.iconPath(block: PathBuilder.() -> Unit): ImageVector.Builder =
+private fun ImageVector.Builder.iconPath(
+    width: Float = 1.5f,
+    block: PathBuilder.() -> Unit,
+): ImageVector.Builder =
     path(
         fill = null,
         stroke = SolidColor(Color.Black),
-        strokeLineWidth = 1.5f,
+        strokeLineWidth = width,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
         pathBuilder = block,

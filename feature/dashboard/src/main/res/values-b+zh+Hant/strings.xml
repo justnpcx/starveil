@@ -104,14 +104,15 @@
     <string name="dashboard_node_connecting">連線中…</string>
     <string name="dashboard_node_probing">檢測中…</string>
     <string name="dashboard_node_exit_failed">檢測失敗</string>
-    <string name="dashboard_status_connected">已連線 %1$s</string>
     <string name="dashboard_status_unprotected">未受保護 · 點擊連線</string>
     <string name="dashboard_sub_manual_title">手動節點</string>
     <string name="dashboard_sub_none">無訂閱</string>
     <string name="dashboard_sub_manual_body">此節點不來自訂閱</string>
     <string name="dashboard_sub_refresh">重新整理訂閱</string>
+    <string name="dashboard_sub_usage_title">訂閱用量</string>
     <string name="dashboard_sub_unlimited">無限流量</string>
     <string name="dashboard_sub_remaining">剩餘流量</string>
+    <string name="dashboard_sub_remaining_value">剩餘 %1$s</string>
     <string name="dashboard_sub_today">今日已用</string>
     <string name="dashboard_sub_expire_never">無到期日</string>
     <string name="dashboard_sub_expire_not_provided">未提供到期日</string>
@@ -129,10 +130,10 @@
     <string name="dashboard_fresh_hours">%1$d 小時前</string>
     <string name="dashboard_fresh_days">%1$d 天前</string>
     <string name="dashboard_history_just_now">剛剛</string>
-    <string name="dashboard_history_minutes">%1$d 分鐘前</string>
-    <string name="dashboard_history_hours">%1$d 小時前</string>
+    <string name="dashboard_history_minutes">%1$d分前</string>
+    <string name="dashboard_history_hours">%1$d小時前</string>
     <string name="dashboard_history_yesterday">昨天</string>
-    <string name="dashboard_history_days">%1$d 天前</string>
+    <string name="dashboard_history_days">%1$d天前</string>
     <string name="dashboard_history_manual">手動</string>
     <string name="dashboard_notice_wg_dns">純 IPv6 的 WireGuard 節點需要 DNS64 伺服器，請先填寫該節點的 DNS</string>
 </resources>
