@@ -111,8 +111,8 @@ class HomeBentoTest {
     @Test
     fun `a subscription title hides bare hosts and keeps real names`() {
         assertEquals(false, subscriptionNameIsHost("My Sub", "https://sub.example.com/x"))
-        assertEquals(false, subscriptionNameIsHost("工作订阅", "https://api.justnpc.com/sub"))
-        assertEquals(true, subscriptionNameIsHost("api.justnpc.com", "https://api.justnpc.com/sub"))
+        assertEquals(false, subscriptionNameIsHost("工作订阅", "https://api.example.com/sub"))
+        assertEquals(true, subscriptionNameIsHost("api.example.com", "https://api.example.com/sub"))
         assertEquals(true, subscriptionNameIsHost("sub.example.com", null))
         assertEquals(true, subscriptionNameIsHost("", "https://sub.example.com/x"))
         assertEquals(true, subscriptionNameIsHost("   ", null))

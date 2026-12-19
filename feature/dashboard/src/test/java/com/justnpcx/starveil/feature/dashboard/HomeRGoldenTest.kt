@@ -292,14 +292,14 @@ class HomeRGoldenTest {
                             }
                             RScene.SUB_MULTI_HOST_FALLBACK -> SingleRow {
                                 SubRow(
-                                    name = "api.justnpc.com",
+                                    name = "api.example.com",
                                     multipleSubscriptions = true,
                                     nameIsHost = true,
                                     usage = finite,
                                 )
                             }
                             RScene.SUB_SINGLE_HOST -> SingleRow {
-                                SubRow(name = "api.justnpc.com", usage = finite)
+                                SubRow(name = "api.example.com", usage = finite)
                             }
                             RScene.HISTORY_TWO -> SingleRow {
                                 HistoryPair(
