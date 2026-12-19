@@ -2027,7 +2027,7 @@ private fun StatusDot(status: NodeStatus, modifier: Modifier = Modifier) {
             modifier = modifier
                 .size(STATUS_DOT_SIZE)
                 .clip(CircleShape)
-                .border(1.5.dp, StarveilColors.ringOff, CircleShape)
+                .border(1.5.dp, StarveilColors.chipB, CircleShape)
                 .semantics { contentDescription = description },
         )
         return

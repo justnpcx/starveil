@@ -49,6 +49,7 @@ import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.probe.LeakCheckRunner
 import com.justnpcx.starveil.core.probe.NodeLatencyTester
 import com.justnpcx.starveil.deeplink.DeepLinkInbox
+import com.justnpcx.starveil.notification.FailureNotifications
 import com.justnpcx.starveil.di.ProtocolRegistryEntryPoint
 import com.justnpcx.starveil.feature.editor.ProfileEditorScreen
 import com.justnpcx.starveil.feature.rules.ScenesScreen
@@ -115,6 +116,8 @@ fun StarveilNavHost(
     latencyTester: NodeLatencyTester,
     leakCheckRunner: LeakCheckRunner,
     deepLinks: DeepLinkInbox,
+    openDiagnostics: Boolean = false,
+    onOpenDiagnosticsHandled: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -205,6 +208,13 @@ fun StarveilNavHost(
         }
     }
 
+    LaunchedEffect(openDiagnostics) {
+        if (openDiagnostics) {
+            navController.navigate("diagnostics")
+            onOpenDiagnosticsHandled()
+        }
+    }
+
     // A short cross-fade rather than a slide: a full-screen slide is the one
     // transition a Fire TV's fill rate cannot afford, and a tab change is a
     // change of place, not a journey. With motion off it is a cut.
@@ -233,6 +243,12 @@ fun StarveilNavHost(
                 onOpenSettings = { navController.navigate("settings_tab") },
                 onTestNode = { id ->
                     latencyTester.testNode(id)
+                },
+                onEditNode = { type, id ->
+                    navController.navigate("${editorRouteFor(type)}?id=$id")
+                },
+                onFailureNotice = { text ->
+                    FailureNotifications.post(context, text)
                 },
             )
         }

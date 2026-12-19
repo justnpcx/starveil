@@ -86,6 +86,9 @@
     <string name="widget_tap_connect">點一下連線</string>
     <string name="widget_tap_disconnect">點一下斷開</string>
 
+    <string name="failure_channel_name">連線提醒</string>
+    <string name="failure_channel_desc">持續存在的連線問題，點按可開啟診斷。</string>
+    <string name="failure_notice_title">連線需要注意</string>
     <string name="scene_channel_name">場景</string>
     <string name="scene_channel_desc">自動切換策略的記錄。</string>
     <string name="scene_applied_title">已應用場景</string>

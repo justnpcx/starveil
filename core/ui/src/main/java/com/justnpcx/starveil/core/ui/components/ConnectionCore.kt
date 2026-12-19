@@ -83,13 +83,13 @@ enum class ConnectionState {
  * O final: one Ø212dp material face, static zero track ring, no inner disc.
  * The face is a diagonal material gradient with a bevel highlight and a
  * specular gloss; a press moves the face 1dp down, scales it to 0.97 and
- * darkens the shadow in every state (including connected).
+ * fades the shadow in every state (including connected).
  *
  * The power glyph is the only mark in the middle: light star-blue stroke when
  * idle, a transient rotating arc (inside the face, never on the edge) plus a
  * pulsing glyph while connecting, and the four-stop brand gradient with a
- * breathing halo when connected. The glyph's real bounding box is ~40% of the
- * button diameter with a 5dp round stroke.
+ * breathing halo when connected. The glyph's real bounding box is ~29% of the
+ * button diameter (the 84dp icon canvas is ~40%) with a 5dp round stroke.
  *
  * The halo lives inside a constant 264×260dp reserved footprint (26dp left and
  * right, 24dp top and bottom); the drawing never leaves that box, so it does
@@ -207,7 +207,6 @@ fun ConnectionCore(
     val faceMid = StarveilColors.ringFaceMid
     val faceBottom = StarveilColors.ringFaceBottom
     val ringBorder = StarveilColors.ringBorder
-    val ringEdge = StarveilColors.ringEdgeHighlight
     val brandTint = StarveilColors.ringBrandTint
     val pinkGlow = StarveilColors.ringPinkGlow
     val glossColor = Color.White.copy(alpha = if (isDark) 0.10f else 0.26f)
@@ -243,7 +242,7 @@ fun ConnectionCore(
             val center = Offset(size.width / 2f, size.height / 2f)
             val buttonRadius = diameter.toPx() / 2f
             val maxRadius = minOf(size.width, size.height) / 2f
-            // Shadow: darkens on press in every state (connected included).
+            // Shadow: fades on press in every state (connected included).
             val baseShadow = if (connected) 0.26f else 0.18f
             val shadowAlpha = baseShadow * (if (pressed) 0.55f else 1f)
             val shadowRadius = (buttonRadius + 22.dp.toPx()).coerceAtMost(maxRadius)
@@ -342,21 +341,12 @@ fun ConnectionCore(
                     ),
                     radius = radius,
                 )
-                // 1dp neutral border plus the outermost 2dp edge highlight
-                // band; never a brand-gradient stroke ring.
+                // One 1dp neutral border at the rim; never a brand-gradient
+                // stroke ring and never a second inner highlight band.
                 drawCircle(
                     color = ringBorder,
                     radius = radius - 0.5.dp.toPx(),
                     style = Stroke(1.dp.toPx()),
-                )
-                drawCircle(
-                    brush = Brush.linearGradient(
-                        colors = listOf(ringEdge, Color.Transparent, ringEdge.copy(alpha = ringEdge.alpha * 0.4f)),
-                        start = Offset.Zero,
-                        end = Offset(size.width, size.height),
-                    ),
-                    radius = radius - 1.dp.toPx(),
-                    style = Stroke(2.dp.toPx()),
                 )
                 if (pressed) {
                     // Pressed inset: soft dark wash from the top edge.
@@ -425,8 +415,8 @@ fun ConnectionCore(
 
 /**
  * The state, as a mark: one power glyph for idle/connecting/connected (never a
- * checkmark), a warning triangle for faults. The glyph's real box is ~40% of
- * the button diameter with a 5dp round stroke.
+ * checkmark), a warning triangle for faults. The glyph's real box is ~29% of
+ * the button diameter (the 84dp icon canvas is ~40%) with a 5dp round stroke.
  */
 @Composable
 private fun CoreStateIcon(
@@ -502,7 +492,7 @@ private fun CoreStateIcon(
     }
 }
 
-/** The power glyph: an open arc plus the vertical stem, ~40% of the button. */
+/** The power glyph: an open arc plus the vertical stem, ~29% of the button. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
     color: Color?,
     brush: Brush?,

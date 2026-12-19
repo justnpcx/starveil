@@ -79,93 +79,95 @@ import com.justnpcx.starveil.core.ui.theme.StarveilBrand
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.RateParts
 import java.time.Instant
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 
 /**
- * The traffic line, compact.
+ * The traffic line: one centred line of two rate groups.
  *
- * It used to be two 34sp columns, which spent about a third of the first
- * screen on two numbers that mostly read zero. The same facts fit on one line
- * at a reading size; the ring keeps the page's scale, and the tiles get the
- * room instead.
+ * Each group is a fixed half of the row, so a changing rate never moves its
+ * neighbour; the arrow replaces the word for sighted readers while the group
+ * keeps the localized word as its content description.
  */
 @Composable
 internal fun CompactTrafficRow(state: DashboardUiState, modifier: Modifier = Modifier) {
     val dim = state.coreState == ConnectionState.DISCONNECTED
-    Row(modifier = modifier.fillMaxWidth()) {
-        // Two equal halves, each group centred inside its half: a row that
-        // centres its two fixed-width columns as one block reads left-heavy
-        // whenever the two labels have different widths.
+    val numberColor = if (dim) StarveilColors.ink2 else StarveilColors.ink
+    val secondaryColor = StarveilColors.ink2
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.homeTrafficGroupGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             CompactTraffic(
-                label = stringResource(R.string.dashboard_traffic_down),
+                description = stringResource(R.string.dashboard_traffic_down),
+                arrow = "↓",
                 rate = formatRateParts(state.stats.downlinkRate),
-                total = state.stats.downlinkBytes,
-                dim = dim,
+                numberColor = numberColor,
+                secondaryColor = secondaryColor,
             )
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             CompactTraffic(
-                label = stringResource(R.string.dashboard_traffic_up),
+                description = stringResource(R.string.dashboard_traffic_up),
+                arrow = "↑",
                 rate = formatRateParts(state.stats.uplinkRate),
-                total = state.stats.uplinkBytes,
-                dim = dim,
+                numberColor = numberColor,
+                secondaryColor = secondaryColor,
             )
         }
     }
 }
 
 /**
- * One direction, in a 148dp column: a label 8dp from the number, a fixed slot
- * for the number and a fixed slot for its unit — so a changing rate cannot
- * move the column — then the cumulative bytes on the same left edge.
+ * One direction on the single traffic line: arrow, mono tabular number and
+ * unit, all on one 24dp line. The arrow shares the number's font and baseline;
+ * the unit is the smaller secondary token.
  */
 @Composable
-private fun CompactTraffic(label: String, rate: RateParts, total: Long, dim: Boolean) {
-    Column(
-        horizontalAlignment = Alignment.Start,
+private fun CompactTraffic(
+    description: String,
+    arrow: String,
+    rate: RateParts,
+    numberColor: Color,
+    secondaryColor: Color,
+) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = "$description ${rate.value} ${rate.unit}"
+        },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = label,
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                softWrap = false,
-            )
-            // The label sits tight against its number.
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-            Text(
-                text = rate.value,
-                style = StarveilType.headline.copy(fontFeatureSettings = "tnum"),
-                color = if (dim) StarveilColors.ink2 else StarveilColors.ink,
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 10.sp,
-                    maxFontSize = StarveilType.headline.fontSize,
-                ),
-                modifier = Modifier.widthIn(max = StarveilSpacing.pillWidth + StarveilSpacing.md),
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.xxs))
-            Text(
-                text = rate.unit,
-                style = StarveilType.labelSmall,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.padding(bottom = 2.dp),
-            )
-        }
         Text(
-            text = stringResource(R.string.dashboard_traffic_total, formatBytes(total)),
-            style = StarveilType.labelSmall.copy(fontFeatureSettings = "tnum"),
-            color = StarveilColors.ink2,
+            text = arrow,
+            style = StarveilType.trafficNumber,
+            color = secondaryColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+            modifier = Modifier.tileLineHeight(StarveilType.trafficNumber),
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+        Text(
+            text = rate.value,
+            style = StarveilType.trafficNumber,
+            color = numberColor,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.tileLineHeight(StarveilType.trafficNumber),
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.xxs))
+        Text(
+            text = rate.unit,
+            style = StarveilType.trafficUnit,
+            color = secondaryColor,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.tileLineHeight(StarveilType.trafficUnit),
         )
     }
 }
@@ -221,7 +223,7 @@ internal fun NodeCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NodeIconCircle(flag = flag, protocol = protocol)
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            Spacer(modifier = Modifier.width(StarveilSpacing.homeIconTextGap))
             Column(modifier = Modifier.weight(1f)) {
                 MiddleEllipsisText(
                     text = rawName,
@@ -529,62 +531,15 @@ internal fun SubscriptionCard(
     nowMs: Long,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    protocol: ProfileType? = null,
+    onEdit: (() -> Unit)? = null,
 ) {
     if (name == null) {
-        StarveilCard(
-            modifier = modifier.height(StarveilSpacing.homeRowHeight),
-            tile = true,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        horizontal = StarveilSpacing.cardInset,
-                        vertical = StarveilSpacing.tileVerticalInset,
-                    ),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = StarveilSpacing.homeSubHeader),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val headerTitleStyle = StarveilType.tileTitle.copy(lineHeight = 18.sp)
-                    Text(
-                        text = stringResource(R.string.dashboard_sub_manual_title),
-                        style = headerTitleStyle,
-                        color = StarveilColors.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).tileLineHeight(headerTitleStyle),
-                    )
-                    Text(
-                        text = stringResource(R.string.dashboard_sub_none),
-                        style = StarveilType.tileMeta,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.tileLineHeight(StarveilType.tileMeta),
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = StarveilSpacing.homeSubLower),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        text = stringResource(R.string.dashboard_sub_manual_body),
-                        style = StarveilType.tileLabel,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.tileLineHeight(StarveilType.tileLabel),
-                    )
-                }
-            }
-        }
+        NodeSourceCard(
+            protocol = protocol,
+            onEdit = onEdit,
+            modifier = modifier,
+        )
         return
     }
 
@@ -618,7 +573,8 @@ internal fun SubscriptionCard(
                 ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Header: 18dp at scale 1.0, grows only as far as the font needs.
+            // Header: title at x=14, update text pinned at x=178 (114dp slot),
+            // refresh box right-aligned at x=314.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -634,18 +590,25 @@ internal fun SubscriptionCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).tileLineHeight(headerTitleStyle),
                 )
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
                 Text(
-                    text = subscriptionUpdatedText(
-                        refreshable = refreshable,
-                        refreshedAt = refreshedAt,
-                        nowMs = nowMs,
+                    text = annotateDigits(
+                        subscriptionUpdatedText(
+                            refreshable = refreshable,
+                            refreshedAt = refreshedAt,
+                        ),
                     ),
                     style = StarveilType.tileMeta,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.tileLineHeight(StarveilType.tileMeta),
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 9.sp,
+                        maxFontSize = StarveilType.tileMeta.fontSize,
+                    ),
+                    modifier = Modifier
+                        .width(StarveilSpacing.homeSubTrailingWidth)
+                        .tileLineHeight(StarveilType.tileMeta),
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.xs))
                 RefreshButton(
@@ -709,9 +672,121 @@ internal fun SubscriptionCard(
                     // fabricated ratio.
                     progress = null,
                     updating = false,
-                    modifier = Modifier.weight(1f).padding(start = StarveilSpacing.sm),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = StarveilSpacing.cardInset),
                     main = { ExpiryValue(usage = usage, refreshedAt = refreshedAt, nowMs = nowMs) },
                     sub = { ExpiryLabel(usage = usage, refreshedAt = refreshedAt, nowMs = nowMs) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The manual-node state of the second row: the same 80dp source card as the
+ * subscription card, with a source header, two 36dp gradient rings and two
+ * dimension blocks on the same six-line grid (14 / 62 / 164 / 178 / 226 / 314).
+ */
+@Composable
+private fun NodeSourceCard(
+    protocol: ProfileType?,
+    onEdit: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val dividerColor = StarveilColors.divider
+    val hairline = StarveilSpacing.hairline
+    val protocolName = protocol?.let(::protocolDisplayName)
+    val protocolSubline = if (protocolName != null) {
+        stringResource(R.string.dashboard_sub_source_manual_sub, protocolName)
+    } else {
+        stringResource(R.string.dashboard_sub_source_local_only)
+    }
+    StarveilCard(
+        modifier = modifier.height(StarveilSpacing.homeRowHeight),
+        tile = true,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    horizontal = StarveilSpacing.cardInset,
+                    vertical = StarveilSpacing.tileVerticalInset,
+                ),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = StarveilSpacing.homeSubHeader),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val headerTitleStyle = StarveilType.tileTitle.copy(lineHeight = 18.sp)
+                Text(
+                    text = stringResource(R.string.dashboard_sub_source_title),
+                    style = headerTitleStyle,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).tileLineHeight(headerTitleStyle),
+                )
+                Text(
+                    text = stringResource(R.string.dashboard_sub_source_local_config),
+                    style = StarveilType.tileMeta,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .width(StarveilSpacing.homeSubTrailingWidth)
+                        .tileLineHeight(StarveilType.tileMeta),
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                if (onEdit != null) {
+                    EditButton(onEdit = onEdit)
+                } else {
+                    // Keep the trailing slot so "本地配置" stays on x=178 even
+                    // when there is no node to edit.
+                    Spacer(modifier = Modifier.width(StarveilSpacing.homeSubHeader))
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = StarveilSpacing.homeSubLower)
+                    .drawBehind {
+                        val x = size.width / 2f
+                        val stroke = hairline.toPx()
+                        drawLine(
+                            color = dividerColor,
+                            start = Offset(x, 0f),
+                            end = Offset(x, size.height),
+                            strokeWidth = stroke,
+                        )
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DimensionHalf(
+                    icon = StarveilIcons.Wrench,
+                    progress = null,
+                    updating = false,
+                    modifier = Modifier.weight(1f),
+                    main = {
+                        ValueText(stringResource(R.string.dashboard_sub_source_manual))
+                    },
+                    sub = { SubLabel(protocolSubline) },
+                )
+                DimensionHalf(
+                    icon = StarveilIcons.Shield,
+                    progress = null,
+                    updating = false,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = StarveilSpacing.cardInset),
+                    main = {
+                        ValueText(stringResource(R.string.dashboard_sub_source_no_quota))
+                    },
+                    sub = { SubLabel(stringResource(R.string.dashboard_sub_source_not_updated)) },
                 )
             }
         }
@@ -742,7 +817,58 @@ internal fun RefreshButton(
     onRefresh: () -> Unit,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val description = stringResource(R.string.dashboard_sub_refresh)
+    HeaderIconButton(
+        enabled = enabled,
+        description = stringResource(R.string.dashboard_sub_refresh),
+        interactionSource = interactionSource,
+        onClick = onRefresh,
+    ) {
+        if (refreshing) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(StarveilSpacing.homeRefreshGlyph),
+                color = StarveilColors.ink2,
+                strokeWidth = StarveilSpacing.hairline,
+            )
+        } else {
+            Icon(
+                imageVector = StarveilIcons.Refresh,
+                contentDescription = null,
+                tint = if (enabled) StarveilColors.ink2 else StarveilColors.ink2.copy(alpha = 0.35f),
+                modifier = Modifier.size(StarveilSpacing.homeRefreshGlyph),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditButton(
+    onEdit: () -> Unit,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    HeaderIconButton(
+        enabled = enabled,
+        description = stringResource(R.string.dashboard_sub_edit_node),
+        interactionSource = interactionSource,
+        onClick = onEdit,
+    ) {
+        Icon(
+            imageVector = StarveilIcons.Pencil,
+            contentDescription = null,
+            tint = if (enabled) StarveilColors.ink2 else StarveilColors.ink2.copy(alpha = 0.35f),
+            modifier = Modifier.size(StarveilSpacing.homeRefreshGlyph),
+        )
+    }
+}
+
+@Composable
+private fun HeaderIconButton(
+    enabled: Boolean,
+    description: String,
+    interactionSource: MutableInteractionSource?,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val fallbackInteraction = remember { MutableInteractionSource() }
     val interaction = interactionSource ?: fallbackInteraction
     val pressed by interaction.collectIsPressedAsState()
@@ -768,25 +894,12 @@ internal fun RefreshButton(
                     indication = ripple(color = StarveilColors.accentSoft),
                     enabled = enabled,
                     role = Role.Button,
-                    onClick = onRefresh,
+                    onClick = onClick,
                 )
                 .semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
-            if (refreshing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(StarveilSpacing.homeRefreshGlyph),
-                    color = StarveilColors.ink2,
-                    strokeWidth = StarveilSpacing.hairline,
-                )
-            } else {
-                Icon(
-                    imageVector = StarveilIcons.Refresh,
-                    contentDescription = null,
-                    tint = if (enabled) StarveilColors.ink2 else StarveilColors.ink2.copy(alpha = 0.35f),
-                    modifier = Modifier.size(StarveilSpacing.homeRefreshGlyph),
-                )
-            }
+            content()
         }
     }
 }
@@ -803,12 +916,11 @@ private fun DimensionHalf(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
     ) {
         SubscriptionRing(progress = progress, icon = icon)
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+        Spacer(modifier = Modifier.width(StarveilSpacing.homeIconTextGap))
         Column(
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start,
         ) {
@@ -1002,19 +1114,23 @@ private fun ExpiryLabel(
 private fun subscriptionUpdatedText(
     refreshable: Boolean,
     refreshedAt: Long?,
-    nowMs: Long,
 ): String {
     if (!refreshable) return stringResource(R.string.dashboard_sub_not_subscription)
-    val age = relativeAge(nowMs, refreshedAt ?: 0L)
-        ?: return stringResource(R.string.dashboard_sub_never_refreshed)
-    return when (age.bucket) {
-        RelativeBucket.JUST_NOW -> stringResource(R.string.dashboard_sub_updated_just_now)
-        RelativeBucket.MINUTES -> stringResource(R.string.dashboard_sub_updated_minutes, age.value.toInt())
-        RelativeBucket.HOURS -> stringResource(R.string.dashboard_sub_updated_hours, age.value.toInt())
-        RelativeBucket.YESTERDAY, RelativeBucket.DAYS ->
-            stringResource(R.string.dashboard_sub_updated_days, age.value.toInt().coerceAtLeast(1))
+    if (refreshedAt == null || refreshedAt <= 0L) {
+        return stringResource(R.string.dashboard_sub_never_refreshed)
     }
+    return stringResource(
+        R.string.dashboard_sub_updated_at,
+        formatUpdatedAt(refreshedAt),
+    )
 }
+
+/** Absolute update stamp: `MM-dd HH:mm` in the device's own zone. */
+internal fun formatUpdatedAt(epochMs: Long): String =
+    UPDATED_AT_PATTERN.withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(epochMs))
+
+private val UPDATED_AT_PATTERN: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("MM-dd HH:mm", Locale.US)
 
 @Composable
 private fun ageText(age: RelativeAge): String = when (age.bucket) {
@@ -1155,7 +1271,7 @@ private fun HistoryCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 NodeIconCircle(flag = flag, protocol = node.profile.type)
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                Spacer(modifier = Modifier.width(StarveilSpacing.homeIconTextGap))
                 MiddleEllipsisText(
                     text = rawName,
                     style = StarveilType.tileTitle,
@@ -1477,6 +1593,18 @@ internal fun protocolShortName(type: ProfileType): String = when (type) {
     ProfileType.TUIC -> "TUIC"
     ProfileType.WIREGUARD -> "WG"
     ProfileType.OTHER -> "?"
+}
+
+/** Full protocol name for the manual-source subline; null when unknown. */
+internal fun protocolDisplayName(type: ProfileType): String? = when (type) {
+    ProfileType.VLESS -> "VLESS"
+    ProfileType.VMESS -> "VMess"
+    ProfileType.TROJAN -> "Trojan"
+    ProfileType.SHADOWSOCKS -> "Shadowsocks"
+    ProfileType.HYSTERIA2 -> "Hysteria2"
+    ProfileType.TUIC -> "TUIC"
+    ProfileType.WIREGUARD -> "WireGuard"
+    ProfileType.OTHER -> null
 }
 
 /** One second, only while the tunnel is up: the clock is the only ticker here. */

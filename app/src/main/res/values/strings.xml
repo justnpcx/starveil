@@ -95,6 +95,9 @@
     <string name="widget_tap_connect">Tap to connect</string>
     <string name="widget_tap_disconnect">Tap to disconnect</string>
 
+    <string name="failure_channel_name">Connection alerts</string>
+    <string name="failure_channel_desc">Persistent connection problems; tap to open diagnostics.</string>
+    <string name="failure_notice_title">Connection needs attention</string>
     <string name="scene_channel_name">Scenes</string>
     <string name="scene_channel_desc">A record of automatic policy switches.</string>
     <string name="scene_applied_title">Scene applied</string>

@@ -86,6 +86,46 @@ class ConnectionCoreGoldenTest {
         rule.onNodeWithContentDescription("core").performTouchInput { up() }
     }
 
+    @Test
+    fun `the core has dark and pure black baselines without an edge ring`() {
+        val state = mutableStateOf(ConnectionState.DISCONNECTED)
+        val dark = mutableStateOf(true)
+        val black = mutableStateOf(false)
+        rule.setContent {
+            StarveilTheme(darkTheme = dark.value, pureBlack = black.value) {
+                CompositionLocalProvider(LocalAnimationsEnabled provides false) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(StarveilColors.bg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ConnectionCore(
+                            state = state.value,
+                            onClick = {},
+                            contentDescription = "core",
+                            label = state.value.name,
+                        )
+                    }
+                }
+            }
+        }
+        for ((prefix, pureBlack) in listOf("ring-dark" to false, "ring-black" to true)) {
+            dark.value = true
+            black.value = pureBlack
+            rule.waitForIdle()
+            for (candidate in listOf(
+                ConnectionState.DISCONNECTED,
+                ConnectionState.CONNECTING,
+                ConnectionState.CONNECTED,
+            )) {
+                state.value = candidate
+                rule.waitForIdle()
+                assertGolden("$prefix-${candidate.name.lowercase()}.png")
+            }
+        }
+    }
+
     private fun assertGolden(name: String) {
         val actual = drawDecorView()
         val file = File(baselineDir, name)

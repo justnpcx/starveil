@@ -171,6 +171,12 @@
     <string name="settings_group_advanced">Advanced</string>
     <string name="settings_group_diagnostics">Data, security and diagnostics</string>
     <string name="diagnostics_card_check_title">Self-check</string>
+    <string name="diagnostics_session_title">This session</string>
+    <string name="diagnostics_session_traffic">↓ %1$s  /  ↑ %2$s</string>
+    <string name="diagnostics_last_failure_title">Last failure</string>
+    <string name="diagnostics_last_failure_hint">Copy this reason into a bug report; the kernel has redacted secrets.</string>
+    <string name="diagnostics_last_failure_copy">Copy reason</string>
+    <string name="diagnostics_last_failure_copied">Copied</string>
     <string name="diagnostics_card_dns_title">DNS</string>
     <string name="diagnostics_exit_probe_failed">Exit probe failed: %1$s (%2$s)</string>
     <string name="settings_dns_metrics_title">DNS sampling</string>
