@@ -227,7 +227,7 @@ object StarveilType {
         fontFamily = SansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 17.5.sp,
-        lineHeight = 17.5.sp,
+        lineHeight = 22.sp,
         letterSpacing = (-0.35).sp,
     )
 
@@ -236,7 +236,7 @@ object StarveilType {
         fontFamily = MonoFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 17.5.sp,
-        lineHeight = 17.5.sp,
+        lineHeight = 22.sp,
         fontFeatureSettings = "tnum",
     )
 
@@ -245,7 +245,7 @@ object StarveilType {
         fontFamily = SansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
-        lineHeight = 15.sp,
+        lineHeight = 20.sp,
     )
 
     /** 12.5sp: the node card's subline. */
@@ -253,7 +253,7 @@ object StarveilType {
         fontFamily = SansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.5.sp,
-        lineHeight = 14.sp,
+        lineHeight = 17.sp,
     )
 
     /** 12.5sp mono tnum: the node card's IP on its subline. */
@@ -261,7 +261,7 @@ object StarveilType {
         fontFamily = MonoFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.5.sp,
-        lineHeight = 14.sp,
+        lineHeight = 17.sp,
         fontFeatureSettings = "tnum",
     )
 
@@ -270,7 +270,7 @@ object StarveilType {
         fontFamily = SansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 12.5.sp,
+        lineHeight = 16.sp,
     )
 
     /** 11.5sp: the subscription header time and a history card's subline. */
@@ -278,7 +278,7 @@ object StarveilType {
         fontFamily = SansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 11.5.sp,
-        lineHeight = 13.sp,
+        lineHeight = 16.sp,
     )
 
     /** 11.5sp mono tnum: a history card's subline numbers. */
@@ -286,7 +286,24 @@ object StarveilType {
         fontFamily = MonoFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 11.5.sp,
-        lineHeight = 13.sp,
+        lineHeight = 16.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /** 15sp bold: a subscription dimension's main value (R8). */
+    val tileValue = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+    )
+
+    /** 15sp bold mono tnum: the same tier when the whole value is a number. */
+    val tileValueNumber = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
         fontFeatureSettings = "tnum",
     )
 }

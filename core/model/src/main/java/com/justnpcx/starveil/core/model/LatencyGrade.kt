@@ -13,9 +13,9 @@ enum class LatencyGrade { GOOD, FAIR, POOR, UNKNOWN }
 /** Grades [ms] in the three bands, with [reliable] demoting a fast reading. */
 fun latencyGrade(ms: Long?, reliable: Boolean = true): LatencyGrade = when {
     ms == null -> LatencyGrade.UNKNOWN
-    !reliable -> if (ms <= 180L) LatencyGrade.FAIR else LatencyGrade.POOR
-    ms <= 90L -> LatencyGrade.GOOD
-    ms <= 180L -> LatencyGrade.FAIR
+    !reliable -> if (ms <= 350L) LatencyGrade.FAIR else LatencyGrade.POOR
+    ms <= 350L -> LatencyGrade.GOOD
+    ms <= 900L -> LatencyGrade.FAIR
     else -> LatencyGrade.POOR
 }
 

@@ -57,17 +57,25 @@ fun StarveilLatencyPill(
     fontSize: TextUnit = 12.sp,
     /** A spinner + label in place of the reading while a probe is running. */
     measuring: Boolean = false,
+    /**
+     * A timeout, failure or unmeasured reading: the one quiet bed (`segBg`)
+     * with the error ink, on every surface. A selected row still takes the
+     * accent fill, because selection outranks the reading.
+     */
+    failure: Boolean = false,
     /** Tap to retest. Null while measuring or when the pill is read-only. */
     onClick: (() -> Unit)? = null,
 ) {
     val background = when {
         selected -> StarveilColors.accent
+        failure -> StarveilColors.segBg
         outline -> Color.Transparent
         tinted -> tone.copy(alpha = 0.12f)
         else -> Color.Transparent
     }
     val border = when {
         selected -> Color.Transparent
+        failure -> Color.Transparent
         outline -> StarveilColors.chipB
         else -> Color.Transparent
     }

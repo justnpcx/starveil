@@ -24,8 +24,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The Q-round node card: 44dp icon circle, 17.5sp name with the tail kept,
- * 12.5sp subline, and the fixed 64dp pill, at its real 80dp height.
+ * The R-round node card: 36dp icon circle, 17.5sp name with the tail kept,
+ * 12.5sp subline, and the fixed 56dp pill, at its real 80dp height.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi")

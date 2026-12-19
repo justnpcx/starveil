@@ -167,7 +167,7 @@ fun NodePickerSheet(
 }
 
 @Composable
-private fun PickerContent(
+internal fun PickerContent(
     nodes: List<PickerNodeUi>,
     groups: List<ProxyGroup>,
     recent: List<RecentNodeUi>,
@@ -395,10 +395,11 @@ private fun LatencyPill(
         ms,
         node.health?.isReliable() ?: true,
     )
-    val tone = if (testing || grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN) {
-        StarveilColors.ink2
-    } else {
-        latencyColor(grade)
+    val failure = !testing && grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN
+    val tone = when {
+        testing -> StarveilColors.ink2
+        failure -> StarveilColors.err
+        else -> latencyColor(grade)
     }
     StarveilLatencyPill(
         label = when {
@@ -408,8 +409,9 @@ private fun LatencyPill(
         },
         tone = tone,
         selected = selected,
-        outline = !selected,
+        outline = !selected && !failure,
         tinted = false,
+        failure = failure,
         width = StarveilSpacing.nodePillWidth,
         measuring = testing,
         onClick = if (testing) null else onRetest,

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
@@ -1668,7 +1669,7 @@ private fun ActiveGroupCaption(group: ProxyGroup?, count: Int) {
  * current node wears on its card.
  */
 @Composable
-private fun AutoCard(
+internal fun AutoCard(
     mode: NodeSelectionMode,
     currentLabel: String?,
     currentMs: Long?,
@@ -1698,7 +1699,7 @@ private fun AutoCard(
             modifier = Modifier
                 .height(StarveilSpacing.rowHeight)
                 .padding(horizontal = StarveilSpacing.md),
-            iconSize = 30.dp,
+            iconSize = 36.dp,
             badgeSize = 22.dp,
         )
     }
@@ -1802,12 +1803,13 @@ private fun NodeCard(
 
 /** The latency as one pill: a tinted bed whose colour is the verdict. */
 @Composable
-private fun LatencyPill(
+internal fun LatencyPill(
     reading: LatencyReading,
     selected: Boolean,
     testing: Boolean,
     onRetest: () -> Unit,
 ) {
+    val failure = !testing && reading !is LatencyReading.Value
     val ink = when {
         testing -> StarveilColors.ink2
         reading is LatencyReading.Value -> {
@@ -1815,8 +1817,7 @@ private fun LatencyPill(
             // from an unreliable window is never green.
             latencyColor(latencyGrade(reading.ms, reading.reliable))
         }
-        reading is LatencyReading.Timeout -> StarveilColors.err
-        else -> StarveilColors.ink2
+        else -> StarveilColors.err
     }
     val text = when {
         testing -> stringResource(R.string.profiles_latency_testing)
@@ -1828,8 +1829,9 @@ private fun LatencyPill(
         label = text,
         tone = ink,
         selected = selected,
-        outline = !selected,
+        outline = !selected && !failure,
         tinted = false,
+        failure = failure,
         width = StarveilSpacing.nodePillWidth,
         measuring = testing,
         onClick = if (testing) null else onRetest,
@@ -1838,34 +1840,39 @@ private fun LatencyPill(
 
 /** A 34dp action with a 48dp touch target, for the tabs row and a header. */
 @Composable
-private fun SmallAction(
+internal fun SmallAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     tint: androidx.compose.ui.graphics.Color = StarveilColors.ink2,
     size: Dp = 34.dp,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
+    val fallback = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interaction = interactionSource ?: fallback
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier = Modifier
             .size(48.dp)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clip(CircleShape)
+            .background(
+                if (pressed) StarveilColors.accentSoft else androidx.compose.ui.graphics.Color.Transparent,
+                CircleShape,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(color = StarveilColors.accentSoft),
+                role = Role.Button,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(StarveilColors.card)
-                .border(1.dp, StarveilColors.glassBorder, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(size * 0.47f),
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(size * 0.47f),
+        )
     }
 }
 
@@ -2330,12 +2337,12 @@ private fun GroupMode.descriptionRes(): Int = when (this) {
  * place that difference is worth naming.
  */
 @Composable
-private fun GroupKindBadge(subscription: Boolean, modifier: Modifier = Modifier) {
+internal fun GroupKindBadge(subscription: Boolean, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = if (subscription) StarveilColors.selBg else StarveilColors.chipB,
-        border = BorderStroke(1.dp, if (subscription) StarveilColors.selBg else StarveilColors.chipB),
+        color = if (subscription) StarveilColors.selBg else StarveilColors.accentSoft,
+        border = BorderStroke(1.dp, if (subscription) StarveilColors.selBg else StarveilColors.accentSoft),
     ) {
         Text(
             text = stringResource(

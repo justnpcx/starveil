@@ -104,14 +104,15 @@
     <string name="dashboard_node_connecting">连接中…</string>
     <string name="dashboard_node_probing">检测中…</string>
     <string name="dashboard_node_exit_failed">检测失败</string>
-    <string name="dashboard_status_connected">已连接 %1$s</string>
     <string name="dashboard_status_unprotected">未受保护 · 点击连接</string>
     <string name="dashboard_sub_manual_title">手动节点</string>
     <string name="dashboard_sub_none">无订阅</string>
     <string name="dashboard_sub_manual_body">此节点不来自订阅</string>
     <string name="dashboard_sub_refresh">刷新订阅</string>
+    <string name="dashboard_sub_usage_title">订阅用量</string>
     <string name="dashboard_sub_unlimited">无限流量</string>
     <string name="dashboard_sub_remaining">剩余流量</string>
+    <string name="dashboard_sub_remaining_value">剩余 %1$s</string>
     <string name="dashboard_sub_today">今日已用</string>
     <string name="dashboard_sub_expire_never">无到期日</string>
     <string name="dashboard_sub_expire_not_provided">未提供到期日</string>
@@ -129,10 +130,10 @@
     <string name="dashboard_fresh_hours">%1$d 小时前</string>
     <string name="dashboard_fresh_days">%1$d 天前</string>
     <string name="dashboard_history_just_now">刚刚</string>
-    <string name="dashboard_history_minutes">%1$d 分钟前</string>
-    <string name="dashboard_history_hours">%1$d 小时前</string>
+    <string name="dashboard_history_minutes">%1$d分前</string>
+    <string name="dashboard_history_hours">%1$d小时前</string>
     <string name="dashboard_history_yesterday">昨天</string>
-    <string name="dashboard_history_days">%1$d 天前</string>
+    <string name="dashboard_history_days">%1$d天前</string>
     <string name="dashboard_history_manual">手动</string>
     <string name="dashboard_notice_wg_dns">纯 IPv6 的 WireGuard 节点需要 DNS64 服务器，请先填写该节点的 DNS</string>
 </resources>
