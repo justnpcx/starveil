@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.model.AvailabilityBand
 import com.justnpcx.starveil.core.model.NodeHealth
+import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import java.io.File
@@ -23,15 +24,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The current-node tile's three facts, pinned as a picture.
- *
- * A regression once left the tile showing only a flag and a latency: the node
- * name was gone. This renders the tile at its real 72dp height and fails if
- * any of flag, name or reading disappears, and compares the layout against a
- * committed baseline so spacing drift is noticed too.
+ * The Q-round node card: 44dp icon circle, 17.5sp name with the tail kept,
+ * 12.5sp subline, and the fixed 64dp pill, at its real 80dp height.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NodeTileGoldenTest {
 
@@ -45,7 +42,8 @@ class NodeTileGoldenTest {
     }
 
     @Test
-    fun `the node tile keeps flag, name and reading`() {
+    fun `the node card keeps icon, name, subline and reading`() {
+        val now = 1_700_000_000_000L
         val health = NodeHealth(
             samples = emptyList(),
             emaMs = 317,
@@ -55,12 +53,20 @@ class NodeTileGoldenTest {
         )
         rule.setContent {
             StarveilTheme {
-                Box(modifier = Modifier.fillMaxWidth().height(StarveilSpacing.tileHeight)) {
-                    NodeTile(
+                Box(modifier = Modifier.fillMaxWidth().height(StarveilSpacing.homeRowHeight)) {
+                    NodeCard(
                         name = "🇺🇸 Tokyo-01",
+                        protocol = ProfileType.VLESS,
                         health = health,
                         auto = false,
+                        connected = true,
+                        connecting = false,
+                        exitAddress = "203.0.113.42",
+                        exitAtEpochMs = now - 5_000,
+                        exitProbeFailed = false,
+                        nowMs = now,
                         onClick = {},
+                        onCopy = {},
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -69,9 +75,10 @@ class NodeTileGoldenTest {
         rule.waitForIdle()
 
         rule.onNodeWithText("🇺🇸").assertExists()
-        rule.onNodeWithText("Tokyo").assertExists()
-        rule.onNodeWithText("-01").assertExists()
+        rule.onNodeWithText("Tokyo-01").assertExists()
         rule.onNodeWithText("317 ms").assertExists()
+        rule.onNodeWithText("203.0.113.42").assertExists()
+        rule.onNodeWithText("Exit").assertExists()
 
         val actual = drawDecorView()
         val file = File(baselineDir, "node-tile.png")
@@ -83,7 +90,7 @@ class NodeTileGoldenTest {
         val expected = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
             ?: error("cannot read ${file.absolutePath}")
         assertTrue(
-            "node tile layout drifted from ${file.name}",
+            "node card layout drifted from ${file.name}",
             differenceRatio(expected, actual) < 0.02,
         )
     }
@@ -91,7 +98,7 @@ class NodeTileGoldenTest {
     private fun drawDecorView(): Bitmap {
         val view = rule.activity.window.decorView
         val width = view.width.takeIf { it > 0 } ?: 360
-        val height = view.height.takeIf { it > 0 } ?: 118
+        val height = view.height.takeIf { it > 0 } ?: 80
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         view.draw(android.graphics.Canvas(bitmap))
         return bitmap

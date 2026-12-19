@@ -17,6 +17,12 @@ fun interface Clock {
 interface SubscriptionHealthSink {
     suspend fun recordSuccess(atEpochMs: Long)
 
+    /**
+     * Per-group refresh stamp. Defaults to the global success hook so small
+     * fakes keep working; the real sink persists both.
+     */
+    suspend fun recordGroupSuccess(groupId: Long, atEpochMs: Long) = recordSuccess(atEpochMs)
+
     /** [reason] must already be redacted. */
     suspend fun recordFailure(atEpochMs: Long, reason: String)
 }
@@ -136,7 +142,8 @@ class SubscriptionUpdater @Inject constructor(
             // instead of only as an empty screen.
             val stored = profiles.observeByGroup(groupId).first().size
             log.line("saved " + unique.size + " to group " + groupId + ", group now has " + stored)
-            health.recordSuccess(clock.nowMs())
+            val now = clock.nowMs()
+            health.recordGroupSuccess(groupId, now)
             // A refresh without a header says nothing about the quota; keeping
             // the previous reading is more honest than erasing it.
             userInfo?.let { usage.record(groupId, it) }

@@ -178,6 +178,15 @@ interface PreferencesRepository {
     ) = Unit
 
     /**
+     * Epoch ms of each group's last successful refresh, keyed by group id.
+     * Absent means the group has never refreshed on this install.
+     */
+    val subscriptionRefreshedAt: Flow<Map<Long, Long>>
+        get() = kotlinx.coroutines.flow.flowOf(emptyMap())
+
+    suspend fun recordSubscriptionRefreshed(groupId: Long, atEpochMs: Long) = Unit
+
+    /**
      * The last clipboard payload the import panel offered, by SHA-256.
      *
      * Stored rather than kept in memory so the same clipboard does not raise
@@ -482,6 +491,7 @@ class DataStorePreferencesRepository @Inject constructor(
         val SUB_LAST_FAILURE = longPreferencesKey("subscription_last_failure_at")
         val SUB_LAST_ERROR = stringPreferencesKey("subscription_last_error")
         val SUB_USAGE = stringPreferencesKey("subscription_usage")
+        val SUB_REFRESHED_AT = stringPreferencesKey("subscription_refreshed_at")
         val HEALTH_PROBE_AT = longPreferencesKey("health_probe_at")
         val SCENES = stringPreferencesKey("scenes")
         val MANUAL_PRESET_AT = longPreferencesKey("manual_preset_at")
@@ -688,6 +698,19 @@ class DataStorePreferencesRepository @Inject constructor(
             .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
             .map { prefs -> parseUsage(prefs[Keys.SUB_USAGE]) }
 
+    override val subscriptionRefreshedAt: Flow<Map<Long, Long>> =
+        dataStore.data
+            .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
+            .map { prefs -> parseGroupTimestamps(prefs[Keys.SUB_REFRESHED_AT]) }
+
+    override suspend fun recordSubscriptionRefreshed(groupId: Long, atEpochMs: Long) {
+        dataStore.edit { prefs ->
+            val current = parseGroupTimestamps(prefs[Keys.SUB_REFRESHED_AT]).toMutableMap()
+            current[groupId] = atEpochMs
+            prefs[Keys.SUB_REFRESHED_AT] = encodeGroupTimestamps(current)
+        }
+    }
+
     override suspend fun clipboardOfferHash(): String? =
         dataStore.data.first()[Keys.CLIPBOARD_OFFER_HASH]
 
@@ -879,12 +902,16 @@ class DataStorePreferencesRepository @Inject constructor(
 }
 
 /**
- * `groupId,upload,download,total,expire` per entry, `;`-separated.
+ * `groupId,upload,download,total,expire,never` per entry, `;`-separated.
  *
- * Hand-rolled rather than JSON: four numbers and an id do not need a parser,
+ * Hand-rolled rather than JSON: a few numbers and an id do not need a parser,
  * and an empty field has to survive as "not stated" (see SubscriptionUserInfo).
+ * The sixth `never` flag was added for Q-round expire semantics; old 5-field
+ * entries still parse, with an empty expire meaning "not provided".
  */
-private fun encodeUsage(map: Map<Long, com.justnpcx.starveil.core.model.SubscriptionUserInfo>): String =
+internal fun encodeUsage(
+    map: Map<Long, com.justnpcx.starveil.core.model.SubscriptionUserInfo>,
+): String =
     map.entries.joinToString(";") { (id, info) ->
         listOf(
             id.toString(),
@@ -892,23 +919,42 @@ private fun encodeUsage(map: Map<Long, com.justnpcx.starveil.core.model.Subscrip
             info.downloadBytes?.toString().orEmpty(),
             info.totalBytes?.toString().orEmpty(),
             info.expireEpochSeconds?.toString().orEmpty(),
+            if (info.expireNever) "1" else "0",
         ).joinToString(",")
     }
 
-private fun parseUsage(raw: String?): Map<Long, com.justnpcx.starveil.core.model.SubscriptionUserInfo> {
+internal fun parseUsage(raw: String?): Map<Long, com.justnpcx.starveil.core.model.SubscriptionUserInfo> {
     if (raw.isNullOrBlank()) return emptyMap()
     val out = LinkedHashMap<Long, com.justnpcx.starveil.core.model.SubscriptionUserInfo>()
     for (entry in raw.split(";")) {
         val parts = entry.split(",")
-        if (parts.size != 5) continue
+        if (parts.size != 5 && parts.size != 6) continue
         val id = parts[0].toLongOrNull() ?: continue
-        fun at(i: Int): Long? = parts[i].takeIf { it.isNotBlank() }?.toLongOrNull()
+        fun at(i: Int): Long? = parts.getOrNull(i)?.takeIf { it.isNotBlank() }?.toLongOrNull()
+        val never = parts.getOrNull(5) == "1"
         out[id] = com.justnpcx.starveil.core.model.SubscriptionUserInfo(
             uploadBytes = at(1),
             downloadBytes = at(2),
             totalBytes = at(3),
-            expireEpochSeconds = at(4),
+            expireEpochSeconds = if (never) null else at(4),
+            expireNever = never,
         )
+    }
+    return out
+}
+
+internal fun encodeGroupTimestamps(map: Map<Long, Long>): String =
+    map.entries.joinToString(";") { (id, at) -> "$id,$at" }
+
+internal fun parseGroupTimestamps(raw: String?): Map<Long, Long> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    val out = LinkedHashMap<Long, Long>()
+    for (entry in raw.split(";")) {
+        val parts = entry.split(",")
+        if (parts.size != 2) continue
+        val id = parts[0].toLongOrNull() ?: continue
+        val at = parts[1].toLongOrNull() ?: continue
+        out[id] = at
     }
     return out
 }

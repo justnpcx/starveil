@@ -627,6 +627,32 @@ class WireGuardConfTest {
         assertEquals(listOf("0.0.0.0/0", "::/0"), peer.allowedIps)
         assertEquals("aPresharedKeyBase64=", peer.preSharedKey)
         assertEquals(25, peer.persistentKeepalive)
+        assertEquals(listOf("1.1.1.1"), s.dns)
+    }
+
+    @Test
+    fun `keeps every DNS server in order`() {
+        val text = """
+            [interface]
+            privatekey = k
+            address = 2001:db8:1:2::3/64
+            dns = 2001:db8::53, 2001:db8:1::53, 2001:db8:2::53, 2001:db8:3::53
+
+            [peer]
+            publickey = p
+            endpoint = 198.51.100.10:51820
+            allowedips = ::/1, 8000::/1
+            persistentkeepalive = 15
+        """.trimIndent()
+        val s = StarveilProtocols.parseWireGuardConf(text)!!.settings as WireGuardSettings
+        assertEquals(
+            listOf("2001:db8::53", "2001:db8:1::53", "2001:db8:2::53", "2001:db8:3::53"),
+            s.dns,
+        )
+        assertEquals(listOf("2001:db8:1:2::3/64"), s.address)
+        assertEquals(listOf("::/1", "8000::/1"), s.peers.single().allowedIps)
+        assertEquals(15, s.peers.single().persistentKeepalive)
+        assertEquals("198.51.100.10", s.peers.single().endpointAddress)
     }
 
     @Test

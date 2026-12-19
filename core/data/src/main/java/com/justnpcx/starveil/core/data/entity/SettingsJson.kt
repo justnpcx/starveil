@@ -103,6 +103,7 @@ internal object SettingsJson {
                 "address" to settings.address,
                 "mtu" to settings.mtu,
                 "listenPort" to settings.listenPort,
+                "dns" to settings.dns.takeIf { it.isNotEmpty() },
                 "peers" to settings.peers.map { peer ->
                     linkedMapOf<String, Any?>(
                         "publicKey" to peer.publicKey,
@@ -229,6 +230,7 @@ internal object SettingsJson {
                     peers = peers,
                     mtu = map.int("mtu"),
                     listenPort = map.int("listenPort"),
+                    dns = map["dns"].asStringList(),
                 )
             }
 

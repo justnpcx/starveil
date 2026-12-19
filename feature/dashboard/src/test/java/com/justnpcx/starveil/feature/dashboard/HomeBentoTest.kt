@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.feature.dashboard
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class HomeBentoTest {
@@ -48,37 +49,6 @@ class HomeBentoTest {
     }
 
     @Test
-    fun `the longest zero run is compressed`() {
-        assertEquals(
-            "2001:db8::2:1",
-            compressIpv6("2001:db8:0:0:0:0:2:1"),
-        )
-        assertEquals("::", compressIpv6("0:0:0:0:0:0:0:0"))
-        assertEquals("fe80::1", compressIpv6("fe80:0:0:0:0:0:0:1"))
-    }
-
-    @Test
-    fun `a single zero group is not compressed`() {
-        assertEquals("2001:db8:1:2:3:4:0:5", compressIpv6("2001:db8:1:2:3:4:0:5"))
-    }
-
-    @Test
-    fun `ipv4 and host names are untouched`() {
-        assertEquals("1.2.3.4", compressIpv6("1.2.3.4"))
-        assertEquals("example.com", compressIpv6("example.com"))
-        assertEquals("2001:db8::1", compressIpv6("2001:db8::1"))
-    }
-
-    @Test
-    fun `the address shrinks in steps as it grows`() {
-        assertEquals(17f, ipFontSizeSp("1.2.3.4"))
-        assertEquals(17f, ipFontSizeSp("2001:db8::1"))
-        assertEquals(15f, ipFontSizeSp("2001:db8:1:2:3:4::1"))
-        assertEquals(13f, ipFontSizeSp("2001:db8:1234:5678::abcd"))
-        assertEquals(12f, ipFontSizeSp("2001:0db8:1234:5678:9abc:def0:1234:5678"))
-    }
-
-    @Test
     fun `the session clock is hours, minutes and seconds`() {
         assertEquals("0:00:00", formatSessionDuration(0))
         assertEquals("0:00:05", formatSessionDuration(5_000))
@@ -97,17 +67,44 @@ class HomeBentoTest {
     }
 
     @Test
-    fun `ipv6 keeps the first two and last two groups`() {
-        assertEquals(
-            "2605:52c0:…:feb7:9f11",
-            abbreviateIpv6("2605:52c0:1:2:3:4:feb7:9f11"),
-        )
-        assertEquals("1.2.3.4", abbreviateIpv6("1.2.3.4"))
-        assertEquals("2001:db8:…:0:1", abbreviateIpv6("2001:db8::1"))
+    fun `a negative clock is the zero it started from`() {
+        assertEquals("0:00:00", formatSessionDuration(-5_000))
     }
 
     @Test
-    fun `a negative clock is the zero it started from`() {
-        assertEquals("0:00:00", formatSessionDuration(-5_000))
+    fun `relative age buckets minutes, hours, yesterday and days`() {
+        val now = 10_000_000_000L
+        assertNull(relativeAge(now, 0L))
+        assertEquals(RelativeBucket.JUST_NOW, relativeAge(now, now - 5_000)!!.bucket)
+        assertEquals(5L, relativeAge(now, now - 5 * 60_000)!!.value)
+        assertEquals(RelativeBucket.MINUTES, relativeAge(now, now - 5 * 60_000)!!.bucket)
+        assertEquals(RelativeBucket.HOURS, relativeAge(now, now - 3 * 3_600_000)!!.bucket)
+        assertEquals(3L, relativeAge(now, now - 3 * 3_600_000)!!.value)
+        assertEquals(RelativeBucket.YESTERDAY, relativeAge(now, now - 30 * 3_600_000)!!.bucket)
+        assertEquals(RelativeBucket.DAYS, relativeAge(now, now - 3 * 86_400_000)!!.bucket)
+        assertEquals(3L, relativeAge(now, now - 3 * 86_400_000)!!.value)
+    }
+
+    @Test
+    fun `a clock that runs backwards clamps to just now`() {
+        val now = 10_000_000_000L
+        assertEquals(RelativeBucket.JUST_NOW, relativeAge(now, now + 60_000)!!.bucket)
+    }
+
+    @Test
+    fun `digits are marked mono and tnum, letters are untouched`() {
+        val text = annotateDigits("剩 365 天")
+        val spans = text.spanStyles
+        assertEquals(1, spans.size)
+        assertEquals("365", text.text.substring(spans[0].start, spans[0].end))
+        assertEquals("tnum", spans[0].item.fontFeatureSettings)
+        assertEquals(com.justnpcx.starveil.core.ui.theme.MonoFamily, spans[0].item.fontFamily)
+    }
+
+    @Test
+    fun `protocol short names match the node rows`() {
+        assertEquals("VLESS", protocolShortName(com.justnpcx.starveil.core.model.ProfileType.VLESS))
+        assertEquals("SS", protocolShortName(com.justnpcx.starveil.core.model.ProfileType.SHADOWSOCKS))
+        assertEquals("WG", protocolShortName(com.justnpcx.starveil.core.model.ProfileType.WIREGUARD))
     }
 }

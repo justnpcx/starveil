@@ -17,6 +17,7 @@ import com.justnpcx.starveil.core.kernel.KernelState
 import com.justnpcx.starveil.core.kernel.KillSwitchController
 import com.justnpcx.starveil.core.kernel.TrafficPolicy
 import com.justnpcx.starveil.core.kernel.config.ConfigBuildException
+import com.justnpcx.starveil.core.kernel.config.WireGuardDnsMissingException
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
 import com.justnpcx.starveil.core.model.AppRoute
 import com.justnpcx.starveil.core.model.GroupMode
@@ -25,6 +26,8 @@ import com.justnpcx.starveil.core.model.LocalApiConfig
 import com.justnpcx.starveil.core.model.PerAppOutbound
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.RoutePreset
+import com.justnpcx.starveil.core.model.WireGuardSettings
+import com.justnpcx.starveil.core.model.isV6Only
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.kernel.timing.ConnectClock
@@ -71,6 +74,9 @@ sealed interface ConnectionOutcome {
 
     /** The selected target cannot be turned into a config. */
     data object ConfigUnbuildable : ConnectionOutcome
+
+    /** A v6-only WireGuard target has no DNS64 servers; the notice says how to fix it. */
+    data object WireGuardDnsMissing : ConnectionOutcome
 
     /** The kernel refused to start. [reason] is already redacted. */
     data class Refused(val reason: String?) : ConnectionOutcome
@@ -202,7 +208,16 @@ class ConnectionController @Inject constructor(
             // from the underlying network, not from [subnets]: once the tunnel
             // is up the active network is the tun, and its own address would
             // keep IPv6 on after a move to an IPv4-only network.
-            val ipv6 = localSubnets.hasIpv6()
+            val targetV6Only = when (target) {
+                is Target.Node ->
+                    (target.profile.settings as? WireGuardSettings)?.isV6Only() == true
+                is Target.Group ->
+                    target.members.isNotEmpty() && target.members.all {
+                        (it.settings as? WireGuardSettings)?.isV6Only() == true
+                    }
+                Target.None -> false
+            }
+            val ipv6 = localSubnets.hasIpv6() || targetV6Only
             // Off the caller's dispatcher: a subscription of a thousand nodes
             // is 5 ms here and an order of magnitude more on a low-end phone,
             // and this is called from the main thread's scope. The builder
@@ -257,6 +272,8 @@ class ConnectionController @Inject constructor(
                     Target.None -> null
                 }
             } ?: return ConnectionOutcome.NoTarget
+        } catch (e: WireGuardDnsMissingException) {
+            return ConnectionOutcome.WireGuardDnsMissing
         } catch (e: ConfigBuildException) {
             return ConnectionOutcome.ConfigUnbuildable
         }

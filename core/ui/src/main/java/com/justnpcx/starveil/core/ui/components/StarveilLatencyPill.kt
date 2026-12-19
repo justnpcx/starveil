@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -52,6 +53,8 @@ fun StarveilLatencyPill(
     tinted: Boolean = true,
     /** The fixed column width: 64dp by default, 56dp inside a node row. */
     width: Dp = StarveilSpacing.pillWidth,
+    /** Label size: 12sp on the home node card, 11.5sp inside a history card. */
+    fontSize: TextUnit = 12.sp,
     /** A spinner + label in place of the reading while a probe is running. */
     measuring: Boolean = false,
     /** Tap to retest. Null while measuring or when the pill is read-only. */
@@ -105,7 +108,7 @@ fun StarveilLatencyPill(
             Text(
                 text = label,
                 style = StarveilType.label.copy(
-                    fontSize = 12.sp,
+                    fontSize = fontSize,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.sp,
@@ -117,7 +120,7 @@ fun StarveilLatencyPill(
                 textAlign = TextAlign.Center,
                 autoSize = TextAutoSize.StepBased(
                     minFontSize = 7.sp,
-                    maxFontSize = 12.sp,
+                    maxFontSize = fontSize,
                 ),
             )
         }

@@ -12,6 +12,8 @@ import com.justnpcx.starveil.core.model.PerAppOutbound
 import com.justnpcx.starveil.core.model.GroupMode
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.RoutePreset
+import com.justnpcx.starveil.core.model.WireGuardSettings
+import com.justnpcx.starveil.core.model.isV6Only
 import com.justnpcx.starveil.core.model.Rule
 import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RulePackAction
@@ -79,6 +81,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         // is not a chain: emitting a detour for it produces a config the core
         // refuses to start, and this is the last place that can prevent that.
         val chainFront = front?.takeIf { it.nodeKey != profile.nodeKey }
+        val v6OnlyDns = wireGuardV6OnlyDns(listOf(profile), listOf(PROXY_TAG))
+        val effectiveIpv6 = ipv6 || v6OnlyDns.isNotEmpty()
         val proxy = fragment(profile, PROXY_TAG).let { block ->
             if (chainFront == null) block else block + ("detour" to FRONT_TAG)
         }
@@ -123,7 +127,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             localApi = localApi,
             localSubnets = localSubnets,
             subscriptionProxyPort = subscriptionProxyPort,
-            ipv6 = ipv6,
+            ipv6 = effectiveIpv6,
+            v6OnlyDns = v6OnlyDns,
             siteLocks = SiteLockResolver.resolve(
                 locks,
                 candidates + lockEmission.candidates,
@@ -182,6 +187,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             "a MANUAL group is a folder; connect to one of its nodes instead"
         }
         val tags = profiles.indices.map { "proxy-$it" }
+        val v6OnlyDns = wireGuardV6OnlyDns(profiles, tags)
+        val effectiveIpv6 = ipv6 || v6OnlyDns.isNotEmpty()
         // A front that is the member itself is not a chain: the detour would
         // point at its own tag, which the core refuses.
         val fronts = profiles.map { profile ->
@@ -261,7 +268,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             localApi = localApi,
             localSubnets = localSubnets,
             subscriptionProxyPort = subscriptionProxyPort,
-            ipv6 = ipv6,
+            ipv6 = effectiveIpv6,
+            v6OnlyDns = v6OnlyDns,
             siteLocks = SiteLockResolver.resolve(
                 locks,
                 candidates + lockEmission.candidates,
@@ -711,7 +719,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         ipv6: Boolean,
         /** Names that must not be resolved at all; the blocking config's locks. */
         rejectDnsDomains: List<String> = emptyList(),
+        /** Non-empty only when the target is a v6-only WireGuard profile. */
+        v6OnlyDns: List<V6OnlyDns> = emptyList(),
     ): Map<String, Any?> {
+        if (v6OnlyDns.isNotEmpty()) {
+            return v6OnlyDnsBlock(mainland, rules, v6OnlyDns, rejectDnsDomains)
+        }
         // A direct rule is a routing decision, but an IPv6-only host is
         // unreachable long before routing runs: the resolver has to be allowed
         // to answer AAAA at all. With IPv6 on, the strategy becomes
@@ -886,6 +899,137 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             .toList()
 
     /**
+     * IPv6-only WireGuard DNS64 block.
+     *
+     * Direct/LAN/domestic names keep their own resolvers (local / dns-cn), so
+     * they are never handed a DNS64-synthesized address. Everything else is
+     * answered by the imported WireGuard DNS servers, in the order they were
+     * imported, each reached through the WG endpoint detour. Every server is
+     * evaluated in parallel but the respond rules are ordered, so a failure
+     * of the first falls through to the next. `prefer_ipv6` plus no AAAA
+     * suppression lets DNS64 synthesize AAAA for IPv4-only destinations.
+     */
+    private fun v6OnlyDnsBlock(
+        mainland: MainlandRuleSets?,
+        rules: List<Rule>,
+        dnsServers: List<V6OnlyDns>,
+        rejectDnsDomains: List<String>,
+    ): Map<String, Any?> {
+        val tags = dnsServers.indices.map { "${V6_DNS_TAG_PREFIX}$it" }
+        val servers = buildList<Map<String, Any?>> {
+            add(linkedMapOf("type" to "local", "tag" to LOCAL_DNS_TAG))
+            if (mainland != null) {
+                add(
+                    linkedMapOf(
+                        "type" to "https",
+                        "tag" to DNS_CN_TAG,
+                        "server" to DNS_CN_SERVER,
+                        "domain_resolver" to LOCAL_DNS_TAG,
+                    ),
+                )
+            }
+            dnsServers.forEachIndexed { index, server ->
+                add(
+                    linkedMapOf(
+                        "type" to "udp",
+                        "tag" to tags[index],
+                        "server" to server.address,
+                        "server_port" to 53,
+                        // A real WireGuard endpoint tag (proxy / proxy-N), never
+                        // the urltest group: the query must leave through the
+                        // tunnel the imported DNS64 server belongs to.
+                        "detour" to server.detour,
+                    ),
+                )
+            }
+        }
+        val dnsRules = buildList {
+            addAll(rejectDnsRule(rejectDnsDomains))
+            add(
+                linkedMapOf<String, Any?>(
+                    "domain_suffix" to LAN_DNS_SUFFIXES,
+                    "action" to "route",
+                    "server" to LOCAL_DNS_TAG,
+                ),
+            )
+            // Direct-rule names stay on the local resolver: no DNS64 here.
+            addAll(directDomainDnsRules(rules))
+            if (mainland != null) {
+                add(
+                    linkedMapOf<String, Any?>(
+                        "rule_set" to GEOSITE_CN_TAG,
+                        "action" to "route",
+                        "server" to DNS_CN_TAG,
+                    ),
+                )
+            }
+            tags.forEach { tag ->
+                add(
+                    linkedMapOf<String, Any?>(
+                        "action" to "evaluate",
+                        "server" to tag,
+                        "tag" to tag,
+                    ),
+                )
+            }
+            tags.forEach { tag ->
+                add(
+                    linkedMapOf<String, Any?>(
+                        "match_response" to tag,
+                        "response_rcode" to "NOERROR",
+                        "ip_is_private" to true,
+                        "action" to "route",
+                        "server" to LOCAL_DNS_TAG,
+                    ),
+                )
+            }
+            tags.forEach { tag ->
+                add(
+                    linkedMapOf<String, Any?>(
+                        "match_response" to tag,
+                        "response_rcode" to "NOERROR",
+                        "action" to "respond",
+                    ),
+                )
+            }
+        }
+        return linkedMapOf(
+            "strategy" to DNS_STRATEGY_V6_ONLY,
+            "servers" to servers,
+            "rules" to dnsRules,
+            "final" to tags.first(),
+            "optimistic" to true,
+        )
+    }
+
+    /** One imported WireGuard DNS64 server and the endpoint tag it dials through. */
+    private data class V6OnlyDns(val address: String, val detour: String)
+
+    /** Null unless every profile is a v6-only WireGuard config; throws when DNS is missing. */
+    private fun wireGuardV6OnlyDns(
+        profiles: List<Profile>,
+        endpointTags: List<String>,
+    ): List<V6OnlyDns> {
+        val wg = profiles.map { it.settings as? WireGuardSettings }
+        if (wg.isEmpty() || wg.any { it == null || !it.isV6Only() }) return emptyList()
+        val servers = buildList<V6OnlyDns> {
+            wg.filterNotNull().forEachIndexed { index, settings ->
+                settings.dns.forEach { address ->
+                    if (none { it.address == address }) {
+                        add(V6OnlyDns(address, endpointTags[index]))
+                    }
+                }
+            }
+        }
+        if (servers.isEmpty()) {
+            throw WireGuardDnsMissingException(
+                "WireGuard IPv6-only node has no DNS servers; add a DNS line (DNS64) before connecting",
+            )
+        }
+        return servers
+    }
+
+    /**
      * "No AAAA here", as a NOERROR with an empty answer.
      *
      * This is the new-DNS-rule form of what `strategy: ipv4_only` did. It has
@@ -999,13 +1143,21 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         localSubnets: List<String> = emptyList(),
         subscriptionProxyPort: Int? = null,
         ipv6: Boolean = false,
+        v6OnlyDns: List<V6OnlyDns> = emptyList(),
         siteLocks: List<SiteLockRule> = emptyList(),
         rejectDnsDomains: List<String> = emptyList(),
         lanOutbound: String = DIRECT_TAG,
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
-            "dns" to dnsBlock(mainland, finalTag, rules, ipv6, rejectDnsDomains),
+            "dns" to dnsBlock(
+                mainland,
+                finalTag,
+                rules,
+                ipv6,
+                rejectDnsDomains,
+                v6OnlyDns = v6OnlyDns,
+            ),
             "inbounds" to buildList {
                 add(tunInbound(ipv6))
                 // The doctor's service check dials this one. It has to exist
@@ -1277,6 +1429,12 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
          */
         const val DNS_STRATEGY_IPV6 = "prefer_ipv4"
 
+        /** IPv6-only WireGuard targets: DNS64 answers are IPv6, prefer them. */
+        const val DNS_STRATEGY_V6_ONLY = "prefer_ipv6"
+
+        /** Tag prefix for imported WireGuard DNS servers. */
+        const val V6_DNS_TAG_PREFIX = "wg-dns-"
+
         /**
          * The address the tun gets when IPv6 is enabled.
          *
@@ -1311,4 +1469,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
 
 
 /** A config could not be built from the given profile. Carries no credentials. */
-class ConfigBuildException(message: String) : IllegalArgumentException(message)
+open class ConfigBuildException(message: String) : IllegalArgumentException(message)
+
+/** A v6-only WireGuard target has no imported DNS64 servers to resolve with. */
+class WireGuardDnsMissingException(message: String) : ConfigBuildException(message)

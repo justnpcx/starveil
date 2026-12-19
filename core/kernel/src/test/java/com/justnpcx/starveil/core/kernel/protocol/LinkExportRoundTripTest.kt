@@ -204,6 +204,7 @@ class LinkExportRoundTripTest {
                 ),
                 mtu = 1420,
                 listenPort = 51821,
+                dns = listOf("2001:db8::53", "2001:db8:1::53"),
             ),
         )
 

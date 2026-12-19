@@ -48,8 +48,15 @@ private const val RECENT_NODE_LIMIT = 3
 /** One rate sample, kept for the traffic sparkline. */
 data class TrafficSample(val downlink: Long, val uplink: Long)
 
-/** A recently used node, with the health the compact row draws. */
-data class RecentNodeUi(val profile: Profile, val health: NodeHealth?)
+/** A recently used node, with the health, last use and subscription the history card draws. */
+data class RecentNodeUi(
+    val profile: Profile,
+    val health: NodeHealth?,
+    /** Last time this node carried a connection, from recentNodeUses. */
+    val atEpochMs: Long = 0L,
+    /** The subscription group's name, mapped through groupId; null for a manual node. */
+    val subscriptionName: String? = null,
+)
 
 /** One node in the dashboard's picker: the profile and the reading its row shows. */
 data class PickerNodeUi(val profile: Profile, val health: NodeHealth?)
@@ -143,6 +150,20 @@ data class DashboardUiState(
 
     /** The node in force, for the picker's check mark. Null for a group target. */
     val selectedNodeId: Long? = null,
+
+    /** The selected node's protocol, for the node card's icon fallback. */
+    val selectedProtocol: com.justnpcx.starveil.core.model.ProfileType? = null,
+
+    /** The subscription group behind the current target; null for a manual node. */
+    val subscriptionGroupId: Long? = null,
+    /** That group's name, shown on the subscription card. Null = manual node. */
+    val subscriptionName: String? = null,
+    /** Whether the group has a subscription URL and can be refreshed. */
+    val subscriptionRefreshable: Boolean = false,
+    /** Last successful refresh of that group (per-group stamp), null = never. */
+    val subscriptionRefreshedAt: Long? = null,
+    /** A refresh for the current subscription is running. */
+    val subscriptionRefreshing: Boolean = false,
 
     /**
      * False only on an install that has never had a tunnel up. The ring's
@@ -283,6 +304,9 @@ sealed interface DashboardNotice {
     /** The selected target cannot be turned into a config. */
     data object ConfigUnbuildable : DashboardNotice
 
+    /** v6-only WireGuard node with no DNS64 servers: the fix is to add its DNS line. */
+    data object WireGuardDnsMissing : DashboardNotice
+
     /** The kernel refused to start. [reason] is already redacted. */
     data class KernelRefused(val reason: String?) : DashboardNotice
 
@@ -315,6 +339,7 @@ class DashboardViewModel @Inject constructor(
     private val clockProbe: com.justnpcx.starveil.core.data.diagnostics.probes.ClockProbe,
     private val portalProbe: com.justnpcx.starveil.core.data.diagnostics.probes.PortalProbe,
     private val countryLookup: com.justnpcx.starveil.core.data.geo.CountryLookup,
+    private val subscriptionRefresher: SubscriptionRefresher,
 ) : ViewModel() {
 
     // Structured concurrency: one SupervisorJob per ViewModel, cancelled in
@@ -348,6 +373,12 @@ class DashboardViewModel @Inject constructor(
 
     /** The last node an automatic probe was started for. */
     private var autoTestedNodeId: Long? = null
+
+    /**
+     * The current subscription's id and URL. Kept out of UI state so the URL
+     * (a credential) is never part of anything a screen or test snapshot holds.
+     */
+    private var subscriptionRefreshTarget: Pair<Long, String>? = null
 
     @Volatile
     private var screenVisible = true
@@ -832,20 +863,77 @@ class DashboardViewModel @Inject constructor(
                 profiles.observeAll(),
                 nodeHealth.observeAll(),
                 preferences.connectionTarget,
-            ) { uses, nodes, byNode, target ->
+                groups.observeAll(),
+            ) { uses, nodes, byNode, target, allGroups ->
                 val currentId = (target as? ConnectionTarget.Node)?.id
                 val byKey = nodes.associateBy { it.nodeKey }
+                val groupNames = allGroups
+                    .filter { it.region == null }
+                    .associate { it.id to it.name }
                 val seen = mutableSetOf<String>()
                 uses.asSequence()
                     .sortedByDescending { it.atEpochMs }
-                    .mapNotNull { use -> byKey[use.nodeKey] }
-                    .filter { it.id != currentId }
-                    .filter { seen.add(it.nodeKey) }
+                    .mapNotNull { use -> byKey[use.nodeKey]?.let { node -> node to use.atEpochMs } }
+                    .filter { (node, _) -> node.id != currentId }
+                    .filter { (node, _) -> seen.add(node.nodeKey) }
                     .take(RECENT_NODE_LIMIT)
-                    .map { node -> RecentNodeUi(node, nodeHealthOf(byNode[node.id].orEmpty())) }
+                    .map { (node, at) ->
+                        RecentNodeUi(
+                            profile = node,
+                            health = nodeHealthOf(byNode[node.id].orEmpty()),
+                            atEpochMs = at,
+                            subscriptionName = groupNames[node.groupId],
+                        )
+                    }
                     .toList()
             }.collect { recent ->
                 _uiState.update { it.copy(recentNodes = recent) }
+            }
+        }
+
+        // The subscription card's metadata: the current target's group, its
+        // per-group refresh stamp, and the selected node's protocol for the
+        // node card icon. A manual node (groupId 0 / no group) has no
+        // subscription, which is a real state the card draws as such.
+        scope.launch {
+            combine(
+                preferences.connectionTarget,
+                profiles.observeAll(),
+                groups.observeAll(),
+                preferences.subscriptionRefreshedAt,
+            ) { target, nodes, allGroups, refreshed ->
+                val node = (target as? ConnectionTarget.Node)
+                    ?.let { t -> nodes.firstOrNull { it.id == t.id } }
+                val groupId = when (target) {
+                    is ConnectionTarget.Group -> target.id
+                    is ConnectionTarget.Node -> node?.groupId ?: 0L
+                    ConnectionTarget.None -> 0L
+                }
+                // Only a group with a subscription URL is a subscription; a
+                // folder or a manual node draws the "manual node" state.
+                val group = allGroups.firstOrNull {
+                    it.id == groupId && it.region == null && !it.subscriptionUrl.isNullOrBlank()
+                }
+                SubscriptionMeta(
+                    protocol = node?.type,
+                    groupId = group?.id,
+                    name = group?.name,
+                    url = group?.subscriptionUrl?.takeIf { it.isNotBlank() },
+                    refreshedAt = group?.let { refreshed[it.id] },
+                )
+            }.collect { meta ->
+                subscriptionRefreshTarget = meta.url?.let { url ->
+                    meta.groupId?.let { id -> id to url }
+                }
+                _uiState.update {
+                    it.copy(
+                        selectedProtocol = meta.protocol,
+                        subscriptionGroupId = meta.groupId,
+                        subscriptionName = meta.name,
+                        subscriptionRefreshable = meta.url != null,
+                        subscriptionRefreshedAt = meta.refreshedAt,
+                    )
+                }
             }
         }
 
@@ -863,6 +951,36 @@ class DashboardViewModel @Inject constructor(
                 } to allGroups.filter { it.region == null }
             }.collect { (nodes, folders) ->
                 _uiState.update { it.copy(pickerNodes = nodes, pickerGroups = folders) }
+            }
+        }
+    }
+
+    private data class SubscriptionMeta(
+        val protocol: com.justnpcx.starveil.core.model.ProfileType?,
+        val groupId: Long?,
+        val name: String?,
+        val url: String?,
+        val refreshedAt: Long?,
+    )
+
+    /**
+     * Refresh the current subscription from the home card.
+     *
+     * The success stamp and quota are written by the updater's own sinks, so
+     * this only tracks the in-flight flag; the card never grows while it runs.
+     */
+    fun refreshSubscription() {
+        val (groupId, url) = subscriptionRefreshTarget ?: return
+        if (_uiState.value.subscriptionRefreshing) return
+        _uiState.update { it.copy(subscriptionRefreshing = true) }
+        scope.launch {
+            try {
+                subscriptionRefresher.refresh(groupId, url)
+            } catch (_: Exception) {
+                // The updater records failures for the subscription health
+                // view; the home card only clears its spinner.
+            } finally {
+                _uiState.update { it.copy(subscriptionRefreshing = false) }
             }
         }
     }
@@ -1231,6 +1349,14 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.ConfigUnbuildable,
+                )
+            }
+
+            ConnectionOutcome.WireGuardDnsMissing -> _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    connectionState = ConnectionState.DISCONNECTED,
+                    notice = DashboardNotice.WireGuardDnsMissing,
                 )
             }
 

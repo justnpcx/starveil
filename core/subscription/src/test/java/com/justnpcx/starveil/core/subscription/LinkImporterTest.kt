@@ -110,6 +110,20 @@ class LinkImporterTest {
                 server = link.substringAfter('@').substringBefore(':'),
                 port = 443,
             )
+        } else if (isWireGuardConf(link)) {
+            val endpoint = link.lineSequence().map { it.trim() }
+                .firstOrNull { it.startsWith("Endpoint", ignoreCase = true) }
+                ?.substringAfter('=', "")
+                ?.trim()
+                ?: return@LinkResolver null
+            val host = endpoint.substringBeforeLast(':')
+            val port = endpoint.substringAfterLast(':').toIntOrNull() ?: return@LinkResolver null
+            Profile(
+                name = "WireGuard $endpoint",
+                type = ProfileType.WIREGUARD,
+                server = host,
+                port = port,
+            )
         } else {
             null
         }
@@ -321,5 +335,88 @@ class LinkImporterTest {
     fun `blank input is rejected`() = runBlocking {
         val (import_, _, _) = importer()
         assertTrue(import_.import("   ") is ImportOutcome.Failed)
+    }
+
+    private val route64Conf = """
+        # redacted fixture; placeholder keys only
+        [Interface]
+        PrivateKey = PLACEHOLDER_PRIVATE_KEY_NOT_REAL
+        Address = 2001:db8:1:2::3/64
+        DNS = 2001:db8::53, 2001:db8:1::53, 2001:db8:2::53, 2001:db8:3::53
+
+        [Peer]
+        PublicKey = PLACEHOLDER_PUBLIC_KEY_NOT_REAL
+        AllowedIPs = ::/1, 8000::/1
+        Endpoint = 198.51.100.10:51820
+        PersistentKeepalive = 15
+    """.trimIndent()
+
+    @Test
+    fun `a whole WireGuard conf is one import unit and previews as one node`() {
+        val (import_, profiles, _) = importer()
+
+        val preview = import_.preview(route64Conf)
+
+        assertEquals(1, preview.nodes.size)
+        assertEquals(ProfileType.WIREGUARD, preview.nodes.single().type)
+        assertEquals("198.51.100.10", preview.nodes.single().server)
+        assertEquals(51820, preview.nodes.single().port)
+        assertTrue(profiles.rows.isEmpty())
+    }
+
+    @Test
+    fun `a WireGuard conf imports once and a repeat is a duplicate`() = runBlocking {
+        val (import_, profiles, _) = importer()
+
+        val first = import_.import(route64Conf)
+        val second = import_.import(route64Conf)
+
+        assertTrue(first is ImportOutcome.AddedNode)
+        assertTrue(second is ImportOutcome.Duplicate)
+        assertEquals(1, profiles.rows.size)
+        assertEquals(ProfileType.WIREGUARD, profiles.rows.values.single().type)
+    }
+
+    @Test
+    fun `mixed text keeps the conf block whole and imports surrounding links`() = runBlocking {
+        val mixed = route64Conf + "\nvless://a@h1.example:443#n1\nhttps://sub.example.com/x"
+        val (import_, profiles, _) = importer()
+        val preview = import_.preview(mixed)
+        assertEquals(2, preview.nodes.size)
+        assertEquals("https://sub.example.com/x", preview.subscriptionUrl)
+
+        val units = splitImportUnits(mixed)
+        assertEquals(3, units.size)
+        assertTrue(units[0].startsWith("[Interface]"))
+        assertTrue(units[0].contains("[Peer]"))
+        assertEquals("vless://a@h1.example:443#n1", units[1])
+        assertEquals("https://sub.example.com/x", units[2])
+
+        val outcome = import_.importMany(route64Conf + "\nvless://a@h1.example:443#n1")
+        assertEquals(2, outcome.added)
+        assertTrue(outcome.failures.isEmpty())
+        assertEquals(2, profiles.rows.size)
+    }
+
+    @Test
+    fun `conf markers are case-insensitive and tolerate comments and blank lines`() {
+        val text = """
+            # comment
+            ; another comment
+
+            [interface]
+            PrivateKey = PLACEHOLDER_PRIVATE_KEY_NOT_REAL
+            Address = 2001:db8:1:2::3/64
+
+            [PEER]
+            PublicKey = PLACEHOLDER_PUBLIC_KEY_NOT_REAL
+            Endpoint = 198.51.100.10:51820
+        """.trimIndent()
+        assertTrue(isWireGuardConf(text))
+        assertEquals(1, splitImportUnits(text).size)
+        assertTrue(looksImportableText(text))
+        assertTrue(looksImportableText("vless://a@h.example:443#n"))
+        assertTrue(looksImportableText("https://sub.example.com/x"))
+        assertTrue(!looksImportableText("just some text"))
     }
 }
