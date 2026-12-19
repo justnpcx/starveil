@@ -8,6 +8,14 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed
+
+- **Kernel sync:** sing-box 1.14.9 → 1.14.10. The six Starveil patches replayed
+  cleanly onto upstream `v1.14.10` (fork branch `starveil-1.14.10`, commit
+  `458f501d7`); libbox was rebuilt for arm64-v8a, armeabi-v7a and x86_64. The
+  core reports `1.14.10-458f501d7`; the checked-in AAR is sha256
+  `40dc64a3…` (58.7 MB), and the arm64 `libbox.so` grew by 138 KB (+0.22%).
+
 ## [1.0.5] — 2026-12-19
 
 ### Changed — R round: home icon weight and same-kind sweep
