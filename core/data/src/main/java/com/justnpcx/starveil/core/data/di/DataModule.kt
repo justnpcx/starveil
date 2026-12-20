@@ -2,6 +2,7 @@ package com.justnpcx.starveil.core.data.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.withTransaction
 import com.justnpcx.starveil.core.data.StarveilDatabase
 import com.justnpcx.starveil.core.data.StarveilMigrations
 import com.justnpcx.starveil.core.data.backup.BackupFileStore
@@ -28,6 +29,8 @@ import com.justnpcx.starveil.core.data.ruleset.MainlandRuleSetStore
 import com.justnpcx.starveil.core.data.ruleset.RulePackStore
 import java.io.File
 import com.justnpcx.starveil.core.data.repository.ChainReferenceIntegrity
+import com.justnpcx.starveil.core.data.repository.ConnectionTargetRemapLog
+import com.justnpcx.starveil.core.data.repository.ConnectionTargetRemapSink
 import com.justnpcx.starveil.core.data.repository.GroupRepository
 import com.justnpcx.starveil.core.data.repository.NodeHealthRepository
 import com.justnpcx.starveil.core.data.repository.ProfileRepository
@@ -169,10 +172,39 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun provideConnectionTargetRemapSink(preferences: PreferencesRepository): ConnectionTargetRemapSink =
+        object : ConnectionTargetRemapSink {
+            override suspend fun remapAfterGroupRefresh(
+                groupId: Long,
+                remapped: Map<Long, Long>,
+                vanished: Map<Long, String>,
+            ): List<String> = preferences.remapConnectionTarget(groupId, remapped, vanished)
+        }
+
+    @Provides
+    @Singleton
+    fun provideConnectionTargetRemapLog(): ConnectionTargetRemapLog =
+        ConnectionTargetRemapLog { line -> android.util.Log.i("StarveilRemap", line) }
+
+    @Provides
+    @Singleton
     fun provideProfileRepository(
+        database: StarveilDatabase,
         dao: ProfileDao,
         chainIntegrity: ChainReferenceIntegrity,
-    ): ProfileRepository = RoomProfileRepository(dao, chainIntegrity)
+        remapSink: ConnectionTargetRemapSink,
+        remapLog: ConnectionTargetRemapLog,
+        latencySampleDao: LatencySampleDao,
+    ): ProfileRepository = RoomProfileRepository(
+        dao = dao,
+        chainIntegrity = chainIntegrity,
+        remapSink = remapSink,
+        remapLog = remapLog,
+        latencyDao = latencySampleDao,
+        runInTransaction = { block ->
+            database.withTransaction { block() }
+        },
+    )
 
     @Provides
     @Singleton

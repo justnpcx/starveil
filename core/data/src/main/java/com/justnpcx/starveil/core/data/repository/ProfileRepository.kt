@@ -1,10 +1,12 @@
 package com.justnpcx.starveil.core.data.repository
 
+import com.justnpcx.starveil.core.data.dao.LatencySampleDao
 import com.justnpcx.starveil.core.data.dao.ProfileDao
 import com.justnpcx.starveil.core.data.entity.ProfileEntity
 import com.justnpcx.starveil.core.data.entity.SettingsJson
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.ProfileType
+import java.security.MessageDigest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -67,10 +69,38 @@ interface ProfileRepository {
     suspend fun replaceGroupProfiles(groupId: Long, profiles: List<Profile>)
 }
 
+/**
+ * Persists a selection change after a subscription refresh swapped a group's
+ * rows. Implemented by the preference store; the default no-op keeps DAO-only
+ * fakes working.
+ *
+ * Returns one diagnostic line per changed reference (target, scene), empty when
+ * nothing changed.
+ */
+interface ConnectionTargetRemapSink {
+    suspend fun remapAfterGroupRefresh(
+        groupId: Long,
+        remapped: Map<Long, Long>,
+        vanished: Map<Long, String>,
+    ): List<String>
+}
+
+/** Where the remap diagnostic lines go (logcat in production, no-op in tests). */
+fun interface ConnectionTargetRemapLog {
+    fun line(text: String)
+}
+
 class RoomProfileRepository @Inject constructor(
     private val dao: ProfileDao,
     /** Null only in small DAO fakes; production supplies the shared repair service. */
     private val chainIntegrity: ChainReferenceIntegrity? = null,
+    /** Persists the selected target across a refresh; null in DAO-only fakes. */
+    private val remapSink: ConnectionTargetRemapSink? = null,
+    private val remapLog: ConnectionTargetRemapLog = ConnectionTargetRemapLog { },
+    /** Carries the selected node's curve across a refresh; null in DAO-only fakes. */
+    private val latencyDao: LatencySampleDao? = null,
+    /** Wraps replace + sample migration in one DB transaction; identity in fakes. */
+    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { block -> block() },
 ) : ProfileRepository {
     override fun observeAll(): Flow<List<Profile>> =
         dao.observeAll().map { rows -> rows.map { it.toDomain() } }
@@ -121,15 +151,76 @@ class RoomProfileRepository @Inject constructor(
     }
 
     override suspend fun replaceGroupProfiles(groupId: Long, profiles: List<Profile>) {
-        val previous = dao.getAll().filter { it.groupId == groupId }.map { it.toDomain() }
-        val preserved = preserveFronts(previous, profiles)
-        dao.replaceGroup(groupId, preserved.map { it.copy(groupId = groupId).toEntity() })
-        chainIntegrity?.repair()
+        var remapped: Map<Long, Long> = emptyMap()
+        var vanished: Map<Long, String> = emptyMap()
+        var hadPrevious = false
+        // The replace deletes and re-inserts every row, so every id changed.
+        // Re-match the old rows to the new ones by identity (type + server +
+        // port + name, with a settings digest when a key repeats) and carry
+        // the user state, the selected target and the health curve across —
+        // all inside one DB transaction so a crash cannot leave half-moved
+        // rows.
+        runInTransaction {
+            val previous = dao.getAll().filter { it.groupId == groupId }.map { it.toDomain() }
+            hadPrevious = previous.isNotEmpty()
+            val preserved = preserveFronts(previous, profiles)
+            dao.replaceGroup(groupId, preserved.map { it.copy(groupId = groupId).toEntity() })
+            val inserted = dao.getAll().filter { it.groupId == groupId }.map { it.toDomain() }
+            val mapping = identityRemap(previous, inserted)
+            remapped = mapping.first
+            vanished = mapping.second
+            remapped.forEach { (oldId, newId) -> latencyDao?.remapProfileId(oldId, newId) }
+            chainIntegrity?.repair()
+        }
+        if (hadPrevious && (remapped.isNotEmpty() || vanished.isNotEmpty())) {
+            remapSink?.remapAfterGroupRefresh(groupId, remapped, vanished)
+                ?.forEach { line -> remapLog.line(line) }
+        }
     }
 
     private companion object {
         const val EMPTY_SETTINGS = "{}"
     }
+}
+
+/**
+ * Old id → new id for every row whose identity survived a group replacement,
+ * and old id → identity key for every row that disappeared.
+ *
+ * Identity is [Profile.nodeKey] (type + server + port + name). When a group
+ * carries the same key more than once, the per-protocol settings digest
+ * (SHA-256 of the encoded settings, first 12 hex chars) disambiguates.
+ */
+internal fun identityRemap(
+    previous: List<Profile>,
+    inserted: List<Profile>,
+): Pair<Map<Long, Long>, Map<Long, String>> {
+    val remapped = LinkedHashMap<Long, Long>()
+    val vanished = LinkedHashMap<Long, String>()
+    val oldCounts = previous.groupingBy { it.nodeKey }.eachCount()
+    val newByKey = inserted.groupBy { it.nodeKey }
+    previous.forEach { old ->
+        val candidates = newByKey[old.nodeKey].orEmpty()
+        val match = if (candidates.size <= 1) {
+            candidates.firstOrNull()
+        } else {
+            val digest = settingsDigest(old)
+            candidates.firstOrNull { settingsDigest(it) == digest }
+        }
+        val ambiguous = (oldCounts[old.nodeKey] ?: 0) > 1
+        val key = if (ambiguous) old.nodeKey + "|" + settingsDigest(old) else old.nodeKey
+        when {
+            match == null -> vanished[old.id] = key
+            match.id != old.id -> remapped[old.id] = match.id
+        }
+    }
+    return remapped to vanished
+}
+
+private fun settingsDigest(profile: Profile): String {
+    val encoded = SettingsJson.encode(profile.settings)
+    val bytes = MessageDigest.getInstance("SHA-256").digest(encoded.toByteArray(Charsets.UTF_8))
+    return bytes.take(6).joinToString("") { "%02x".format(it) }
 }
 
 /** Unknown stored type names fall back to OTHER — never crash on old data. */

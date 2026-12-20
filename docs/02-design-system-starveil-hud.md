@@ -16,7 +16,7 @@
 | **Porcelain（暖瓷）** | 底色不是灰，是纸 | `bg #F4F1EC`，卡 `#FFFDFA`，阴影用暖黑 `#201D19`，不用纯黑 |
 | **Slab（板）** | 层次来自面与边，不来自光 | 28dp 圆角卡片 + 双层阴影 + 1dp 顶高光；不发光、不描边渐变 |
 | **One accent（一支强调色）** | 强调色是预算 | 只有星蓝；预设色板已删除，存量用户回落星蓝 |
-| **Still instrument（静的仪表）** | 圆环是读数，不是动画 | 204dp 渐变环，常静；连/断只换亮度与颜色 |
+| **Still instrument（静的仪表）** | 圆环是读数，不是动画 | Ø200 渐变环（足迹 249×240，环区 240），常静；连/断只换亮度与颜色 |
 
 三条"不要做"：
 
@@ -59,7 +59,7 @@
 | `standby` / `ringBorder` | `#F2B544` / `#24FFF0DC` |
 | `shadowTint` / `scrim` | `#201D19` |
 
-**品牌渐变** `#4285F4 → #7C6CF0（55%）→ #E85D9E` 只用于两处：连接圆环、品牌星。任何按钮、卡片、选中态都不得使用。
+**品牌渐变** `#4A63E0 → #7B4FD0（50%）→ #C04FA8`（`StarveilBrand`）只用于两处：连接圆环（含速率弧）、品牌星。任何按钮、卡片、选中态都不得使用。
 
 ### 对比度门槛（`ContrastTest` 断言）
 
@@ -78,9 +78,11 @@
 |---|---|---|
 | `display` | Mono Medium 34sp | 速率大数字 |
 | `numHero` | Mono Medium 26sp | 旧首页出口大字；G1 起首页改用 `numInline`，此档保留未用 |
-| `ringWord` | Bold 26sp | 圆环中心状态词 |
+| `ringWord` | Bold 26sp | 旧圆环状态词（Z7 起环内改用 `ringStateWord`） |
 | `title` | Bold 22sp | 页面标题（旧式） |
-| `pageTitle` | SemiBold 22sp | 顶栏标题 |
+| `tabTitle` | Bold 28sp | 四个页签页（首页/节点/规则/更多）共享顶栏标题 |
+| `ringStateWord` | ExtraBold 19sp（字距 1.4） | Z7 圆环中心状态词 |
+| `pageTitle` | SemiBold 22sp | 二级页顶栏标题（层级低于 `tabTitle`） |
 | `headline` | SemiBold 17sp | 卡片标题、行主文 |
 | `rowTitle` | SemiBold 14sp | 密集卡内的行名 |
 | `body` | 14sp | 正文 |
@@ -90,6 +92,11 @@
 | `techSmall` | Mono 9.5sp（字距 0.76） | 徽章、计数、端口 |
 | `numInline` | Mono Medium 20sp | 行内数字 |
 | `log` | Mono 12.5sp | 日志行 |
+| `tileHero` / `tileNumber` | Bold 16sp / Mono Bold 16sp tnum | Z7 面板节点名 / 同档数字 |
+| `tileTitle` / `tileValue` | SemiBold 14sp / Bold 14sp | Z7 历史节点名 / 订阅主值 |
+| `tileBody` / `tileSection` / `tileMono` | 12.5sp / Medium 12.5sp / Mono 12.5sp tnum | Z7 面板副文 / 行标题 / 速率与出口地址 |
+| `tileIp` | Mono 13.5sp tnum | Z7 出口 IP 首档（下限 12.5sp） |
+| `tileLabel` / `tileMeta` / `tileMetaMono` | 11.5sp / 11.5sp / Mono 11.5sp tnum | Z7 面板次级标签 / 更新时间与历史副行 |
 
 **规则**：字号只从本表取。`copy(fontSize = …)` 在 UI 层为零（`grep` 可验）。
 
@@ -97,9 +104,12 @@
 
 ## 4. 间距与圆角
 
-- 间距：4 / 8 / 12 / 16 / 24 / 32 dp；页面边距 24dp。
+- 间距：4 / 8 / 12 / 16 / 24 / 32 dp；页面边距 16dp（`pageMargin = lg`）。
 - 底栏高 `dockHeight = 66dp`；页面内容距底栏 `navContentInset = 12dp`。
-- 圆角：`card` 28、`tile` 24（首页磁贴）、`dialog` 34、`sheet` 顶部 28、`field` 14、`search` / `chip` 胶囊、`block` 20。
+- 顶栏高 `topBarHeight = 56dp`，四页签标题左缘 x=16。
+- Z7 首页呼吸节奏：标题→环 20、环区 240（Ø200 足迹 249×240）、环→面板 28、面板→底栏 44（高屏封顶 64、矮屏先收至 16；850/920 多出的高度进环区，面板恒 232）。
+- Z7 数据面板单卡 328×232，圆角 28，内边距左右 14 / 上下 18；三行 64（节点）/ 80（订阅或手动来源）/ 52（历史），行间零间隙，发丝线从 x=62 到 314。六线：14 / 62 / 164 / 178 / 226 / 314。
+- 圆角：`card` 28、`tile` 24（旧首页磁贴，Z7 面板改用 `card`）、`dialog` 34、`sheet` 顶部 28、`field` 14、`search` / `chip` 胶囊、`block` 20。
 
 ---
 
@@ -111,7 +121,7 @@
 
 **分段控件**：底 `segBg`，选中填充 `selBg` 纯色、文字 `selInk`；宽度与位移不做动画（布局属性，动画会逐帧重排整行）。
 
-**连接圆环**：`ConnectionCoreGeometry.diameterDp = 204`，描边 5dp；品牌渐变只画在环上。连/断靠颜色与亮度区分；按下有 0.97 缩放。
+**连接圆环**：`ConnectionCoreGeometry.diameterDp = 200`，固定足迹 249×240（左右光晕预留 25、上下各 20，环区 240 不裁切、不撑布局）；环面 1dp 边，品牌渐变只画在环上。连/断靠颜色与亮度区分；已连接有呼吸微光（振幅 8%）与双向速率弧（同轨半径−17、4dp 圆头，下行顺时针/上行逆时针，<1 KB/s 死区归零，对数映射 0–180°，tween 跟随 stats 轮询间隔 1000ms）；连接中沿用 sweep 110° 弧；按下有 0.97 缩放。减动效开启时呼吸定格中值、速率弧跳变、连接中弧不旋转。
 
 **输入框**：`field` 圆角，错误态描边与辅助文字用 `err`。
 
@@ -128,7 +138,7 @@
 
 另有两条已定案的形态：
 
-- **圆环是静的**：无光晕、无绽放、无徽章、无八瓣活曲线。
+- **圆环是静的**：无绽放、无徽章、无八瓣活曲线；仅保留呼吸微光与双向速率弧。
 - **只有星蓝**：五套强调色预设与 Material You 已删除。
 
 ---
@@ -136,7 +146,7 @@
 ## 7. 动效
 
 - 状态变化 260ms ease-out；按下 120ms；颜色可以渐变，布局尺寸不渐变。
-- 唯一允许的循环是"连接中"的旋转；它是进度指示，不是装饰。
+- 循环仅限两处：连接中的进度弧旋转，以及已连接状态的呼吸微光；速率弧只随速率变化，不做循环装饰。
 - **减动效**：读系统动画缩放（`ANIMATOR_DURATION_SCALE` / `TRANSITION_ANIMATION_SCALE` / `WINDOW_ANIMATION_SCALE`，无障碍"移除动画"与开发者选项都写它），并由 `ContentObserver` 观察，不缓存。关闭后：导航、分段、卡片按压、页面切换、首帧入场、骨架微光、健康曲线微光、刷新旋转、状态点变色、扫码框 alpha、编辑器展开全部瞬切；唯一保留的循环是连接中的进度弧。
 
 ---

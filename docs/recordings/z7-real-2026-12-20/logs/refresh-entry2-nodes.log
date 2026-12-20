@@ -1,0 +1,23 @@
+# §6 刷新入口 2：节点页组菜单 → Refresh subscription
+# 设备：Fire TV Stick 4K Max (AFTKRT, Android 11) — 192.168.50.118:5555
+# 采集：adb logcat -c && <节点页 → Z7Sub 组菜单 → Refresh subscription> && adb logcat -d -s StarveilSub:I StarveilRemap:I
+# 内容为合成测试节点（alpha.example.com / beta.example.com），无真实信息。
+
+## 首次（选中 Z7-Alpha，oldId=1）
+StarveilSub: fetched 264 chars
+StarveilSub: format: Base64SubscriptionParser
+StarveilSub: parsed 2, kept 2
+StarveilRemap: target remapped: group=1 oldId=1 newId=3
+StarveilSub: saved 2 to group 1, group now has 2
+
+## 第二次（同身份、新行 id，oldId=3）
+StarveilSub: fetched 264 chars
+StarveilSub: format: Base64SubscriptionParser
+StarveilSub: parsed 2, kept 2
+StarveilRemap: target remapped: group=1 oldId=3 newId=5
+StarveilSub: saved 2 to group 1, group now has 2
+
+## 结论
+- 每次刷新行 id 递增（replaceGroupProfiles 重建行），选中目标按 nodeKey
+  （type|server|port|name）身份重映射到新 id，与入口 1 同一套代码路径。
+- 强杀进程重启后节点页/弹层选中仍在（DataStore selected_profile_id 持久化）。

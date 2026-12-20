@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -84,7 +83,7 @@ class ProfilesRGoldenTest {
                                 icon = StarveilIcons.More,
                                 contentDescription = "分组操作",
                                 onClick = {},
-                                size = StarveilSpacing.homeIcon - StarveilSpacing.homeNodeTextGap,
+                                size = StarveilSpacing.homeIcon - StarveilSpacing.xxs,
                             )
                             val source = remember { MutableInteractionSource() }
                             var pressed by remember { mutableStateOf(false) }

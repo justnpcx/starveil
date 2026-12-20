@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarDuration
@@ -33,6 +34,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -209,21 +211,15 @@ fun DashboardScreen(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // The first screen is the whole page — on a phone.
         //
-        // The stack is ring, rates, three cards, and the tiers below give it
-        // three sizes so a short window loses padding rather than content.
-        // The home page is always clear of warning text: the ring-to-traffic
-        // and traffic-to-card gaps are a constant 20dp in every state. But a
-        // television's content area is shorter than any
-        // phone's (540dp against a phone's ~650), and no tier can make a
-        // 212dp button plus two cards fit in that: without a scroll the exit
-        // card is simply cut off by the dock.
-        //
-        // So the scroll is always attached, and the content decides whether it
-        // can move: a stack that fits has a scroll range of zero, so a phone
-        // still does not move. A height threshold was the old approach and it
-        // had a dead zone — content taller than the window but below the
-        // threshold neither fit nor scrolled, and the bottom was unreachable.
-        val metrics = homeMetricsFor(maxHeight)
+        // Z7 stack: title 56 → 20 → ring zone 240 (Ø200) → 28 → one sunken
+        // panel 232 → 44 → dock 66. The scroll is always attached, and the
+        // content decides whether it can move: a stack that fits has a scroll
+        // range of zero, so a phone still does not move. On a shorter window
+        // the bottom gap shrinks first (to 16), then the ring's glow reserve
+        // (zone 240 → Ø200 face); if it still does not fit, the scroll takes
+        // the rest (television / small-window tiers).
+        val logicalHeight = LocalConfiguration.current.screenHeightDp.dp
+        val metrics = homeMetricsFor(logicalHeight, maxHeight)
         val scrollState = rememberScrollState()
         // One clock drives the exit freshness and the history relative times.
         // It ticks only while the tunnel is up; a disconnected page has no
@@ -236,43 +232,46 @@ fun DashboardScreen(
                 .padding(horizontal = StarveilSpacing.pageMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Air above the ring: 32dp when the window can afford it, 12 when
-            // it cannot. The ring itself never moves up or down in size.
+            // Z7: title (shell, 56) → 20 → ring zone 240 (Ø200 + glow reserve)
+            // → 28 → one sunken panel 232 → 44 → dock 66. The two gaps and the
+            // panel never grow; extra height goes to the bottom gap (cap 64)
+            // and then into the ring zone, where the ring stays centred.
             Spacer(modifier = Modifier.height(metrics.topGap))
-            ConnectionCore(
-                state = state.coreState,
-                busy = state.isBusy,
-                // Fixed in every state: everything below is measured from this
-                // box, so a state change must not move any of it.
-                diameter = ConnectionCoreGeometry.diameterDp.dp,
-                // One word per face: 19 of them, so the ring never says
-                // "disconnected" about "no node" or "clock wrong".
-                label = stringResource(face.state.wordRes()),
-                onClick = { runAction(face.primary) },
-                // The core is the screen's primary control, so its description
-                // carries both the state and what tapping does (§6.1) — and
-                // what tapping does is the face's action, not a guess.
-                contentDescription = stringResource(
-                    R.string.dashboard_core_desc,
-                    stringResource(face.state.wordRes()),
-                    stringResource(face.primary.actionDescRes()),
-                ),
-                enabled = face.primary != PowerAction.WAIT,
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(metrics.ringZoneHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                ConnectionCore(
+                    state = state.coreState,
+                    busy = state.isBusy,
+                    // Fixed in every state: everything below is measured from
+                    // this box, so a state change must not move any of it.
+                    diameter = ConnectionCoreGeometry.diameterDp.dp,
+                    // One word per face: 19 of them, so the ring never says
+                    // "disconnected" about "no node" or "clock wrong".
+                    label = stringResource(face.state.wordRes()),
+                    onClick = { runAction(face.primary) },
+                    // The core is the screen's primary control, so its
+                    // description carries both the state and what tapping does
+                    // (§6.1) — and the live region announces state changes.
+                    contentDescription = stringResource(
+                        R.string.dashboard_core_desc,
+                        stringResource(face.state.wordRes()),
+                        stringResource(face.primary.actionDescRes()),
+                    ),
+                    enabled = face.primary != PowerAction.WAIT,
+                    downlinkBytesPerSec = state.stats.downlinkRate,
+                    uplinkBytesPerSec = state.stats.uplinkRate,
+                )
+            }
 
-            CompactTrafficRow(
-                state = state,
-                modifier = Modifier.padding(top = StarveilSpacing.homeTrafficGap),
-            )
+            Spacer(modifier = Modifier.height(metrics.ringToPanelGap))
 
-            // Net-space law: the gap between traffic and the first card is
-            // always 20dp, in every connection state, with nothing between.
-            Spacer(modifier = Modifier.height(StarveilSpacing.homeTrafficGap))
-
-            // The three equal rows: node, subscription/source, history pair.
-            // Each is 80dp, 8dp apart (256dp total); the same heights hold in
-            // every state so the block never moves under the reader.
-            NodeCard(
+            val editNodeId = state.selectedNodeId
+            val editNodeType = state.selectedProtocol
+            HomeDataPanel(
                 name = state.selectedNodeName,
                 protocol = state.selectedProtocol,
                 health = state.health,
@@ -288,46 +287,31 @@ fun DashboardScreen(
                     val id = state.selectedNodeId
                     if (id != null) startNodeTest(id) else pickerOpen = true
                 },
-                onClick = { pickerOpen = true },
+                onNodeClick = { pickerOpen = true },
                 onCopy = { ip -> copyIp(ip) },
-            )
-
-            Spacer(modifier = Modifier.height(StarveilSpacing.homeRowGap))
-
-            val editNodeId = state.selectedNodeId
-            val editNodeType = state.selectedProtocol
-            SubscriptionCard(
-                name = state.subscriptionName,
+                subscriptionName = state.subscriptionName,
                 multipleSubscriptions = state.subscriptionCount > 1,
-                nameIsHost = state.subscriptionNameIsHost,
+                subscriptionNameIsHost = state.subscriptionNameIsHost,
                 refreshable = state.subscriptionRefreshable,
                 refreshedAt = state.subscriptionRefreshedAt,
                 refreshing = state.subscriptionRefreshing,
                 usage = state.subscriptionUsage,
                 todayUsed = state.todayUsedBytes,
                 updating = state.usageUpdating,
-                nowMs = nowMs,
                 onRefresh = viewModel::refreshSubscription,
-                protocol = editNodeType,
+                editProtocol = editNodeType,
                 onEdit = if (editNodeId != null && editNodeType != null) {
                     { onEditNode(editNodeType, editNodeId) }
                 } else {
                     null
                 },
-            )
-
-            Spacer(modifier = Modifier.height(StarveilSpacing.homeRowGap))
-
-            HistoryPair(
-                nodes = state.recentNodes,
+                recentNodes = state.recentNodes,
                 onSelect = viewModel::selectNode,
-                nowMs = nowMs,
+                downlinkRate = state.stats.downlinkRate,
+                uplinkRate = state.stats.uplinkRate,
+                modifier = Modifier.height(metrics.panelHeight),
             )
 
-            // Air under the last card, sized by the tier: a tall screen can
-            // afford 24dp above the bar, a short one needs the height for the
-            // cards instead. This replaces the old xxl + navContentInset pair,
-            // which spent 44dp on nothing at the bottom of every phone.
             Spacer(modifier = Modifier.height(metrics.bottomGap))
         }
         }
@@ -594,37 +578,76 @@ private fun PowerAction.labelRes(): Int = when (this) {
 /**
  * What the home page's stack can afford at a given window height.
  *
- * The tiers are stated against the space the page actually gets — the window
- * minus the 56dp top bar and the 80dp navigation bar (and the system insets
- * the shell adds around them). One number is sacred: the ring stays 204dp
- * everywhere, because it is the page's anchor and resizing it would move
- * everything else. The rest — the air above it, the traffic block, the gaps,
- * the cards' padding and their row heights — gives a little at each step.
- *
- * The 360x800 phone lands in COMPACT: five blocks, three recent rows and a
- * 212dp button do not fit at the comfortable spacing, and the book says to take
- * the difference out of padding and row height rather than out of the ring.
+ * The breathing rhythm is stated against the logical window height. 360×800
+ * is the base. One number is sacred: the ring face stays Ø200 everywhere,
+ * because it is the page's anchor and resizing it would move everything else.
  */
-private enum class HomeTier { STANDARD, COMPACT, SHORT }
-
-private data class HomeMetrics(
+internal data class HomeMetrics(
     val topGap: Dp,
-    /** Air under the last card, before the navigation bar. */
+    val ringZoneHeight: Dp,
+    val ringToPanelGap: Dp,
+    val panelHeight: Dp,
+    /** Air under the panel, before the navigation bar. */
     val bottomGap: Dp,
 )
 
-private fun homeMetricsFor(contentHeight: Dp): HomeMetrics = when {
-    contentHeight >= 640.dp -> HomeMetrics(
-        topGap = StarveilSpacing.md,
-        bottomGap = StarveilSpacing.md,
-    )
-    contentHeight >= 560.dp -> HomeMetrics(
-        topGap = StarveilSpacing.sm,
-        bottomGap = StarveilSpacing.sm,
-    )
-    else -> HomeMetrics(
-        topGap = StarveilSpacing.xs,
-        bottomGap = StarveilSpacing.xs,
+/**
+ * Z7 breathing rhythm, written as a rule rather than elastic space.
+ *
+ * 360×800 is the base: title 56 → 20 → ring zone 240 → 28 → panel 232 → 44 →
+ * dock 66. Taller screens first raise the panel→dock gap (44, capped at 64),
+ * then give every remaining dp to the ring zone (the ring stays Ø200 and
+ * centred). Shorter screens first take the bottom gap down to 16, then the
+ * ring's glow reserve down to the Ø200 face, and only then the two group gaps;
+ * if even that does not fit, the always-attached scroll remains the fallback
+ * (TV/small-window tiers).
+ */
+internal fun homeMetricsFor(logicalHeight: Dp, availableHeight: Dp = Dp.Infinity): HomeMetrics {
+    var top = StarveilSpacing.homeTitleToRing
+    var ringZone = StarveilSpacing.homeRingZoneHeight
+    var ringToPanel = StarveilSpacing.homeRingToPanel
+    val panel = StarveilSpacing.homePanelHeight
+    var bottom = StarveilSpacing.homePanelToBottom
+
+    val logicalDelta = logicalHeight - StarveilSpacing.homeBaseLogicalHeight
+    if (logicalDelta > 0.dp) {
+        val toBottom = minOf(logicalDelta, StarveilSpacing.homePanelToBottomMax - bottom)
+        bottom += toBottom
+        ringZone += logicalDelta - toBottom
+    } else if (logicalDelta < 0.dp) {
+        var deficit = -logicalDelta
+        val cutBottom = minOf(deficit, bottom - StarveilSpacing.homePanelToBottomMin)
+        bottom -= cutBottom
+        deficit -= cutBottom
+        if (deficit > 0.dp) {
+            // Shrink the ring's glow reserve only; the Ø200 face never shrinks.
+            val cutRing = minOf(deficit, ringZone - ConnectionCoreGeometry.diameterDp.dp)
+            ringZone -= cutRing
+        }
+    }
+
+    // The real window may be shorter than the logical height (insets, split
+    // screen): shrink the same way so a 360×800 phone still has zero scroll.
+    if (availableHeight.value.isFinite()) {
+        var needed = top + ringZone + ringToPanel + panel + bottom
+        if (needed > availableHeight) {
+            var deficit = needed - availableHeight
+            val cutBottom = minOf(deficit, bottom - StarveilSpacing.homePanelToBottomMin)
+            bottom -= cutBottom
+            deficit -= cutBottom
+            if (deficit > 0.dp) {
+                val cutRing = minOf(deficit, ringZone - ConnectionCoreGeometry.diameterDp.dp)
+                ringZone -= cutRing
+            }
+        }
+    }
+
+    return HomeMetrics(
+        topGap = top,
+        ringZoneHeight = ringZone,
+        ringToPanelGap = ringToPanel,
+        panelHeight = panel,
+        bottomGap = bottom,
     )
 }
 

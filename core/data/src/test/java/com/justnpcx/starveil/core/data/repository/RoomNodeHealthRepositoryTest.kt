@@ -37,6 +37,10 @@ private class FakeLatencySampleDao : LatencySampleDao {
         rows.removeAll { it.profileId == profileId }
     }
 
+    override suspend fun remapProfileId(oldId: Long, newId: Long) {
+        rows.replaceAll { if (it.profileId == oldId) it.copy(profileId = newId) else it }
+    }
+
     override suspend fun trimToCap(profileId: Long, keep: Int) {
         val mine = rows.filter { it.profileId == profileId }.sortedByDescending { it.atMs }
         val drop = mine.drop(keep).map { it.atMs }.toSet()

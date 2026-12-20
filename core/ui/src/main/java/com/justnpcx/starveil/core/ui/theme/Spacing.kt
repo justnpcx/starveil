@@ -194,55 +194,68 @@ object StarveilSpacing {
     /** A group header's reported row height (glyph-to-card stays 8±1dp). */
     val headerRowHeight = 14.dp
 
-    // ---- Q-round home: three equal 80dp rows, 8dp apart (256dp total). ----
-    /** One of the home page's three bento rows: 80dp tall in every state. */
-    val homeRowHeight = 80.dp
-    /** The gap between the three home rows: 8dp (ring/traffic untouched). */
-    val homeRowGap = sm
-    /**
-     * The one icon circle on the home rows: 36dp for the node flag, the
-     * history flag and the two subscription rings alike (R6).
-     */
-    val homeIcon = 36.dp
-    /** The current-node card's icon circle. */
+    // ---- Z7 home: ring core + one sunken data panel (64 / 80 / 52 rows). ----
+    /** The shared top bar height for the four tab pages and secondary pages. */
+    val topBarHeight = 56.dp
+    /** The breathing rhythm's base logical window height: 360×800. */
+    val homeBaseLogicalHeight = 800.dp
+    /** Title → ring breathing room: 20dp. */
+    val homeTitleToRing = 20.dp
+    /** The ring zone height (Ø200 face + 20dp glow reserve top and bottom). */
+    val homeRingZoneHeight = 240.dp
+    /** Ring → data panel breathing room: 28dp. */
+    val homeRingToPanel = 28.dp
+    /** Data panel → bottom bar: 44dp at 360×800, capped at 64 on tall screens. */
+    val homePanelToBottom = 44.dp
+    val homePanelToBottomMax = 64.dp
+    val homePanelToBottomMin = 16.dp
+    /** The one data panel: 328×232, 28dp corners, sunken face, no shadow. */
+    val homePanelHeight = 232.dp
+    val homePanelPaddingVertical = 18.dp
+    /** The panel's three rows: node 64, subscription/source 80, history 52. */
+    val homeNodeRowHeight = 64.dp
+    val homeSubRowHeight = 80.dp
+    val homeHistoryRowHeight = 52.dp
+    /** The panel hairline starts on the text line (x=62 → 48 inside the row). */
+    val homePanelHairlineInset = 48.dp
+    /** The node flag circle: 32dp; the history flag: 28dp. */
+    val homeIcon = 32.dp
+    /** The current-node row's flag circle. */
     val homeNodeIcon = homeIcon
-    /** The subscription card's two dimension rings. */
+    /** The subscription row's two dimension rings: 32dp. */
     val homeSubIcon = homeIcon
-    /** A history card's icon circle. */
-    val homeHistoryIcon = homeIcon
-    /** The subscription card's header line: 18dp. */
+    /** A history row's flag circle: 28dp. */
+    val homeHistoryIcon = 28.dp
+    /** The history flag-to-text gap: 8dp (14+28+8=50). */
+    val homeHistoryTextGap = sm
+    /** The subscription row's header line: 18dp. */
     val homeSubHeader = 18.dp
-    /** The subscription card's lower dimension area: 38dp. */
+    /** The subscription row's lower dimension area: 38dp. */
     val homeSubLower = 38.dp
     /** The 6dp gap between the node name and its exit subline. */
     val homeNodeTextGap = 6.dp
-    /** The refresh button's 40dp touch target (overflows the 18dp header row). */
-    val homeRefreshTouch = 40.dp
+    /** The refresh/edit button's 48dp touch target (overflows the 18dp header). */
+    val homeRefreshTouch = touchTarget
     /** The refresh glyph inside that target: 16dp. */
     val homeRefreshGlyph = 16.dp
     /** The empty node circle's Nodes glyph: 20dp. */
     val homeNodeEmptyGlyph = 20.dp
-    /** The subscription ring: 36dp diameter, 4.5dp stroke, 18dp icon. */
-    val homeRingSize = 36.dp
-    val homeRingStroke = 4.5.dp
-    val homeRingIcon = 18.dp
-    /**
-     * The gap on both sides of the traffic row: ring → traffic 20dp and
-     * traffic → node card 20dp. Constant in every connection state.
-     */
-    val homeTrafficGap = 20.dp
-    /** The gap between the two traffic rate groups: 48dp. */
-    val homeTrafficGroupGap = 48.dp
-    /** The icon-to-text gap on the home rows (node, history, subscription rings): 12dp. */
-    val homeIconTextGap = 12.dp
+    /** The subscription ring: 32dp diameter, 4dp stroke, 16dp icon. */
+    val homeRingSize = 32.dp
+    val homeRingStroke = 4.dp
+    val homeRingIcon = 16.dp
+    /** The icon-to-text gap on the home rows (node, subscription, history rings): 16dp. */
+    val homeIconTextGap = 16.dp
     /**
      * The subscription header's trailing text slot (update time / local
      * config): 110dp, leaving 8dp to the refresh/edit button slot (right edge
      * stays at x=314, update text left edge at x=178).
      */
     val homeSubTrailingWidth = 110.dp
-    /** A history card's fixed latency pill: 52dp (the node card keeps 56dp). */
-    val historyPillWidth = 52.dp
+    /** The node row's fixed latency pill: 50dp (other pages keep 56dp). */
+    val homeNodePillWidth = 50.dp
+    /** A reading pill's visual height: 20dp. */
+    val homePillHeight = 20.dp
     /** The small dot column before the exit line: fixed 8dp. */
     val homeDotSize = 8.dp
 }

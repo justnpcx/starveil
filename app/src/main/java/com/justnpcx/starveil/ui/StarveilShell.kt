@@ -69,6 +69,10 @@ fun StarveilShell(
     val fullWindow = ownsWindow(route)
     val secondary = route != null && !fullWindow && route !in TOP_LEVEL_ROUTES
     val title = titleFor(route)
+    // Z7 §2: the four tab pages share one 28sp Bold title (tabTitle), on the
+    // same x=16 line and 56dp bar; secondary pages keep the smaller pageTitle
+    // so their hierarchy stays below the tab they came from.
+    val topLevelTitle = route == null || route in TOP_LEVEL_ROUTES
     val actions = remember { TopBarActionsState() }
 
     fun go(section: NavSection) {
@@ -99,6 +103,7 @@ fun StarveilShell(
                 if (!fullWindow) {
                     StarveilTopBar(
                         title = title,
+                        topLevelTitle = topLevelTitle,
                         showBack = secondary,
                         onBack = { navController.popBackStack() },
                         actions = actions.content,
@@ -135,6 +140,7 @@ fun StarveilShell(
 @Composable
 private fun StarveilTopBar(
     title: String,
+    topLevelTitle: Boolean,
     showBack: Boolean,
     onBack: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)?,
@@ -144,7 +150,7 @@ private fun StarveilTopBar(
             .fillMaxWidth()
             .background(StarveilColors.bg)
             .statusBarsPadding()
-            .height(56.dp)
+            .height(StarveilSpacing.topBarHeight)
             .padding(horizontal = StarveilSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -171,7 +177,7 @@ private fun StarveilTopBar(
         ) {
             Text(
                 text = title,
-                style = StarveilType.pageTitle,
+                style = if (topLevelTitle) StarveilType.tabTitle else StarveilType.pageTitle,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -1,0 +1,30 @@
+Z7 real-device measurements (screenshots/01..05, density 480 -> 3px/dp)
+
+Title bar (all four tabs):
+  glyph left edge x=53px = 17.7dp (target x=16dp; ~1.7dp glyph left bearing)
+  cap height 58-62px = 19.3-20.7dp (28sp Bold; target 28sp)
+  bar height 56dp (token topBarHeight)
+  -> 四页一致（Home/Nodes/Rules/More 见 06..09）
+
+Panel (light 360x800 frame):
+  bounds px (51,1035,1028,1724) -> dp (17.0,345.0,342.7,574.7)
+  width 326dp (target 328, 1px AA each side), height 230dp (target 232, AA)
+  top y=345dp (target 344 = 56+20+240+28)
+  ring zone: top gap 20 / ring footprint 240 (zone) / ring->panel 28 by construction
+  panel->dock visible gap: 150dp on this Fire TV window (no status/navigation bars;
+    the Z7 height account reserves 114dp for system insets on a phone: 56+20+240+
+    28+232+44+66=686 app area inside 800). Within the 686dp app-area composition
+    the panel->dock gap is 44dp (asserted by HomeZ7Test goldens).
+
+Tall frames:
+  850dp (wm 1080x2550): panel top 375dp, panel 232dp, dock top 775dp
+  920dp (wm 1080x2760): panel top 445dp, panel 232dp, dock top 845dp
+  extra height went to the ring zone (ring re-centred); 20/28 unchanged; panel 232 unchanged
+  app-area panel->dock gap 64dp cap holds in the golden composition (HomeZ7Test)
+
+Ring: Ø200 face on 249x240 reserved footprint (unit-tested); visually the circle
+  spans ~600px at 3px/dp = ~200dp in 01.
+
+Idle/no-arc: 0 B/s shows no rate arcs (dead zone) in 01.
+Font scale 1.3 (03): node subline ellipsizes ("Not connect...") without overlapping
+  the right-hand rate readout; no layout crash.

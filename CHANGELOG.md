@@ -8,6 +8,31 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed
+
+- **Home Z7 (hierarchy softened).** The ring is now Ø200 on a constant
+  249×240 footprint with a 240dp ring zone, breathing glow capped at 8%, two
+  mirrored log-scaled rate arcs (dead zone under 1 KB/s, 1000ms tween matching
+  the 1000ms stats poll), and a 110° connecting arc. The four tab pages share
+  one 28sp Bold title on a 56dp bar; the home brand wordmark is removed.
+  Node, subscription/manual-source and history rows are grouped into one
+  328×232 sunken panel with 64/80/52 rows, zero row gaps and hairlines from
+  x=62 to 314; the old bento tiles and compact traffic row are gone.
+- **Reduced motion** stops breathing (fixed at mid-value), rate-arc tweening
+  and the connecting spin while keeping the arc and state word.
+- **Panel contrast** keeps `ink2` on `sunken` at 7.84 / 8.37 / 9.71 in light,
+  dark and pure black (all ≥ 4.5:1).
+
+### Fixed
+
+- **Subscription refresh lost the selected target.** `replaceGroupProfiles`
+  now remaps `selectedNodeId`, scene node targets, per-app node routes and
+  latency samples by node identity (`Profile.nodeKey`, disambiguated by a
+  settings digest), inherits `favorite / latencyMs / country`, falls back to
+  the whole group (or clears the scene target / per-app route) with a
+  `StarveilRemap` log line when an identity vanishes, and runs the profile and
+  sample updates in one transaction.
+
 ## [1.0.6] — 2026-12-20
 
 ### Changed

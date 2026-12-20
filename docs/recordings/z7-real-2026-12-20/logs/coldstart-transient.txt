@@ -1,0 +1,33 @@
+# 冷启动首页首帧显示问题（观察记录，2026-12-20）
+# 设备：Fire TV Stick 4K Max (AFTKRT, Android 11) — 192.168.50.118:5555
+
+## 现象
+`am force-stop com.justnpcx.starveil` 后冷启动进入首页，最初几秒显示：
+  "No nodes / No node selected / Node source: Local config /
+   No subscription quota / Not updated by subscription"
+（此前会话里也见过 "Auto – fastest / Manual / No subscription" 形态。）
+无需任何操作，约 3–8 秒后自动恢复为真实状态（如 Z7Sub / Subscription usage /
+Updated 12-20 09:12），并非永久错态；切页签来回也表现为"修好"（其实只是
+等过了加载时间）。
+
+## 复现时序（uiautomator dump）
+T+0  am force-stop；T+2s am start
+T+3s dump → 'No nodes' / 'No node selected' / 'Node source' / 'Local config'
+T+8s 切 Nodes→Home，dump 仍同上
+T+14s dump → 'Disconnected' / 'Z7Sub' / 'Subscription usage' /
+             'Updated 12-20 09:12' / '3 min ago'  ✅
+
+## 分析
+- 位置：DashboardViewModel 以空 DashboardUiState() 起步，profiles /
+  preferences / group / usage 等 Flow 冷启动（SQLCipher 库）首个发射较慢，
+  期间面板读到的都是"无选中/无订阅"默认值。
+- 不是本次 Z7 改动引入：状态拼装与收集器在基线已存在；代码里已有针对
+  selectedNodeName 的同类防呆（"A target that is still stored must never be
+  drawn as no node"，DashboardViewModel.kt），但只保住了名字字段，
+  面板订阅行/用量行仍会先画空态。
+- 该现象在慢设备（Fire TV）上可见数秒；快设备上通常一闪而过。
+
+## 处理
+记录为既有 UX 瑕疵（非 Z7 回归、非 §6 重映射问题），不在本 PR 修：
+若要修，方向是给 uiState 加"加载中"态或以持久缓存做首帧（需另开 PR 与
+golden/单测配套）。

@@ -33,6 +33,15 @@ interface LatencySampleDao {
     suspend fun deleteForProfile(profileId: Long)
 
     /**
+     * Move a node's curve to its new row id after a subscription refresh.
+     *
+     * A refresh replaces the group's rows (new ids), so the selected node's
+     * health curve is carried across by identity instead of starting empty.
+     */
+    @Query("UPDATE OR REPLACE latency_samples SET profileId = :newId WHERE profileId = :oldId")
+    suspend fun remapProfileId(oldId: Long, newId: Long)
+
+    /**
      * Keep only the newest [keep] samples for [profileId].
      *
      * A safety net, not the primary bound: age-pruning already caps a node at
