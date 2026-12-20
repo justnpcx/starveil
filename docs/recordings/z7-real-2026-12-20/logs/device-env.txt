@@ -1,0 +1,13 @@
+device: 192.168.50.118:5555 (wireless adb)
+model: AFTKRT (product: karat, Fire TV Stick 4K Max 2nd gen)
+android: 11 / API 30 / build RS8186.3977N
+cpu abi: armeabi-v7a (abilist: armeabi-v7a,armeabi)
+physical size: 3840x2160 density 320
+override during test: wm size 1080x2400; wm density 480  -> 360x800dp portrait
+  (850dp: wm size 1080x2550; 920dp: wm size 1080x2760)
+restored after test: wm size 1920x1080; wm density 320 (device default override)
+apk installed: app-armeabi-v7a-debug.apk
+  sha256 35e21a322f4ed98981d7e82690590ccb7d5d2ee03935eb4db708ea81090ff2d3
+  commit: 65952521 (code c62e3976)
+arm64-v8a split: INSTALL_FAILED_NO_MATCHING_ABIS on this 32-bit device
+ime: com.amazon.tv.ime/.FireTVIME disabled during UI work, re-enabled after
