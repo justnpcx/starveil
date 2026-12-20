@@ -1,0 +1,23 @@
+== d2
+text="Loading"
+text="Home"
+text="Home"
+text="Nodes"
+text="Rules"
+text="More"
+== d3
+text="Loading"
+text="Home"
+text="Home"
+text="Nodes"
+text="Rules"
+text="More"
+== d4
+text="Loading"
+text="Z7Sub"
+text="Retest"
+text="Manual"
+text=" · "
+text="Not connected"
+text="↓"
+text="0"
