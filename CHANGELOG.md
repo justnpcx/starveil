@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.7] — 2026-12-20
+
 ### Changed
 
 - **Home Z7 (hierarchy softened).** The ring is now Ø200 on a constant
