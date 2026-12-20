@@ -8,6 +8,14 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Cold-start home empty state.** The dashboard now stays in a loading state
+  (ring "Loading", panel skeletons on the same 64/80/52 grid) until the stored
+  target, nodes, groups and usage have each emitted once, instead of flashing
+  "No nodes / No node selected / Local config" while the encrypted database
+  opens.
+
 ## [1.0.7] — 2026-12-20
 
 ### Changed

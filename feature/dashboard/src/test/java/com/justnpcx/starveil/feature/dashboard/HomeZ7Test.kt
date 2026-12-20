@@ -188,6 +188,7 @@ class HomeZ7Test {
         onSelect: (Long) -> Unit = {},
         downlink: Long = 2_400_000L,
         uplink: Long = 120_000L,
+        loading: Boolean = false,
         modifier: Modifier = Modifier,
     ) {
         HomeDataPanel(
@@ -221,6 +222,7 @@ class HomeZ7Test {
             onSelect = onSelect,
             downlinkRate = downlink,
             uplinkRate = uplink,
+            loading = loading,
             modifier = modifier,
         )
     }
@@ -369,6 +371,22 @@ class HomeZ7Test {
                                     )
                                 },
                             )
+                            Z7Scene.HOME_LOADING -> HomePage(
+                                state = ConnectionState.DISCONNECTED,
+                                downlink = 0L,
+                                uplink = 0L,
+                                label = "加载中",
+                                panel = {
+                                    HomePanel(
+                                        connected = false,
+                                        exitAddress = null,
+                                        exitAt = null,
+                                        downlink = 0L,
+                                        uplink = 0L,
+                                        loading = true,
+                                    )
+                                },
+                            )
                             Z7Scene.PANEL_UNLIMITED -> PanelScene {
                                 HomePanel(usage = unlimited, downlink = 0L, uplink = 0L)
                             }
@@ -395,6 +413,9 @@ class HomeZ7Test {
                             }
                             Z7Scene.PANEL_HISTORY_TIMEOUT -> PanelScene {
                                 HomePanel(history = listOf(historyTimeout, historyFallback))
+                            }
+                            Z7Scene.PANEL_LOADING -> PanelScene {
+                                HomePanel(loading = true, downlink = 0L, uplink = 0L)
                             }
                         }
                     }
@@ -798,6 +819,58 @@ class HomeZ7Test {
     }
 
     @Test
+    fun `loading panel draws placeholders instead of empty-state copy`() {
+        rule.setContent {
+            StarveilTheme {
+                CompositionLocalProvider(LocalAnimationsEnabled provides false) {
+                    HomeDataPanel(
+                        name = null,
+                        protocol = null,
+                        health = null,
+                        auto = false,
+                        connected = false,
+                        connecting = false,
+                        exitAddress = null,
+                        exitAtEpochMs = null,
+                        exitProbeFailed = false,
+                        nowMs = now,
+                        testing = false,
+                        onRetest = null,
+                        onNodeClick = {},
+                        onCopy = {},
+                        subscriptionName = null,
+                        multipleSubscriptions = false,
+                        subscriptionNameIsHost = false,
+                        refreshable = false,
+                        refreshedAt = null,
+                        refreshing = false,
+                        usage = null,
+                        todayUsed = null,
+                        updating = false,
+                        onRefresh = {},
+                        editProtocol = null,
+                        onEdit = null,
+                        recentNodes = emptyList(),
+                        onSelect = {},
+                        downlinkRate = 0L,
+                        uplinkRate = 0L,
+                        loading = true,
+                        modifier = Modifier
+                            .padding(StarveilSpacing.pageMargin)
+                            .testTag("panel"),
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        val panel = rule.onNodeWithTag("panel").getUnclippedBoundsInRoot()
+        assertEquals(232f, (panel.bottom - panel.top).value, 0.5f)
+        rule.onNodeWithText("未选择节点", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("本地配置", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("暂无历史节点", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `node and history names keep their tail with middle ellipsis`() {
         val longName = "Long-Node-Name-".repeat(5) + "Tail-443"
         val out = middleEllipsis(longName, 20)
@@ -1021,6 +1094,7 @@ class HomeZ7Test {
         HOME_HISTORY_EMPTY("home-z7-history-empty.png", 686),
         HOME_LONG_IPV6("home-z7-long-ipv6.png", 686),
         HOME_STALE_FAILED("home-z7-failed.png", 686),
+        HOME_LOADING("home-z7-loading.png", 686),
         PANEL_UNLIMITED("panel-z7-unlimited.png", 264),
         PANEL_NO_QUOTA("panel-z7-no-quota.png", 264),
         PANEL_EXPIRE_NOT_PROVIDED("panel-z7-expire-not-provided.png", 264),
@@ -1028,5 +1102,6 @@ class HomeZ7Test {
         PANEL_HISTORY_EMPTY("panel-z7-history-empty.png", 264),
         PANEL_HISTORY_LONG("panel-z7-history-long.png", 264),
         PANEL_HISTORY_TIMEOUT("panel-z7-history-timeout.png", 264),
+        PANEL_LOADING("panel-z7-loading.png", 264),
     }
 }
