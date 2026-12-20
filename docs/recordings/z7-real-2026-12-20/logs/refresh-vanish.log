@@ -1,0 +1,26 @@
+# §6 身份消失负例：订阅内容去掉选中节点后刷新
+# 设备：Fire TV Stick 4K Max (AFTKRT, Android 11) — 192.168.50.118:5555
+# 测试订阅源为自建可变 HTTPS 源（同一 URL，服务端把内容从 V1 换成 V2），
+# V1 = Z7-Alpha(one.one.one.one) + Z7-Beta(dns.google)，V2 = 仅 Z7-Beta。
+# 采集：服务端换 V2 → 首页刷新钮 → adb logcat -d -s StarveilSub:I StarveilRemap:I
+
+12-20 09:12:22.252  3499  3499 I StarveilSub: fetched 124 chars
+12-20 09:12:22.253  3499  3499 I StarveilSub: format: Base64SubscriptionParser
+12-20 09:12:22.254  3499  3499 I StarveilSub: parsed 1, kept 1
+12-20 09:12:22.417  3499  3499 I StarveilRemap: target fallback: group=2 oldId=13 oldKey=VLESS|one.one.one.one|443|Z7-Alpha fallback=group:2
+12-20 09:12:22.417  3499  3499 I StarveilRemap: scene target cleared: group=2 scene=1797774716741 oldId=13 oldKey=VLESS|one.one.one.one|443|Z7-Alpha fallback=null
+12-20 09:12:22.417  3499  3499 I StarveilRemap: per-app cleared: group=2 package=com.amazon.spiderpork oldId=13 oldKey=VLESS|one.one.one.one|443|Z7-Alpha fallback=default
+12-20 09:12:22.481  3499  3499 I StarveilSub: saved 1 to group 2, group now has 1
+
+## 刷新后 UI 复核（uiautomator dump + 截图）
+# 首页：节点行显示 Z7Sub（回退整组），Subscription usage · Updated 12-20 09:12
+#       —— screenshots/12-vanish-home-fallback-group.png
+# 场景：Any Wi-Fi → Bypass mainland China（节点目标被清空，fallback=null）
+#       —— screenshots/13-vanish-scene-cleared.png
+# 分应用：Amazon Luna → Tunnel default（条目移除回落隧道默认，不落 Direct）
+#       Rules 页计数 Per-app routing 0 —— screenshots/14-vanish-perapp-default.png
+# 节点页：仅剩 Z7-Beta（All 1 / Z7Sub 1）—— screenshots/15-vanish-nodes-only-beta.png
+
+## 结论
+§6 六例中 (d) 目标回退整组、(e) 场景目标置 null、(f) 分应用回落默认，均按
+spec 执行且带 oldKey 日志（日志 tag StarveilRemap）。

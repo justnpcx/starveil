@@ -1,0 +1,37 @@
+# §6 刷新入口 3：6h SubscriptionUpdateWorker（WorkManager 周期任务）
+# 设备：Fire TV Stick 4K Max (AFTKRT, Android 11) — 192.168.50.118:5555
+# 采集日期：2026-12-20
+
+## 触发方法（不想等 6h 时）
+1. 周期任务在 JobScheduler 里带 TIMING_DELAY，`cmd jobscheduler run -f` 会被
+   WorkManager 的排期检查挡掉（jobFinished 但 worker 不跑）。
+2. 可行做法：拉 WorkManager 库（注意路径是 no_backup/，不是 databases/）：
+   ```
+   adb exec-out run-as com.justnpcx.starveil cat no_backup/androidx.work.workdb > work.db
+   # 同时拉 -wal / -shm
+   ```
+   查 `WorkSpec`（worker_class_name LIKE '%SubscriptionUpdateWorker%'）与
+   `SystemIdInfo`（work_spec_id → system_id 即 JobScheduler job id）。
+3. 把该 WorkSpec 的 `last_enqueue_time` / `schedule_requested_at` 回拨 7h
+   （本地 sqlite3 UPDATE + PRAGMA wal_checkpoint(TRUNCATE)），推回设备后
+   启动 App 让 WorkManager 重排（此时 job 无 TIMING_DELAY，变为可执行）。
+4. `adb shell cmd jobscheduler run -f com.justnpcx.starveil <system_id>`。
+   注意：`am force-stop` 会取消已排 job，必须先启动 App 再查 job id。
+
+## 执行日志（job 35 → 触发 worker，组 2/源 B）
+12-20 08:42:23.748 W StarveilDoh: DoH …（解析订阅域名，略）
+12-20 08:42:24.335  1364  1429 I StarveilSub: fetched 264 chars
+12-20 08:42:24.339  1364  1429 I StarveilSub: format: Base64SubscriptionParser
+12-20 08:42:24.347  1364  1429 I StarveilSub: parsed 2, kept 2
+12-20 08:42:27.395  1364  1429 I StarveilRemap: target remapped: group=1 oldId=5 newId=7
+12-20 08:42:27.408  1364  1429 I StarveilSub: saved 2 to group 1, group now has 2
+
+## WorkManager 数据核实
+- WorkSpec id=1a06f104-… worker=SubscriptionUpdateWorker state=0(ENQUEUED)
+  interval=21600000 flex=600000 backoff=1800000（与 SubscriptionUpdateScheduler 一致）
+- 唯一名 starveil-subscription-update-<groupId>（diagnostics 亦确认）
+- 唯一输入键 groupId（URL 不入 WorkManager 库，符合设计注释）
+
+## 结论
+入口 3 与入口 1/2 共用 SubscriptionUpdater.update → replaceGroupProfiles，
+目标按身份重映射（oldId=5 → newId=7），选中不丢。

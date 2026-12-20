@@ -1,0 +1,32 @@
+# §6 刷新入口 1：首页刷新钮（Z7 订阅行 RefreshButton）
+# 设备：Fire TV Stick 4K Max (AFTKRT, Android 11) — 192.168.50.118:5555
+# 采集：adb logcat -c && <点首页刷新钮> && adb logcat -d -s StarveilSub:I StarveilRemap:I
+# 内容为合成测试节点（example.com / one.one.one.one / dns.google），无真实信息。
+
+## 第 1 轮（订阅源 A：alpha.example.com / beta.example.com，组 1）
+12-20 08:54:20.336  3499  3499 I StarveilSub: fetched 264 chars
+12-20 08:54:20.340  3499  3499 I StarveilSub: format: Base64SubscriptionParser
+12-20 08:54:20.345  3499  3499 I StarveilSub: parsed 2, kept 2
+12-20 08:54:20.492  3499  3499 I StarveilRemap: target remapped: group=1 oldId=7 newId=9
+12-20 08:54:20.492  3499  3499 I StarveilRemap: scene remapped: group=1 scene=1797774716741 oldId=7 newId=9
+12-20 08:54:20.492  3499  3499 I StarveilRemap: per-app remapped: group=1 package=com.amazon.spiderpork oldId=7 newId=9
+12-20 08:54:20.595  3499  3499 I StarveilSub: saved 2 to group 1, group now has 2
+
+## 第 2 轮（订阅源 B：one.one.one.one / dns.google，组 2）
+# 刷新前状态：选中 Z7-Alpha、收藏（Unpin）、延迟 pill 5ms、国家旗 🇦🇺、
+# 场景 Z7Scene=Node(Z7-Alpha)、分应用 Amazon Luna=Node(Z7-Alpha)。
+12-20 09:10:53.330  3499  3499 I StarveilSub: fetched 252 chars
+12-20 09:10:53.332  3499  3499 I StarveilSub: format: Base64SubscriptionParser
+12-20 09:10:53.334  3499  3499 I StarveilSub: parsed 2, kept 2
+12-20 09:10:53.468  3499  3499 I StarveilRemap: target remapped: group=2 oldId=11 newId=13
+12-20 09:10:53.468  3499  3499 I StarveilRemap: scene remapped: group=2 scene=1797774716741 oldId=11 newId=13
+12-20 09:10:53.468  3499  3499 I StarveilRemap: per-app remapped: group=2 package=com.amazon.spiderpork oldId=11 newId=13
+12-20 09:10:53.547  3499  3499 I StarveilSub: saved 2 to group 2, group now has 2
+
+## 刷新后 UI 复核（uiautomator dump）
+# 首页：🇦🇺 Z7-Alpha · 5 ms · Manual · Not connected · Subscription usage ·
+#       Updated 12-20 09:10 · just now
+# 节点页：Z7-Alpha content-desc=Unpin（收藏保留）、6 ms pill、🇦🇺 旗
+# 分应用：Amazon Luna → Z7-Alpha（配置保留）
+# 场景：Any Wi-Fi → Bypass mainland China · 🇦🇺 Z7-Alpha（目标保留）
+# 见 screenshots/10-refresh-positive-home.png、11-refresh-positive-nodes.png

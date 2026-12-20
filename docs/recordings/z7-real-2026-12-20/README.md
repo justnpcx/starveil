@@ -26,12 +26,17 @@ z7-real-2026-12-20/
 - `screenshots/07-four-titles.png`
 - `screenshots/08-home-tall-920.png`
 - `screenshots/09-home-idle-no-arc.png`
-- `screenshots/10-scene-node-remapped.png`
-- `screenshots/11-per-app-route-remapped.png`
+- `screenshots/10-refresh-positive-home.png`（刷新后：延迟 pill/国旗/时间保留）
+- `screenshots/11-refresh-positive-nodes.png`（刷新后：收藏星标/延迟/国旗保留）
+- `screenshots/12-vanish-home-fallback-group.png`（身份消失：回退整组）
+- `screenshots/13-vanish-scene-cleared.png`（身份消失：场景目标置空）
+- `screenshots/14-vanish-perapp-default.png`（身份消失：分应用回落 Tunnel default）
+- `screenshots/15-vanish-nodes-only-beta.png`（身份消失后节点列表）
 - `logs/refresh-entry1-home.log`
 - `logs/refresh-entry2-nodes.log`
 - `logs/refresh-entry3-worker.log`
 - `logs/refresh-vanish.log`
+- `logs/coldstart-transient.txt`（冷启动首帧空态观察记录）
 - `logs/regression-network-switch.log`
 - `video/reduced-motion-on.mp4`
 - `video/reduced-motion-off.mp4`
@@ -97,6 +102,41 @@ adb logcat -d -s StarveilRemap:I > logs/refresh-vanish.log
 - `target fallback: group=… oldId=… oldKey=… fallback=group:…`
 - `scene target cleared: group=… scene=… oldId=… oldKey=… fallback=null`
 - `per-app cleared: group=… package=… oldId=… oldKey=… fallback=default`
+
+### 2.5 可选的测试订阅源（2026-12-20 补充，均已实测）
+
+订阅抓取走 `HttpURLConnection`（跟随重定向），解析器链要求**正文是
+base64（内层为换行分隔的分享链接）**——纯文本链接列表会被
+`UnknownSubscriptionParser` 判为 unknown、`parsed 0`（实测踩过）。合成
+VLESS 链接即可，节点名/服务器都用测试值：
+
+```text
+# V1（两条，重映射/保活测试）
+vless://aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa@one.one.one.one:443?security=none&type=tcp#Z7-Alpha
+vless://bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb@dns.google:443?security=none&type=tcp#Z7-Beta
+
+# V2（仅 Beta，身份消失负例；URL 不变，只换服务端内容）
+vless://bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb@dns.google:443?security=none&type=tcp#Z7-Beta
+```
+
+选用 `one.one.one.one` / `dns.google` 这类可解析主机的好处：节点页能出
+**国家旗**（GeoIP）和 **延迟 pill**（Retest/健康探针 TCP 可达），
+正好用来验证 favorite/latencyMs/country 三字段的继承；换成
+`alpha.example.com` 则三者皆空（只测重映射时可用）。
+
+| 源 | URL 形态 | 内容可变？ | 适用 |
+|---|---|---|---|
+| httpbin 静态 | `https://httpbin.org/base64/<b64(正文)>` | 否（内容编码在 URL 里） | 导入/基础刷新冒烟 |
+| httpbin 跳转 | `https://httpbin.org/redirect-to?url=<已编码的可变源URL>` | 是（改跳转目标内容） | 无自有主机时的消失/恢复负例 |
+| 自建可变 HTTPS 文件 | 任意可写的 HTTPS 静态文件（本机网盘/Caddy `file_server`/对象存储均可），**订阅 URL 固定指向该文件，测试时只改文件内容** | 是 | 三入口全量 + 负例（推荐） |
+
+注意：
+
+- Android 9+ 默认禁 cleartext，本地 `http://` 源不可用；用 HTTPS。
+- 负例只要服务端内容里去掉被选中的节点再触发刷新即可，**不必改 App 内
+  订阅地址**（App 也没有改地址的入口，只能删组重订）。
+- 本仓库是公开仓库：自建源的真实域名/带 token 的路径**不要写进提交**，
+  按上表形态用占位符描述即可；截图里若出现订阅地址需打码。
 
 ### 3. 截图
 
