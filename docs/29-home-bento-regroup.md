@@ -48,3 +48,37 @@ G1–G9 已全部落地，PR #87 等 CI 绿后由用户决定合并。下一步�
 - G4 节点菜单行高现状已 56dp（`heightIn(min=56)`）。
 - G5-3 文案资源化（中英 string resource）与「自家隧道时环境扫描误报」未做；G5-5 锁编辑入口未做；服务清单可配置本轮不做。
 - G5-11 小组件按 lint 要求用 `@SuppressLint("LocalContextConfigurationRead")`（Glance 无 LocalConfiguration）。
+
+
+---
+
+## Z7 首页层级弱化（2026-12-20，分支 `feat/home-z7`）
+
+> 基线 `6c0ea2ea`（v1.0.6）。不新增版本号、不打 tag；本轮并入订阅刷新丢目标 bug 修复。
+
+### 结构
+
+- **四页标题统一**：`StarveilShell` 对 `dashboard / profiles / rules / hub` 四个页签使用 `StarveilType.tabTitle`（28sp Bold、左缘 x=16、`topBarHeight=56dp`）；二级页保持 `pageTitle` 22sp SemiBold；首页品牌字标移除。
+- **圆环**：`ConnectionCoreGeometry.diameterDp` 212→200，固定足迹 249×240，环区 240；三态等高；已连接呼吸微光振幅封顶 8%，双向速率弧对数映射 0–180°、死区 <1 KB/s、tween 1000ms（stats 轮询 1000ms）；连接中弧 sweep 110°；环语义 `liveRegion=Polite`。
+- **面板**：`NodeCard / SubscriptionCard / HistoryPair / CompactTrafficRow` 收进单张 sunken 卡 `HomeDataPanel`（328×232、圆角 28、无投影、左右 14 / 上下 18）；三行 64/80/52 行间零间隙，发丝线 x=62→314；六线 14/62/164/178/226/314。
+- **节点行**：旗 32、名 16sp Bold、副行 11.5sp、右速率 `↓ x ↑ y` 12.5sp Mono；pill 宽 50、触摸 50×48；整行点按开弹层、IP 点按复制、pill 重测。
+- **订阅/手动来源行**：头行 18（标题 12.5sp 次级色、更新时间 Mono 固定 110 宽、刷新/编辑 48×48 触摸）；下行 38 双半 32dp 圆环；手动态协议图标 + 编辑铅笔复用同一网格。
+- **历史行**：52 双列，名 14sp 中段省略保尾，副行 `协议 · 相对时间` 11.5sp，延迟分档色文字、无 pill；空态行高恒定。
+- **减动效**：`LocalAnimationsEnabled` 门控呼吸（定格中值）、速率弧 tween、连接中旋转与电源脉冲。
+
+### 订阅刷新身份重映射（§6 扩围）
+
+- 三入口（首页刷新钮、节点页组刷新、6h Worker）共用 `SubscriptionUpdater.update → ProfileRepository.replaceGroupProfiles`。
+- 替换层按 `Profile.nodeKey`（`type|server|port|name`；同键多节点用 settings SHA-256 前 6 字节 hex 消歧）建立旧 id → 新 id 映射，事务内整组替换后：
+  - 持久化选中目标：`selectedNodeId` 重映射到新 id；身份消失回退整组 `ConnectionTarget.Group(groupId)`；日志 tag `StarveilRemap`。
+  - 场景目标：`SceneTarget.Node` 重映射；身份消失 `target = null` 并留日志。
+  - 用户字段：`preserveFronts` 按 nodeKey 继承 `favorite / latencyMs / country`。
+  - 健康曲线：同一事务内 `UPDATE OR REPLACE latency_samples SET profileId = newId WHERE profileId = oldId`；消失身份样本不迁。
+  - 分应用路由：`AppRoute.Node` 重映射；身份消失移除条目回落到隧道默认目标（不回落 Direct，避免绕过隧道）并留日志。
+- 单测：`GroupRefreshRemapTest`（含选中组内节点、身份消失回退+日志、选整组不变、重复 nodeKey 消歧、场景目标、收藏/延迟/国家、样本迁移与 PK 冲突替换、分应用路由）。
+
+### 基线与验证
+
+- 新录 `docs/ui-baselines/z7/home/` 21 帧（含未连接/连接中/手动态/长 IPv6/高屏 920/空载无弧/深色/纯黑/字体 1.3/四页标题并列及面板场景），`node-tile-z7.png`；重录 `ring-*.png`；删除旧 `r-round/home/*`、`node-tile.png`、`HomeRGoldenTest.kt`。
+- `ContrastTest`：`ink` / `ink2` on `sunken` 三面（light 7.84 / dark 8.37 / black 9.71，ink 更高）均 ≥4.5。
+- 真机回归项（七协议通流量、WG 纯 IPv6、断连重连、Wi-Fi↔移动切换、三入口实机刷新）本机无设备，记录为未在真机执行，由 CI 单测与 Robolectric 帧覆盖。

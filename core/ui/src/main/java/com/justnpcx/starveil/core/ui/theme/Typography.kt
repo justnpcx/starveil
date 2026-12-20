@@ -76,6 +76,28 @@ object StarveilType {
         letterSpacing = 0.3.sp,
     )
 
+    /**
+     * The four tab pages' shared title: 28sp bold, the same source for Home,
+     * Nodes, Rules and More. Secondary pages stay one step below at
+     * [pageTitle] (22sp semibold), so the hierarchy is 28 bold → 22 semibold.
+     */
+    val tabTitle = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.4).sp,
+    )
+
+    /** The word inside the ring: 19sp / weight 800, the core layer of the page. */
+    val ringStateWord = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 19.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 1.4.sp,
+    )
+
     /** A section heading, or the main line of a row. */
     val headline = TextStyle(
         fontFamily = SansFamily,
@@ -218,37 +240,37 @@ object StarveilType {
         lineHeight = 19.sp,
     )
 
-    // ---- Q-round home tile scale: exactly 17.5 / 15 / 12.5 / 12 / 11.5sp. ----
-    // Line heights are deliberately tight (1.0x) so the fixed 80dp cards still
-    // hold every line without vertical clipping at fontScale 1.3.
+    // ---- Z7 home panel scale: 16 / 14 / 12.5 / 11.5sp. ----
+    // The ring is the core; the panel sits one step below it. The old 17.5/15
+    // values must not come back (Z7 hierarchy).
 
-    /** 17.5sp bold: the node name and the subscription's main values. */
+    /** 16sp bold: the node row's name. */
     val tileHero = TextStyle(
         fontFamily = SansFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 17.5.sp,
-        lineHeight = 22.sp,
-        letterSpacing = (-0.35).sp,
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
+        letterSpacing = (-0.3).sp,
     )
 
-    /** 17.5sp bold mono tnum: the same tier for numbers. */
+    /** 16sp bold mono tnum: the same tier for numbers. */
     val tileNumber = TextStyle(
         fontFamily = MonoFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 17.5.sp,
-        lineHeight = 22.sp,
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
         fontFeatureSettings = "tnum",
     )
 
-    /** 15sp semibold: the subscription name and a history node name. */
+    /** 14sp semibold: a history row's node name. */
     val tileTitle = TextStyle(
         fontFamily = SansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
     )
 
-    /** 12.5sp: the node card's subline. */
+    /** 12.5sp: secondary body inside the panel. */
     val tileBody = TextStyle(
         fontFamily = SansFamily,
         fontWeight = FontWeight.Normal,
@@ -256,7 +278,7 @@ object StarveilType {
         lineHeight = 17.sp,
     )
 
-    /** 12.5sp mono tnum: the node card's IP on its subline. */
+    /** 12.5sp mono tnum: rate readouts and exit addresses. */
     val tileMono = TextStyle(
         fontFamily = MonoFamily,
         fontWeight = FontWeight.Normal,
@@ -265,15 +287,32 @@ object StarveilType {
         fontFeatureSettings = "tnum",
     )
 
-    /** 12sp: the subscription dimensions' labels. */
+    /** 13.5sp mono tnum: the exit IP's largest tier (steps down to 12.5). */
+    val tileIp = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.5.sp,
+        lineHeight = 17.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /** 12.5sp medium: a panel row's quiet section title (secondary ink). */
+    val tileSection = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.5.sp,
+        lineHeight = 18.sp,
+    )
+
+    /** 11.5sp: the panel's secondary labels and sublines. */
     val tileLabel = TextStyle(
         fontFamily = SansFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp,
     )
 
-    /** 11.5sp: the subscription header time and a history card's subline. */
+    /** 11.5sp: the subscription header time and a history row's subline. */
     val tileMeta = TextStyle(
         fontFamily = SansFamily,
         fontWeight = FontWeight.Normal,
@@ -281,7 +320,7 @@ object StarveilType {
         lineHeight = 16.sp,
     )
 
-    /** 11.5sp mono tnum: a history card's subline numbers. */
+    /** 11.5sp mono tnum: a history row's subline numbers and update stamp. */
     val tileMetaMono = TextStyle(
         fontFamily = MonoFamily,
         fontWeight = FontWeight.Normal,
@@ -290,40 +329,21 @@ object StarveilType {
         fontFeatureSettings = "tnum",
     )
 
-    /** 15sp bold: a subscription dimension's main value (R8). */
+    /** 14sp bold: a subscription dimension's main value. */
     val tileValue = TextStyle(
         fontFamily = SansFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
     )
 
-    /** 15sp bold mono tnum: the same tier when the whole value is a number. */
+    /** 14sp bold mono tnum: the same tier when the whole value is a number. */
     val tileValueNumber = TextStyle(
         fontFamily = MonoFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
         fontFeatureSettings = "tnum",
-    )
-
-    // ---- W-round traffic line: one 24dp line, numbers 15sp mono, units 12.5sp. ----
-
-    /** 15sp mono tnum: the traffic rate numbers and their arrows. */
-    val trafficNumber = TextStyle(
-        fontFamily = MonoFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 15.sp,
-        lineHeight = 24.sp,
-        fontFeatureSettings = "tnum",
-    )
-
-    /** 12.5sp: the unit beside a traffic number. */
-    val trafficUnit = TextStyle(
-        fontFamily = SansFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.5.sp,
-        lineHeight = 24.sp,
     )
 }
 

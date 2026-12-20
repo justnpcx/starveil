@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,28 +37,70 @@ class ConnectionCoreGeometryTest {
     }
 
     @Test
-    fun `the button is 212dp on every screen`() {
-        // One size. The design is measured from this box, so a button that
-        // grows with the viewport makes the layout different on every device.
-        assertEquals(212f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 900f))
-        assertEquals(212f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 700f))
+    fun `the button is 200dp on every screen`() {
+        // One size (Z7). The design is measured from this box, so a button
+        // that grows with the viewport makes the layout different on every device.
+        assertEquals(200f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 900f))
+        assertEquals(200f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 700f))
     }
 
     @Test
-    fun `the halo has a constant 264 by 260 reserved footprint`() {
-        assertEquals(264f, ConnectionCoreGeometry.footprintWidthDp)
-        assertEquals(260f, ConnectionCoreGeometry.footprintHeightDp)
-        assertEquals(26f, ConnectionCoreGeometry.glowReserveXDp)
-        assertEquals(24f, ConnectionCoreGeometry.glowReserveYDp)
+    fun `the halo has a constant 249 by 240 reserved footprint`() {
+        assertEquals(249f, ConnectionCoreGeometry.footprintWidthDp)
+        assertEquals(240f, ConnectionCoreGeometry.footprintHeightDp)
+        assertEquals(25f, ConnectionCoreGeometry.glowReserveXDp)
+        assertEquals(20f, ConnectionCoreGeometry.glowReserveYDp)
+        assertEquals(200f + 2f * ConnectionCoreGeometry.glowReserveYDp, ConnectionCoreGeometry.footprintHeightDp)
+        assertTrue(ConnectionCoreGeometry.footprintWidthDp >= 200f + 2f * ConnectionCoreGeometry.glowReserveXDp - 1f)
     }
 
     @Test
-    fun `the icon frame is 84dp and the glyph box is about 61dp`() {
-        assertEquals(84f, ConnectionCoreGeometry.iconFrameDp)
-        assertEquals(61f, ConnectionCoreGeometry.glyphBoxDpTarget)
+    fun `the icon frame is 79dp and the glyph box is 58dp`() {
+        assertEquals(79f, ConnectionCoreGeometry.iconFrameDp)
+        assertEquals(58f, ConnectionCoreGeometry.glyphBoxDpTarget)
         assertEquals(5f, ConnectionCoreGeometry.iconStrokeDp)
-        assertEquals(61f, ConnectionCoreGeometry.glyphBoxDp(), 0.01f)
-        assertEquals(84f, ConnectionCoreGeometry.iconSizeDp(), 0.01f)
+        // Ratios are unchanged from Z6; at Ø200 the frame is 79.2dp and the
+        // glyph box 57.5dp, both rounded to the 79 / 58 targets above.
+        assertEquals(79f, ConnectionCoreGeometry.iconSizeDp(), 0.5f)
+        assertEquals(58f, ConnectionCoreGeometry.glyphBoxDp(), 0.5f)
+        assertEquals(200f - 2f * ConnectionCoreGeometry.arcRadiusInsetDp, 166f)
+    }
+
+    @Test
+    fun `the rate arc anchors are the logarithmic table`() {
+        // 0 / 1 KB / 100 KB / 1 MB / 10 MB / 100 MB → 0 / ~11 / ~72 / ~108 / ~144 / 180°.
+        assertEquals(0f, rateArcSweepDegrees(0L), 0.01f)
+        assertEquals(11f, rateArcSweepDegrees(1024L), 1f)
+        assertEquals(72f, rateArcSweepDegrees(100L * 1024L), 1f)
+        assertEquals(108f, rateArcSweepDegrees(1024L * 1024L), 1f)
+        assertEquals(144f, rateArcSweepDegrees(10L * 1024L * 1024L), 1f)
+        assertEquals(180f, rateArcSweepDegrees(100L * 1024L * 1024L), 0.01f)
+    }
+
+    @Test
+    fun `the rate arc has a dead zone below one kilobyte per second`() {
+        assertEquals(0f, rateArcFraction(0L), 0f)
+        assertEquals(0f, rateArcFraction(512L), 0f)
+        assertEquals(0f, rateArcSweepDegrees(512L), 0f)
+        assertEquals(0f, rateArcFraction(1023L), 0f)
+    }
+
+    @Test
+    fun `the rate arc directions and tween are fixed`() {
+        // Downlink clockwise (+), uplink counter-clockwise (−), 180° each max.
+        assertEquals(1f, RATE_ARC_DOWN_DIRECTION)
+        assertEquals(-1f, RATE_ARC_UP_DIRECTION)
+        assertEquals(180f, RATE_ARC_MAX_SWEEP_DEGREES)
+        assertEquals(-90f, RATE_ARC_START_ANGLE)
+        // tween is fixed at >= 600ms and >= the 1000ms stats poll interval.
+        assertEquals(1000, RATE_ARC_TWEEN_MS)
+        assertEquals(1024L, RATE_ARC_DEAD_ZONE_BYTES_PER_SEC)
+    }
+
+    @Test
+    fun `the rate arc saturates rather than overflowing`() {
+        assertEquals(180f, rateArcSweepDegrees(Long.MAX_VALUE), 0.01f)
+        assertEquals(1f, rateArcFraction(Long.MAX_VALUE), 0f)
     }
 
 }

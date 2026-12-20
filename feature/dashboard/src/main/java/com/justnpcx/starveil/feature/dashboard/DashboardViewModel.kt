@@ -808,10 +808,11 @@ class DashboardViewModel @Inject constructor(
                 // the chart says in words rather than leaving blank.
                 val id = (target as? ConnectionTarget.Node)?.id ?: return@combine null
                 // A *stale* id is a different thing: a subscription refresh
-                // replaces a group's nodes with new ids, so the selection can
-                // point at a node that no longer exists while its samples are
-                // still in the window. Drawing those would describe something
-                // that is gone. Seen on device.
+                // replaces a group's nodes with new ids. The replacement layer
+                // now remaps the selected target (and its samples) by identity,
+                // so this can only happen after a deletion or edit; keep the
+                // guard as a backstop so a gone node never borrows its old
+                // samples. Seen on device before the remap existed.
                 if (nodes.none { it.id == id }) return@combine null
                 nodeHealthOf(byNode[id].orEmpty())
             }.collect { health ->

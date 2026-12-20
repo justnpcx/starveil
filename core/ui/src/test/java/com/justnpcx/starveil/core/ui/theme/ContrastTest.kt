@@ -14,7 +14,11 @@ import org.junit.Test
  */
 class ContrastTest {
 
-    private val palettes = listOf("light" to LightPalette, "dark" to DarkPalette)
+    private val palettes = listOf(
+        "light" to LightPalette,
+        "dark" to DarkPalette,
+        "black" to PureBlackPalette,
+    )
 
     @Test
     fun `body text meets AA on the page and on a card`() {
@@ -23,6 +27,16 @@ class ContrastTest {
             assertAtLeast(4.5, p.ink, p.card, name + ": ink on card")
             assertAtLeast(4.5, p.ink2, p.bg, name + ": ink2 on bg")
             assertAtLeast(4.5, p.ink2, p.card, name + ": ink2 on card")
+        }
+    }
+
+    @Test
+    fun `Z7 panel secondary text meets AA on the sunken face in all three modes`() {
+        // §7: the 11.5sp sublines use ink2 on sunken. Measured in all three
+        // faces (light / dark / pure black); the numbers go into the PR.
+        for ((name, p) in palettes) {
+            assertAtLeast(4.5, p.ink2, p.sunken, name + ": ink2 on sunken")
+            assertAtLeast(4.5, p.ink, p.sunken, name + ": ink on sunken")
         }
     }
 
@@ -112,6 +126,8 @@ class ContrastTest {
                 "ink on card" to (p.ink to p.card),
                 "ink2 on bg" to (p.ink2 to p.bg),
                 "ink2 on card" to (p.ink2 to p.card),
+                "ink on sunken" to (p.ink to p.sunken),
+                "ink2 on sunken" to (p.ink2 to p.sunken),
                 "accent on bg" to (p.accent to p.bg),
                 "selInk on selBg" to (p.selInk to p.selBg),
                 "err on card" to (p.err to p.card),

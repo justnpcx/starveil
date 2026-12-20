@@ -42,11 +42,32 @@ class ChainReferenceIntegrity @Inject constructor(
     }
 }
 
-/** Refresh keeps a user's chain when the provider still publishes the same business key. */
-internal fun preserveFronts(previous: List<com.justnpcx.starveil.core.model.Profile>, refreshed: List<com.justnpcx.starveil.core.model.Profile>): List<com.justnpcx.starveil.core.model.Profile> {
-    val old = previous.associate { it.nodeKey to it.frontNodeKey }
+/**
+ * Refresh keeps a user's chain and local state when the provider still
+ * publishes the same business key (type + server + port + name).
+ *
+ * The parser only produces server facts; the row-level user state — the
+ * pinned star, the last measured latency and the resolved country flag — is
+ * inherited from the old row by nodeKey so a refresh (including the 6h
+ * background one) does not clear them. A node that appears for the first time
+ * keeps the refreshed defaults.
+ */
+internal fun preserveFronts(
+    previous: List<com.justnpcx.starveil.core.model.Profile>,
+    refreshed: List<com.justnpcx.starveil.core.model.Profile>,
+): List<com.justnpcx.starveil.core.model.Profile> {
+    val old = previous.associateBy { it.nodeKey }
     return refreshed.map { profile ->
-        if (profile.frontNodeKey != null) profile
-        else profile.copy(frontNodeKey = old[profile.nodeKey])
+        val prior = old[profile.nodeKey]
+        if (prior == null) {
+            profile
+        } else {
+            profile.copy(
+                frontNodeKey = profile.frontNodeKey ?: prior.frontNodeKey,
+                favorite = prior.favorite,
+                latencyMs = prior.latencyMs,
+                country = prior.country ?: profile.country,
+            )
+        }
     }
 }

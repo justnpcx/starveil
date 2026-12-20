@@ -15,6 +15,7 @@ import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.core.model.RoutePreset
 import com.justnpcx.starveil.core.model.Scene
+import com.justnpcx.starveil.core.model.SceneTarget
 import com.justnpcx.starveil.core.model.LeakCheckRecord
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -423,6 +424,24 @@ interface PreferencesRepository {
     /** Selecting a group clears the node selection, and vice versa. */
     suspend fun setSelectedGroupId(id: Long)
 
+    /**
+     * After a subscription refresh replaced [groupId]'s rows, point a stored
+     * node target at the new row with the same identity, or fall back to the
+     * whole group when that identity is gone.
+     *
+     * [remapped] maps old id → new id; [vanished] maps old id → identity key.
+     * The same identity mapping also rewrites every scene's
+     * [SceneTarget.Node] (a vanished identity clears the scene target to null
+     * so it keeps the current selection instead of pointing at nothing).
+     * Returns one diagnostic line per changed reference; empty when nothing
+     * changed. The default is a no-op so small fakes need not model it.
+     */
+    suspend fun remapConnectionTarget(
+        groupId: Long,
+        remapped: Map<Long, Long>,
+        vanished: Map<Long, String>,
+    ): List<String> = emptyList()
+
     /** Record a successful subscription refresh. */
     /**
      * When the background health sweep last ran, 0 when it never has.
@@ -442,6 +461,124 @@ interface PreferencesRepository {
      * surfaced in the UI and must never contain a URL, token or credentials.
      */
     suspend fun recordSubscriptionFailure(atEpochMs: Long, reason: String)
+}
+
+/** What a group refresh does to the stored connection target. */
+internal data class TargetRemapOutcome(
+    val newNodeId: Long? = null,
+    val fallbackToGroupId: Long? = null,
+    val logLine: String? = null,
+)
+
+/**
+ * The remap decision, kept pure so the three refresh entry points can be
+ * tested without a DataStore.
+ *
+ * A group target names the group (its id survives) and is never touched. A
+ * node target only changes when it belonged to the replaced group: a surviving
+ * identity moves to the new row id; a vanished identity falls back to the
+ * whole group, which the config builder resolves to the group's first node.
+ */
+internal fun decideTargetRemap(
+    selectedNodeId: Long,
+    selectedGroupId: Long,
+    groupId: Long,
+    remapped: Map<Long, Long>,
+    vanished: Map<Long, String>,
+): TargetRemapOutcome? {
+    if (selectedGroupId != 0L || selectedNodeId == 0L) return null
+    val newId = remapped[selectedNodeId]
+    if (newId != null) {
+        return TargetRemapOutcome(
+            newNodeId = newId,
+            logLine = "target remapped: group=$groupId oldId=$selectedNodeId newId=$newId",
+        )
+    }
+    val oldKey = vanished[selectedNodeId] ?: return null
+    return TargetRemapOutcome(
+        fallbackToGroupId = groupId,
+        logLine = "target fallback: group=$groupId oldId=$selectedNodeId oldKey=$oldKey fallback=group:$groupId",
+    )
+}
+
+/**
+ * Rewrites scene node targets across a group refresh, kept pure for tests.
+ *
+ * A surviving identity points at the new row id; a vanished identity clears
+ * the target to null (the scene keeps whatever is selected, rather than
+ * silently pointing at a missing node). Returns the new list and one log line
+ * per changed scene.
+ */
+internal fun remapScenes(
+    scenes: List<Scene>,
+    groupId: Long,
+    remapped: Map<Long, Long>,
+    vanished: Map<Long, String>,
+): Pair<List<Scene>, List<String>> {
+    if (scenes.isEmpty()) return scenes to emptyList()
+    val logs = mutableListOf<String>()
+    var changed = false
+    val updated = scenes.map { scene ->
+        val target = scene.target
+        if (target !is SceneTarget.Node) return@map scene
+        val newId = remapped[target.profileId]
+        if (newId != null) {
+            changed = true
+            logs += "scene remapped: group=$groupId scene=${scene.id} oldId=${target.profileId} newId=$newId"
+            scene.copy(target = SceneTarget.Node(newId))
+        } else {
+            val oldKey = vanished[target.profileId]
+            if (oldKey != null) {
+                changed = true
+                logs += "scene target cleared: group=$groupId scene=${scene.id} oldId=${target.profileId} oldKey=$oldKey fallback=null"
+                scene.copy(target = null)
+            } else {
+                scene
+            }
+        }
+    }
+    return (if (changed) updated else scenes) to logs
+}
+
+/**
+ * Rewrites per-app node routes across a group refresh, kept pure for tests.
+ *
+ * A surviving identity moves to the new row id; a vanished identity drops the
+ * entry, which means "follow the tunnel's default target" — the same fallback
+ * as a scene with a cleared target, and safer than Direct (which would take
+ * the app out of the tunnel). Returns the new map and one log line per change.
+ */
+internal fun remapPerAppRoutes(
+    routes: Map<String, AppRoute>,
+    groupId: Long,
+    remapped: Map<Long, Long>,
+    vanished: Map<Long, String>,
+): Pair<Map<String, AppRoute>, List<String>> {
+    if (routes.isEmpty()) return routes to emptyList()
+    val logs = mutableListOf<String>()
+    var changed = false
+    val updated = LinkedHashMap<String, AppRoute>(routes.size)
+    for ((packageName, route) in routes) {
+        if (route !is AppRoute.Node) {
+            updated[packageName] = route
+            continue
+        }
+        val newId = remapped[route.profileId]
+        if (newId != null) {
+            changed = true
+            logs += "per-app remapped: group=$groupId package=$packageName oldId=${route.profileId} newId=$newId"
+            updated[packageName] = AppRoute.Node(newId)
+        } else {
+            val oldKey = vanished[route.profileId]
+            if (oldKey != null) {
+                changed = true
+                logs += "per-app cleared: group=$groupId package=$packageName oldId=${route.profileId} oldKey=$oldKey fallback=default"
+            } else {
+                updated[packageName] = route
+            }
+        }
+    }
+    return (if (changed) updated else routes) to logs
 }
 
 class DataStorePreferencesRepository @Inject constructor(
@@ -864,6 +1001,54 @@ class DataStorePreferencesRepository @Inject constructor(
             it[Keys.SELECTED_GROUP_ID] = id
             if (id != 0L) it.remove(Keys.SELECTED_PROFILE_ID)
         }
+    }
+
+    override suspend fun remapConnectionTarget(
+        groupId: Long,
+        remapped: Map<Long, Long>,
+        vanished: Map<Long, String>,
+    ): List<String> {
+        var lines: List<String> = emptyList()
+        dataStore.edit { prefs ->
+            val out = mutableListOf<String>()
+            val selectedNode = prefs[Keys.SELECTED_PROFILE_ID] ?: 0L
+            val selectedGroup = prefs[Keys.SELECTED_GROUP_ID] ?: 0L
+            decideTargetRemap(
+                selectedNodeId = selectedNode,
+                selectedGroupId = selectedGroup,
+                groupId = groupId,
+                remapped = remapped,
+                vanished = vanished,
+            )?.let { outcome ->
+                when {
+                    outcome.newNodeId != null -> prefs[Keys.SELECTED_PROFILE_ID] = outcome.newNodeId
+                    outcome.fallbackToGroupId != null -> {
+                        prefs[Keys.SELECTED_GROUP_ID] = outcome.fallbackToGroupId
+                        prefs.remove(Keys.SELECTED_PROFILE_ID)
+                    }
+                }
+                outcome.logLine?.let(out::add)
+            }
+            val scenes = SceneCodec.decode(prefs[Keys.SCENES])
+            if (scenes.isNotEmpty()) {
+                val (updated, sceneLogs) = remapScenes(scenes, groupId, remapped, vanished)
+                if (sceneLogs.isNotEmpty()) {
+                    prefs[Keys.SCENES] = SceneCodec.encode(updated)
+                    out += sceneLogs
+                }
+            }
+            val perAppRaw = prefs[Keys.PER_APP_DIRECT]
+            val perApp = PerAppRouteCodec.decode(perAppRaw)
+            if (perApp.isNotEmpty()) {
+                val (updated, perAppLogs) = remapPerAppRoutes(perApp, groupId, remapped, vanished)
+                if (perAppLogs.isNotEmpty()) {
+                    prefs[Keys.PER_APP_DIRECT] = PerAppRouteCodec.encode(updated)
+                    out += perAppLogs
+                }
+            }
+            lines = out
+        }
+        return lines
     }
 
     override val subscriptionLastSuccessAt: Flow<Long> = dataStore.data

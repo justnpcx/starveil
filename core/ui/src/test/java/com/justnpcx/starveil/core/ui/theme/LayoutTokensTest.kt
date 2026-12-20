@@ -73,15 +73,47 @@ class LayoutTokensTest {
     }
 
     @Test
-    fun `home six-line and traffic tokens are the table`() {
-        assertEquals(20f, StarveilSpacing.homeTrafficGap.value)
-        assertEquals(48f, StarveilSpacing.homeTrafficGroupGap.value)
-        assertEquals(12f, StarveilSpacing.homeIconTextGap.value)
+    fun `Z7 home rhythm, panel and six-line tokens are the table`() {
+        // §1 breathing rhythm: 56 + 20 + 240 + 28 + 232 + 44 + 66 = 686.
+        assertEquals(56f, StarveilSpacing.topBarHeight.value)
+        assertEquals(20f, StarveilSpacing.homeTitleToRing.value)
+        assertEquals(240f, StarveilSpacing.homeRingZoneHeight.value)
+        assertEquals(28f, StarveilSpacing.homeRingToPanel.value)
+        assertEquals(44f, StarveilSpacing.homePanelToBottom.value)
+        assertEquals(64f, StarveilSpacing.homePanelToBottomMax.value)
+        assertEquals(16f, StarveilSpacing.homePanelToBottomMin.value)
+        assertEquals(232f, StarveilSpacing.homePanelHeight.value)
+        assertEquals(686f, 56f + 20f + 240f + 28f + 232f + 44f + 66f)
+        // Panel rows: node 64 / subscription 80 / history 52, zero gap.
+        assertEquals(64f, StarveilSpacing.homeNodeRowHeight.value)
+        assertEquals(80f, StarveilSpacing.homeSubRowHeight.value)
+        assertEquals(52f, StarveilSpacing.homeHistoryRowHeight.value)
+        assertEquals(232f, 18f * 2f + 64f + 80f + 52f)
+        // Six-line grid: 14 / 62 / 164 / 178 / 226 / 314 inside 328dp.
+        assertEquals(14f, StarveilSpacing.cardInset.value)
+        assertEquals(32f, StarveilSpacing.homeIcon.value)
+        assertEquals(16f, StarveilSpacing.homeIconTextGap.value)
+        assertEquals(62f, 14f + 32f + 16f)
+        assertEquals(50f, StarveilSpacing.homeNodePillWidth.value)
         assertEquals(110f, StarveilSpacing.homeSubTrailingWidth.value)
-        assertEquals(15f, StarveilType.trafficNumber.fontSize.value)
-        assertEquals(24f, StarveilType.trafficNumber.lineHeight.value)
-        assertEquals("tnum", StarveilType.trafficNumber.fontFeatureSettings)
-        assertEquals(12.5f, StarveilType.trafficUnit.fontSize.value)
-        assertEquals(24f, StarveilType.trafficUnit.lineHeight.value)
+        assertEquals(48f, StarveilSpacing.homePanelHairlineInset.value)
+        assertEquals(48f, StarveilSpacing.homeRefreshTouch.value)
+    }
+
+    @Test
+    fun `Z7 type scale is the table`() {
+        assertEquals(28f, StarveilType.tabTitle.fontSize.value)
+        assertEquals(androidx.compose.ui.text.font.FontWeight.Bold, StarveilType.tabTitle.fontWeight)
+        assertEquals(16f, StarveilType.tileHero.fontSize.value)
+        assertEquals(14f, StarveilType.tileTitle.fontSize.value)
+        assertEquals(12.5f, StarveilType.tileMono.fontSize.value)
+        assertEquals(12.5f, StarveilType.tileSection.fontSize.value)
+        assertEquals(11.5f, StarveilType.tileLabel.fontSize.value)
+        assertEquals(11.5f, StarveilType.tileMeta.fontSize.value)
+        assertEquals(11.5f, StarveilType.tileMetaMono.fontSize.value)
+        assertEquals(13.5f, StarveilType.tileIp.fontSize.value)
+        assertEquals(14f, StarveilType.tileValue.fontSize.value)
+        assertEquals(14f, StarveilType.tileValueNumber.fontSize.value)
+        assertEquals("tnum", StarveilType.tileValueNumber.fontFeatureSettings)
     }
 }

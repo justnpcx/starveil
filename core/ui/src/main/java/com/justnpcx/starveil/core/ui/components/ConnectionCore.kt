@@ -43,9 +43,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -60,6 +61,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import kotlin.math.log10
 
 /** Connection states. The core's visuals are a pure function of this state. */
 enum class ConnectionState {
@@ -80,10 +82,11 @@ enum class ConnectionState {
 /**
  * ConnectionCore — the single solid button on the home screen.
  *
- * O final: one Ø212dp material face, static zero track ring, no inner disc.
- * The face is a diagonal material gradient with a bevel highlight and a
- * specular gloss; a press moves the face 1dp down, scales it to 0.97 and
- * fades the shadow in every state (including connected).
+ * Z7: one Ø200dp material face, static zero track ring, no inner disc. The
+ * face is a diagonal material gradient reaching its 1dp border; a press moves
+ * the face 1dp down, scales it to 0.97 and fades the shadow in every state
+ * (including connected). Connected draws two mirrored rate arcs on one track
+ * (down clockwise from the top, up counter-clockwise), each capped at 180°.
  *
  * The power glyph is the only mark in the middle: light star-blue stroke when
  * idle, a transient rotating arc (inside the face, never on the edge) plus a
@@ -91,8 +94,8 @@ enum class ConnectionState {
  * breathing halo when connected. The glyph's real bounding box is ~29% of the
  * button diameter (the 84dp icon canvas is ~40%) with a 5dp round stroke.
  *
- * The halo lives inside a constant 264×260dp reserved footprint (26dp left and
- * right, 24dp top and bottom); the drawing never leaves that box, so it does
+ * The halo lives inside a constant 249×240dp reserved footprint (25dp left and
+ * right, 20dp top and bottom); the drawing never leaves that box, so it does
  * not depend on a parent clip and cannot be cut by the home title.
  */
 @Composable
@@ -104,7 +107,7 @@ fun ConnectionCore(
     /** The state, drawn inside the ring. */
     label: String,
     modifier: Modifier = Modifier,
-    /** The button diameter. Fixed at 212dp in every state. */
+    /** The button diameter. Fixed at 200dp in every state. */
     diameter: Dp = CORE_SIZE,
     /** How much of the box's bottom the drawing may overflow. */
     bottomTrim: Dp = 0.dp,
@@ -112,6 +115,10 @@ fun ConnectionCore(
     busy: Boolean = false,
     /** False when a tap would do nothing — the core must not look tappable. */
     enabled: Boolean = true,
+    /** Current downlink rate in bytes per second, for the clockwise rate arc. */
+    downlinkBytesPerSec: Long = 0L,
+    /** Current uplink rate in bytes per second, for the counter-clockwise arc. */
+    uplinkBytesPerSec: Long = 0L,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var resumed by remember {
@@ -177,9 +184,44 @@ fun ConnectionCore(
         ),
         label = "core-breath-value",
     )
-    val breathValue = if (live) breath else 1f
+    // Reduced motion freezes the halo at the middle of its breath.
+    val breathValue = if (live) breath else 0.5f
     val glowScale = 0.965f + 0.035f * breathValue
-    val glowOpacity = 0.8f + 0.2f * breathValue
+    // Z7 breathing amplitude is capped at 0.08 of the final alpha (base alpha
+    // times this swing stays well under the cap; see GLOW_BREATH_SWING).
+    val glowOpacity = 1f - GLOW_BREATH_SWING + GLOW_BREATH_SWING * breathValue
+    // Connecting: the halo fades in while the arc rotates.
+    val connectFade by animateFloatAsState(
+        targetValue = if (state == ConnectionState.CONNECTING || busy) 1f else 0f,
+        animationSpec = tween(durationMillis = if (live) 420 else 0, easing = LinearEasing),
+        label = "core-connect-glow",
+    )
+    // Rate arcs: tween is pinned to the stats polling interval (1000ms), which
+    // is longer than the 600ms floor; reduced motion jumps without a tween.
+    val downSweep by animateFloatAsState(
+        targetValue = if (state == ConnectionState.CONNECTED) {
+            rateArcSweepDegrees(downlinkBytesPerSec)
+        } else {
+            0f
+        },
+        animationSpec = tween(
+            durationMillis = if (live) RATE_ARC_TWEEN_MS else 0,
+            easing = LinearEasing,
+        ),
+        label = "core-rate-down",
+    )
+    val upSweep by animateFloatAsState(
+        targetValue = if (state == ConnectionState.CONNECTED) {
+            rateArcSweepDegrees(uplinkBytesPerSec)
+        } else {
+            0f
+        },
+        animationSpec = tween(
+            durationMillis = if (live) RATE_ARC_TWEEN_MS else 0,
+            easing = LinearEasing,
+        ),
+        label = "core-rate-up",
+    )
 
     val haptics = LocalHapticFeedback.current
     var previous by remember { mutableStateOf(state) }
@@ -228,7 +270,10 @@ fun ConnectionCore(
         modifier = modifier
             .width(footprintWidth)
             .height(footprintHeight - bottomTrim)
-            .semantics { this.contentDescription = contentDescription }
+            .semantics {
+                this.contentDescription = contentDescription
+                liveRegion = LiveRegionMode.Polite
+            }
             .clickable(
                 enabled = enabled && !busy,
                 interactionSource = interaction,
@@ -263,19 +308,19 @@ fun ConnectionCore(
                 val glowRadius = ((buttonRadius + 22.dp.toPx()) * glowScale).coerceAtMost(maxRadius)
                 val colors = when (state) {
                     ConnectionState.WARNING -> listOf(
-                        warnColor.copy(alpha = 0.34f * glowOpacity),
-                        warnColor.copy(alpha = 0.12f * glowOpacity),
+                        warnColor.copy(alpha = 0.28f),
+                        warnColor.copy(alpha = 0.10f),
                         Color.Transparent,
                     )
                     ConnectionState.BLOCKED -> listOf(
-                        errColor.copy(alpha = 0.34f * glowOpacity),
-                        errColor.copy(alpha = 0.12f * glowOpacity),
+                        errColor.copy(alpha = 0.20f),
+                        errColor.copy(alpha = 0.08f),
                         Color.Transparent,
                     )
                     else -> listOf(
-                        StarveilBrand.blue.copy(alpha = 0.24f * glowOpacity),
-                        StarveilBrand.violet.copy(alpha = 0.22f * glowOpacity),
-                        StarveilBrand.pink.copy(alpha = 0.14f * glowOpacity),
+                        StarveilBrand.blue.copy(alpha = 0.42f * glowOpacity),
+                        StarveilBrand.violet.copy(alpha = 0.38f * glowOpacity),
+                        StarveilBrand.pink.copy(alpha = 0.26f * glowOpacity),
                         Color.Transparent,
                     )
                 }
@@ -288,6 +333,26 @@ fun ConnectionCore(
                     radius = glowRadius,
                     center = center,
                 )
+            }
+            // Connecting: brand halo fades in while the arc rotates.
+            if (state == ConnectionState.CONNECTING || busy) {
+                if (connectFade > 0f) {
+                    val glowRadius = ((buttonRadius + 22.dp.toPx()) * glowScale).coerceAtMost(maxRadius)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                StarveilBrand.blue.copy(alpha = 0.30f * connectFade),
+                                StarveilBrand.violet.copy(alpha = 0.26f * connectFade),
+                                StarveilBrand.pink.copy(alpha = 0.18f * connectFade),
+                                Color.Transparent,
+                            ),
+                            center = center,
+                            radius = glowRadius,
+                        ),
+                        radius = glowRadius,
+                        center = center,
+                    )
+                }
             }
         }
 
@@ -361,9 +426,9 @@ fun ConnectionCore(
                     )
                 }
                 // Connecting: one transient arc, inset from the rim; no static
-                // track ring in any state.
+                // track ring in any state. It shares the rate arcs' track.
+                val arcRadius = radius - ConnectionCoreGeometry.arcRadiusInsetDp.dp.toPx()
                 if (state == ConnectionState.CONNECTING || busy) {
-                    val arcRadius = radius - 18.dp.toPx()
                     drawArc(
                         color = accent,
                         startAngle = rotation - 90f,
@@ -373,6 +438,46 @@ fun ConnectionCore(
                         size = Size(arcRadius * 2f, arcRadius * 2f),
                         style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
                     )
+                }
+                // Connected: two mirrored rate arcs on the same track, each
+                // capped at 180°; down starts at the top clockwise, up at the
+                // top counter-clockwise. Dead zone under 1 KB/s draws nothing.
+                if (state == ConnectionState.CONNECTED) {
+                    val arcTopLeft = Offset(center.x - arcRadius, center.y - arcRadius)
+                    val arcSize = Size(arcRadius * 2f, arcRadius * 2f)
+                    val arcStyle = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
+                    val brandBrush = Brush.linearGradient(
+                        colors = StarveilBrand.colors,
+                        start = Offset(center.x - arcRadius, center.y - arcRadius),
+                        end = Offset(center.x + arcRadius, center.y + arcRadius),
+                    )
+                    val upBrush = Brush.linearGradient(
+                        colors = StarveilBrand.colors.map { it.copy(alpha = 0.55f) },
+                        start = Offset(center.x - arcRadius, center.y - arcRadius),
+                        end = Offset(center.x + arcRadius, center.y + arcRadius),
+                    )
+                    if (downSweep > 0.01f) {
+                        drawArc(
+                            brush = brandBrush,
+                            startAngle = RATE_ARC_START_ANGLE,
+                            sweepAngle = downSweep * RATE_ARC_DOWN_DIRECTION,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = arcStyle,
+                        )
+                    }
+                    if (upSweep > 0.01f) {
+                        drawArc(
+                            brush = upBrush,
+                            startAngle = RATE_ARC_START_ANGLE,
+                            sweepAngle = upSweep * RATE_ARC_UP_DIRECTION,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = arcStyle,
+                        )
+                    }
                 }
             }
 
@@ -392,12 +497,7 @@ fun ConnectionCore(
                 ) { word ->
                     Text(
                         text = word,
-                        style = StarveilType.body.copy(
-                            fontSize = 16.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 2.24.sp,
-                        ),
+                        style = StarveilType.ringStateWord,
                         color = when (state) {
                             ConnectionState.BLOCKED -> StarveilColors.err
                             ConnectionState.DISCONNECTED -> StarveilColors.ink2
@@ -541,7 +641,48 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
 }
 
 /** The button's diameter. Fixed: the page is measured from this box. */
-private val CORE_SIZE = 212.dp
+private val CORE_SIZE = 200.dp
+
+/** Z7 halo breathing: the final alpha swing is capped at 0.08. */
+private const val GLOW_BREATH_SWING = 0.08f
+
+/** Rate arc dead zone: under 1 KB/s the direction draws no arc. */
+const val RATE_ARC_DEAD_ZONE_BYTES_PER_SEC = 1024L
+
+/** Rate arc maximum sweep per direction: one half circle. */
+const val RATE_ARC_MAX_SWEEP_DEGREES = 180f
+
+/** 0° is at the top of the ring (Compose's -90°). */
+const val RATE_ARC_START_ANGLE = -90f
+
+/** Down sweeps clockwise from the top; up sweeps counter-clockwise. */
+const val RATE_ARC_DOWN_DIRECTION = 1f
+const val RATE_ARC_UP_DIRECTION = -1f
+
+/**
+ * Rate arc tween duration. The task's floor is 600ms, but it must not be
+ * shorter than the stats polling interval; the dashboard polls every 1000ms
+ * (DashboardViewModel.startStatsLoop), so the tween is pinned to 1000ms.
+ */
+const val RATE_ARC_TWEEN_MS = 1000
+
+/**
+ * The rate arc fraction for one direction, a pure function.
+ *
+ * fraction = clamp(log10(1 + bytesPerSec/1024) / log10(1 + 100*1024*1024/1024), 0, 1)
+ * Under 1 KB/s is a dead zone: no arc at all (no micro-jitter at idle).
+ */
+fun rateArcFraction(bytesPerSec: Long): Float {
+    if (bytesPerSec < RATE_ARC_DEAD_ZONE_BYTES_PER_SEC) return 0f
+    val kbPerSec = bytesPerSec.toDouble() / 1024.0
+    val denominator = log10(1.0 + 100.0 * 1024.0 * 1024.0 / 1024.0)
+    val fraction = log10(1.0 + kbPerSec) / denominator
+    return fraction.coerceIn(0.0, 1.0).toFloat()
+}
+
+/** The sweep in degrees for one direction: 180° × fraction. */
+fun rateArcSweepDegrees(bytesPerSec: Long): Float =
+    RATE_ARC_MAX_SWEEP_DEGREES * rateArcFraction(bytesPerSec)
 
 /**
  * The core's geometry, as a function rather than a constant buried in a
@@ -550,17 +691,20 @@ private val CORE_SIZE = 212.dp
 object ConnectionCoreGeometry {
 
     /** The button diameter, in dp. */
-    const val diameterDp = 212f
+    const val diameterDp = 200f
 
-    /** The reserved halo footprint: 264×260dp, constant in every state. */
-    const val footprintWidthDp = 264f
-    const val footprintHeightDp = 260f
-    const val glowReserveXDp = 26f
-    const val glowReserveYDp = 24f
+    /** The reserved halo footprint: 249×240dp, constant in every state. */
+    const val footprintWidthDp = 249f
+    const val footprintHeightDp = 240f
+    const val glowReserveXDp = 25f
+    const val glowReserveYDp = 20f
 
-    /** The icon frame is 84dp and the real glyph box is ~61dp. */
-    const val iconFrameDp = 84f
-    const val glyphBoxDpTarget = 61f
+    /** The connecting/rate arc radius inset from the rim: 17dp on the 200dp face. */
+    const val arcRadiusInsetDp = 17f
+
+    /** The icon frame is ~79dp and the real glyph box is ~58dp. */
+    const val iconFrameDp = 79f
+    const val glyphBoxDpTarget = 58f
     const val iconCanvasRatio = 0.3962264f
     const val glyphRatio = 0.28773585f
 
