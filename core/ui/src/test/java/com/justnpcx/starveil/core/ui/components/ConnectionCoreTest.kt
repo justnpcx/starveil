@@ -37,33 +37,45 @@ class ConnectionCoreGeometryTest {
     }
 
     @Test
-    fun `the button is 200dp on every screen`() {
-        // One size (Z7). The design is measured from this box, so a button
+    fun `the button is 220dp on every screen`() {
+        // One size (Z12). The design is measured from this box, so a button
         // that grows with the viewport makes the layout different on every device.
-        assertEquals(200f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 900f))
-        assertEquals(200f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 700f))
+        assertEquals(220f, ConnectionCoreGeometry.diameterDp)
+        assertEquals(220f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 900f))
+        assertEquals(220f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 700f))
     }
 
     @Test
-    fun `the halo has a constant 249 by 240 reserved footprint`() {
-        assertEquals(249f, ConnectionCoreGeometry.footprintWidthDp)
-        assertEquals(240f, ConnectionCoreGeometry.footprintHeightDp)
-        assertEquals(25f, ConnectionCoreGeometry.glowReserveXDp)
-        assertEquals(20f, ConnectionCoreGeometry.glowReserveYDp)
-        assertEquals(200f + 2f * ConnectionCoreGeometry.glowReserveYDp, ConnectionCoreGeometry.footprintHeightDp)
-        assertTrue(ConnectionCoreGeometry.footprintWidthDp >= 200f + 2f * ConnectionCoreGeometry.glowReserveXDp - 1f)
+    fun `the halo has a constant 256 by 256 reserved footprint`() {
+        assertEquals(256f, ConnectionCoreGeometry.footprintWidthDp)
+        assertEquals(256f, ConnectionCoreGeometry.footprintHeightDp)
+        assertEquals(18f, ConnectionCoreGeometry.glowReserveXDp)
+        assertEquals(18f, ConnectionCoreGeometry.glowReserveYDp)
+        assertEquals(220f + 2f * ConnectionCoreGeometry.glowReserveYDp, ConnectionCoreGeometry.footprintHeightDp)
+        assertEquals(220f + 2f * ConnectionCoreGeometry.glowReserveXDp, ConnectionCoreGeometry.footprintWidthDp)
+        assertEquals(256f, ConnectionCoreGeometry.haloDiameterDp)
+        assertEquals(18f, ConnectionCoreGeometry.haloRadiusExtraDp)
     }
 
     @Test
-    fun `the icon frame is 79dp and the glyph box is 58dp`() {
+    fun `the halo alphas and breathing swing are pinned`() {
+        assertEquals(0.28f, ConnectionCoreGeometry.glowAlphaBlue, 0.0001f)
+        assertEquals(0.24f, ConnectionCoreGeometry.glowAlphaViolet, 0.0001f)
+        assertEquals(0.16f, ConnectionCoreGeometry.glowAlphaPink, 0.0001f)
+        assertTrue(ConnectionCoreGeometry.glowBreathSwing <= 0.08f)
+        assertEquals(0.08f, ConnectionCoreGeometry.glowBreathSwing, 0.0001f)
+    }
+
+    @Test
+    fun `the icon frame is 87dp and the glyph box is 63dp`() {
         assertEquals(79f, ConnectionCoreGeometry.iconFrameDp)
         assertEquals(58f, ConnectionCoreGeometry.glyphBoxDpTarget)
         assertEquals(5f, ConnectionCoreGeometry.iconStrokeDp)
-        // Ratios are unchanged from Z6; at Ø200 the frame is 79.2dp and the
-        // glyph box 57.5dp, both rounded to the 79 / 58 targets above.
-        assertEquals(79f, ConnectionCoreGeometry.iconSizeDp(), 0.5f)
-        assertEquals(58f, ConnectionCoreGeometry.glyphBoxDp(), 0.5f)
-        assertEquals(200f - 2f * ConnectionCoreGeometry.arcRadiusInsetDp, 166f)
+        // Ratios are unchanged from Z6; at Ø220 the frame is 87.2dp and the
+        // glyph box 63.3dp.
+        assertEquals(87f, ConnectionCoreGeometry.iconSizeDp(), 0.5f)
+        assertEquals(63f, ConnectionCoreGeometry.glyphBoxDp(), 0.5f)
+        assertEquals(220f - 2f * ConnectionCoreGeometry.arcRadiusInsetDp, 186f)
     }
 
     @Test

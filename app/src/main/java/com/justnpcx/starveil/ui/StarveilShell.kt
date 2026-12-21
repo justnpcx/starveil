@@ -28,7 +28,9 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.justnpcx.starveil.R
+import com.justnpcx.starveil.core.ui.components.LocalOverlayState
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+import com.justnpcx.starveil.core.ui.components.OverlayState
 import com.justnpcx.starveil.core.ui.components.StarveilBackground
 import com.justnpcx.starveil.core.ui.components.TopBarActionsState
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
@@ -75,6 +77,11 @@ fun StarveilShell(
     val topLevelTitle = route == null || route in TOP_LEVEL_ROUTES
     val actions = remember { TopBarActionsState() }
 
+    // Z12 §4: the info layer is a translucent half sheet over the whole
+    // window, so the dock's words would ghost through its bottom band. The
+    // dock stops drawing while an overlay is up, and keeps its height.
+    val overlay = remember { OverlayState() }
+
     fun go(section: NavSection) {
         navController.navigate(routeFor(section)) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -92,41 +99,45 @@ fun StarveilShell(
     // allowed on the home page only, and this is the one place that knows which
     // page is showing.
     StarveilBackground(showWash = route == "dashboard") {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = Color.Transparent,
-            // Zero: the top bar handles the status bar for every page it
-            // frames, and the navigation bar handles the gesture inset for
-            // itself. Applying them here as well would double both.
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            topBar = {
-                if (!fullWindow) {
-                    StarveilTopBar(
-                        title = title,
-                        topLevelTitle = topLevelTitle,
-                        showBack = secondary,
-                        onBack = { navController.popBackStack() },
-                        actions = actions.content,
-                    )
-                }
-            },
-            bottomBar = {
-                if (!fullWindow) {
-                    StarveilNavBar(
-                        currentRoute = route,
-                        onSelect = ::go,
-                    )
-                }
-            },
-            snackbarHost = snackbarHost,
-            content = { padding ->
-                CompositionLocalProvider(LocalTopBarActions provides actions) {
-                    Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                        content(PaddingValues(0.dp))
+        CompositionLocalProvider(LocalOverlayState provides overlay) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                // Zero: the top bar handles the status bar for every page it
+                // frames, and the navigation bar handles the gesture inset for
+                // itself. Applying them here as well would double both.
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                topBar = {
+                    // Z12 §1.1: the home page has no title row; the other three
+                    // tab pages keep their shared 28sp title bar untouched.
+                    if (!fullWindow && route != "dashboard") {
+                        StarveilTopBar(
+                            title = title,
+                            topLevelTitle = topLevelTitle,
+                            showBack = secondary,
+                            onBack = { navController.popBackStack() },
+                            actions = actions.content,
+                        )
                     }
-                }
-            },
-        )
+                },
+                bottomBar = {
+                    if (!fullWindow) {
+                        StarveilNavBar(
+                            currentRoute = route,
+                            onSelect = ::go,
+                        )
+                    }
+                },
+                snackbarHost = snackbarHost,
+                content = { padding ->
+                    CompositionLocalProvider(LocalTopBarActions provides actions) {
+                        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                            content(PaddingValues(0.dp))
+                        }
+                    }
+                },
+            )
+        }
     }
 }
 

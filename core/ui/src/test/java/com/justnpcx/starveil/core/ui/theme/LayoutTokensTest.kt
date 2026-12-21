@@ -116,4 +116,41 @@ class LayoutTokensTest {
         assertEquals(14f, StarveilType.tileValueNumber.fontSize.value)
         assertEquals("tnum", StarveilType.tileValueNumber.fontFeatureSettings)
     }
+
+    @Test
+    fun `Z12 home tokens are the table`() {
+        assertEquals(0.42f, StarveilSpacing.homeRingCenterFraction, 0.0001f)
+        assertEquals(32f, StarveilSpacing.homeNodeNameGap.value)
+        assertEquals(28f, StarveilSpacing.homeNodeNameRowHeight.value)
+        assertEquals(328f, StarveilSpacing.homeNodeNameMaxWidth.value)
+        assertEquals(1f, StarveilSpacing.homeNodeLineHeight.value)
+        assertEquals(10f, StarveilSpacing.homeNodeLineMinWidth.value)
+        assertEquals(4f, StarveilSpacing.homeNodeDiamondSize.value)
+        assertEquals(6f, StarveilSpacing.homeNodeDecorGap.value)
+        assertEquals(120f, StarveilSpacing.homeNodeSkeletonWidth.value)
+        assertEquals(14f, StarveilSpacing.homeNodeSkeletonHeight.value)
+        assertEquals(36f, StarveilSpacing.homeHandleWidth.value)
+        assertEquals(4f, StarveilSpacing.homeHandleHeight.value)
+        assertEquals(48f, StarveilSpacing.homeHandleTouchHeight.value)
+        assertEquals(24f, StarveilSpacing.sheetGroupGap.value)
+        assertEquals(2f, StarveilSpacing.sheetProgressHeight.value)
+        assertEquals(48f, StarveilSpacing.sheetRefreshTouch.value)
+        assertEquals(0.92f, StarveilSpacing.sheetBackgroundAlpha, 0.0001f)
+        assertEquals(28f, StarveilSpacing.sheetCountryWidth.value)
+        assertEquals(48f, StarveilSpacing.historyRowHeight.value)
+    }
+
+    @Test
+    fun `Z12 type scale is the table`() {
+        assertEquals(14f, StarveilType.homeNodeName.fontSize.value)
+        assertEquals(androidx.compose.ui.text.font.FontWeight.Medium, StarveilType.homeNodeName.fontWeight)
+        assertEquals(13f, StarveilType.homeNodeLatency.fontSize.value)
+        assertEquals(16f, StarveilType.sheetNodeName.fontSize.value)
+        assertEquals(androidx.compose.ui.text.font.FontWeight.SemiBold, StarveilType.sheetNodeName.fontWeight)
+        assertEquals(13f, StarveilType.sheetSectionTitle.fontSize.value)
+        assertEquals(14f, StarveilType.sheetValue.fontSize.value)
+        assertEquals(12.5f, StarveilType.sheetMono.fontSize.value)
+        assertEquals(13f, StarveilType.sheetRateMono.fontSize.value)
+        assertEquals(12f, StarveilType.navLabel.fontSize.value)
+    }
 }

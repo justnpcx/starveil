@@ -24,7 +24,7 @@
     <string name="dashboard_state_clock_skew">时钟不准</string>
     <string name="dashboard_state_expired">已过期</string>
     <string name="dashboard_state_quota_exhausted">配额用尽</string>
-    <string name="dashboard_core_desc">连接状态：%1$s。%2$s</string>
+    <string name="dashboard_core_desc">连接状态：%1$s。节点：%2$s。%3$s</string>
     <string name="dashboard_action_desc_connect">点按连接。</string>
     <string name="dashboard_action_desc_disconnect">点按断开。</string>
     <string name="dashboard_action_desc_retry">点按重试。</string>
@@ -115,7 +115,7 @@
     <string name="dashboard_sub_remaining_value">剩余 %1$s</string>
     <string name="dashboard_sub_today">今日已用</string>
     <string name="dashboard_sub_expire_never">无到期日</string>
-    <string name="dashboard_sub_expire_not_provided">未提供到期日</string>
+    <string name="dashboard_sub_expire_not_provided">到期日未提供</string>
     <string name="dashboard_sub_expires_on">到期 %1$s</string>
     <string name="dashboard_sub_days_left">剩 %1$d 天</string>
     <string name="dashboard_sub_expired">已过期</string>
@@ -132,4 +132,13 @@
     <string name="dashboard_history_days">%1$d天前</string>
     <string name="dashboard_history_manual">手动</string>
     <string name="dashboard_notice_wg_dns">纯 IPv6 的 WireGuard 节点需要 DNS64 服务器，请先填写该节点的 DNS</string>
+
+    <!-- Z12.1 首页：单环 + 信息层 -->
+    <string name="dashboard_open_info">打开信息</string>
+    <string name="dashboard_latency_unknown">—</string>
+    <string name="dashboard_sub_unlimited_never">无限流量 · 无到期日</string>
+    <string name="dashboard_sub_today_used">今日已用 %1$s</string>
+    <string name="dashboard_sub_not_added">未添加订阅</string>
+    <string name="dashboard_info_recent_title">最近使用</string>
+    <string name="dashboard_exit_stale">出口已过期</string>
 </resources>

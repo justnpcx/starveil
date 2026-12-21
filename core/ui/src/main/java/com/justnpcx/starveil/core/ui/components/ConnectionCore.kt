@@ -10,7 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -82,7 +83,7 @@ enum class ConnectionState {
 /**
  * ConnectionCore — the single solid button on the home screen.
  *
- * Z7: one Ø200dp material face, static zero track ring, no inner disc. The
+ * Z12: one Ø220dp material face, static zero track ring, no inner disc. The
  * face is a diagonal material gradient reaching its 1dp border; a press moves
  * the face 1dp down, scales it to 0.97 and fades the shadow in every state
  * (including connected). Connected draws two mirrored rate arcs on one track
@@ -94,9 +95,9 @@ enum class ConnectionState {
  * breathing halo when connected. The glyph's real bounding box is ~29% of the
  * button diameter (the 84dp icon canvas is ~40%) with a 5dp round stroke.
  *
- * The halo lives inside a constant 249×240dp reserved footprint (25dp left and
- * right, 20dp top and bottom); the drawing never leaves that box, so it does
- * not depend on a parent clip and cannot be cut by the home title.
+ * The halo lives inside a constant 256×256dp reserved footprint (radius =
+ * face radius + 18dp on every side); the drawing never leaves that box, so it
+ * does not depend on a parent clip.
  */
 @Composable
 fun ConnectionCore(
@@ -107,7 +108,7 @@ fun ConnectionCore(
     /** The state, drawn inside the ring. */
     label: String,
     modifier: Modifier = Modifier,
-    /** The button diameter. Fixed at 200dp in every state. */
+    /** The button diameter. Fixed at 220dp in every state. */
     diameter: Dp = CORE_SIZE,
     /** How much of the box's bottom the drawing may overflow. */
     bottomTrim: Dp = 0.dp,
@@ -119,6 +120,8 @@ fun ConnectionCore(
     downlinkBytesPerSec: Long = 0L,
     /** Current uplink rate in bytes per second, for the counter-clockwise arc. */
     uplinkBytesPerSec: Long = 0L,
+    /** Long press opens the node picker; null keeps the core a plain button. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var resumed by remember {
@@ -186,9 +189,8 @@ fun ConnectionCore(
     )
     // Reduced motion freezes the halo at the middle of its breath.
     val breathValue = if (live) breath else 0.5f
-    val glowScale = 0.965f + 0.035f * breathValue
-    // Z7 breathing amplitude is capped at 0.08 of the final alpha (base alpha
-    // times this swing stays well under the cap; see GLOW_BREATH_SWING).
+    // Z12 breathing amplitude is capped at 0.08 of the final alpha (base
+    // alpha times this swing stays within the cap; see GLOW_BREATH_SWING).
     val glowOpacity = 1f - GLOW_BREATH_SWING + GLOW_BREATH_SWING * breathValue
     // Connecting: the halo fades in while the arc rotates.
     val connectFade by animateFloatAsState(
@@ -274,15 +276,17 @@ fun ConnectionCore(
                 this.contentDescription = contentDescription
                 liveRegion = LiveRegionMode.Polite
             }
-            .clickable(
+            .combinedClickable(
                 enabled = enabled && !busy,
                 interactionSource = interaction,
                 indication = null,
-            ) { onClick() },
+                onLongClick = onLongClick,
+                onClick = { onClick() },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         // Halo and shadow canvas: everything stays inside the reserved
-        // 264×260dp footprint, so no parent clip can cut the glow.
+        // 256×256dp footprint, so no parent clip can cut the glow.
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val buttonRadius = diameter.toPx() / 2f
@@ -305,7 +309,11 @@ fun ConnectionCore(
                 center = Offset(center.x, center.y + 1.dp.toPx()),
             )
             if (glowing) {
-                val glowRadius = ((buttonRadius + 22.dp.toPx()) * glowScale).coerceAtMost(maxRadius)
+                // Z12 halo: radius = face radius + 18dp (Ø256 box), soft
+                // radial falloff, pinned alphas .28 / .24 / .16. The radius is
+                // fixed; only the alpha breathes, by at most 8%.
+                val glowRadius = (buttonRadius + ConnectionCoreGeometry.haloRadiusExtraDp.dp.toPx())
+                    .coerceAtMost(maxRadius)
                 val colors = when (state) {
                     ConnectionState.WARNING -> listOf(
                         warnColor.copy(alpha = 0.28f),
@@ -318,9 +326,15 @@ fun ConnectionCore(
                         Color.Transparent,
                     )
                     else -> listOf(
-                        StarveilBrand.blue.copy(alpha = 0.42f * glowOpacity),
-                        StarveilBrand.violet.copy(alpha = 0.38f * glowOpacity),
-                        StarveilBrand.pink.copy(alpha = 0.26f * glowOpacity),
+                        StarveilBrand.blue.copy(
+                            alpha = ConnectionCoreGeometry.glowAlphaBlue * glowOpacity,
+                        ),
+                        StarveilBrand.violet.copy(
+                            alpha = ConnectionCoreGeometry.glowAlphaViolet * glowOpacity,
+                        ),
+                        StarveilBrand.pink.copy(
+                            alpha = ConnectionCoreGeometry.glowAlphaPink * glowOpacity,
+                        ),
                         Color.Transparent,
                     )
                 }
@@ -337,13 +351,20 @@ fun ConnectionCore(
             // Connecting: brand halo fades in while the arc rotates.
             if (state == ConnectionState.CONNECTING || busy) {
                 if (connectFade > 0f) {
-                    val glowRadius = ((buttonRadius + 22.dp.toPx()) * glowScale).coerceAtMost(maxRadius)
+                    val glowRadius = (buttonRadius + ConnectionCoreGeometry.haloRadiusExtraDp.dp.toPx())
+                        .coerceAtMost(maxRadius)
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                StarveilBrand.blue.copy(alpha = 0.30f * connectFade),
-                                StarveilBrand.violet.copy(alpha = 0.26f * connectFade),
-                                StarveilBrand.pink.copy(alpha = 0.18f * connectFade),
+                                StarveilBrand.blue.copy(
+                                    alpha = ConnectionCoreGeometry.glowAlphaBlue * connectFade * glowOpacity,
+                                ),
+                                StarveilBrand.violet.copy(
+                                    alpha = ConnectionCoreGeometry.glowAlphaViolet * connectFade * glowOpacity,
+                                ),
+                                StarveilBrand.pink.copy(
+                                    alpha = ConnectionCoreGeometry.glowAlphaPink * connectFade * glowOpacity,
+                                ),
                                 Color.Transparent,
                             ),
                             center = center,
@@ -365,7 +386,8 @@ fun ConnectionCore(
                     scaleX = pressScale
                     scaleY = pressScale
                 }
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .testTag("core-face"),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -641,9 +663,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
 }
 
 /** The button's diameter. Fixed: the page is measured from this box. */
-private val CORE_SIZE = 200.dp
+private val CORE_SIZE = 220.dp
 
-/** Z7 halo breathing: the final alpha swing is capped at 0.08. */
+/** Z12 halo breathing: the final alpha swing is capped at 0.08. */
 private const val GLOW_BREATH_SWING = 0.08f
 
 /** Rate arc dead zone: under 1 KB/s the direction draws no arc. */
@@ -690,16 +712,26 @@ fun rateArcSweepDegrees(bytesPerSec: Long): Float =
  */
 object ConnectionCoreGeometry {
 
-    /** The button diameter, in dp. */
-    const val diameterDp = 200f
+    /** The button diameter, in dp (Z12: Ø220). */
+    const val diameterDp = 220f
 
-    /** The reserved halo footprint: 249×240dp, constant in every state. */
-    const val footprintWidthDp = 249f
-    const val footprintHeightDp = 240f
-    const val glowReserveXDp = 25f
-    const val glowReserveYDp = 20f
+    /** Z12 halo: radius = face radius + 18dp, so the halo box is Ø256. */
+    const val haloRadiusExtraDp = 18f
+    const val haloDiameterDp = 256f
+    const val footprintWidthDp = 256f
+    const val footprintHeightDp = 256f
+    const val glowReserveXDp = 18f
+    const val glowReserveYDp = 18f
 
-    /** The connecting/rate arc radius inset from the rim: 17dp on the 200dp face. */
+    /** Pinned brand halo alphas, soft falloff, no hard ring. */
+    const val glowAlphaBlue = 0.28f
+    const val glowAlphaViolet = 0.24f
+    const val glowAlphaPink = 0.16f
+
+    /** Halo breathing swing cap (≤ .08). */
+    const val glowBreathSwing = 0.08f
+
+    /** The connecting/rate arc radius inset from the rim: 17dp on the 220dp face. */
     const val arcRadiusInsetDp = 17f
 
     /** The icon frame is ~79dp and the real glyph box is ~58dp. */

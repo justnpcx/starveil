@@ -30,7 +30,7 @@
     <string name="dashboard_state_clock_skew">Clock wrong</string>
     <string name="dashboard_state_expired">Expired</string>
     <string name="dashboard_state_quota_exhausted">Quota spent</string>
-    <string name="dashboard_core_desc">Connection state: %1$s. %2$s</string>
+    <string name="dashboard_core_desc">Connection state: %1$s. Node: %2$s. %3$s</string>
     <string name="dashboard_action_desc_connect">Tap to connect.</string>
     <string name="dashboard_action_desc_disconnect">Tap to disconnect.</string>
     <string name="dashboard_action_desc_retry">Tap to retry.</string>
@@ -110,7 +110,7 @@
     <string name="dashboard_sub_updated_at">Updated %1$s</string>
     <string name="dashboard_sub_source_title">Node source</string>
     <string name="dashboard_sub_source_local_config">Local config</string>
-    <string name="dashboard_sub_source_manual">Manual</string>
+    <string name="dashboard_sub_source_manual">Manually added</string>
     <string name="dashboard_sub_source_manual_sub">%1$s · Saved locally</string>
     <string name="dashboard_sub_source_local_only">Saved locally</string>
     <string name="dashboard_sub_source_no_quota">No subscription quota</string>
@@ -123,7 +123,7 @@
     <string name="dashboard_sub_remaining_value">%1$s left</string>
     <string name="dashboard_sub_today">Used today</string>
     <string name="dashboard_sub_expire_never">No expiry</string>
-    <string name="dashboard_sub_expire_not_provided">Expiry not provided</string>
+    <string name="dashboard_sub_expire_not_provided">Expiry date not provided</string>
     <string name="dashboard_sub_expires_on">Expires %1$s</string>
     <string name="dashboard_sub_days_left">%1$d days left</string>
     <string name="dashboard_sub_expired">Expired</string>
@@ -140,4 +140,13 @@
     <string name="dashboard_history_days">%1$dd ago</string>
     <string name="dashboard_history_manual">Manual</string>
     <string name="dashboard_notice_wg_dns">IPv6-only WireGuard needs DNS64 servers; add its DNS line before connecting</string>
+
+    <!-- Z12.1 home: single ring + info layer. -->
+    <string name="dashboard_open_info">Open info</string>
+    <string name="dashboard_latency_unknown">—</string>
+    <string name="dashboard_sub_unlimited_never">Unlimited · No expiry</string>
+    <string name="dashboard_sub_today_used">Used today %1$s</string>
+    <string name="dashboard_sub_not_added">No subscription added</string>
+    <string name="dashboard_info_recent_title">Recently used</string>
+    <string name="dashboard_exit_stale">Exit stale</string>
 </resources>

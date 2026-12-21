@@ -345,6 +345,67 @@ object StarveilType {
         lineHeight = 18.sp,
         fontFeatureSettings = "tnum",
     )
+
+    // ---- Z12.1 home: node name row and info sheet scale. ----
+
+    /** 14sp / Medium: the home node name row's name. */
+    val homeNodeName = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+    )
+
+    /** 13sp Mono: the node name row's graded latency reading. */
+    val homeNodeLatency = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /** 16sp / SemiBold: the info sheet's current node name. */
+    val sheetNodeName = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
+    )
+
+    /** 13sp / Medium: an info sheet group title. */
+    val sheetSectionTitle = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    )
+
+    /** 14sp / SemiBold: an info sheet value line. */
+    val sheetValue = TextStyle(
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+    )
+
+    /** 12.5sp Mono tnum: info sheet rates and exit addresses. */
+    val sheetMono = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.5.sp,
+        lineHeight = 17.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /** 13sp Mono tnum: the info sheet's equal-width rate slots. */
+    val sheetRateMono = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        fontFeatureSettings = "tnum",
+    )
 }
 
 /**

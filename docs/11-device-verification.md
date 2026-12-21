@@ -2040,3 +2040,20 @@ DNS p50：设备上这次采样是 193 ms（`b8-settings-dns-row.png`），远�
 连接用的是本地 xray 测试服务端（`192.168.50.218:8443`，VLESS 无 TLS），只为验证「正式包里内核能起来」；
 验证完已断开、删掉测试节点、停掉服务端。**这台机器现在装的是 0.8.7 正式包，数据为空**。
 
+
+## 首页 Z12.1 极简（单环 + 上滑信息层）真机验证 — 2026-12-21
+
+**设备**：Fire TV Stick 4K Max（AFTKRT，SDK 30，armeabi-v7a）。为复现 360×800dp 基准，
+临时 `wm size 1080x2400`、`wm density 440`，验证完已 `wm size reset` / `wm density reset`。
+**包**：本分支 debug 包 `app-armeabi-v7a-debug.apk`（`adb install -r -t`）。设备语言 en-US。
+
+截图与 `uiautomator` 导出在 `docs/recordings/home-z12-2026-12-21/`。
+
+| 项 | 证据 |
+|---|---|
+| 冷启动 Loading 首帧 | `01-loading-first-frame.png`：圆环内「Loading」，节点名行位置是一条中性骨架条，无假文案；点击圆环无动作 |
+| 首页（未连接） | `02-home-disconnected.png`：无标题行/面板/流量行；节点名行「No node selected」；底部四 tab 纯文字 |
+| 信息层（上滑/把手/点节点行） | `03-info-layer.png`；下滑、返回、点遮罩均可关闭；`logs/uiautomator-home.txt` |
+| 长按圆环打开节点选择器 | `04-picker-long-press.png`；长按不触发连接/断开 |
+| 深色 | `05-home-dark.png`、`06-info-layer-dark.png` |
+| 几何测量 | 圆环外框 704px=256dp（环盘 Ø220），圆心 y=1008px/2400px=42.0%；节点名行距圆盘下沿 88px=32.2dp、行高 28dp、最大宽 902px=328dp；把手触控区 132px=48dp |
