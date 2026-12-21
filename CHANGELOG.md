@@ -8,6 +8,8 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.8] — 2026-12-21
+
 ### Changed
 
 - **Home Z12.1 (minimal: one ring + swipe-up info layer).** The home page is
