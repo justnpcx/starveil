@@ -94,6 +94,7 @@ fun DashboardScreen(
         PowerInputs(
             connection = state.coreState,
             busy = state.isBusy,
+            loading = state.initialLoading,
             hasTarget = state.selectedNodeName != null,
             hasAnyNode = state.pickerNodes.isNotEmpty(),
             vpnPermissionGranted = vpnGranted,
@@ -249,7 +250,7 @@ fun DashboardScreen(
                     // Fixed in every state: everything below is measured from
                     // this box, so a state change must not move any of it.
                     diameter = ConnectionCoreGeometry.diameterDp.dp,
-                    // One word per face: 19 of them, so the ring never says
+                    // One word per face: 20 of them, so the ring never says
                     // "disconnected" about "no node" or "clock wrong".
                     label = stringResource(face.state.wordRes()),
                     onClick = { runAction(face.primary) },
@@ -309,6 +310,7 @@ fun DashboardScreen(
                 onSelect = viewModel::selectNode,
                 downlinkRate = state.stats.downlinkRate,
                 uplinkRate = state.stats.uplinkRate,
+                loading = state.initialLoading,
                 modifier = Modifier.height(metrics.panelHeight),
             )
 
@@ -452,6 +454,7 @@ private fun healthClause(latencyMs: Long?): String =
 /** A rate split so the number and its unit can be sized independently. */
 /** The ring's one word, per face. */
 private fun PowerState.wordRes(): Int = when (this) {
+    PowerState.LOADING -> R.string.dashboard_state_loading
     PowerState.NO_TARGET -> R.string.dashboard_state_no_target
     PowerState.NO_SERVERS -> R.string.dashboard_state_no_servers
     PowerState.STARTING -> R.string.dashboard_state_connecting

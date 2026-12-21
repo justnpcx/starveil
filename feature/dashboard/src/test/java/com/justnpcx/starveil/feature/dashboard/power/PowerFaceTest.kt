@@ -92,6 +92,26 @@ class PowerFaceTest {
     }
 
     @Test
+    fun `loading waits instead of claiming there are no nodes`() {
+        val face = resolvePowerFace(
+            base.copy(loading = true, hasTarget = false, hasAnyNode = false),
+        )
+        assertEquals(PowerState.LOADING, face.state)
+        assertEquals(PowerAction.WAIT, face.primary)
+        assertNull(face.secondary)
+
+        // A tunnel that is already up is still described as up.
+        val connected = resolvePowerFace(
+            base.copy(
+                loading = true,
+                connection = ConnectionState.CONNECTED,
+                exitMeasured = true,
+            ),
+        )
+        assertEquals(PowerState.ON, connected.state)
+    }
+
+    @Test
     fun `no nodes beats no target`() {
         val face = resolvePowerFace(base.copy(hasAnyNode = false, hasTarget = false))
         assertEquals(PowerState.NO_SERVERS, face.state)

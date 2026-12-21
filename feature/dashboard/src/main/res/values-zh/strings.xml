@@ -9,6 +9,7 @@
     <string name="dashboard_state_connected">已连接</string>
     <string name="dashboard_state_blocked">阻断中</string>
     <string name="dashboard_state_warning">有警告</string>
+    <string name="dashboard_state_loading">加载中</string>
     <string name="dashboard_state_no_target">未选节点</string>
     <string name="dashboard_state_no_servers">无节点</string>
     <string name="dashboard_state_verifying">验证中</string>

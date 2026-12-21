@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -61,11 +62,13 @@ fun StarveilSkeletonBlock(
     alpha: Float,
     modifier: Modifier = Modifier,
     corner: Dp = 6.dp,
+    /** The block's role colour; it is drawn at [alpha]. */
+    color: Color = StarveilColors.segBg,
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
-            .background(StarveilColors.segBg.copy(alpha = alpha)),
+            .background(color.copy(alpha = alpha)),
     )
 }
 

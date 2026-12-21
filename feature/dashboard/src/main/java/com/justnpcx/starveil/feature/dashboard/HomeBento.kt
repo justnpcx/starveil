@@ -69,7 +69,9 @@ import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.ui.components.ConnectionState
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.latencyColor
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilBrand
@@ -126,6 +128,8 @@ internal fun HomeDataPanel(
     // Node row rate readout (mirrors the ring arcs)
     downlinkRate: Long,
     uplinkRate: Long,
+    /** The first read of the stored target and nodes is still in flight. */
+    loading: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val shape = StarveilShapes.card
@@ -141,55 +145,274 @@ internal fun HomeDataPanel(
                 vertical = StarveilSpacing.homePanelPaddingVertical,
             ),
     ) {
-        HomeNodeRow(
-            name = name,
-            protocol = protocol,
-            health = health,
-            auto = auto,
-            connected = connected,
-            connecting = connecting,
-            exitAddress = exitAddress,
-            exitAtEpochMs = exitAtEpochMs,
-            exitProbeFailed = exitProbeFailed,
-            nowMs = nowMs,
-            testing = testing,
-            onRetest = onRetest,
-            onClick = onNodeClick,
-            onCopy = onCopy,
-            downlinkRate = downlinkRate,
-            uplinkRate = uplinkRate,
+        if (loading) {
+            HomeDataPanelSkeleton()
+        } else {
+            HomeNodeRow(
+                name = name,
+                protocol = protocol,
+                health = health,
+                auto = auto,
+                connected = connected,
+                connecting = connecting,
+                exitAddress = exitAddress,
+                exitAtEpochMs = exitAtEpochMs,
+                exitProbeFailed = exitProbeFailed,
+                nowMs = nowMs,
+                testing = testing,
+                onRetest = onRetest,
+                onClick = onNodeClick,
+                onCopy = onCopy,
+                downlinkRate = downlinkRate,
+                uplinkRate = uplinkRate,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(StarveilSpacing.homeNodeRowHeight)
+                    .panelHairline(),
+            )
+            HomeSubscriptionRow(
+                name = subscriptionName,
+                multipleSubscriptions = multipleSubscriptions,
+                nameIsHost = subscriptionNameIsHost,
+                refreshable = refreshable,
+                refreshedAt = refreshedAt,
+                refreshing = refreshing,
+                usage = usage,
+                todayUsed = todayUsed,
+                updating = updating,
+                nowMs = nowMs,
+                onRefresh = onRefresh,
+                protocol = editProtocol,
+                onEdit = onEdit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(StarveilSpacing.homeSubRowHeight)
+                    .panelHairline(),
+            )
+            HomeHistoryRow(
+                nodes = recentNodes,
+                onSelect = onSelect,
+                nowMs = nowMs,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(StarveilSpacing.homeHistoryRowHeight),
+            )
+        }
+    }
+}
+
+/**
+ * First-frame placeholders for the three rows: the same 64/80/52 slots,
+ * hairlines and icon/text geometry as the real panel, so nothing jumps when
+ * the stored data arrives. Tokens only, and the shared skeleton alpha keeps
+ * the pulse static under reduced motion.
+ */
+@Composable
+private fun HomeDataPanelSkeleton() {
+    val alpha = rememberSkeletonAlpha()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.homeNodeRowHeight)
+            .panelHairline(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            color = StarveilColors.line,
+            modifier = Modifier.size(StarveilSpacing.homeNodeIcon),
+            corner = StarveilSpacing.homeNodeIcon,
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.homeIconTextGap))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    color = StarveilColors.line,
+                    modifier = Modifier
+                        .fillMaxWidth(0.46f)
+                        .height(StarveilSpacing.lg),
+                    corner = StarveilSpacing.xs,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    color = StarveilColors.line,
+                    modifier = Modifier.size(
+                        StarveilSpacing.homeNodePillWidth,
+                        StarveilSpacing.homePillHeight,
+                    ),
+                    corner = StarveilSpacing.homePillHeight,
+                )
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.homeNodeTextGap))
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .fillMaxWidth(0.58f)
+                    .height(StarveilSpacing.md),
+                corner = StarveilSpacing.xs,
+            )
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.homeSubRowHeight)
+            .panelHairline()
+            .padding(vertical = StarveilSpacing.tileVerticalInset),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.homeNodeRowHeight)
-                .panelHairline(),
-        )
-        HomeSubscriptionRow(
-            name = subscriptionName,
-            multipleSubscriptions = multipleSubscriptions,
-            nameIsHost = subscriptionNameIsHost,
-            refreshable = refreshable,
-            refreshedAt = refreshedAt,
-            refreshing = refreshing,
-            usage = usage,
-            todayUsed = todayUsed,
-            updating = updating,
-            nowMs = nowMs,
-            onRefresh = onRefresh,
-            protocol = editProtocol,
-            onEdit = onEdit,
+                .heightIn(min = StarveilSpacing.homeSubHeader),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .fillMaxWidth(0.30f)
+                    .height(StarveilSpacing.md),
+                corner = StarveilSpacing.xs,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .width(StarveilSpacing.homeSubTrailingWidth)
+                    .height(StarveilSpacing.md),
+                corner = StarveilSpacing.xs,
+            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier.size(StarveilSpacing.homeRefreshGlyph),
+                corner = StarveilSpacing.xs,
+            )
+        }
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.homeSubRowHeight)
-                .panelHairline(),
-        )
-        HomeHistoryRow(
-            nodes = recentNodes,
-            onSelect = onSelect,
-            nowMs = nowMs,
+                .heightIn(min = StarveilSpacing.homeSubLower)
+                .midHairline(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonDimensionHalf(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier.weight(1f),
+            )
+            SkeletonDimensionHalf(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = StarveilSpacing.cardInset),
+            )
+        }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.homeHistoryRowHeight)
+            .midHairline(),
+    ) {
+        SkeletonHistoryColumn(
+            alpha = alpha,
+            color = StarveilColors.line,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(StarveilSpacing.homeHistoryRowHeight),
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(end = StarveilSpacing.sm),
         )
+        SkeletonHistoryColumn(
+            alpha = alpha,
+            color = StarveilColors.line,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
+        )
+    }
+}
+
+@Composable
+private fun SkeletonDimensionHalf(
+    alpha: Float,
+    color: Color = StarveilColors.segBg,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            color = StarveilColors.line,
+            modifier = Modifier.size(StarveilSpacing.homeRingSize),
+            corner = StarveilSpacing.homeRingSize,
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.homeIconTextGap))
+        Column(modifier = Modifier.weight(1f)) {
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .fillMaxWidth(0.62f)
+                    .height(StarveilSpacing.lg),
+                corner = StarveilSpacing.xs,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .fillMaxWidth(0.48f)
+                    .height(StarveilSpacing.sm),
+                corner = StarveilSpacing.xs,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SkeletonHistoryColumn(
+    alpha: Float,
+    color: Color = StarveilColors.segBg,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            color = StarveilColors.line,
+            modifier = Modifier.size(StarveilSpacing.homeHistoryIcon),
+            corner = StarveilSpacing.homeHistoryIcon,
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.homeHistoryTextGap))
+        Column(modifier = Modifier.weight(1f)) {
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .fillMaxWidth(0.72f)
+                    .height(StarveilSpacing.md),
+                corner = StarveilSpacing.xs,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .fillMaxWidth(0.56f)
+                    .height(StarveilSpacing.sm),
+                corner = StarveilSpacing.xs,
+            )
+        }
     }
 }
 

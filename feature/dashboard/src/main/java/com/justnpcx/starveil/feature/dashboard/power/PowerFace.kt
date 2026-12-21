@@ -16,6 +16,15 @@ import com.justnpcx.starveil.feature.dashboard.DashboardNotice
  * booleans, and the same inputs always give the same face.
  */
 enum class PowerState {
+    /**
+     * The first read of the stored nodes and target is still in flight.
+     *
+     * A cold start opens an encrypted database, so the very first frame has no
+     * data yet. That is not "no nodes" and not "no target": the ring waits
+     * rather than naming a verdict nobody has read.
+     */
+    LOADING,
+
     /** Nothing selected to connect to. */
     NO_TARGET,
 
@@ -113,6 +122,8 @@ data class PowerFace(
 data class PowerInputs(
     val connection: ConnectionState = ConnectionState.DISCONNECTED,
     val busy: Boolean = false,
+    /** The first read of the stored target and node list has not landed yet. */
+    val loading: Boolean = false,
     val hasTarget: Boolean = false,
     val hasAnyNode: Boolean = false,
     val vpnPermissionGranted: Boolean = true,
@@ -173,6 +184,12 @@ fun resolvePowerFace(input: PowerInputs): PowerFace {
     }
 
     // Disconnected, or blocked by the kill switch.
+    // The first frame of a cold start has read nothing yet: an encrypted
+    // database is still opening. Saying "no nodes" or "no node" here was the
+    // false empty state the user saw for seconds before the data arrived.
+    if (input.loading) {
+        return PowerFace(PowerState.LOADING, PowerAction.WAIT)
+    }
     // "No nodes" is a fact about the list, not about the target: a stored
     // target whose list has not been read yet (the frame after a cold start)
     // is still a target, and the ring must not offer to go and add nodes when

@@ -53,6 +53,7 @@ import com.justnpcx.starveil.core.model.SubscriptionUserInfo
 import com.justnpcx.starveil.core.data.entity.UsageSnapshotEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1218,6 +1219,36 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `home stays loading until the first profile read lands`() = runBlocking {
+        val profiles = GatedProfiles()
+        val viewModel = viewModel(
+            FakePreferences(ONE),
+            RecordingKernel(),
+            profilesRepo = profiles,
+        )
+
+        assertTrue(viewModel.uiState.value.initialLoading)
+        assertNull(viewModel.uiState.value.selectedNodeName)
+        assertTrue(viewModel.uiState.value.pickerNodes.isEmpty())
+
+        profiles.emit(listOf(profile(ONE, "one"), profile(TWO, "two")))
+        yield()
+
+        assertFalse(viewModel.uiState.value.initialLoading)
+        assertEquals("one", viewModel.uiState.value.selectedNodeName)
+        assertEquals(2, viewModel.uiState.value.pickerNodes.size)
+    }
+
+    @Test
+    fun `an empty library finishes loading instead of staying blank`() = runBlocking {
+        val viewModel = viewModel(FakePreferences(0), RecordingKernel(), nodes = emptyList())
+
+        assertFalse(viewModel.uiState.value.initialLoading)
+        assertNull(viewModel.uiState.value.selectedNodeName)
+        assertTrue(viewModel.uiState.value.pickerNodes.isEmpty())
+    }
+
+    @Test
     fun `node probes are marked once and automatic retries are deduplicated per node`() = runBlocking {
         val viewModel = viewModel(FakePreferences(ONE), RecordingKernel())
         assertTrue(viewModel.beginNodeTest(TWO, auto = true))
@@ -1242,10 +1273,11 @@ class DashboardViewModelTest {
         groups: FakeGroups = FakeGroups(emptyList()),
         nodeHealth: NodeHealthRepository = FakeNodeHealth(),
         nodes: List<Profile> = listOf(profile(ONE, "one"), profile(TWO, "two")),
+        profilesRepo: ProfileRepository = FakeProfiles(nodes),
         exitProbe: ExitProbe = NoExit,
         subscriptionRefresher: SubscriptionRefresher = SubscriptionRefresher { _, _ -> true },
     ): DashboardViewModel {
-        val profiles = FakeProfiles(nodes)
+        val profiles = profilesRepo
         // The view model delegates the connect path to this; giving both the
         // same fakes is what makes the tests exercise the real decision.
         val connection = ConnectionController(
@@ -1540,6 +1572,30 @@ private class FakeProfiles(private val all: List<Profile>) : ProfileRepository {
     override suspend fun getById(id: Long): Profile? = all.firstOrNull { it.id == id }
 
     override fun observeAll(): Flow<List<Profile>> = flowOf(all)
+
+    override fun observeByGroup(groupId: Long): Flow<List<Profile>> = notUsed()
+    override suspend fun upsert(profile: Profile): Long = notUsed()
+    override suspend fun deleteById(id: Long) { notUsed() }
+    override suspend fun deleteByGroup(groupId: Long) { notUsed() }
+    override suspend fun replaceGroupProfiles(groupId: Long, profiles: List<Profile>) { notUsed() }
+}
+
+/**
+ * A profile store whose first read has not answered yet — the cold-start
+ * frame the home page has to survive without claiming the library is empty.
+ */
+private class GatedProfiles : ProfileRepository {
+    private val state = MutableStateFlow<List<Profile>?>(null)
+    private var nodes: List<Profile> = emptyList()
+
+    fun emit(value: List<Profile>) {
+        nodes = value
+        state.value = value
+    }
+
+    override suspend fun getById(id: Long): Profile? = nodes.firstOrNull { it.id == id }
+
+    override fun observeAll(): Flow<List<Profile>> = state.filterNotNull()
 
     override fun observeByGroup(groupId: Long): Flow<List<Profile>> = notUsed()
     override suspend fun upsert(profile: Profile): Long = notUsed()

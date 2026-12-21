@@ -67,6 +67,14 @@ data class DashboardUiState(
     val stats: TrafficStats = TrafficStats(),
     /** Bounded ring of recent rates; never grows past [HISTORY_SIZE]. */
     val history: List<TrafficSample> = emptyList(),
+    /**
+     * True until the stored target, nodes, groups and usage have each emitted
+     * once. A cold start opens an encrypted database before the first query
+     * answers; the screen draws placeholders instead of claiming the library
+     * is empty. A genuinely empty library still completes — every source
+     * emits its empty value.
+     */
+    val initialLoading: Boolean = true,
     /** The selected node or group's name, or null when nothing is selected. */
     val selectedNodeName: String? = null,
     /**
@@ -364,6 +372,31 @@ class DashboardViewModel @Inject constructor(
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
 
     /**
+     * The first-frame sources that have not emitted yet.
+     *
+     * Each of the home page's collectors removes its own key once it has
+     * produced a value; only when the set is empty does [DashboardUiState.initialLoading]
+     * clear. That keeps a cold start from drawing "no nodes / local config"
+     * over a database that has simply not answered yet.
+     */
+    private val pendingInitialSources = mutableSetOf(
+        "preset",
+        "mode",
+        "target",
+        "subscription",
+        "usage",
+        "recent",
+        "picker",
+    )
+
+    private fun markInitialSourceLoaded(source: String) {
+        if (!pendingInitialSources.remove(source)) return
+        if (pendingInitialSources.isEmpty()) {
+            _uiState.update { it.copy(initialLoading = false) }
+        }
+    }
+
+    /**
      * Whether anything has gone through the tunnel since this connect.
      *
      * Armed by [connect], settled by the first proxied connection the kernel
@@ -605,6 +638,7 @@ class DashboardViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(presetDirect = preset == RoutePreset.GLOBAL_DIRECT)
                 }
+                markInitialSourceLoaded("preset")
             }
         }
 
@@ -664,6 +698,7 @@ class DashboardViewModel @Inject constructor(
                         usageUpdating = updating,
                     )
                 }
+                markInitialSourceLoaded("usage")
             }
         }
 
@@ -672,6 +707,7 @@ class DashboardViewModel @Inject constructor(
         scope.launch {
             preferences.nodeSelectionMode.collect { mode ->
                 _uiState.update { it.copy(selectionMode = mode) }
+                markInitialSourceLoaded("mode")
             }
         }
 
@@ -727,6 +763,7 @@ class DashboardViewModel @Inject constructor(
                         selectedNodeId = (target as? ConnectionTarget.Node)?.id,
                     )
                 }
+                markInitialSourceLoaded("target")
 
                 val key = target.key()
                 if (key == lastTargetKey) return@collect
@@ -893,6 +930,7 @@ class DashboardViewModel @Inject constructor(
                     .toList()
             }.collect { recent ->
                 _uiState.update { it.copy(recentNodes = recent) }
+                markInitialSourceLoaded("recent")
             }
         }
 
@@ -948,6 +986,7 @@ class DashboardViewModel @Inject constructor(
                         subscriptionRefreshedAt = meta.refreshedAt,
                     )
                 }
+                markInitialSourceLoaded("subscription")
             }
         }
 
@@ -965,6 +1004,7 @@ class DashboardViewModel @Inject constructor(
                 } to allGroups.filter { it.region == null }
             }.collect { (nodes, folders) ->
                 _uiState.update { it.copy(pickerNodes = nodes, pickerGroups = folders) }
+                markInitialSourceLoaded("picker")
             }
         }
     }
