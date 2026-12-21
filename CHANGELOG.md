@@ -8,13 +8,36 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed
+
+- **Home Z12.1 (minimal: one ring + swipe-up info layer).** The home page is
+  now the Ø220 ring (61% of a 360dp width, centre at 42% of the available
+  height) with a Ø256 halo (extra radius 18dp; blue .28 / violet .24 / pink .16,
+  disconnected zero, connecting pulse swing ≤ .08) and its power icon + state
+  word, a 32dp-below node-name row with fading 1dp rules and 4dp diamonds
+  (middle-ellipsis keeping the tail, graded latency, 「未连接」 / 「未选择节点」 /
+  「—」), a 36×4 handle, and a text-only four-tab bottom bar. The title row,
+  data panel (node / subscription / history groups), traffic line,
+  subscription ring, history rows and flag/code rings are removed; rate arcs
+  remain the only traffic display. Swipe up on the home, tap the handle or tap
+  the node-name row opens a translucent 92% bottom info sheet (28dp top
+  corners, drag/backdrop/back dismiss, reduced-motion aware) with the current
+  node + latency pill, exit line (country · IPv6 exit, 「手动添加」, stale
+  「出口已过期」/「检测失败」), two-slot rates, 「订阅用量」 (unlimited / remaining
+  + days + 2dp progress / 「今日已用 X」, 「到期日未提供」, 更新于 MM-dd HH:mm +
+  refresh keeping the selected node), and the recent-nodes list (48dp rows,
+  tap switches and collapses). Long-press on the ring opens the node picker
+  without toggling. All new text lives on neutral tokens; the brand gradient
+  stays on the ring only.
+
 ### Fixed
 
 - **Cold-start home empty state.** The dashboard now stays in a loading state
-  (ring "Loading", panel skeletons on the same 64/80/52 grid) until the stored
-  target, nodes, groups and usage have each emitted once, instead of flashing
-  "No nodes / No node selected / Local config" while the encrypted database
-  opens.
+  (ring 「加载中」, one 120×14 node-name-row skeleton, and info-layer skeleton
+  placeholders) until the stored target, nodes, groups and usage have each
+  emitted once, instead of flashing "No nodes / No node selected / Local
+  config" while the encrypted database opens. The ring is not tappable while
+  loading and the frame does not jump when data arrives.
 
 ## [1.0.7] — 2026-12-20
 

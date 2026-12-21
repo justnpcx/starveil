@@ -1,0 +1,930 @@
+package com.justnpcx.starveil.feature.dashboard
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.runtime.SideEffect
+import com.justnpcx.starveil.core.model.LatencyGrade
+import com.justnpcx.starveil.core.model.NodeHealth
+import com.justnpcx.starveil.core.model.SubscriptionUserInfo
+import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.model.isReliable
+import com.justnpcx.starveil.core.model.latencyGrade
+import com.justnpcx.starveil.core.ui.components.LocalOverlayState
+import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
+import com.justnpcx.starveil.core.ui.components.markOpenWhile
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.latencyColor
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.formatBytes
+import com.justnpcx.starveil.core.ui.util.formatRateParts
+import com.justnpcx.starveil.core.ui.util.RateParts
+import kotlin.math.abs
+
+/** Exit readings older than this are called out as stale; a fresh one is not narrated. */
+private const val EXIT_FRESH_MS = 60_000L
+
+/** The quota shape of a subscription header. */
+internal enum class SubscriptionQuota { UNLIMITED, LIMITED, NONE }
+
+/** The expiry shape of a subscription header: never, a date, or not provided. */
+internal enum class SubscriptionExpiry { NEVER, DATE, NOT_PROVIDED }
+
+/**
+ * What the info layer's subscription group knows, decided once and testable
+ * without a Composable. `total = 0` is unlimited; a missing `total` is no
+ * quota header; a missing `expire` is NOT_PROVIDED and must never be shown as
+ * "no expiry".
+ */
+internal data class SubscriptionSummary(
+    val quota: SubscriptionQuota,
+    val remainingBytes: Long?,
+    val progress: Float?,
+    val daysLeft: Long?,
+    val expired: Boolean,
+    val expiry: SubscriptionExpiry,
+    val todayUsed: Long?,
+)
+
+internal fun subscriptionSummary(
+    usage: SubscriptionUserInfo?,
+    todayUsed: Long?,
+    nowEpochSeconds: Long,
+): SubscriptionSummary {
+    val total = usage?.totalBytes
+    val quota = when {
+        total == null -> SubscriptionQuota.NONE
+        total <= 0L -> SubscriptionQuota.UNLIMITED
+        else -> SubscriptionQuota.LIMITED
+    }
+    val remaining = if (quota == SubscriptionQuota.LIMITED && total != null) {
+        (total - (usage?.usedBytes ?: 0L)).coerceAtLeast(0L)
+    } else {
+        null
+    }
+    val progress = if (quota == SubscriptionQuota.LIMITED && total != null && remaining != null) {
+        (remaining.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    } else {
+        null
+    }
+    val expireSeconds = usage?.expireEpochSeconds
+    val expiry = when {
+        usage == null -> SubscriptionExpiry.NOT_PROVIDED
+        usage.expireNever -> SubscriptionExpiry.NEVER
+        expireSeconds != null && expireSeconds > 0L -> SubscriptionExpiry.DATE
+        else -> SubscriptionExpiry.NOT_PROVIDED
+    }
+    val days = if (expiry == SubscriptionExpiry.DATE) {
+        usage?.daysLeft(nowEpochSeconds)
+    } else {
+        null
+    }
+    return SubscriptionSummary(
+        quota = quota,
+        remainingBytes = remaining,
+        progress = progress,
+        daysLeft = days,
+        expired = expiry == SubscriptionExpiry.DATE && days == null,
+        expiry = expiry,
+        todayUsed = todayUsed,
+    )
+}
+
+/**
+ * Z12 §4: the half sheet that slides up over Home.
+ *
+ * A Dialog-backed full-window overlay rather than Material's ModalBottomSheet
+ * so the backdrop, the 28dp top corners, the 92% raised surface, the drag-to-
+ * dismiss and the reduced-motion entrance are all under our own tokens. The
+ * content is a column of four groups: current node, rates, subscription and
+ * recent nodes; nothing here uses a brand colour.
+ */
+@Composable
+internal fun HomeInfoSheet(
+    visible: Boolean,
+    state: DashboardUiState,
+    connected: Boolean,
+    nowMs: Long,
+    onDismiss: () -> Unit,
+    onSelectRecent: (Long) -> Unit,
+    onRefresh: () -> Unit,
+    onCopyIp: (String) -> Unit,
+) {
+    // The dock's words would ghost through the sheet's 92% surface, so they
+    // stop drawing while the layer is up. The bar keeps its height.
+    LocalOverlayState.current.markOpenWhile(visible)
+    if (!visible) return
+    val animations = LocalAnimationsEnabled.current
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+        ),
+    ) {
+        // The scrim is ours; the platform dialog's own dim would double it.
+        val view = LocalView.current
+        SideEffect {
+            (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+        }
+        var entered by remember { mutableStateOf(!animations) }
+        LaunchedEffect(Unit) { entered = true }
+        AnimatedVisibility(
+            visible = entered,
+            enter = if (animations) {
+                slideInVertically(tween(220)) { it } + fadeIn(tween(180))
+            } else {
+                EnterTransition.None
+            },
+            exit = ExitTransition.None,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val maxSheetHeight = maxHeight * StarveilSpacing.sheetMaxHeightFraction
+                val scrimInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            StarveilColors.shadowTint.copy(alpha = StarveilSpacing.sheetScrimAlpha),
+                        )
+                        .clickable(
+                            interactionSource = scrimInteraction,
+                            indication = null,
+                            onClick = onDismiss,
+                        ),
+                )
+                val scrollState = rememberScrollState()
+                val dismissPx = with(LocalDensity.current) {
+                    StarveilSpacing.sheetDismissDrag.toPx()
+                }
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .heightIn(max = maxSheetHeight)
+                        .clip(StarveilShapes.sheet)
+                        .background(
+                            StarveilColors.raised.copy(alpha = StarveilSpacing.sheetBackgroundAlpha),
+                        )
+                        .pointerInput(dismissPx, scrollState) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                var dragging = false
+                                var total = 0f
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) break
+                                    val dy = change.positionChange().y
+                                    if (!dragging && abs(dy) > viewConfiguration.touchSlop) {
+                                        dragging = true
+                                    }
+                                    if (dragging) {
+                                        total += dy
+                                        if (total > 0f && scrollState.value == 0) {
+                                            change.consume()
+                                        }
+                                    }
+                                }
+                                if (total > dismissPx) onDismiss()
+                            }
+                        }
+                        .verticalScroll(scrollState)
+                        .navigationBarsPadding()
+                        .padding(horizontal = StarveilSpacing.xl)
+                        .padding(
+                            top = StarveilSpacing.md,
+                            bottom = StarveilSpacing.sheetBottomInset,
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(StarveilSpacing.sheetHandleWidth)
+                            .height(StarveilSpacing.sheetHandleHeight)
+                            .clip(StarveilShapes.chip)
+                            .background(StarveilColors.line),
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+                    if (state.initialLoading) {
+                        InfoSkeleton()
+                    } else {
+                        HomeInfoContent(
+                            state = state,
+                            connected = connected,
+                            nowMs = nowMs,
+                            onSelectRecent = onSelectRecent,
+                            onDismiss = onDismiss,
+                            onRefresh = onRefresh,
+                            onCopyIp = onCopyIp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The sheet's four groups, in the order §4.2 fixes. */
+@Composable
+internal fun HomeInfoContent(
+    state: DashboardUiState,
+    connected: Boolean,
+    nowMs: Long,
+    onSelectRecent: (Long) -> Unit,
+    onRefresh: () -> Unit,
+    onCopyIp: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit = {},
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        NodeInfoGroup(
+            state = state,
+            connected = connected,
+            nowMs = nowMs,
+            onCopyIp = onCopyIp,
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+        RateInfoRow(
+            downlinkRate = state.stats.downlinkRate,
+            uplinkRate = state.stats.uplinkRate,
+            connected = connected,
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+        SubscriptionInfoGroup(
+            state = state,
+            nowMs = nowMs,
+            onRefresh = onRefresh,
+        )
+        if (state.recentNodes.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+            HistoryInfoGroup(
+                nodes = state.recentNodes,
+                onSelectRecent = onSelectRecent,
+                onDismiss = onDismiss,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NodeInfoGroup(
+    state: DashboardUiState,
+    connected: Boolean,
+    nowMs: Long,
+    onCopyIp: (String) -> Unit,
+) {
+    val rawName = state.selectedNodeName
+    val nodeName = if (rawName == null) {
+        stringResource(R.string.dashboard_no_node)
+    } else {
+        // The country is written out in the subline, so the flag emoji is
+        // dropped here: every glyph in this layer is neutral.
+        splitNodeFlag(rawName).second
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MiddleEllipsisText(
+            text = nodeName,
+            style = StarveilType.sheetNodeName,
+            color = StarveilColors.ink,
+            modifier = Modifier.weight(1f),
+            ellipsis = { value, keep -> nodeNameMiddleEllipsis(value, keep) },
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+        LatencyReadingPill(health = state.health)
+    }
+    Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+    val manual = state.subscriptionGroupId == null
+    val exit = state.exit
+    val stale = exit != null && (nowMs - exit.atEpochMs) >= EXIT_FRESH_MS
+    when {
+        manual -> Text(
+            text = stringResource(R.string.dashboard_sub_source_manual),
+            style = StarveilType.label,
+            color = StarveilColors.ink2,
+        )
+        !connected -> Text(
+            text = stringResource(R.string.dashboard_node_unconnected),
+            style = StarveilType.label,
+            color = StarveilColors.ink2,
+        )
+        state.exitProbeFailed && exit == null -> Text(
+            text = stringResource(R.string.dashboard_node_exit_failed),
+            style = StarveilType.label,
+            color = StarveilColors.warn,
+        )
+        exit == null -> Text(
+            text = stringResource(R.string.dashboard_node_probing),
+            style = StarveilType.label,
+            color = StarveilColors.ink2,
+        )
+        else -> {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { onCopyIp(exit.address) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val country = state.exitCountry?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+                if (country != null) {
+                    Text(
+                        text = country,
+                        style = StarveilType.sheetMono,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    Text(
+                        text = " · ",
+                        style = StarveilType.sheetMono,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+                AdaptiveExitAddress(
+                    address = exit.address,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            val warning = when {
+                state.exitProbeFailed -> stringResource(R.string.dashboard_node_exit_failed)
+                stale -> stringResource(R.string.dashboard_exit_stale)
+                else -> null
+            }
+            if (warning != null) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+                Text(
+                    text = warning,
+                    style = StarveilType.label,
+                    color = StarveilColors.warn,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LatencyReadingPill(health: NodeHealth?) {
+    val ms = health?.emaMs
+    val failure = ms == null
+    val tone = if (failure) {
+        StarveilColors.err
+    } else {
+        latencyColor(latencyGrade(ms, health?.isReliable() ?: true))
+    }
+    StarveilLatencyPill(
+        label = ms?.let { stringResource(R.string.dashboard_recent_health, it) }
+            ?: stringResource(R.string.dashboard_latency_unknown),
+        tone = tone,
+        width = StarveilSpacing.pillWidth,
+        tinted = true,
+        failure = failure,
+    )
+}
+
+/**
+ * The exit address: 13.5sp down to the 12.5sp floor, then a middle ellipsis
+ * that keeps both head and tail. Never wraps, never tail-clips.
+ */
+@Composable
+private fun AdaptiveExitAddress(
+    address: String,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val maxWidthPx = constraints.maxWidth
+        val style13 = StarveilType.tileIp
+        val style12 = StarveilType.sheetMono
+        val (shown, style) = remember(address, maxWidthPx, density.fontScale) {
+            if (!constraints.hasBoundedWidth || maxWidthPx <= 0) {
+                address to style13
+            } else {
+                val width13 = measurer.measure(
+                    address,
+                    style13,
+                    maxLines = 1,
+                    softWrap = false,
+                ).size.width
+                if (width13 <= maxWidthPx) {
+                    address to style13
+                } else {
+                    val width12 = measurer.measure(
+                        address,
+                        style12,
+                        maxLines = 1,
+                        softWrap = false,
+                    ).size.width
+                    if (width12 <= maxWidthPx) {
+                        address to style12
+                    } else {
+                        val count = address.codePointCount(0, address.length)
+                        var result = "…"
+                        for (keep in count downTo 2) {
+                            val candidate = middleEllipsis(address, keep)
+                            val width = measurer.measure(
+                                candidate,
+                                style12,
+                                maxLines = 1,
+                                softWrap = false,
+                            ).size.width
+                            if (width <= maxWidthPx) {
+                                result = candidate
+                                break
+                            }
+                        }
+                        result to style12
+                    }
+                }
+            }
+        }
+        Text(
+            text = shown,
+            style = style,
+            color = StarveilColors.ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.tileLineHeight(style),
+        )
+    }
+}
+
+@Composable
+private fun RateInfoRow(
+    downlinkRate: Long,
+    uplinkRate: Long,
+    connected: Boolean,
+) {
+    val down = formatRateParts(if (connected) downlinkRate else 0L)
+    val up = formatRateParts(if (connected) uplinkRate else 0L)
+    Row(modifier = Modifier.fillMaxWidth()) {
+        RateSlot(
+            arrow = "↓",
+            parts = down,
+            modifier = Modifier.weight(1f),
+        )
+        RateSlot(
+            arrow = "↑",
+            parts = up,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun RateSlot(
+    arrow: String,
+    parts: RateParts,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = arrow,
+            style = StarveilType.sheetRateMono,
+            color = StarveilColors.ink2,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+        Text(
+            text = "${parts.value} ${parts.unit}",
+            style = StarveilType.sheetRateMono,
+            color = StarveilColors.ink,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+@Composable
+private fun SubscriptionInfoGroup(
+    state: DashboardUiState,
+    nowMs: Long,
+    onRefresh: () -> Unit,
+) {
+    val hasSubscription = state.subscriptionName != null
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.dashboard_sub_usage_title),
+                style = StarveilType.sheetSectionTitle,
+                color = StarveilColors.ink2,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.weight(1f),
+            )
+            if (hasSubscription) {
+                val refreshedAt = state.subscriptionRefreshedAt
+                val stamp = if (refreshedAt != null && refreshedAt > 0L) {
+                    stringResource(
+                        R.string.dashboard_sub_updated_at,
+                        formatUpdatedAt(refreshedAt),
+                    )
+                } else {
+                    stringResource(R.string.dashboard_sub_never_refreshed)
+                }
+                Text(
+                    text = stamp,
+                    style = StarveilType.sheetMono,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                RefreshAction(
+                    enabled = state.subscriptionRefreshable && !state.subscriptionRefreshing,
+                    refreshing = state.subscriptionRefreshing,
+                    onRefresh = onRefresh,
+                )
+            }
+        }
+        if (!hasSubscription) {
+            Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+            Text(
+                text = stringResource(R.string.dashboard_sub_not_added),
+                style = StarveilType.label,
+                color = StarveilColors.ink2,
+            )
+            return@Column
+        }
+        val summary = remember(
+            state.subscriptionUsage,
+            state.todayUsedBytes,
+            nowMs,
+        ) {
+            subscriptionSummary(
+                usage = state.subscriptionUsage,
+                todayUsed = state.todayUsedBytes,
+                nowEpochSeconds = nowMs / 1_000L,
+            )
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+        when (summary.quota) {
+            SubscriptionQuota.UNLIMITED -> {
+                if (summary.expiry == SubscriptionExpiry.NEVER) {
+                    Text(
+                        text = stringResource(R.string.dashboard_sub_unlimited_never),
+                        style = StarveilType.sheetValue,
+                        color = StarveilColors.ink,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.dashboard_sub_unlimited),
+                        style = StarveilType.sheetValue,
+                        color = StarveilColors.ink,
+                    )
+                    ExpiryLine(summary)
+                }
+            }
+            SubscriptionQuota.LIMITED -> {
+                Text(
+                    text = stringResource(
+                        R.string.dashboard_sub_remaining_value,
+                        formatBytes(summary.remainingBytes ?: 0L),
+                    ),
+                    style = StarveilType.sheetValue,
+                    color = StarveilColors.ink,
+                )
+                ExpiryLine(summary)
+                summary.progress?.let { ProgressLine(it) }
+            }
+            SubscriptionQuota.NONE -> {
+                val used = summary.todayUsed?.let { formatBytes(it) }
+                    ?: stringResource(R.string.dashboard_latency_unknown)
+                Text(
+                    text = stringResource(R.string.dashboard_sub_today_used, used),
+                    style = StarveilType.sheetValue,
+                    color = StarveilColors.ink,
+                )
+                if (state.subscriptionUsage != null) {
+                    ExpiryLine(summary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpiryLine(summary: SubscriptionSummary) {
+    val text = when (summary.expiry) {
+        SubscriptionExpiry.NEVER -> stringResource(R.string.dashboard_sub_expire_never)
+        SubscriptionExpiry.DATE -> if (summary.expired) {
+            stringResource(R.string.dashboard_sub_expired)
+        } else {
+            stringResource(R.string.dashboard_sub_days_left, (summary.daysLeft ?: 0L).toInt())
+        }
+        SubscriptionExpiry.NOT_PROVIDED ->
+            stringResource(R.string.dashboard_sub_expire_not_provided)
+    }
+    Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+    Text(
+        text = text,
+        style = StarveilType.label,
+        color = StarveilColors.ink2,
+    )
+}
+
+@Composable
+private fun ProgressLine(fraction: Float) {
+    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.sheetProgressHeight)
+            .clip(StarveilShapes.chip)
+            .background(StarveilColors.line),
+    ) {
+        if (fraction > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .background(StarveilColors.ink),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RefreshAction(
+    enabled: Boolean,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+) {
+    val description = stringResource(R.string.dashboard_sub_refresh)
+    Box(
+        modifier = Modifier
+            .size(StarveilSpacing.sheetRefreshTouch)
+            .clip(CircleShape)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onRefresh,
+            )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (refreshing) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(StarveilSpacing.sheetRefreshGlyph),
+                color = StarveilColors.ink2,
+                strokeWidth = StarveilSpacing.hairline,
+            )
+        } else {
+            Icon(
+                imageVector = StarveilIcons.Refresh,
+                contentDescription = null,
+                tint = if (enabled) {
+                    StarveilColors.ink2
+                } else {
+                    StarveilColors.ink2.copy(alpha = 0.35f)
+                },
+                modifier = Modifier.size(StarveilSpacing.sheetRefreshGlyph),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistoryInfoGroup(
+    nodes: List<RecentNodeUi>,
+    onSelectRecent: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.dashboard_info_recent_title),
+            style = StarveilType.sheetSectionTitle,
+            color = StarveilColors.ink2,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+        nodes.forEach { node ->
+            HistoryInfoRow(
+                node = node,
+                onClick = {
+                    onSelectRecent(node.profile.id)
+                    onDismiss()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistoryInfoRow(
+    node: RecentNodeUi,
+    onClick: () -> Unit,
+) {
+    val label = node.profile.displayName().ifBlank { node.profile.name }
+    val (_, rawName) = splitNodeFlag(label)
+    val code = node.profile.country?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+        ?: protocolShortName(node.profile.type)
+    val ms = node.health?.emaMs
+    val tone = if (ms == null) {
+        StarveilColors.err
+    } else {
+        latencyColor(latencyGrade(ms, node.health.isReliable()))
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.historyRowHeight)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("info-history-${node.profile.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = code,
+            style = StarveilType.sheetMono,
+            color = StarveilColors.ink2,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.width(StarveilSpacing.sheetCountryWidth),
+        )
+        MiddleEllipsisText(
+            text = rawName,
+            style = StarveilType.homeNodeName,
+            color = StarveilColors.ink,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+        Text(
+            text = ms?.let { stringResource(R.string.dashboard_recent_health, it) }
+                ?: stringResource(R.string.dashboard_latency_unknown),
+            style = StarveilType.homeNodeLatency,
+            color = tone,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** Loading-time placeholders: structure only, never an empty-state conclusion. */
+@Composable
+private fun InfoSkeleton() {
+    val alpha = rememberSkeletonAlpha()
+    val color = StarveilColors.line
+    val corner = StarveilSpacing.sheetSkeletonCorner
+    Column(modifier = Modifier.fillMaxWidth().testTag("info-skeleton")) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = color,
+                modifier = Modifier
+                    .fillMaxWidth(0.55f)
+                    .height(StarveilSpacing.lg),
+                corner = corner,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = color,
+                modifier = Modifier.size(
+                    StarveilSpacing.pillWidth,
+                    StarveilSpacing.homePillHeight,
+                ),
+                corner = corner,
+            )
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth(0.4f)
+                .height(StarveilSpacing.md),
+            corner = corner,
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = color,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(StarveilSpacing.lg),
+                corner = corner,
+            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.md))
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                color = color,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(StarveilSpacing.lg),
+                corner = corner,
+            )
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth(0.3f)
+                .height(StarveilSpacing.md),
+            corner = corner,
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth(0.5f)
+                .height(StarveilSpacing.lg),
+            corner = corner,
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(StarveilSpacing.sheetProgressHeight),
+            corner = corner,
+        )
+    }
+}

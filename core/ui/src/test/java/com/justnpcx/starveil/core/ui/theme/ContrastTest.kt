@@ -119,6 +119,36 @@ class ContrastTest {
     }
 
     @Test
+    fun `Z12 info layer text on the 92 percent raised sheet meets AA`() {
+        for ((name, p) in palettes) {
+            val sheet = blend(p.raised, p.bg, 0.92f)
+            assertAtLeast(4.5, p.ink, sheet, name + ": ink on raised 92%")
+            assertAtLeast(4.5, p.ink2, sheet, name + ": ink2 on raised 92%")
+            assertAtLeast(4.5, p.ok, sheet, name + ": ok on raised 92%")
+            assertAtLeast(4.5, p.warn, sheet, name + ": warn on raised 92%")
+            assertAtLeast(4.5, p.err, sheet, name + ": err on raised 92%")
+            // The home node name row sits directly on the page.
+            assertAtLeast(4.5, p.ink, p.bg, name + ": ink on bg (home row)")
+            assertAtLeast(4.5, p.ink2, p.bg, name + ": ink2 on bg (home row)")
+            assertAtLeast(4.5, p.ok, p.bg, name + ": ok on bg (home latency)")
+            assertAtLeast(4.5, p.warn, p.bg, name + ": warn on bg (home latency)")
+            assertAtLeast(4.5, p.err, p.bg, name + ": err on bg (home latency)")
+            println(
+                "CONTRAST_Z12_" + name.uppercase() + "_ink2_on_raised92=" +
+                    "%.2f".format(contrast(p.ink2, sheet)) + " ink=" +
+                    "%.2f".format(contrast(p.ink, sheet)),
+            )
+        }
+    }
+
+    private fun blend(over: Color, under: Color, alpha: Float): Color = Color(
+        red = over.red * alpha + under.red * (1f - alpha),
+        green = over.green * alpha + under.green * (1f - alpha),
+        blue = over.blue * alpha + under.blue * (1f - alpha),
+        alpha = 1f,
+    )
+
+    @Test
     fun `report every measured ratio`() {
         for ((name, p) in palettes) {
             val pairs = listOf(

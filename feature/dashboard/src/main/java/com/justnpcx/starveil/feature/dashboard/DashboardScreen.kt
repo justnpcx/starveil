@@ -5,22 +5,24 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.net.VpnService
 import android.provider.Settings
-import com.justnpcx.starveil.feature.dashboard.power.PowerAction
-import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
-import com.justnpcx.starveil.feature.dashboard.power.PowerState
-import com.justnpcx.starveil.feature.dashboard.power.resolvePowerFace
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,38 +30,62 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.justnpcx.starveil.core.model.displayName
-import com.justnpcx.starveil.core.model.RecommendationReason
-import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
-import com.justnpcx.starveil.core.ui.components.ConnectionCore
-import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.ProfileType
+import com.justnpcx.starveil.core.model.isReliable
+import com.justnpcx.starveil.core.model.latencyGrade
+import com.justnpcx.starveil.core.ui.components.ConnectionCore
+import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
 import com.justnpcx.starveil.core.ui.components.ConnectionState
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
+import com.justnpcx.starveil.core.ui.components.latencyColor
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.RateParts
 import com.justnpcx.starveil.core.ui.util.rememberNetworkAvailable
+import com.justnpcx.starveil.feature.dashboard.power.PowerAction
+import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
+import com.justnpcx.starveil.feature.dashboard.power.PowerState
+import com.justnpcx.starveil.feature.dashboard.power.resolvePowerFace
 import kotlinx.coroutines.launch
 
 /**
- * Dashboard — the cockpit. Tap the core to connect/disconnect.
+ * Dashboard — Z12.1 minimal home: one ring, a node-name row, a handle and the
+ * text-only dock. Everything else lives in the swipe-up info layer.
  *
- * The page is a ring, two rates, and two glass cards. Nothing is boxed that
- * does not need an edge: the rates are the page's own type, and the cards hold
- * the things that are objects — the node, and the node's health.
+ * Tap the ring to connect/disconnect, long-press it to open the node picker.
+ * Swipe up anywhere on the page (or tap the handle / node-name row) to open
+ * the info layer. The old title row, data panel, traffic line, subscription
+ * ring and history rows are gone from Home; the info layer carries them.
  */
 @Composable
 fun DashboardScreen(
@@ -70,7 +96,7 @@ fun DashboardScreen(
      * so previews and tests do not need the port.
      */
     requestVpnConsent: (onGranted: () -> Unit) -> Unit = { it() },
-    /** The node card opens the list the node is chosen from. */
+    /** The node picker's manage action opens the Nodes tab. */
     onOpenNodes: () -> Unit = {},
     /** The doctor, for a face whose fix is "look at the diagnosis". */
     onOpenDiagnostics: () -> Unit = {},
@@ -136,8 +162,8 @@ fun DashboardScreen(
     // connection warning or failure.
     val scope = rememberCoroutineScope()
 
-    // A switch to another node starts its probe immediately; the pill shows
-    // the measuring state until the result lands.
+    // A switch to another node starts its probe immediately; the picker's pill
+    // shows the measuring state until the result lands.
     fun startNodeTest(id: Long, auto: Boolean = false) {
         if (!viewModel.beginNodeTest(id, auto)) return
         scope.launch {
@@ -153,19 +179,15 @@ fun DashboardScreen(
         val id = state.selectedNodeId ?: return@LaunchedEffect
         startNodeTest(id, auto = true)
     }
-    // The node picker is a sheet over this page, not a trip to the Nodes tab:
-    // switching is a light, in-place decision; managing is the tab's job.
     var pickerOpen by remember { mutableStateOf(false) }
-    // The dialog describes a live measurement. When the tunnel goes down there
-    // is nothing live left to describe, so the dialog closes with it instead
-    // of hanging over a card that has fallen back to the last session.
+    var infoOpen by remember { mutableStateOf(false) }
     val connected = state.connectionState == ConnectionState.CONNECTED ||
         state.connectionState == ConnectionState.WARNING
 
     // Persistent conditions leave the home page entirely: they go to a
     // low-importance system notification that opens diagnostics, and their
     // full reason stays in diagnostics/logs. No warning or failure notice is
-    // shown on the home page, in a Snackbar or in a slot.
+    // shown on the home page, in a Snackbar, in the info layer or in a slot.
     val notice = state.notice
     val noticeText = notice?.text()
     val persistent = notice?.isPersistent() == true
@@ -175,9 +197,9 @@ fun DashboardScreen(
         }
     }
 
-    // Every tap on the ring and every repair pill goes through here, so the
-    // face and the action cannot drift apart: the label the reader sees and
-    // the thing that happens are one value.
+    // Every tap on the ring goes through here, so the face and the action
+    // cannot drift apart: the label the reader sees and the thing that happens
+    // are one value.
     fun runAction(action: PowerAction) {
         when (action) {
             PowerAction.CONNECT, PowerAction.RETRY -> requestVpnConsent {
@@ -208,119 +230,38 @@ fun DashboardScreen(
         }
     }
 
+    val nowMs = rememberOneSecondNow(state.sessionStartedAt ?: 0L, connected)
+    val stateWord = stringResource(face.state.wordRes())
+    val actionDesc = stringResource(face.primary.actionDescRes())
+
     Box(modifier = Modifier.fillMaxSize()) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // The first screen is the whole page — on a phone.
-        //
-        // Z7 stack: title 56 → 20 → ring zone 240 (Ø200) → 28 → one sunken
-        // panel 232 → 44 → dock 66. The scroll is always attached, and the
-        // content decides whether it can move: a stack that fits has a scroll
-        // range of zero, so a phone still does not move. On a shorter window
-        // the bottom gap shrinks first (to 16), then the ring's glow reserve
-        // (zone 240 → Ø200 face); if it still does not fit, the scroll takes
-        // the rest (television / small-window tiers).
-        val logicalHeight = LocalConfiguration.current.screenHeightDp.dp
-        val metrics = homeMetricsFor(logicalHeight, maxHeight)
-        val scrollState = rememberScrollState()
-        // One clock drives the exit freshness and the history relative times.
-        // It ticks only while the tunnel is up; a disconnected page has no
-        // live clock to advance.
-        val nowMs = rememberOneSecondNow(state.sessionStartedAt ?: 0L, connected)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(horizontal = StarveilSpacing.pageMargin),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // Z7: title (shell, 56) → 20 → ring zone 240 (Ø200 + glow reserve)
-            // → 28 → one sunken panel 232 → 44 → dock 66. The two gaps and the
-            // panel never grow; extra height goes to the bottom gap (cap 64)
-            // and then into the ring zone, where the ring stays centred.
-            Spacer(modifier = Modifier.height(metrics.topGap))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(metrics.ringZoneHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                ConnectionCore(
-                    state = state.coreState,
-                    busy = state.isBusy,
-                    // Fixed in every state: everything below is measured from
-                    // this box, so a state change must not move any of it.
-                    diameter = ConnectionCoreGeometry.diameterDp.dp,
-                    // One word per face: 20 of them, so the ring never says
-                    // "disconnected" about "no node" or "clock wrong".
-                    label = stringResource(face.state.wordRes()),
-                    onClick = { runAction(face.primary) },
-                    // The core is the screen's primary control, so its
-                    // description carries both the state and what tapping does
-                    // (§6.1) — and the live region announces state changes.
-                    contentDescription = stringResource(
-                        R.string.dashboard_core_desc,
-                        stringResource(face.state.wordRes()),
-                        stringResource(face.primary.actionDescRes()),
-                    ),
-                    enabled = face.primary != PowerAction.WAIT,
-                    downlinkBytesPerSec = state.stats.downlinkRate,
-                    uplinkBytesPerSec = state.stats.uplinkRate,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(metrics.ringToPanelGap))
-
-            val editNodeId = state.selectedNodeId
-            val editNodeType = state.selectedProtocol
-            HomeDataPanel(
-                name = state.selectedNodeName,
-                protocol = state.selectedProtocol,
-                health = state.health,
-                auto = state.selectionMode == NodeSelectionMode.AUTO,
-                connected = connected,
-                connecting = state.connectionState == ConnectionState.CONNECTING || state.isBusy,
-                exitAddress = state.exit?.address,
-                exitAtEpochMs = state.exit?.atEpochMs,
-                exitProbeFailed = state.exitProbeFailed,
-                nowMs = nowMs,
-                testing = state.selectedNodeId?.let { it in state.testingNodeIds } == true,
-                onRetest = {
-                    val id = state.selectedNodeId
-                    if (id != null) startNodeTest(id) else pickerOpen = true
-                },
-                onNodeClick = { pickerOpen = true },
-                onCopy = { ip -> copyIp(ip) },
-                subscriptionName = state.subscriptionName,
-                multipleSubscriptions = state.subscriptionCount > 1,
-                subscriptionNameIsHost = state.subscriptionNameIsHost,
-                refreshable = state.subscriptionRefreshable,
-                refreshedAt = state.subscriptionRefreshedAt,
-                refreshing = state.subscriptionRefreshing,
-                usage = state.subscriptionUsage,
-                todayUsed = state.todayUsedBytes,
-                updating = state.usageUpdating,
-                onRefresh = viewModel::refreshSubscription,
-                editProtocol = editNodeType,
-                onEdit = if (editNodeId != null && editNodeType != null) {
-                    { onEditNode(editNodeType, editNodeId) }
-                } else {
-                    null
-                },
-                recentNodes = state.recentNodes,
-                onSelect = viewModel::selectNode,
-                downlinkRate = state.stats.downlinkRate,
-                uplinkRate = state.stats.uplinkRate,
-                loading = state.initialLoading,
-                modifier = Modifier.height(metrics.panelHeight),
-            )
-
-            Spacer(modifier = Modifier.height(metrics.bottomGap))
-        }
-        }
+        HomeContent(
+            state = state,
+            stateWord = stateWord,
+            actionDesc = actionDesc,
+            primaryAction = face.primary,
+            onRingClick = { runAction(face.primary) },
+            onRingLongClick = { pickerOpen = true },
+            onOpenInfo = { infoOpen = true },
+        )
 
         StarveilSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+
+        HomeInfoSheet(
+            visible = infoOpen,
+            state = state,
+            connected = connected,
+            nowMs = nowMs,
+            onDismiss = { infoOpen = false },
+            onSelectRecent = { id ->
+                infoOpen = false
+                viewModel.selectNode(id)
+            },
+            onRefresh = viewModel::refreshSubscription,
+            onCopyIp = { ip -> copyIp(ip) },
         )
 
         if (pickerOpen) {
@@ -358,16 +299,313 @@ fun DashboardScreen(
 }
 
 /**
- * What the exit measured, in full, live and last.
+ * The ring's centre as a fraction of the page's available height.
  *
- * The number on the home screen is one line and has to stay one line; this is
- * where "which address, how long, and when" lives. The three live rows are the
- * card's own three, so the two readings agree. Below them the last completed
- * session is kept: the card shows the snapshot when the tunnel is down, and
- * while it is up this is the only place the previous session can be read. The
- * round trip includes DNS and TLS, which is why it is called a round trip and
- * not a ping.
+ * 42% on every window: 360×800 gives y = 336. Taller and shorter windows split
+ * the increment 42:58 around the ring rather than pinning a pixel gap.
  */
+internal fun homeRingCenterY(availableHeightDp: Float): Float =
+    availableHeightDp * StarveilSpacing.homeRingCenterFraction
+
+/**
+ * The minimal Home page: ring, node-name row and handle, over the page's own
+ * background. Stateless so tests can drive it directly with a crafted state.
+ */
+@Composable
+internal fun HomeContent(
+    state: DashboardUiState,
+    stateWord: String,
+    actionDesc: String,
+    primaryAction: PowerAction,
+    onRingClick: () -> Unit,
+    onRingLongClick: () -> Unit,
+    onOpenInfo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val thresholdPx = with(LocalDensity.current) {
+        StarveilSpacing.homeSwipeUpThreshold.toPx()
+    }
+    val openInfo by rememberUpdatedState(onOpenInfo)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(thresholdPx) {
+                var total = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { total = 0f },
+                    onDragCancel = { total = 0f },
+                    onDragEnd = {
+                        if (total <= -thresholdPx) openInfo()
+                        total = 0f
+                    },
+                    onVerticalDrag = { _, dragAmount -> total += dragAmount },
+                )
+            },
+    ) {
+        // 42% of the window, not of the content box: the dock and the status
+        // bar are chrome around the page, and the reference frame (360×800,
+        // ring centre y=336) measures from the top of the window.
+        val density = LocalDensity.current
+        val windowHeight = with(density) {
+            LocalView.current.rootView.height.toDp()
+        }.takeIf { it.value > 0f } ?: maxHeight
+        val centerY = windowHeight * StarveilSpacing.homeRingCenterFraction
+        val ringTop = centerY - ConnectionCoreGeometry.footprintHeightDp.dp / 2
+        val nodeRowTop = centerY +
+            ConnectionCoreGeometry.diameterDp.dp / 2 +
+            StarveilSpacing.homeNodeNameGap
+        val nodeDesc = when {
+            state.initialLoading -> stringResource(R.string.dashboard_latency_unknown)
+            state.selectedNodeName != null -> splitNodeFlag(state.selectedNodeName).second
+            else -> stringResource(R.string.dashboard_no_node)
+        }
+
+        ConnectionCore(
+            state = state.coreState,
+            busy = state.isBusy,
+            diameter = ConnectionCoreGeometry.diameterDp.dp,
+            label = stateWord,
+            contentDescription = stringResource(
+                R.string.dashboard_core_desc,
+                stateWord,
+                nodeDesc,
+                actionDesc,
+            ),
+            onClick = onRingClick,
+            onLongClick = onRingLongClick,
+            enabled = primaryAction != PowerAction.WAIT,
+            downlinkBytesPerSec = state.stats.downlinkRate,
+            uplinkBytesPerSec = state.stats.uplinkRate,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = ringTop)
+                .testTag("home-ring"),
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = nodeRowTop)
+                .fillMaxWidth()
+                .padding(horizontal = StarveilSpacing.pageMargin),
+            contentAlignment = Alignment.Center,
+        ) {
+            HomeNodeNameRow(
+                state = state,
+                onOpenInfo = onOpenInfo,
+            )
+        }
+
+        HomeHandle(
+            onOpenInfo = onOpenInfo,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+@Composable
+private fun HomeNodeNameRow(
+    state: DashboardUiState,
+    onOpenInfo: () -> Unit,
+) {
+    val openInfoDesc = stringResource(R.string.dashboard_open_info)
+    Box(
+        modifier = Modifier
+            .widthIn(max = StarveilSpacing.homeNodeNameMaxWidth)
+            .fillMaxWidth()
+            .height(StarveilSpacing.homeNodeNameRowHeight)
+            .clickable(role = Role.Button, onClick = onOpenInfo)
+            .semantics { contentDescription = openInfoDesc }
+            .testTag("home-node-row"),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (state.initialLoading) {
+            StarveilSkeletonBlock(
+                alpha = rememberSkeletonAlpha(),
+                color = StarveilColors.line,
+                modifier = Modifier
+                    .size(
+                        StarveilSpacing.homeNodeSkeletonWidth,
+                        StarveilSpacing.homeNodeSkeletonHeight,
+                    )
+                    .testTag("home-node-skeleton"),
+                corner = StarveilSpacing.xs,
+            )
+            return@Box
+        }
+        val nodeName = state.selectedNodeName
+        val disconnected = state.connectionState == ConnectionState.DISCONNECTED
+        when {
+            nodeName == null -> NodeNameDecorRow(
+                name = stringResource(R.string.dashboard_no_node),
+                latency = null,
+                latencyTone = StarveilColors.ink2,
+            )
+            disconnected -> NodeNameDecorRow(
+                name = stringResource(R.string.dashboard_state_disconnected),
+                latency = null,
+                latencyTone = StarveilColors.ink2,
+            )
+            else -> {
+                val ms = state.health?.emaMs
+                val reliable = state.health?.isReliable() ?: true
+                val tone = if (ms == null) {
+                    StarveilColors.err
+                } else {
+                    latencyColor(latencyGrade(ms, reliable))
+                }
+                NodeNameDecorRow(
+                    // The flag emoji is a colour; the home row is neutral ink
+                    // plus one graded latency, so only the plain name shows.
+                    name = splitNodeFlag(nodeName).second,
+                    latency = ms?.let { stringResource(R.string.dashboard_recent_health, it) }
+                        ?: stringResource(R.string.dashboard_latency_unknown),
+                    latencyTone = tone,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A-case decoration: fading 1dp line, 4dp diamond, name + graded latency, then
+ * the mirrored pair. Both lines are weighted equally so a short name sits
+ * between two equal rules; the name is middle-ellipsized against the width
+ * left after the latency, so the latency is never truncated.
+ */
+@Composable
+private fun NodeNameDecorRow(
+    name: String,
+    latency: String?,
+    latencyTone: Color,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val nameStyle = StarveilType.homeNodeName
+        val latencyStyle = StarveilType.homeNodeLatency
+        val fixed = StarveilSpacing.homeNodeDiamondSize * 2 +
+            StarveilSpacing.homeNodeDecorGap * 4 +
+            StarveilSpacing.homeNodeLineMinWidth * 2
+        val textMax = (maxWidth - fixed).coerceAtLeast(StarveilSpacing.none)
+        val separator = " · "
+        val nameMax = remember(name, latency, maxWidth, density.fontScale) {
+            if (latency == null) {
+                textMax
+            } else {
+                val sepWidth = with(density) {
+                    measurer.measure(separator, nameStyle, maxLines = 1, softWrap = false)
+                        .size.width.toDp()
+                }
+                val latWidth = with(density) {
+                    measurer.measure(latency, latencyStyle, maxLines = 1, softWrap = false)
+                        .size.width.toDp()
+                }
+                (textMax - sepWidth - latWidth).coerceAtLeast(StarveilSpacing.none)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FadingRule(
+                fadeOutToLeft = true,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(StarveilSpacing.homeNodeLineHeight)
+                    .testTag("node-line-left"),
+            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
+            NodeDiamond()
+            Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
+            MiddleEllipsisText(
+                text = name,
+                style = nameStyle,
+                color = StarveilColors.ink,
+                modifier = Modifier.widthIn(max = nameMax),
+                ellipsis = { value, keep -> nodeNameMiddleEllipsis(value, keep) },
+            )
+            if (latency != null) {
+                Text(
+                    text = separator,
+                    style = nameStyle,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.tileLineHeight(nameStyle),
+                )
+                Text(
+                    text = latency,
+                    style = latencyStyle,
+                    color = latencyTone,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.tileLineHeight(latencyStyle),
+                )
+            }
+            Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
+            NodeDiamond()
+            Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
+            FadingRule(
+                fadeOutToLeft = false,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(StarveilSpacing.homeNodeLineHeight)
+                    .testTag("node-line-right"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FadingRule(
+    fadeOutToLeft: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val ink = StarveilColors.ink2
+    val colors = if (fadeOutToLeft) {
+        listOf(ink.copy(alpha = 0f), ink.copy(alpha = 0.35f))
+    } else {
+        listOf(ink.copy(alpha = 0.35f), ink.copy(alpha = 0f))
+    }
+    Box(modifier = modifier.background(Brush.horizontalGradient(colors)))
+}
+
+@Composable
+private fun NodeDiamond() {
+    Box(
+        modifier = Modifier
+            .size(StarveilSpacing.homeNodeDiamondSize)
+            .graphicsLayer { rotationZ = 45f }
+            .background(StarveilColors.ink2),
+    )
+}
+
+@Composable
+private fun HomeHandle(
+    onOpenInfo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val openInfoDesc = stringResource(R.string.dashboard_open_info)
+    Box(
+        modifier = modifier
+            .padding(bottom = StarveilSpacing.homeHandleBottomInset)
+            .width(StarveilSpacing.touchTarget)
+            .height(StarveilSpacing.homeHandleTouchHeight)
+            .clickable(role = Role.Button, onClick = onOpenInfo)
+            .semantics { contentDescription = openInfoDesc }
+            .testTag("home-handle"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(StarveilSpacing.homeHandleWidth)
+                .height(StarveilSpacing.homeHandleHeight)
+                .clip(StarveilShapes.chip)
+                .background(StarveilColors.line),
+        )
+    }
+}
 
 /**
  * A notice as the user reads it.
@@ -400,58 +638,6 @@ private fun DashboardNotice.text(): String = when (this) {
         stringResource(R.string.dashboard_notice_tunnel_silent)
 }
 
-/**
- * The picker's reason, as a clause.
- *
- * A clause rather than a sentence because it is used as the second half of the
- * "auto-selected X — Y" notice.
- */
-@Composable
-private fun RecommendationReason.text(): String = when (this) {
-    is RecommendationReason.Healthiest -> healthClause(latencyMs)
-    is RecommendationReason.TiedOnScore -> region
-        ?.let { stringResource(R.string.dashboard_reason_tied_region, healthClause(latencyMs), it.displayName) }
-        ?: stringResource(R.string.dashboard_reason_tied, healthClause(latencyMs))
-    is RecommendationReason.AllCoolingDown ->
-        stringResource(R.string.dashboard_reason_cooling_down, minutesLeft)
-    RecommendationReason.NothingMeasured ->
-        stringResource(R.string.dashboard_reason_unmeasured)
-}
-
-/**
- * What the picker saw, in the units the user measures in.
- *
- * The score is a 0–10099 internal number. It is deliberately not shown:
- * "score 10099" is precise about the wrong thing. The availability half of it
- * is not shown either — the row it explains no longer carries a percentage, and
- * a reason that quotes one would be the last place the number still appeared.
- */
-@Composable
-private fun healthClause(latencyMs: Long?): String =
-    latencyMs?.let { stringResource(R.string.dashboard_reason_health, it) }
-        ?: stringResource(R.string.dashboard_reason_health_no_latency)
-
-/**
- * The telemetry block: two columns, mirrored about the screen's centre.
- *
- * Each column is label / number / total, top to bottom, and the three rows line
- * up across the gap: both labels on one baseline, both numbers on the next, both
- * totals on the third. That is what makes the pair read as one instrument
- * rather than as two stacks that happen to be side by side.
- *
- * The unit sits on the number's baseline, not above it.
- *
- * With no tunnel the numbers drop one step to secondary ink, and only the
- * numbers: the labels and totals are already secondary. Fading the whole block
- * instead was the one place in the app that used opacity to say a state, and at
- * 38% it made the reading lighter than the exit card's own fade that was
- * already judged unreadable on device. A colour step is legible and is the same
- * move the exit rows make when they show the last session instead of a live
- * one — so "not live" still reads, and it reads the same way in both places.
- */
-
-
-/** A rate split so the number and its unit can be sized independently. */
 /** The ring's one word, per face. */
 private fun PowerState.wordRes(): Int = when (this) {
     PowerState.LOADING -> R.string.dashboard_state_loading
@@ -490,169 +676,6 @@ private fun PowerAction.actionDescRes(): Int = when (this) {
 
 internal fun formatRateParts(bytesPerSecond: Long): RateParts =
     com.justnpcx.starveil.core.ui.util.formatRateParts(bytesPerSecond)
-
-/**
- * The connection, as one card with two targets.
- *
- * Above: the node the next connect will use, one line. Below: the exit, three
- * lines, in both states. They are separate buttons because they lead to
- * different places — the node list, and the exit — and each draws a focus ring
- * so a keyboard or a D-pad can see where a press would land.
- */
-
-/**
- * The one fix a broken connection offers, as a row rather than a button.
- *
- * A pill inside the card would be a second button grammar on a page whose only
- * button is the ring; a row with the accent colour and a chevron is the card's
- * own way of saying "this leads somewhere".
- */
-
-private fun PowerAction.labelRes(): Int = when (this) {
-    PowerAction.CONNECT -> R.string.dashboard_action_connect
-    PowerAction.DISCONNECT -> R.string.dashboard_action_disconnect
-    PowerAction.RETRY -> R.string.dashboard_action_retry
-    PowerAction.OPEN_NODES -> R.string.dashboard_action_nodes
-    PowerAction.OPEN_DIAGNOSTICS -> R.string.dashboard_action_diagnostics
-    PowerAction.OPEN_VPN_SETTINGS -> R.string.dashboard_action_vpn_settings
-    PowerAction.OPEN_SETTINGS -> R.string.dashboard_action_settings
-    PowerAction.WAIT -> R.string.dashboard_action_wait
-}
-
-/**
- * One of the card's two targets.
- *
- * A real button: [clickable] gives it the button role and a focus target, and
- * the ring is drawn only while it holds focus. A box with a click would have
- * neither, and on a D-pad the zone would be invisible.
- */
-
-/**
- * The node, on one line: name and current mark left, the way to change it right.
- *
- * The row no longer carries the node's probe latency. Home already shows one
- * round trip — the tunnel's — and a second number beside it measured a
- * different path, so the two disagreed in public. The probe latency lives in
- * the picker, where it is the thing being compared.
- */
-
-/**
- * The recent rows, without a header.
- *
- * The card had a clock glyph and a "Recent" caption, which cost about 28dp of
- * the one screen the page must fit on. The rows are the card's whole content
- * and each one is a node the app has used; the caption named what the rows
- * already are, so it went and the first row now meets the card's top edge.
- */
-
-/**
- * One recent node, on one line: flag and name left, latency and availability
- * right. The row selects; it does not navigate, so there is no chevron to
- * promise a page that does not exist.
- */
-
-/**
- * The row's right-hand reading: the latency, and nothing else.
- *
- * It used to append the windowed availability ("407 ms · online 100%"). That
- * number is either 100% — which says nothing — or wrong in the one case that
- * matters: a node the tunnel is carrying traffic through can read low because
- * the background probe dials it directly, not through the tunnel. With no
- * definition on screen it read as "this node is 77% online", which is not what
- * it measures. The availability still ranks nodes for automatic selection and
- * is still drawn, with its window and its curve, on the health card.
- */
-
-/**
- * A node's name, with its region mark in front of it.
- *
- * One [Text], not a mark beside a name. The flag is part of the string
- * `Profile.displayName()` builds, and keeping it in the same run is what makes
- * it sit on the name's baseline at the name's size — the two cannot drift, and
- * nothing can crop the glyph, because it is no taller than the line it is in.
- *
- * The scale was upside down before: a 17sp semibold name with a 22sp flag, in a
- * card whose facts are 11sp. The flag was also taller than the line box and
- * lost its top and bottom to the row. At body size it is a quiet prefix, which
- * is the intent.
- */
-
-/** One line of state explanation, occupied or not. */
-/**
- * What the home page's stack can afford at a given window height.
- *
- * The breathing rhythm is stated against the logical window height. 360×800
- * is the base. One number is sacred: the ring face stays Ø200 everywhere,
- * because it is the page's anchor and resizing it would move everything else.
- */
-internal data class HomeMetrics(
-    val topGap: Dp,
-    val ringZoneHeight: Dp,
-    val ringToPanelGap: Dp,
-    val panelHeight: Dp,
-    /** Air under the panel, before the navigation bar. */
-    val bottomGap: Dp,
-)
-
-/**
- * Z7 breathing rhythm, written as a rule rather than elastic space.
- *
- * 360×800 is the base: title 56 → 20 → ring zone 240 → 28 → panel 232 → 44 →
- * dock 66. Taller screens first raise the panel→dock gap (44, capped at 64),
- * then give every remaining dp to the ring zone (the ring stays Ø200 and
- * centred). Shorter screens first take the bottom gap down to 16, then the
- * ring's glow reserve down to the Ø200 face, and only then the two group gaps;
- * if even that does not fit, the always-attached scroll remains the fallback
- * (TV/small-window tiers).
- */
-internal fun homeMetricsFor(logicalHeight: Dp, availableHeight: Dp = Dp.Infinity): HomeMetrics {
-    var top = StarveilSpacing.homeTitleToRing
-    var ringZone = StarveilSpacing.homeRingZoneHeight
-    var ringToPanel = StarveilSpacing.homeRingToPanel
-    val panel = StarveilSpacing.homePanelHeight
-    var bottom = StarveilSpacing.homePanelToBottom
-
-    val logicalDelta = logicalHeight - StarveilSpacing.homeBaseLogicalHeight
-    if (logicalDelta > 0.dp) {
-        val toBottom = minOf(logicalDelta, StarveilSpacing.homePanelToBottomMax - bottom)
-        bottom += toBottom
-        ringZone += logicalDelta - toBottom
-    } else if (logicalDelta < 0.dp) {
-        var deficit = -logicalDelta
-        val cutBottom = minOf(deficit, bottom - StarveilSpacing.homePanelToBottomMin)
-        bottom -= cutBottom
-        deficit -= cutBottom
-        if (deficit > 0.dp) {
-            // Shrink the ring's glow reserve only; the Ø200 face never shrinks.
-            val cutRing = minOf(deficit, ringZone - ConnectionCoreGeometry.diameterDp.dp)
-            ringZone -= cutRing
-        }
-    }
-
-    // The real window may be shorter than the logical height (insets, split
-    // screen): shrink the same way so a 360×800 phone still has zero scroll.
-    if (availableHeight.value.isFinite()) {
-        var needed = top + ringZone + ringToPanel + panel + bottom
-        if (needed > availableHeight) {
-            var deficit = needed - availableHeight
-            val cutBottom = minOf(deficit, bottom - StarveilSpacing.homePanelToBottomMin)
-            bottom -= cutBottom
-            deficit -= cutBottom
-            if (deficit > 0.dp) {
-                val cutRing = minOf(deficit, ringZone - ConnectionCoreGeometry.diameterDp.dp)
-                ringZone -= cutRing
-            }
-        }
-    }
-
-    return HomeMetrics(
-        topGap = top,
-        ringZoneHeight = ringZone,
-        ringToPanelGap = ringToPanel,
-        panelHeight = panel,
-        bottomGap = bottom,
-    )
-}
 
 /**
  * A condition that lasts, as opposed to a one-off confirmation.

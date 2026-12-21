@@ -258,4 +258,55 @@ object StarveilSpacing {
     val homePillHeight = 20.dp
     /** The small dot column before the exit line: fixed 8dp. */
     val homeDotSize = 8.dp
+
+    // ---- Z12.1 home: single ring + node name row + handle + info sheet. ----
+    /** The ring centre sits at 42% of the window height (360×800 → y=336). */
+    const val homeRingCenterFraction = 0.42f
+    /** Air from the ring disk's bottom edge to the node name row: 32dp. */
+    val homeNodeNameGap = 32.dp
+    /** The node name row's fixed height; skeleton and data share it. */
+    val homeNodeNameRowHeight = 28.dp
+    /** The node name row's maximum width: 328dp. */
+    val homeNodeNameMaxWidth = 328.dp
+    /** Fading decorative line: 1dp tall, minimum 10dp wide. */
+    val homeNodeLineHeight = 1.dp
+    val homeNodeLineMinWidth = 10.dp
+    /** The rotated diamond dot: 4×4dp. */
+    val homeNodeDiamondSize = 4.dp
+    /** Gap between line, diamond and the text run. */
+    val homeNodeDecorGap = 6.dp
+    /** Loading skeleton on the node name row: 120×14dp, centred. */
+    val homeNodeSkeletonWidth = 120.dp
+    val homeNodeSkeletonHeight = 14.dp
+    /** The handle above the dock: 36×4dp, 48dp touch target. */
+    val homeHandleWidth = 36.dp
+    val homeHandleHeight = 4.dp
+    val homeHandleTouchHeight = touchTarget
+    val homeHandleBottomInset = 8.dp
+    /** Info sheet: top corner 28 (StarveilShapes.sheet), 24dp group breath. */
+    val sheetGroupGap = xl
+    val sheetBottomInset = xl
+    val sheetSublineGap = xs
+    /** Subscription progress line: 2dp, neutral ink fill on the line track. */
+    val sheetProgressHeight = 2.dp
+    /** Info sheet refresh button: 48dp touch, 16dp glyph. */
+    val sheetRefreshTouch = touchTarget
+    val sheetRefreshGlyph = homeRefreshGlyph
+    /** Info sheet drag handle: 36×4dp. */
+    val sheetHandleWidth = 36.dp
+    val sheetHandleHeight = 4.dp
+    /** Info sheet country-code column width for history rows. */
+    val sheetCountryWidth = 28.dp
+    /** Info sheet skeleton corner radius. */
+    val sheetSkeletonCorner = xs
+    /** Info sheet maximum height as a fraction of the window. */
+    const val sheetMaxHeightFraction = 0.72f
+    /** Info sheet translucent backdrop: raised at 92% opacity over the page. */
+    const val sheetBackgroundAlpha = 0.92f
+    /** Info sheet scrim dim behind the half sheet. */
+    const val sheetScrimAlpha = 0.32f
+    /** Downward drag distance on the info sheet that dismisses it. */
+    val sheetDismissDrag = 64.dp
+    /** Upward swipe distance on Home that opens the info sheet. */
+    val homeSwipeUpThreshold = touchTarget
 }
