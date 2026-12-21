@@ -171,3 +171,16 @@ R8 打开后，release 的堆栈是混淆过的。`mapping.txt` 由 workflow 作
 | 校验和 | 本地 `sha256sum` = `06f0fe5e692a1db8…`，与 API 的 `digest` 前缀一致 |
 
 **升级路径提醒**：电视和手机现在装的是 debug 签名包（测试用），与发布签名不同，**不能覆盖安装**；要换回正式包必须先卸载，本地数据（订阅/节点/规则）会清空。
+
+## 1.0.8 发布记录（2026-12-21）
+
+| 项 | 结果 |
+|---|---|
+| 内容 | 首页 Z12.1 极简（PR #141，合并 `3ecfff92`）+ 冷启动 Loading 修复（PR #140，合并 `02bfacf7`） |
+| 提交 | PR #142 `release: 1.0.8`（`0031feb9`）以 merge commit 合并 main `b725e925`；PR CI `build` 绿，main push Build run `50771193975` success |
+| tag | `v1.0.8`（annotated，指向 `b725e925`），推送后触发 Release workflow run `50771216744`，全部成功 |
+| 产物 | `starveil-v1.0.8-arm64-v8a.apk` 32.1 MB / `armeabi-v7a` 32.2 MB / `x86_64` 33.6 MB + `SHA256SUMS` |
+| 发布状态 | `draft=false`、`prerelease=false`，`releases/latest` 已指向 `v1.0.8` |
+| 版本 | 下载 armv7a 校验：`versionCode=10008`、`versionName=1.0.8`；SHA-256 `ac4febf9…1c9922` 与 API `digest` 一致 |
+| 签名 | `CN=Starveil, O=justnpcx, C=CN`，证书 SHA-256 `f904a417…0b268c`——与 1.0.7 同一把，老用户可直接升级 |
+| 分支清理 | `feat/home-z12`、`fix/home-coldstart-loading`、`rel/1.0.8` 本地与远端均已删除；`git fetch --prune` 后本地仅 `main`，远端 `refs/heads` 仅 `main`（API 查询三个已删分支均返回 404） |
