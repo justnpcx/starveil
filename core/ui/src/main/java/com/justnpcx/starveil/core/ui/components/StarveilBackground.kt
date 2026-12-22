@@ -49,24 +49,30 @@ fun StarveilBackground(
     showWash: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val top = StarveilColors.bgTop
-    val mid = StarveilColors.bgMid
-    val bottom = StarveilColors.bgBottom
+    val top = StarveilColors.bg
+    val mid = StarveilColors.bg
+    val bottom = StarveilColors.bg
+    val bg = StarveilColors.bg
     val washes = StarveilColors.washes
     Box(
         modifier = modifier
             .fillMaxSize()
             .drawWithCache {
-                // Keyed on size: the cache block re-runs when the page resizes
-                // and not once per frame.
+                // Z13 §1.3: bake the wash state once per size, independent of
+                // which page is showing. Switching tabs only chooses between
+                // the flat page colour and the already-baked wash bitmap; no
+                // whole-screen bitmap is rebuilt on the switch frame.
                 val baked = bakeBackground(
                     size = size,
                     top = top,
                     mid = mid,
                     bottom = bottom,
-                    washes = if (showWash) washes else emptyList(),
+                    washes = washes,
                 )
-                onDrawBehind { drawImage(baked) }
+                onDrawBehind {
+                    drawRect(bg)
+                    if (showWash) drawImage(baked)
+                }
             },
         content = content,
     )

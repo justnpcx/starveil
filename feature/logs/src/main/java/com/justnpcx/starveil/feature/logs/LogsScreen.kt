@@ -210,7 +210,7 @@ private fun LogRow(line: AppLogLine) {
     ) {
         Text(
             text = TIME_FORMAT.format(Instant.ofEpochMilli(line.timestampMs).atZone(ZoneId.systemDefault())),
-            style = StarveilType.log,
+            style = StarveilType.mono,
             fontFamily = FontFamily.Monospace,
             color = StarveilColors.ink2,
             maxLines = 1,
@@ -220,7 +220,7 @@ private fun LogRow(line: AppLogLine) {
             // The level is a letter, not a badge: a coloured block behind a
             // one-character label is a stripe of colour down the page.
             text = line.level.name.take(1),
-            style = StarveilType.log,
+            style = StarveilType.mono,
             fontFamily = FontFamily.Monospace,
             color = line.level.colour(),
             maxLines = 1,
@@ -229,7 +229,7 @@ private fun LogRow(line: AppLogLine) {
         )
         Text(
             text = line.message,
-            style = StarveilType.log,
+            style = StarveilType.mono,
             color = StarveilColors.ink2,
             modifier = Modifier.weight(1f),
         )
@@ -256,5 +256,5 @@ private fun AppLogLevel.colour(): Color = when (this) {
     AppLogLevel.DEBUG -> StarveilColors.ink2
     AppLogLevel.INFO -> StarveilColors.ink2
     AppLogLevel.WARN -> StarveilColors.warn
-    AppLogLevel.ERROR -> StarveilColors.errText
+    AppLogLevel.ERROR -> StarveilColors.err
 }

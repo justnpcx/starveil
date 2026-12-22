@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.justnpcx.starveil.core.ui.components.StarveilTopAppBar
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
@@ -199,7 +198,7 @@ internal fun ProfileEditorScreenContent(
                         ) {
                             Text(
                                 text = currentFront?.name ?: stringResource(CoreR.string.core_chain_none),
-                                style = StarveilType.body,
+                                style = StarveilType.rowSub,
                                 color = if (currentFront == null) StarveilColors.ink2 else StarveilColors.ink,
                                 modifier = Modifier.weight(1f),
                             )
@@ -541,7 +540,7 @@ private fun ProtocolFields(
 
         ProfileType.OTHER -> Text(
             text = stringResource(R.string.editor_missing),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink,
         )
     }
@@ -558,7 +557,7 @@ private fun WireGuardFields(
     // question when reading the generated config.
     Text(
         text = stringResource(R.string.editor_hint_wireguard),
-        style = StarveilType.label,
+        style = StarveilType.rowSub,
         color = StarveilColors.ink2,
     )
     EditorCard(stringResource(R.string.editor_section_wg_local)) {
@@ -672,7 +671,7 @@ private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Uni
 private fun Section(title: String) {
     Text(
         text = title,
-        style = StarveilType.headline,
+        style = StarveilType.rowTitle,
         color = StarveilColors.ink,
         modifier = Modifier.padding(top = StarveilSpacing.md),
     )
@@ -828,14 +827,14 @@ private fun ProtocolCell(
         ) {
             Text(
                 text = label,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 autoSize = TextAutoSize.StepBased(
                     minFontSize = 9.5.sp,
-                    maxFontSize = StarveilType.label.fontSize,
+                    maxFontSize = StarveilType.rowSub.fontSize,
                 ),
             )
         }
@@ -865,7 +864,7 @@ private fun PasteLinkRow(
         ) {
             Text(
                 text = stringResource(R.string.editor_paste_filled),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.accent,
                 modifier = Modifier.weight(1f),
             )
@@ -915,7 +914,7 @@ private fun PasteLinkRow(
         if (rejected) {
             Text(
                 text = stringResource(R.string.editor_paste_failed),
-                style = StarveilType.labelSmall,
+                style = StarveilType.footnote,
                 color = StarveilColors.warn,
                 modifier = Modifier.padding(top = StarveilSpacing.xs),
             )
@@ -935,7 +934,7 @@ private fun AdvancedHeader(open: Boolean, onToggle: () -> Unit) {
     ) {
         Text(
             text = stringResource(R.string.editor_advanced),
-            style = StarveilType.headline,
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -973,7 +972,7 @@ private fun SaveBar(
         if (missing != null) {
             Text(
                 text = stringResource(R.string.editor_missing_field, stringResource(missing.labelRes())),
-                style = StarveilType.labelSmall,
+                style = StarveilType.footnote,
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(
                     horizontal = StarveilSpacing.pageMargin,
@@ -1046,7 +1045,7 @@ private fun Toggle(label: Int, checked: Boolean, onCheckedChange: (Boolean) -> U
     ) {
         Text(
             text = stringResource(label),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )

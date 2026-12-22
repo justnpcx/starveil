@@ -39,8 +39,10 @@ private val PILL_HEIGHT = 20.dp
  * Fixed width (64dp on the home tile, 56dp in a node row) and 20dp tall: a
  * number, the measuring state and "retest" all occupy the same box, so a
  * reading arriving never nudges the row beside it. A selected list row fills
- * it with the accent; an ordinary reading is a tinted capsule; a list row that
- * is not selected outlines it instead of filling it.
+ * it with the solid accent (the deep value of the theme hue, so the ink on
+ * it — white by day, ink at night — always reads); an ordinary reading is a
+ * tinted capsule; a list row that is not selected outlines it instead of
+ * filling it.
  */
 @Composable
 fun StarveilLatencyPill(
@@ -63,11 +65,14 @@ fun StarveilLatencyPill(
      * accent fill, because selection outranks the reading.
      */
     failure: Boolean = false,
+    /** Unmeasured/unknown: neutral ink on no bed, never the error colour. */
+    unknown: Boolean = false,
     /** Tap to retest. Null while measuring or when the pill is read-only. */
     onClick: (() -> Unit)? = null,
 ) {
     val background = when {
-        selected -> StarveilColors.accent
+        selected -> StarveilColors.accentSolid
+        unknown -> Color.Transparent
         failure -> StarveilColors.segBg
         outline -> Color.Transparent
         tinted -> tone.copy(alpha = 0.12f)
@@ -76,10 +81,15 @@ fun StarveilLatencyPill(
     val border = when {
         selected -> Color.Transparent
         failure -> Color.Transparent
+        unknown -> if (outline) StarveilColors.chipB else Color.Transparent
         outline -> StarveilColors.chipB
         else -> Color.Transparent
     }
-    val textColor = if (selected) StarveilColors.onAccent else tone
+    val textColor = when {
+        selected -> StarveilColors.onAccent
+        unknown -> StarveilColors.ink2
+        else -> tone
+    }
     Box(
         modifier = modifier
             .width(width)
@@ -115,7 +125,7 @@ fun StarveilLatencyPill(
             }
             Text(
                 text = label,
-                style = StarveilType.label.copy(
+                style = StarveilType.rowSub.copy(
                     fontSize = fontSize,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,

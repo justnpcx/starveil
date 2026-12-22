@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.justnpcx.starveil.core.model.AppRoute
 import com.justnpcx.starveil.core.model.KillSwitchMode
 import com.justnpcx.starveil.core.model.NodeSelectionMode
+import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.core.model.RoutePreset
 import com.justnpcx.starveil.core.model.Scene
@@ -376,6 +377,11 @@ interface PreferencesRepository {
 
     suspend fun setPureBlack(enabled: Boolean) = Unit
 
+    /** The app-wide accent colour. Persisted; mist purple until changed. */
+    val themeColor: Flow<ThemeColor> get() = kotlinx.coroutines.flow.flowOf(ThemeColor.DEFAULT)
+
+    suspend fun setThemeColor(color: ThemeColor) = Unit
+
     /** Whether the picker may move the selected node. Persisted. */
     val nodeSelectionMode: Flow<NodeSelectionMode>
         get() = kotlinx.coroutines.flow.flowOf(NodeSelectionMode.AUTO)
@@ -641,6 +647,7 @@ class DataStorePreferencesRepository @Inject constructor(
         val RECENT_NODE_USES = stringSetPreferencesKey("recent_node_uses")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val PURE_BLACK = booleanPreferencesKey("pure_black")
+        val THEME_COLOR = stringPreferencesKey("theme_color")
         val NODE_SELECTION_MODE = stringPreferencesKey("node_selection_mode")
         val CLIPBOARD_OFFER_HASH = stringPreferencesKey("clipboard_offer_hash")
         val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")
@@ -682,6 +689,14 @@ class DataStorePreferencesRepository @Inject constructor(
 
     override suspend fun setPureBlack(enabled: Boolean) {
         dataStore.edit { it[Keys.PURE_BLACK] = enabled }
+    }
+
+    override val themeColor: Flow<ThemeColor> = dataStore.data
+        .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
+        .map { prefs -> ThemeColor.fromStorage(prefs[Keys.THEME_COLOR]) }
+
+    override suspend fun setThemeColor(color: ThemeColor) {
+        dataStore.edit { it[Keys.THEME_COLOR] = color.name }
     }
 
     override val nodeSelectionMode: Flow<NodeSelectionMode> = dataStore.data

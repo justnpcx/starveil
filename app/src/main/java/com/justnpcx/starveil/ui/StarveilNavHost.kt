@@ -6,13 +6,18 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -109,6 +115,68 @@ private const val HUB_ROUTE = "hub"
 
 /** About: reached from the hub's last row, and the only place the brand lives. */
 private const val ABOUT_ROUTE = "about"
+
+/**
+ * How long a tab switch keeps the outgoing entry composed while the incoming
+ * page composes. Once the incoming page announces itself the coordinator cuts
+ * to it, so this only has to outlast one cold composition on the slowest
+ * device; the hidden entry is disposed when the delay elapses.
+ */
+private const val TAB_EXIT_HOLD_MS = 1200
+
+/**
+ * The four dock tabs, by leaf route. Kept as one set so the transition
+ * decision and the same-frame draw cut agree on what a tab is.
+ */
+private val TAB_ROUTES = setOf(
+    "dashboard", "profiles", "rules", "hub",
+    "home", "nodes", "rules_tab",
+)
+
+/**
+ * Z13 §1.1: a tab switch is a single-frame cut.
+ *
+ * NavHost wraps its pages in an AnimatedContent, and every page is
+ * transparent over the shared background. If the outgoing page keeps drawing
+ * while the incoming one enters, the old page's ink shows through the new one
+ * (the recorded Home -> Rules switch had the old ring and node name row under
+ * the Rules skeleton); if it stops drawing when navigation happens, the body
+ * is empty for as long as the incoming page takes to compose.
+ *
+ * So the page decides which one is on screen. Each tab page takes a ticket
+ * when it enters composition; the newest page announces its route, and the
+ * shell's chrome follows the announcement (see [TabSwitchCoordinator]).
+ * Pixels follow the published route inside the draw block, so the outgoing
+ * page keeps drawing until the frame the incoming page is ready, and on that
+ * frame the old page draws nothing while the new page and the new title,
+ * dock selection and wash all appear together.
+ *
+ * Composition and state are kept alive, so returning to a tab still restores
+ * scroll and form state; only pixels are gated here.
+ */
+@Composable
+private fun TabPage(
+    route: String,
+    content: @Composable () -> Unit,
+) {
+    val coordinator = LocalTabSwitchCoordinator.current
+    val id = remember { coordinator.register() }
+    SideEffect {
+        if (coordinator.isNewest(id)) coordinator.announce(route)
+    }
+    Box(
+        modifier = Modifier.fillMaxSize().drawWithContent {
+            // Read in draw, not only in composition: the publish lands in the
+            // same frame the shell's chrome moves, and draw must see it then.
+            val visible = coordinator.visibleRoute
+            if (visible == null || visible == route) {
+                drawContent()
+            }
+        },
+    ) {
+        content()
+    }
+}
 
 @Composable
 fun StarveilNavHost(
@@ -215,21 +283,63 @@ fun StarveilNavHost(
         }
     }
 
-    // A short cross-fade rather than a slide: a full-screen slide is the one
-    // transition a Fire TV's fill rate cannot afford, and a tab change is a
-    // change of place, not a journey. With motion off it is a cut.
+    // Z13 §1.1: tab-to-tab switches are an instant cut (both sides are
+    // top-level tabs); secondary pushes and pops keep a short 150ms fade.
+    // With motion off everything is a cut.
+    //
+    // The set holds both spellings of a tab: the leaf route the page lives
+    // on ("dashboard", "profiles", "rules") and the graph route the dock
+    // actually navigates to ("home", "nodes", "rules_tab"). The outgoing
+    // entry of a tab switch is the graph, so a leaf-only set left every tab
+    // switch on the 150ms fade — the old page stayed on screen for the whole
+    // fade and the two pages overlapped.
     val animations = LocalAnimationsEnabled.current
+    // One state for every tab page: the route the shell is on right now.
+    // It lives above the NavHost so it is already up to date on the frame
+    // the switch happens, and the incoming page reads the new route in the
+    // same frame it is composed.
+    fun androidx.navigation.NavBackStackEntry?.isTab(): Boolean =
+        this?.destination?.route in TAB_ROUTES
+    fun enterFor(initial: androidx.navigation.NavBackStackEntry?, target: androidx.navigation.NavBackStackEntry?): EnterTransition =
+        if (!animations || (initial.isTab() && target.isTab())) {
+            EnterTransition.None
+        } else {
+            fadeIn(tween(150))
+        }
+    fun exitFor(initial: androidx.navigation.NavBackStackEntry?, target: androidx.navigation.NavBackStackEntry?): ExitTransition =
+        if (!animations) {
+            ExitTransition.None
+        } else if (initial.isTab() && target.isTab()) {
+            // Z13 §1.1: a tab switch is a cut, and the cut is done by the
+            // pages (TabPage gates pixels on the coordinator's published
+            // route). The outgoing entry has to stay composed — and fully
+            // opaque — until the incoming page has composed and announced
+            // itself; otherwise the body is empty for those frames. A delayed
+            // zero-length fade keeps the old entry at alpha 1 for long enough
+            // for the incoming page to be ready, and once the coordinator
+            // publishes the new route the old page draws nothing, so the fade
+            // never shows.
+            fadeOut(tween(durationMillis = 1, delayMillis = TAB_EXIT_HOLD_MS))
+        } else {
+            fadeOut(tween(150))
+        }
     NavHost(
         navController = navController,
         startDestination = "home",
         modifier = modifier,
-        enterTransition = { if (animations) fadeIn(tween(200)) else EnterTransition.None },
-        exitTransition = { if (animations) fadeOut(tween(150)) else ExitTransition.None },
-        popEnterTransition = { if (animations) fadeIn(tween(200)) else EnterTransition.None },
-        popExitTransition = { if (animations) fadeOut(tween(150)) else ExitTransition.None },
+        enterTransition = { enterFor(initialState, targetState) },
+        exitTransition = { exitFor(initialState, targetState) },
+        popEnterTransition = { enterFor(initialState, targetState) },
+        popExitTransition = { exitFor(initialState, targetState) },
+        // Z13 §1.1: the size change snaps. The default is a spring, and a
+        // spring keeps the outgoing page composed for its whole run — with the
+        // pages transparent over the shared background, the old page showed
+        // through the new one for two frames. A cut disposes it at once.
+        sizeTransform = { SizeTransform(clip = false) { _, _ -> snap() } },
     ) {
         navigation(startDestination = Destination.DASHBOARD.route, route = "home") {
         composable(Destination.DASHBOARD.route) {
+            TabPage(Destination.DASHBOARD.route) {
             DashboardScreen(
                 requestVpnConsent = requestVpnConsent,
                 onOpenNodes = {
@@ -251,11 +361,13 @@ fun StarveilNavHost(
                     FailureNotifications.post(context, text)
                 },
             )
+            }
         }
         }
 
         navigation(startDestination = Destination.PROFILES.route, route = "nodes") {
         composable(Destination.PROFILES.route) {
+            TabPage(Destination.PROFILES.route) {
             ProfilesScreen(
                 onTestNodes = onTestNodes,
                 onNewNode = { type -> navController.navigate(editorRouteFor(type)) },
@@ -266,6 +378,7 @@ fun StarveilNavHost(
                 scannedLinks = scannedLinks,
                 onScannedHandled = { scannedLinks = emptyList() },
             )
+            }
         }
         // A full-screen destination, outside the shell: no top bar, no drawer.
         composable(SCAN_ROUTE) {
@@ -281,11 +394,13 @@ fun StarveilNavHost(
 
         navigation(startDestination = Destination.RULES.route, route = "rules_tab") {
         composable(Destination.RULES.route) {
+            TabPage(Destination.RULES.route) {
             RulesScreen(
                 onOpenPerApp = { navController.navigate(PER_APP_ROUTE) },
                 onOpenRuleEditor = { id -> navController.navigate("editor/rule?id=$id") },
                 onOpenFlow = { navController.navigate(FLOW_ROUTE) },
             )
+            }
         }
         }
 
@@ -294,6 +409,7 @@ fun StarveilNavHost(
         }
 
         composable(HUB_ROUTE) {
+            TabPage(HUB_ROUTE) {
             HubScreen(
                 onOpenScenes = { navController.navigate("scenes_tab") },
                 onOpenLogs = { navController.navigate("logs_tab") },
@@ -302,6 +418,7 @@ fun StarveilNavHost(
                 onOpenSettings = { navController.navigate("settings_tab") },
                 onOpenAbout = { navController.navigate(ABOUT_ROUTE) },
             )
+            }
         }
         composable(ABOUT_ROUTE) {
             AboutScreen(onOpenPrivacy = { navController.navigate(PRIVACY_ROUTE) })

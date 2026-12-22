@@ -55,13 +55,13 @@ fun DiagnosticPreviewDialog(
             ) {
                 Text(
                     text = stringResource(R.string.diagnostics_preview_title),
-                    style = StarveilType.title,
+                    style = StarveilType.pageTitle,
                     color = StarveilColors.ink,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                 Text(
                     text = stringResource(R.string.diagnostics_preview_note),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
@@ -71,7 +71,7 @@ fun DiagnosticPreviewDialog(
                         .heightIn(max = 380.dp)
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    Text(text = text, style = StarveilType.log, color = StarveilColors.ink2)
+                    Text(text = text, style = StarveilType.mono, color = StarveilColors.ink2)
                 }
                 // Buttons sit 16dp under the body.
                 Spacer(modifier = Modifier.height(StarveilSpacing.lg))

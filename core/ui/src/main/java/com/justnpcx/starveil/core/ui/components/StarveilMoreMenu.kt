@@ -6,6 +6,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
 /**
@@ -31,6 +33,10 @@ fun StarveilMoreMenu(
             x = -(StarveilSpacing.menuWidth - StarveilSpacing.touchTarget),
             y = StarveilSpacing.none,
         ),
+        shape = StarveilShapes.menu,
+        containerColor = StarveilColors.card,
+        tonalElevation = StarveilSpacing.none,
+        shadowElevation = StarveilSpacing.none,
         content = content,
     )
 }

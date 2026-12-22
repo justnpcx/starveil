@@ -90,7 +90,7 @@ fun StarveilSkeletonRow(
     titleWidth: Float = 0.46f,
     subtitleWidth: Float = 0.72f,
 ) {
-    val line = StarveilColors.divider
+    val line = StarveilColors.line
     val block = StarveilColors.segBg
     val animations = LocalAnimationsEnabled.current
     val alpha = if (animations) {
@@ -137,7 +137,7 @@ fun StarveilSkeletonRow(
                 modifier = Modifier
                     .fillMaxWidth(titleWidth)
                     .height(13.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(StarveilSpacing.xs))
                     .background(block.copy(alpha = alpha)),
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -145,7 +145,7 @@ fun StarveilSkeletonRow(
                 modifier = Modifier
                     .fillMaxWidth(subtitleWidth)
                     .height(10.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(StarveilSpacing.xs))
                     .background(block.copy(alpha = alpha)),
             )
         }
@@ -154,7 +154,7 @@ fun StarveilSkeletonRow(
             modifier = Modifier
                 .width(34.dp)
                 .height(13.dp)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(RoundedCornerShape(StarveilSpacing.xs))
                 .background(block.copy(alpha = alpha)),
         )
     }

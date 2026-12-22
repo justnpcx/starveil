@@ -79,7 +79,7 @@ fun KeepAliveScreen() {
         ) {
             Text(
                 text = stringResource(R.string.keepalive_intro),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
             )
 
@@ -164,25 +164,25 @@ private fun KeepAliveRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
-                    style = StarveilType.headline,
+                    style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                     modifier = Modifier.weight(1f),
                 )
                 if (status != null) {
                     Text(
                         text = status,
-                        style = StarveilType.label,
+                        style = StarveilType.rowSub,
                         color = if (statusIsWarning) {
-                            StarveilColors.errText
+                            StarveilColors.err
                         } else {
-                            StarveilColors.accentText
+                            StarveilColors.accent
                         },
                     )
                 }
             }
             Text(
                 text = body,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(top = StarveilSpacing.xs),
             )

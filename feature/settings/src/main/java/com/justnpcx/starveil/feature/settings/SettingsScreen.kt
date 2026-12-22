@@ -9,7 +9,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -18,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -58,6 +58,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.model.KillSwitchMode
+import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.core.model.LocalApi
 import java.text.SimpleDateFormat
@@ -74,8 +75,10 @@ import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.theme.accentColor
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
@@ -188,7 +191,8 @@ fun SettingsScreen(
             stringResource(R.string.appearance_dark),
             stringResource(R.string.appearance_pure_black),
             stringResource(R.string.appearance_pure_black_desc),
-            "appearance", "theme", "dark", "light", "black", "oled",
+            stringResource(R.string.appearance_theme_color_title),
+            "appearance", "theme", "dark", "light", "black", "oled", "colour", "color", "主题色",
         ),
     )
     val showConnection = matches(
@@ -351,6 +355,26 @@ fun SettingsScreen(
                             )
                         },
                     )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+                    Text(
+                        text = stringResource(R.string.appearance_theme_color_title),
+                        style = StarveilType.footnote,
+                        color = StarveilColors.ink2,
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        ThemeColor.entries.forEach { color ->
+                            ThemeColorSwatch(
+                                color = color,
+                                selected = color == state.themeColor,
+                                dark = effectiveDark,
+                                onClick = { viewModel.setThemeColor(color) },
+                            )
+                        }
+                    }
                 }
                 StarveilDivider(startInset = StarveilSpacing.cardInset)
                 // One property of Night, not a fourth mode: the segmented
@@ -373,6 +397,7 @@ fun SettingsScreen(
             StarveilGroupHeader(stringResource(R.string.settings_group_general))
             SettingsCard {
                 StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
                     title = stringResource(R.string.settings_language_title),
                     value = languageValue,
                     onClick = onOpenLanguage,
@@ -415,7 +440,7 @@ fun SettingsScreen(
             ) {
                 Text(
                     text = stringResource(R.string.kill_switch_system_desc),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.xs))
@@ -484,6 +509,7 @@ fun SettingsScreen(
         StarveilGroupHeader(stringResource(R.string.settings_group_background))
         SettingsCard {
             StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
                 title = stringResource(R.string.keepalive_entry_title),
                 subtitle = stringResource(R.string.keepalive_entry_desc),
                 onClick = onOpenKeepAlive,
@@ -502,11 +528,13 @@ fun SettingsScreen(
             StarveilGroupHeader(stringResource(R.string.backup_title))
             SettingsCard {
                 StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
                     title = stringResource(R.string.backup_export),
                     onClick = { askingForExport = true },
                 )
                 StarveilDivider(startInset = StarveilSpacing.cardInset)
                 StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
                     title = stringResource(R.string.backup_restore),
                     onClick = { openBackup.launch(arrayOf("application/octet-stream", "*/*")) },
                 )
@@ -568,7 +596,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.settings_local_api_address, LocalApi.address),
-                            style = StarveilType.log,
+                            style = StarveilType.mono,
                             color = StarveilColors.ink2,
                         )
                         Spacer(modifier = Modifier.height(StarveilSpacing.xs))
@@ -581,7 +609,7 @@ fun SettingsScreen(
                             } else {
                                 "\u2022".repeat(8)
                             },
-                            style = StarveilType.log,
+                            style = StarveilType.mono,
                             color = StarveilColors.ink2,
                         )
                     }
@@ -645,6 +673,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
             SettingsCard {
                 StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
                     title = stringResource(R.string.settings_privacy_policy_title),
                     onClick = onOpenPrivacy,
                 )
@@ -683,6 +712,8 @@ fun SettingsScreen(
 
         backupMessage?.let { message ->
             AlertDialog(
+                containerColor = StarveilColors.card,
+                shape = StarveilShapes.dialog,
                 onDismissRequest = viewModel::clearBackupMessage,
                 title = { Text(stringResource(R.string.backup_result_title)) },
                 text = { Text(message.text()) },
@@ -696,6 +727,8 @@ fun SettingsScreen(
 
         if (confirmingTokenReset) {
             AlertDialog(
+                containerColor = StarveilColors.card,
+                shape = StarveilShapes.dialog,
                 onDismissRequest = { confirmingTokenReset = false },
                 title = { Text(stringResource(R.string.settings_local_api_reset_title)) },
                 text = { Text(stringResource(R.string.settings_local_api_reset_body)) },
@@ -734,13 +767,15 @@ private fun PassphraseDialog(
 ) {
     var value by remember { mutableStateOf("") }
     AlertDialog(
+        containerColor = StarveilColors.card,
+        shape = StarveilShapes.dialog,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column {
                 Text(
                     text = stringResource(R.string.backup_passphrase_hint),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                 )
                 StarveilTextField(
@@ -824,13 +859,13 @@ private fun ValueRow(title: String, value: String) {
     ) {
         Text(
             text = title,
-            style = StarveilType.headline,
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = value,
-            style = StarveilType.log,
+            style = StarveilType.mono,
             color = StarveilColors.ink2,
         )
     }
@@ -847,7 +882,7 @@ private fun RadioOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(
                 start = StarveilSpacing.cardInset,
@@ -882,12 +917,12 @@ private fun RadioOption(
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Column {
-            Text(text = label, style = StarveilType.headline, color = StarveilColors.ink)
+            Text(text = label, style = StarveilType.rowTitle, color = StarveilColors.ink)
             if (description != null) {
                 Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
                 Text(
                     text = description,
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                 )
             }
@@ -925,7 +960,7 @@ private fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -943,7 +978,7 @@ private fun SwitchRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = if (enabled) StarveilColors.ink else StarveilColors.ink2,
             )
         }
@@ -979,9 +1014,6 @@ private fun KillSwitchMode.descriptionRes(): Int = when (this) {
  * Where the project lives. Not secrets and not configuration — the same three
  * addresses anyone reading the About card could type in.
  */
-private const val PROJECT_REPO = com.justnpcx.starveil.core.data.update.UpdateChecker.REPO_URL
-private const val PROJECT_CHANGELOG = com.justnpcx.starveil.core.data.update.UpdateChecker.REPO_URL + "/blob/main/CHANGELOG.md"
-private const val PROJECT_ISSUES = com.justnpcx.starveil.core.data.update.UpdateChecker.REPO_URL + "/issues/new"
 
 /**
  * Hands a URL to whatever the system uses for links.
@@ -990,16 +1022,6 @@ private const val PROJECT_ISSUES = com.justnpcx.starveil.core.data.update.Update
  * silently unless it is caught — a link that does nothing is worse than a link
  * that says why.
  */
-private fun openUrl(context: Context, url: String) {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, R.string.settings_link_failed, Toast.LENGTH_SHORT).show()
-    }
-}
-
 private fun openSystemVpnSettings(context: Context) {
     val actions = listOf(
         Settings.ACTION_VPN_SETTINGS,
@@ -1033,9 +1055,9 @@ private fun CardHeader(title: String, description: String? = null) {
         ),
         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
     ) {
-        Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
+        Text(text = title, style = StarveilType.rowTitle, color = StarveilColors.ink)
         if (description != null) {
-            Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
+            Text(text = description, style = StarveilType.rowSub, color = StarveilColors.ink2)
         }
     }
 }
@@ -1050,4 +1072,53 @@ private fun CardHeader(title: String, description: String? = null) {
 internal fun settingsMatches(texts: List<String>, query: String): Boolean {
     val q = query.trim()
     return q.isBlank() || texts.any { it.contains(q, ignoreCase = true) }
+}
+
+
+@Composable
+private fun ThemeColorSwatch(
+    color: ThemeColor,
+    selected: Boolean,
+    dark: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(
+        when (color) {
+            ThemeColor.INK_BLUE -> R.string.theme_color_ink_blue
+            ThemeColor.MIST_PURPLE -> R.string.theme_color_mist_purple
+            ThemeColor.MOSS_GREEN -> R.string.theme_color_moss_green
+            ThemeColor.CLAY -> R.string.theme_color_clay
+            ThemeColor.GRAPHITE -> R.string.theme_color_graphite
+        },
+    )
+    Box(
+        modifier = Modifier
+            .size(StarveilSpacing.touchTarget)
+            .clip(CircleShape)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(StarveilSpacing.themeSwatchSize)
+                .clip(CircleShape)
+                .background(color.accentColor(dark))
+                .then(
+                    if (selected) {
+                        Modifier.border(
+                            width = StarveilSpacing.themeSwatchRing,
+                            color = StarveilColors.ink,
+                            shape = CircleShape,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+        )
+    }
 }

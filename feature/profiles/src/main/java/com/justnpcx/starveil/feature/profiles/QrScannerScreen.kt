@@ -70,6 +70,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.util.concurrent.Executors
@@ -223,7 +224,7 @@ fun QrScannerScreen(
                 .border(
                     width = 2.dp,
                     color = StarveilColors.accent.copy(alpha = frameAlpha),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = StarveilShapes.card,
                 ),
         )
 
@@ -254,7 +255,7 @@ fun QrScannerScreen(
                 if (!granted) {
                     Text(
                         text = stringResource(R.string.scan_permission),
-                        style = StarveilType.body,
+                        style = StarveilType.rowSub,
                         color = Color.White,
                     )
                     // A denied permission cannot be asked again from here:
@@ -273,21 +274,21 @@ fun QrScannerScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.scan_open_settings),
-                            color = StarveilColors.accentText,
+                            color = StarveilColors.accent,
                         )
                     }
                 }
                 if (galleryHint) {
                     Text(
                         text = stringResource(R.string.scan_gallery_empty),
-                        style = StarveilType.label,
+                        style = StarveilType.rowSub,
                         color = Color.White,
                     )
                 }
                 if (unrecognized) {
                     Text(
                         text = stringResource(R.string.scan_unrecognized),
-                        style = StarveilType.label,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.warn,
                     )
                 }
@@ -297,19 +298,19 @@ fun QrScannerScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(StarveilShapes.card)
                             .background(StarveilColors.card)
                             .padding(StarveilSpacing.md),
                         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                     ) {
                         Text(
                             text = stringResource(R.string.scan_subscription_confirm),
-                            style = StarveilType.body,
+                            style = StarveilType.rowSub,
                             color = StarveilColors.ink,
                         )
                         Text(
                             text = url,
-                            style = StarveilType.label,
+                            style = StarveilType.rowSub,
                             color = StarveilColors.ink2,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -376,7 +377,7 @@ fun QrScannerScreen(
 private fun CounterBadge(count: Int) {
     Text(
         text = stringResource(R.string.scan_count, count),
-        style = StarveilType.label,
+        style = StarveilType.rowSub,
         color = Color.White,
         modifier = Modifier
             .clip(CircleShape)

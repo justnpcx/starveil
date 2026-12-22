@@ -55,7 +55,7 @@ fun ChainProxySheet(
         Column(modifier = Modifier.navigationBarsPadding()) {
             Text(
                 text = stringResource(R.string.core_chain_title),
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
@@ -65,7 +65,7 @@ fun ChainProxySheet(
             )
             Text(
                 text = stringResource(R.string.core_chain_exit, exit.name),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -101,7 +101,7 @@ fun ChainProxySheet(
             if (candidates.isEmpty()) {
                 Text(
                     text = stringResource(R.string.core_chain_no_candidates),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     modifier = Modifier.padding(
                         start = StarveilSpacing.pageMargin,
@@ -167,7 +167,7 @@ private fun ChainRow(
     onClick: () -> Unit,
 ) {
     val tint = when {
-        destructive -> StarveilColors.errText
+        destructive -> StarveilColors.err
         enabled -> StarveilColors.accent
         else -> StarveilColors.ink2
     }
@@ -193,7 +193,7 @@ private fun ChainRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = StarveilType.body,
+                    style = StarveilType.rowSub,
                     color = if (enabled) StarveilColors.ink else StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -201,7 +201,7 @@ private fun ChainRow(
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        style = StarveilType.label,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

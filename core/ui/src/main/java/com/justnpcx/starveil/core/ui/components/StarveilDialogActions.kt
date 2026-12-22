@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
 /**
@@ -25,7 +26,7 @@ fun StarveilDialogActions(
     modifier: Modifier = Modifier,
     confirmEnabled: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(15.dp)
+    val shape = StarveilShapes.menu
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),

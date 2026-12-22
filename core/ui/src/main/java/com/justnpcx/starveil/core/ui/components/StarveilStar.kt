@@ -5,21 +5,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.justnpcx.starveil.core.ui.theme.StarveilBrand
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 
 /**
  * The four-point star: the brand's one shape.
  *
- * Filled it carries the 135-degree brand gradient; hollow it is a 1.5dp outline
- * in [hollow]. The silhouette is the same in both modes and at every size, so
- * the 13dp list mark, the 30dp ring mark and the launcher icon are recognisably
+ * Filled it is a neutral ink mark (Z13 amendment 6: the brand gradient lives
+ * only on the app icon and the About mark); hollow it is a 1.5dp outline in
+ * [hollow]. The silhouette is the same in both modes and at every size, so the
+ * 13dp list mark, the 30dp ring mark and the launcher icon are recognisably
  * one thing.
  *
  * [hollow] defaults to the neutral outline grey, and the connection ring passes
@@ -35,6 +34,7 @@ fun StarveilStar(
     hollow: Color = StarveilColors.chipB,
 ) {
     val off = hollow
+    val fill = StarveilColors.ink
     Canvas(modifier = modifier.size(size)) {
         val r = this.size.minDimension / 2f
         val c = Offset(this.size.width / 2f, this.size.height / 2f)
@@ -49,11 +49,7 @@ fun StarveilStar(
         if (filled) {
             drawPath(
                 path = path,
-                brush = Brush.linearGradient(
-                    colors = StarveilBrand.colors,
-                    start = Offset(0f, 0f),
-                    end = Offset(this.size.width, this.size.height),
-                ),
+                color = fill,
             )
         } else {
             drawPath(

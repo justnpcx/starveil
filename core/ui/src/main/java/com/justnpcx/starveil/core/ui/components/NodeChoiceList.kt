@@ -92,7 +92,7 @@ fun NodeChoiceList(
         if (searching && matches.isEmpty() && header == null) {
             Text(
                 text = emptyText,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(vertical = StarveilSpacing.sm),
             )
@@ -115,7 +115,7 @@ fun NodeChoiceList(
                     item(key = "empty") {
                         Text(
                             text = emptyText,
-                            style = StarveilType.label,
+                            style = StarveilType.rowSub,
                             color = StarveilColors.ink2,
                             modifier = Modifier.padding(vertical = StarveilSpacing.sm),
                         )
@@ -176,7 +176,7 @@ private fun SectionLabel(title: String?, count: Int) {
         } else {
             Row(modifier = Modifier.weight(1f)) {}
         }
-        Text(text = count.toString(), style = StarveilType.techSmall, color = StarveilColors.ink2)
+        Text(text = count.toString(), style = StarveilType.tech, color = StarveilColors.ink2)
     }
 }
 

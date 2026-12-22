@@ -18,6 +18,12 @@
     <string name="appearance_system">跟随系统</string>
     <string name="appearance_light">白天</string>
     <string name="appearance_dark">黑夜</string>
+    <string name="appearance_theme_color_title">主题色</string>
+    <string name="theme_color_ink_blue">墨蓝</string>
+    <string name="theme_color_mist_purple">雾紫</string>
+    <string name="theme_color_moss_green">苔绿</string>
+    <string name="theme_color_clay">陶土</string>
+    <string name="theme_color_graphite">石墨</string>
 
 
 

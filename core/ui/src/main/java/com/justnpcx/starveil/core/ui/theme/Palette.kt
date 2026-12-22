@@ -2,58 +2,64 @@ package com.justnpcx.starveil.core.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import com.justnpcx.starveil.core.model.ThemeColor
 
 /**
- * A semantic pair for one hub row: the icon's bed and the glyph on it.
+ * A semantic pair for one destination: the icon's bed and the glyph on it.
  *
- * Not brand gradient, and not a status colour: these four are a wayfinding
- * code, one hue per destination, and they exist in both modes.
+ * Z13 §3.3 retires the four hub colours; every bed is the neutral sunken well
+ * with an ink2 glyph. The pair type stays so a caller can still name a bed and
+ * an ink without reaching for raw colours.
  */
 @Immutable
 data class HubTone(val bg: Color, val ink: Color)
 
 /**
- * The palette: two modes, one set of role names.
+ * The palette: three modes, one set of role names (Z13 §8.1/§8.2).
  *
- * The task book's token table is the only source of these values. A screen asks
- * for a role (`ink`, `card`, `selBg`) and never for a hex; the mode is decided
- * once, above the whole app.
- *
- * The old glass-era names are kept as aliases at the bottom of this file. They
- * are not a second palette: each one resolves to one of the roles above, so the
- * screens that still spell `surfaceGlass` cannot drift away from `card`.
+ * Light is Apple cool grey (bg #F2F2F7, card #FFFFFF, ink #1C1C1E), dark is
+ * #121214 / #1C1C1E, pure black is #000000 / #0B0B0D. The functional accent is
+ * supplied by the chosen [ThemeColor] preset; surfaces, switches, semantic
+ * colours and greys never follow it.
  */
 @Immutable
 data class StarveilPalette(
     /** True for the dark table. */
     val dark: Boolean,
-    /** True for the OLED pure-black table (a copy of the dark table). */
+    /** True for the OLED pure-black table. */
     val pureBlack: Boolean,
     /** The page. */
     val bg: Color,
     /** A card, a dialog, a menu, a sheet. Opaque by design. */
     val card: Color,
-    /**
-     * A block inside a card: the tinted well a gauge or a stat sits in.
-     *
-     * One step away from [card] in the direction the mode reads as "raised" —
-     * lighter in the day, warmer-dark at night. It exists so a card can hold a
-     * smaller object without drawing a second edge.
-     */
+    /** A raised surface: the info sheet's base and floating controls. */
     val raised: Color,
-    /** A well inside a card: the quiet recess a chart or an input sits in. */
+    /** A well inside a card: the quiet recess a chart, icon bed or input sits in. */
     val sunken: Color,
     /** Primary text. */
     val ink: Color,
     /** Secondary text, icons, labels. */
     val ink2: Color,
-    /** A rule between rows. */
+    /** Tertiary ink: large text and icons only, never body copy. */
+    val ink3: Color,
+    /** A hairline rule between rows. */
     val line: Color,
     /** The outline of an unselected chip. */
     val chipB: Color,
-    /** The functional accent, safe as text. */
+    /** The functional accent, from the selected theme preset. */
     val accent: Color,
-    /** The fill behind a selected pill/segment. */
+    /**
+     * The solid accent fill: a chip, a selected pill, a filled radio dot.
+     *
+     * The light mode uses the theme colour itself; the dark and pure-black
+     * modes use the same hue's deep value, so the ink that sits on it (see
+     * [onAccent]) keeps at least 4.5:1. The bright variant stays the text
+     * and mark colour ([accent]).
+     */
+    val accentSolid: Color,
+    /** The ink that sits on a solid [accent] fill. */
+    val onAccent: Color,
+    /** The fill behind a selected row/pill: theme accent at a fixed 10%. */
     val selBg: Color,
     /** The text on [selBg]. */
     val selInk: Color,
@@ -65,61 +71,33 @@ data class StarveilPalette(
     val ok: Color,
     /** Attention. */
     val warn: Color,
-    /**
-     * Standby: the ring's colour while nothing is connected.
-     *
-     * A state colour, so it never follows the accent preset — the same rule as
-     * [ok], [err] and [warn]. Amber rather than grey because a grey ring reads
-     * as switched off or unavailable, and this is the control's resting state,
-     * ready for a tap. Deliberately not [warn]: warning is a fault, and its
-     * hue is a different, darker amber in the day and a peach at night.
-     *
-     * The day value is one step deeper than the amber it was drawn with at
-     * first (#D97706), because that one measured 2.79:1 against the page — a
-     * ring is a graphic, and the bar is 3:1. At #C46A04 it is 3.40:1 on the
-     * page and 3.88:1 on a card, and the night value was never close to the
-     * line.
-     */
-    val standby: Color,
-    /** The standby power glyph: a light star-blue stroke. */
-    val ringPower: Color,
     /** The core's 1dp neutral border in this mode. */
     val ringBorder: Color,
     /** The core face material gradient, top to bottom. */
     val ringFaceTop: Color,
     val ringFaceMid: Color,
     val ringFaceBottom: Color,
-    /** The core face's centre brand tint and bottom pink glow. */
-    val ringBrandTint: Color,
-    val ringPinkGlow: Color,
+    /** The core face's centre theme tint and bottom theme glow (single accent). */
+    val ringFaceTint: Color,
+    val ringFaceGlow: Color,
     /** Exit-tile status dot colours: connecting yellow, connected green. */
     val exitDotConnecting: Color,
     val exitDotConnected: Color,
-    /** A brand mark's bed: the pale accent a link icon sits on. */
-    val accentSoft: Color,
-    /** A switch, off: the trough. */
-    val swOff: Color,
-    /** A switch, off: the outline and the thumb. */
-    val swOut: Color,
-    /** A switch, on: the thumb. */
-    val swOnTh: Color,
-    /** A switch, on: the check inside the thumb. */
-    val swChk: Color,
-    /** The hub's four entry tones, one per destination. */
-    val hubScenes: HubTone,
-    val hubLogs: HubTone,
-    val hubDiagnostics: HubTone,
-    val hubSettings: HubTone,
-    /** The hub's about row: a bed for the star glyph. */
-    val hubAboutBed: Color,
     /**
-     * The hub's about row: the star's ink.
+     * A pale accent bed: a pressed or hovered row, a brand mark's plate.
      *
-     * The purple family, paired with [hubAboutBed] the same way the other hub
-     * rows pair their tone: the mark is a destination icon here, not a brand
-     * tile, so it follows the list's grammar instead of re-tinting the logo.
+     * The same 10% of the theme accent as [selBg]; the two names stay apart
+     * because they answer different questions (selected? or pressed?).
      */
-    val hubAboutInk: Color,
+    val accentSoft: Color,
+    /** A switch, off: the trough (transparent — the off switch is an outline). */
+    val swOff: Color,
+    /** A switch, off: the outline and the hollow thumb's ring. */
+    val swOut: Color,
+    /** A switch, on: the soft-ink track. */
+    val swOnTrack: Color,
+    /** A switch, on: the thumb — white in light, ink in dark/pure black. */
+    val swOnTh: Color,
     /** Page bloom: pink, blue, purple. Static, never animated. */
     val washPink: Color,
     val washBlue: Color,
@@ -136,167 +114,150 @@ data class StarveilPalette(
     /** The three blooms, in paint order. */
     val washes: List<Color> get() = listOf(washPink, washBlue, washPurple)
 
-    // ---- Legacy role names, each mapped to exactly one token above ----------
-
-    /** @deprecated The card is opaque now; use [card]. */
-    val surfaceGlass: Color get() = card
-
-    /** @deprecated Inputs and wells use the segment trough; use [segBg]. */
-    val surfaceThin: Color get() = segBg
-
-    /** @deprecated Floating surfaces are cards; use [card]. */
-    val surfaceSolid: Color get() = card
-
-    /** @deprecated A card's edge is the line token; use [line]. */
-    val glassBorder: Color get() = line
-
-    /** @deprecated Use [line]. */
-    val hairline: Color get() = line
-
-    /** @deprecated Use [line]. */
-    val divider: Color get() = line
-
-    /** @deprecated Accent text is the accent; use [accent]. */
-    val accentText: Color get() = accent
-
-    /** @deprecated Failure text is the failure colour; use [err]. */
-    val errText: Color get() = err
-
-    /** A selected row's wash, now the selected fill. */
-    val accentWash: Color get() = selBg
-
-    /** The page is flat; kept so old call sites still compile. */
-    val bgTop: Color get() = bg
-    val bgMid: Color get() = bg
-    val bgBottom: Color get() = bg
 }
 
 /**
  * The only colour a shadow or a scrim may use.
  *
- * Pure black under a warm porcelain page reads as a hole rather than as depth:
- * the shadow has to be the page's own hue, darker. One constant, so no call site
- * can quietly reintroduce #000000.
+ * A cool neutral under the Apple-grey page, darker than the page itself. One
+ * constant, so no call site can quietly reintroduce #000000.
  */
-val WarmShadow = Color(0xFF201D19)
+val CoolShadow = Color(0xFF1C1C1E)
 
-/** The light table: warm porcelain rather than cool grey, so a white card reads as paper. */
+/** Light table: Apple cool grey (§8.1). */
 val LightPalette = StarveilPalette(
     dark = false,
     pureBlack = false,
-    bg = Color(0xFFF4F1EC),
-    card = Color(0xFFFFFDFA),
-    raised = Color(0xFFFBF8F3),
-    sunken = Color(0xFFEFEAE2),
-    ink = Color(0xFF1F1F1F),
-    ink2 = Color(0xFF444746),
-    line = Color(0xFFD8D2C8),
-    chipB = Color(0xFFB8B2A8),
-    accent = Color(0xFF0B57D0),
-    selBg = Color(0xFFDCE7FB),
-    selInk = Color(0xFF0B57D0),
-    segBg = Color(0xFFECE7E0),
-    err = Color(0xFFB3261E),
-    ok = Color(0xFF137333),
-    warn = Color(0xFFAC4D00),
-    standby = Color(0xFFC46A04),
-    ringPower = Color(0xFF5B84D7),
-    ringBorder = Color(0x8CBEAA96),
-    ringFaceTop = Color(0xFFFFFEFA),
-    ringFaceMid = Color(0xFFFDF8F1),
-    ringFaceBottom = Color(0xFFF0E6D8),
-    ringBrandTint = Color(0x144A63E0),
-    ringPinkGlow = Color(0x1AC04FA8),
-    exitDotConnecting = Color(0xFFE0A63C),
-    exitDotConnected = Color(0xFF1E9E6A),
-    accentSoft = Color(0xFFE9F0FE),
-    swOff = Color(0xFFE9E5DE),
-    swOut = Color(0xFF74716B),
+    bg = Color(0xFFF2F2F7),
+    card = Color(0xFFFFFFFF),
+    raised = Color(0xFFFFFFFF),
+    sunken = Color(0xFFE9E9EE),
+    ink = Color(0xFF1C1C1E),
+    ink2 = Color(0xFF636366),
+    ink3 = Color(0xFF8E8E93),
+    line = Color(0xFFD1D1D6),
+    chipB = Color(0xFFC7C7CC),
+    accent = Color(0xFF6B5B95),
+    accentSolid = Color(0xFF6B5B95),
+    onAccent = Color(0xFFFFFFFF),
+    selBg = Color(0xFFF0EFF4),
+    selInk = Color(0xFF6B5B95),
+    segBg = Color(0xFFE9E9EE),
+    err = Color(0xFFAD423A),
+    ok = Color(0xFF367255),
+    warn = Color(0xFF875F25),
+    ringBorder = Color(0x1F1C1C1E),
+    ringFaceTop = Color(0xFFFFFFFF),
+    ringFaceMid = Color(0xFFF7F7FA),
+    ringFaceBottom = Color(0xFFE8E8ED),
+    ringFaceTint = Color(0x0F6B5B95),
+    ringFaceGlow = Color(0x0F6B5B95),
+    exitDotConnecting = Color(0xFFC99A4A),
+    exitDotConnected = Color(0xFF4F8F6E),
+    accentSoft = Color(0xFFF0EFF4),
+    swOff = Color(0x00000000),
+    swOut = Color(0xFF636366),
+    swOnTrack = Color(0xFF39393A),
     swOnTh = Color(0xFFFFFFFF),
-    swChk = Color(0xFF0B57D0),
-    hubScenes = HubTone(bg = Color(0xFFF0EBFA), ink = Color(0xFF6C4BD8)),
-    hubLogs = HubTone(bg = Color(0xFFE9F0FE), ink = Color(0xFF0B57D0)),
-    hubDiagnostics = HubTone(bg = Color(0xFFE4F3EC), ink = Color(0xFF137333)),
-    hubSettings = HubTone(bg = Color(0xFFFDEEE2), ink = Color(0xFFD96C00)),
-    hubAboutBed = Color(0xFFF1EFFD),
-    hubAboutInk = Color(0xFF6C4BD8),
-    washPink = Color(0x16E85D9E),
-    washBlue = Color(0x124285F4),
-    washPurple = Color(0x107C6CF0),
-    shadowTint = WarmShadow,
+    washPink = Color(0x0DE85D9E),
+    washBlue = Color(0x0A4285F4),
+    washPurple = Color(0x097C6CF0),
+    shadowTint = CoolShadow,
 )
 
-/** The dark table. Not pure black: the page is #121211, the card #1D1C1A. */
+/** Dark table (§8.2): page #121214, card #1C1C1E, raised #2C2C2E. */
 val DarkPalette = StarveilPalette(
     dark = true,
     pureBlack = false,
-    bg = Color(0xFF121211),
-    card = Color(0xFF1D1C1A),
-    raised = Color(0xFF232220),
-    sunken = Color(0xFF2A2825),
-    ink = Color(0xFFE6E3DE),
-    ink2 = Color(0xFFC7C3BC),
-    line = Color(0xFF3B3833),
-    chipB = Color(0xFF6B665E),
-    accent = Color(0xFFA8C7FA),
-    selBg = Color(0xFF14324F),
-    selInk = Color(0xFFC2E7FF),
-    segBg = Color(0xFF262421),
-    err = Color(0xFFF2B8B5),
-    ok = Color(0xFF81C995),
-    // Measured 10.92:1 on bg / 9.71:1 on card, so the candidate stands.
-    warn = Color(0xFFFFB59E),
-    standby = Color(0xFFF2B544),
-    ringPower = Color(0xFF8AB4F8),
-    ringBorder = Color(0x24FFF0DC),
-    ringFaceTop = Color(0xFF3A342E),
-    ringFaceMid = Color(0xFF2B2621),
-    ringFaceBottom = Color(0xFF1F1B17),
-    ringBrandTint = Color(0x1A4A63E0),
-    ringPinkGlow = Color(0x1AC04FA8),
-    exitDotConnecting = Color(0xFFE0A63C),
-    exitDotConnected = Color(0xFF1E9E6A),
-    accentSoft = Color(0xFF262E3A),
-    swOff = Color(0xFF35322E),
-    swOut = Color(0xFF8E8A83),
-    swOnTh = Color(0xFF0B57D0),
-    swChk = Color(0xFFD3E3FD),
-    hubScenes = HubTone(bg = Color(0xFF2C2440), ink = Color(0xFFB79CFF)),
-    hubLogs = HubTone(bg = Color(0xFF22344D), ink = Color(0xFF8AB4F8)),
-    hubDiagnostics = HubTone(bg = Color(0xFF1E3328), ink = Color(0xFF81C995)),
-    hubSettings = HubTone(bg = Color(0xFF3A2A1A), ink = Color(0xFFF0A35E)),
-    hubAboutBed = Color(0xFF2A2440),
-    hubAboutInk = Color(0xFFB79CFF),
-    washPink = Color(0x18E85D9E),
-    washBlue = Color(0x184285F4),
-    washPurple = Color(0x1C7C6CF0),
-    shadowTint = WarmShadow,
+    bg = Color(0xFF121214),
+    card = Color(0xFF1C1C1E),
+    raised = Color(0xFF2C2C2E),
+    sunken = Color(0xFF262628),
+    ink = Color(0xFFF2F2F7),
+    ink2 = Color(0xFFAEAEB2),
+    ink3 = Color(0xFF8E8E93),
+    line = Color(0x1AFFFFFF),
+    chipB = Color(0xFF48484A),
+    accent = Color(0xFFB3A6D9),
+    accentSolid = Color(0xFF6B5B95),
+    onAccent = Color(0xFFF2F2F7),
+    selBg = Color(0xFF2B2A31),
+    selInk = Color(0xFFB3A6D9),
+    segBg = Color(0xFF2C2C2E),
+    err = Color(0xFFE5A09A),
+    ok = Color(0xFF9AC7AB),
+    warn = Color(0xFFD9B07A),
+    ringBorder = Color(0x24FFFFFF),
+    ringFaceTop = Color(0xFF2C2C2E),
+    ringFaceMid = Color(0xFF232325),
+    ringFaceBottom = Color(0xFF1A1A1C),
+    ringFaceTint = Color(0x14B3A6D9),
+    ringFaceGlow = Color(0x14B3A6D9),
+    exitDotConnecting = Color(0xFFC99A4A),
+    exitDotConnected = Color(0xFF4F8F6E),
+    accentSoft = Color(0xFF2B2A31),
+    swOff = Color(0x00000000),
+    swOut = Color(0xFFAEAEB2),
+    swOnTrack = Color(0xFF5A5A5E),
+    swOnTh = Color(0xFFF2F2F7),
+    washPink = Color(0x12E85D9E),
+    washBlue = Color(0x104285F4),
+    washPurple = Color(0x127C6CF0),
+    shadowTint = CoolShadow,
 )
 
-/**
- * Pure black, for an OLED panel.
- *
- * The same dark table with the page at #000000 and every raised surface a step
- * above it. Only the surfaces that must be distinguishable from the page
- * change: ink, accents and state colours stay exactly as they are, because
- * "pure black" is about the panel's off pixels, not about a second palette.
- * A card at #0B0B0B still reads as paper on black without turning the whole
- * app into a set of grey boxes.
- */
+/** Pure black, for an OLED panel (§8.2). */
 val PureBlackPalette = DarkPalette.copy(
     pureBlack = true,
     bg = Color(0xFF000000),
-    card = Color(0xFF0B0B0B),
-    raised = Color(0xFF141414),
-    sunken = Color(0xFF1C1C1C),
-    line = Color(0xFF2A2A2A),
-    segBg = Color(0xFF171717),
-    swOff = Color(0xFF242424),
+    card = Color(0xFF0B0B0D),
+    raised = Color(0xFF1C1C1E),
+    sunken = Color(0xFF161618),
+    line = Color(0x1FFFFFFF),
+    segBg = Color(0xFF1C1C1E),
     ringBorder = Color(0x29FFFFFF),
     ringFaceTop = Color(0xFF232326),
     ringFaceMid = Color(0xFF141416),
     ringFaceBottom = Color(0xFF070708),
 )
+
+/** Blend [over] onto [under] at [alpha]; returns an opaque colour. */
+internal fun blendColors(over: Color, under: Color, alpha: Float): Color = Color(
+    red = over.red * alpha + under.red * (1f - alpha),
+    green = over.green * alpha + under.green * (1f - alpha),
+    blue = over.blue * alpha + under.blue * (1f - alpha),
+    alpha = 1f,
+)
+
+/** The five accent pairs, light and dark (§8.3). */
+fun ThemeColor.accentColor(dark: Boolean): Color = when (this) {
+    ThemeColor.INK_BLUE -> if (dark) Color(0xFF8FA3D9) else Color(0xFF4A5A8A)
+    ThemeColor.MIST_PURPLE -> if (dark) Color(0xFFB3A6D9) else Color(0xFF6B5B95)
+    ThemeColor.MOSS_GREEN -> if (dark) Color(0xFF9DB8A6) else Color(0xFF5A7263)
+    ThemeColor.CLAY -> if (dark) Color(0xFFD9A08F) else Color(0xFF9A5B4F)
+    ThemeColor.GRAPHITE -> if (dark) Color(0xFFAEAEB2) else Color(0xFF3A3A3C)
+}
+
+/** Applies one theme preset to the mode table: only the accent roles move. */
+fun StarveilPalette.withTheme(theme: ThemeColor): StarveilPalette {
+    val accent = theme.accentColor(dark)
+    // The solid fill is always the deep value of the theme hue: the ink that
+    // sits on it is white in the day and ink at night, and both clear 4.5:1.
+    val solid = theme.accentColor(dark = false)
+    val selected = blendColors(accent, card, 0.10f)
+    val ringTint = accent.copy(alpha = if (dark) 0.08f else 0.06f)
+    return copy(
+        accent = accent,
+        accentSolid = solid,
+        onAccent = if (dark) ink else Color.White,
+        selBg = selected,
+        selInk = accent,
+        accentSoft = blendColors(accent, card, 0.10f),
+        ringFaceTint = ringTint,
+        ringFaceGlow = ringTint,
+        swOnTh = if (dark) ink else Color.White,
+    )
+}
 
 /** The default palette. The theme always provides one explicitly. */
 val GlassPalette = LightPalette

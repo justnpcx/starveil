@@ -70,7 +70,7 @@ fun PerAppScreen(
         ) {
             Text(
                 text = stringResource(R.string.per_app_explainer),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
@@ -98,7 +98,7 @@ fun PerAppScreen(
 
                 state.visible.isEmpty() -> Text(
                     text = stringResource(R.string.per_app_empty),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     modifier = Modifier.padding(StarveilSpacing.pageMargin),
                 )
@@ -194,7 +194,7 @@ private fun AppRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .clickable(onClick = onEdit, role = Role.Button)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
@@ -202,7 +202,7 @@ private fun AppRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = app.label,
-                style = StarveilType.body,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -210,7 +210,7 @@ private fun AppRow(
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
             Text(
                 text = app.packageName,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -218,7 +218,7 @@ private fun AppRow(
         }
         Text(
             text = target,
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.accent,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -259,7 +259,7 @@ private fun TargetDialog(
         ) {
             Text(
                 text = title,
-                style = StarveilType.title,
+                style = StarveilType.pageTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
@@ -322,7 +322,7 @@ private fun TargetOption(
         )
         Text(
             text = label,
-            style = StarveilType.body,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

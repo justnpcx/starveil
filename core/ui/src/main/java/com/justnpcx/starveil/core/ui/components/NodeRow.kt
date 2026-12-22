@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -18,13 +20,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.ProfileType
@@ -40,10 +44,12 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
  *
  * Two text rows on the left: flag (24dp) + name with a middle ellipsis that
  * keeps the tail; then the protocol as an 11.5sp grey label with a small
- * family-colour dot, left-aligned with the name. The right cluster (star 40,
- * reading pill 56, overflow 40) is one group, right-aligned and vertically
- * centred across both rows. The row is 72dp tall and a selected row wears the
- * page's selection wash plus the pill's solid accent fill.
+ * neutral dot, left-aligned with the name. The right cluster (star 34,
+ * reading pill 56, overflow 34 = 124dp) is one group, right-aligned and
+ * vertically centred across both rows. The star and overflow carry 48dp touch
+ * targets that extend inward over the pill's edges (never overlapping each
+ * other), while the visual geometry stays 124dp wide. The row is 72dp tall and
+ * a selected row wears selBg plus the pill's solid theme fill.
  */
 @Composable
 fun StarveilNodeRow(
@@ -68,7 +74,7 @@ fun StarveilNodeRow(
         onClick = onClick,
         block = true,
         tone = if (selected || highlighted) CardTone.HIGHLIGHT else CardTone.BASE,
-        border = StarveilColors.glassBorder,
+        border = StarveilColors.line,
         borderWidth = StarveilSpacing.hairline,
     ) {
         Row(
@@ -114,18 +120,17 @@ fun StarveilNodeRow(
                     Spacer(modifier = Modifier.width(StarveilSpacing.xs))
                     Text(
                         text = nodeProtocolShortName(profile.type),
-                        style = StarveilType.label.copy(
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
-                            fontWeight = FontWeight.Normal,
-                        ),
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         softWrap = false,
                     )
                 }
             }
+            // Z13 §7.2: one fixed 124dp cluster flush right — star, 56dp pill
+            // and overflow — so the three columns line up on every row.
             Row(
+                modifier = Modifier.width(StarveilSpacing.nodeRowTrailingWidth),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
             ) {
@@ -139,12 +144,17 @@ fun StarveilNodeRow(
                                 R.string.core_node_favorite_add
                             },
                         ),
-                        tint = if (favorite) StarveilColors.hubSettings.ink else StarveilColors.ink2,
+                        tint = if (favorite) StarveilColors.accent else StarveilColors.ink2,
                         onClick = onFavorite,
+                        size = StarveilSpacing.nodeRowStarWidth,
+                        touchAlign = Alignment.Start,
                     )
                 }
                 if (trailing != null) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.width(StarveilSpacing.nodePillWidth),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         trailing()
                     }
                 }
@@ -154,6 +164,8 @@ fun StarveilNodeRow(
                         contentDescription = stringResource(R.string.core_node_actions),
                         tint = StarveilColors.ink2,
                         onClick = onMenu,
+                        size = StarveilSpacing.nodeRowMenuWidth,
+                        touchAlign = Alignment.End,
                     )
                 }
             }
@@ -165,38 +177,40 @@ fun StarveilNodeRow(
 private fun NodeRowAction(
     icon: ImageVector,
     contentDescription: String,
-    tint: androidx.compose.ui.graphics.Color,
+    tint: Color,
     onClick: () -> Unit,
+    size: Dp = StarveilSpacing.nodeRowActionSize,
+    /**
+     * Which side the 48dp touch target extends into: star extends right
+     * (Alignment.Start), overflow extends left (Alignment.End), both over the
+     * neighbouring pill's edges. The two 48dp boxes never overlap (0..48 and
+     * 76..124 of the 124dp cluster), so the boundary is deterministic.
+     */
+    touchAlign: Alignment.Horizontal = Alignment.Start,
 ) {
-    Box(
-        modifier = Modifier
-            .size(StarveilSpacing.nodeRowActionSize)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
+    val shift = (StarveilSpacing.touchTarget - size) / 2
+    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
         Icon(
             imageVector = icon,
-            contentDescription = contentDescription,
+            contentDescription = null,
             tint = tint,
             modifier = Modifier.size(16.dp),
+        )
+        Box(
+            modifier = Modifier
+                .requiredSize(StarveilSpacing.touchTarget)
+                .offset(x = if (touchAlign == Alignment.Start) shift else -shift)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { this.contentDescription = contentDescription },
         )
     }
 }
 
-/** A protocol's family colour, shared by the row's dot and its avatar. */
+/** Protocol dots are neutral; the family is already named in the subline. */
 @Composable
-fun nodeProtocolTone(type: ProfileType): HubTone = when (type) {
-    // TLS-shaped proxies.
-    ProfileType.VLESS, ProfileType.VMESS, ProfileType.TROJAN -> StarveilColors.hubLogs
-    // The legacy stream-cipher family.
-    ProfileType.SHADOWSOCKS -> StarveilColors.hubScenes
-    // QUIC / UDP transports.
-    ProfileType.HYSTERIA2, ProfileType.TUIC -> StarveilColors.hubDiagnostics
-    // Everything else that is still a tunnel.
-    ProfileType.WIREGUARD -> StarveilColors.hubSettings
-    ProfileType.OTHER -> HubTone(bg = StarveilColors.segBg, ink = StarveilColors.ink2)
-}
+fun nodeProtocolTone(type: ProfileType): HubTone =
+    HubTone(bg = StarveilColors.sunken, ink = StarveilColors.ink2)
 
 /** The protocol's short label for a node row. */
 fun nodeProtocolShortName(type: ProfileType): String = when (type) {

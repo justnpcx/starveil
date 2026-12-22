@@ -128,7 +128,7 @@ private fun LanguageRow(label: String, selected: Boolean, onSelect: () -> Unit) 
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Text(
             text = label,
-            style = StarveilType.body,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )

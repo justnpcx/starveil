@@ -30,6 +30,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
@@ -66,7 +67,7 @@ fun RuleHitsScreen(
             if (state.hits.isEmpty()) {
                 Text(
                     text = stringResource(R.string.diagnostics_hits_top_empty),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     modifier = Modifier.padding(StarveilSpacing.cardInset),
                 )
@@ -88,7 +89,7 @@ fun RuleHitsScreen(
                 if (state.zeroHit.isEmpty()) {
                     Text(
                         text = stringResource(R.string.diagnostics_hits_zero_empty),
-                        style = StarveilType.label,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink2,
                         modifier = Modifier.padding(
                             start = StarveilSpacing.cardInset,
@@ -122,7 +123,7 @@ fun RuleHitsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.rowHeight)
+                        .height(StarveilSpacing.secondaryRowHeight)
                         .padding(horizontal = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -147,6 +148,8 @@ fun RuleHitsScreen(
 
     if (confirmReset) {
         AlertDialog(
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.dialog,
             onDismissRequest = { confirmReset = false },
             title = { Text(stringResource(R.string.diagnostics_hits_reset_confirm_title)) },
             text = { Text(stringResource(R.string.diagnostics_hits_reset_confirm_body)) },
@@ -173,7 +176,7 @@ fun RuleHitsScreen(
 private fun SectionCaption(text: String) {
     Text(
         text = text,
-        style = StarveilType.label,
+        style = StarveilType.rowSub,
         color = StarveilColors.ink2,
         modifier = Modifier.padding(
             start = StarveilSpacing.cardInset,
@@ -190,7 +193,7 @@ private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -199,7 +202,7 @@ private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
                 // Raw kernel text on purpose: this list must be able to show a
                 // count whose rule no longer exists.
                 text = ruleText,
-                style = StarveilType.body,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -208,7 +211,7 @@ private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
                 Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
                 Text(
                     text = sub,
-                    style = StarveilType.labelSmall,
+                    style = StarveilType.footnote,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -219,7 +222,7 @@ private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
             Spacer(modifier = Modifier.width(StarveilSpacing.md))
             Text(
                 text = count.toString(),
-                style = StarveilType.body.copy(fontFeatureSettings = "tnum"),
+                style = StarveilType.rowSub.copy(fontFeatureSettings = "tnum"),
                 color = StarveilColors.ink,
                 maxLines = 1,
                 textAlign = TextAlign.End,

@@ -36,7 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
-import com.justnpcx.starveil.core.ui.theme.WarmShadow
+import com.justnpcx.starveil.core.ui.theme.CoolShadow
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -157,7 +157,7 @@ fun AddTile(
         Spacer(modifier = Modifier.size(StarveilSpacing.xs))
         Text(
             text = title,
-            style = StarveilType.headline,
+            style = StarveilType.rowTitle,
             color = if (enabled) StarveilColors.ink else StarveilColors.ink2.copy(alpha = 0.55f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -165,7 +165,7 @@ fun AddTile(
         )
         Text(
             text = subtitle,
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2.copy(alpha = if (enabled) 1f else 0.55f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -209,14 +209,14 @@ fun AddActionRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = StarveilType.body,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -262,23 +262,23 @@ fun AddSuggestionCard(
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(StarveilColors.accentSoft),
+                .clip(StarveilShapes.field)
+                .background(StarveilColors.sunken),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = StarveilIcons.Link,
                 contentDescription = null,
-                tint = StarveilColors.accent,
+                tint = StarveilColors.ink2,
                 modifier = Modifier.size(20.dp),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = StarveilType.body, color = StarveilColors.ink)
+            Text(text = title, style = StarveilType.rowSub, color = StarveilColors.ink)
             Text(
                 text = detail,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -300,14 +300,14 @@ fun AddResultLine(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(StarveilShapes.field)
             .background(StarveilColors.segBg)
             .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -322,7 +322,7 @@ fun AddResultLine(
 private const val MAX_SHEET_FRACTION = 0.6f
 
 /** Light scrim: the page dims, the top bar included. */
-private val SCRIM_LIGHT = WarmShadow.copy(alpha = 0.32f)
+private val SCRIM_LIGHT = CoolShadow.copy(alpha = 0.32f)
 
 /** Dark scrim: deeper, because the page is already dark. */
-private val SCRIM_DARK = WarmShadow.copy(alpha = 0.55f)
+private val SCRIM_DARK = CoolShadow.copy(alpha = 0.55f)

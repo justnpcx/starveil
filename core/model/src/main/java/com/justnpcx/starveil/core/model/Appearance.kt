@@ -35,3 +35,26 @@ enum class NodeSelectionMode {
             entries.firstOrNull { it.name == value } ?: AUTO
     }
 }
+
+/**
+ * The five low-saturation theme accents (Z13 §8.3).
+ *
+ * Only the functional accent follows this choice: the ring's power glyph and
+ * arcs, the dock's underline, selected rows/pills, the favourite star, links
+ * and focus rings. Surfaces, switches, status colours and the greys never move.
+ * Stored by name, so an unknown future value degrades to [MIST_PURPLE].
+ */
+enum class ThemeColor {
+    INK_BLUE,
+    MIST_PURPLE,
+    MOSS_GREEN,
+    CLAY,
+    GRAPHITE;
+
+    companion object {
+        val DEFAULT = MIST_PURPLE
+
+        fun fromStorage(value: String?): ThemeColor =
+            entries.firstOrNull { it.name == value } ?: DEFAULT
+    }
+}

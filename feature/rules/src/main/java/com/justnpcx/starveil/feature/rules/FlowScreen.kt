@@ -126,7 +126,7 @@ private fun FlowDetailRow(record: FlowRecord) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -143,7 +143,7 @@ private fun FlowDetailRow(record: FlowRecord) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = record.label,
-                style = StarveilType.body,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -153,7 +153,7 @@ private fun FlowDetailRow(record: FlowRecord) {
                 text = record.rule.ifBlank {
                     stringResource(R.string.rules_flow_default_rule)
                 },
-                style = StarveilType.labelSmall,
+                style = StarveilType.footnote,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -184,7 +184,7 @@ private fun FlowOutcome.labelRes(): Int = when (this) {
 private fun FlowOutcome.colour(): androidx.compose.ui.graphics.Color = when (this) {
     FlowOutcome.PROXY -> StarveilColors.accent
     FlowOutcome.DIRECT -> StarveilColors.ok
-    FlowOutcome.BLOCK -> StarveilColors.errText
+    FlowOutcome.BLOCK -> StarveilColors.err
 }
 
 private val FLOW_DETAIL_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
@@ -47,10 +47,10 @@ fun StarveilSnackbarHost(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = StarveilShapes.snackbar,
             color = StarveilColors.ink,
             contentColor = StarveilColors.card,
-            shadowElevation = 6.dp,
+            shadowElevation = StarveilSpacing.none,
         ) {
             Row(
                 modifier = Modifier.padding(
@@ -62,7 +62,7 @@ fun StarveilSnackbarHost(
             ) {
                 Text(
                     text = data.visuals.message,
-                    style = StarveilType.body,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.card,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -71,8 +71,8 @@ fun StarveilSnackbarHost(
                     Spacer(modifier = Modifier.width(StarveilSpacing.lg))
                     Text(
                         text = action,
-                        style = StarveilType.label,
-                        color = StarveilColors.accent,
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.card,
                         modifier = Modifier
                             .clickable(role = Role.Button) { data.performAction() }
                             .padding(vertical = StarveilSpacing.xs),

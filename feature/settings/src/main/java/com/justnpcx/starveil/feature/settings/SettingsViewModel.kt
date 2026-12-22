@@ -15,6 +15,7 @@ import com.justnpcx.starveil.core.data.update.UpdateFailure
 import com.justnpcx.starveil.core.data.update.UpdateInfo
 import com.justnpcx.starveil.core.kernel.KernelBridge
 import com.justnpcx.starveil.core.model.KillSwitchMode
+import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.core.data.update.UpdateDownloadPort
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,6 +42,8 @@ data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** OLED: a true-black page in the dark table. Ignored in the day table. */
     val pureBlack: Boolean = false,
+    /** The app-wide accent colour. */
+    val themeColor: ThemeColor = ThemeColor.DEFAULT,
     /**
      * The core's own version string, e.g. 1.14.4-e15eab12. Empty until the first
      * read lands. The About page shows it.
@@ -117,6 +120,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setPureBlack(enabled: Boolean) {
         viewModelScope.launch { preferences.setPureBlack(enabled) }
+    }
+
+    fun setThemeColor(color: ThemeColor) {
+        viewModelScope.launch { preferences.setThemeColor(color) }
     }
 
     fun setDnsMetricsEnabled(enabled: Boolean) {
@@ -226,11 +233,19 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) { apiToken.value = localApiToken.token() }
     }
 
+    private data class AppearanceState(
+        val theme: ThemeMode,
+        val dns: Boolean,
+        val black: Boolean,
+        val color: ThemeColor,
+    )
+
     private val appearanceState = combine(
         preferences.themeMode,
         preferences.dnsMetricsEnabled,
         preferences.pureBlack,
-    ) { theme, dns, black -> Triple(theme, dns, black) }
+        preferences.themeColor,
+    ) { theme, dns, black, color -> AppearanceState(theme, dns, black, color) }
 
     private val preferencesState = combine(
         preferences.killSwitchMode,
@@ -245,9 +260,10 @@ class SettingsViewModel @Inject constructor(
     ) { mode, appearance, reconnect ->
         SettingsUiState(
             killSwitchMode = mode,
-            themeMode = appearance.first,
-            dnsMetricsEnabled = appearance.second,
-            pureBlack = appearance.third,
+            themeMode = appearance.theme,
+            dnsMetricsEnabled = appearance.dns,
+            pureBlack = appearance.black,
+            themeColor = appearance.color,
             autoReconnect = reconnect.first,
             autoSwitchOnDrop = reconnect.second,
             interruptOnNodeSwitch = reconnect.third,

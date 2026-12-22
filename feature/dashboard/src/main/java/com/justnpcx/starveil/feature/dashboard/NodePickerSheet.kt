@@ -107,7 +107,7 @@ fun NodePickerSheet(
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = StarveilShapes.dialog,
                 color = StarveilColors.card,
                 modifier = Modifier
                     .width(560.dp)
@@ -264,7 +264,7 @@ internal fun PickerContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = StarveilSpacing.pageMargin)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(StarveilShapes.field)
                 .onFocusChanged { manageFocused = it.isFocused }
                 .clickable(
                     interactionSource = manageInteraction,
@@ -281,14 +281,14 @@ internal fun PickerContent(
         ) {
             Text(
                 text = stringResource(R.string.dashboard_picker_manage),
-                style = StarveilType.body.copy(fontWeight = FontWeight.SemiBold),
-                color = StarveilColors.accentText,
+                style = StarveilType.rowSub.copy(fontWeight = FontWeight.SemiBold),
+                color = StarveilColors.accent,
                 modifier = Modifier.weight(1f),
             )
             Icon(
                 imageVector = StarveilIcons.Chevron,
                 contentDescription = null,
-                tint = StarveilColors.accentText,
+                tint = StarveilColors.accent,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -322,7 +322,7 @@ private fun AutoRow(
                 top = StarveilSpacing.sm,
                 bottom = StarveilSpacing.xs,
             )
-            .clip(RoundedCornerShape(18.dp))
+            .clip(StarveilShapes.card)
             .background(if (auto) StarveilColors.accentSoft else Color.Transparent)
             .onFocusChanged { focused = it.isFocused }
             .clickable(
@@ -331,7 +331,7 @@ private fun AutoRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .drawFocusRing(focused, 18.dp, accent)
+            .drawFocusRing(focused, 20.dp, accent)
             .padding(horizontal = StarveilSpacing.md, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -361,7 +361,7 @@ private fun PickerSection(title: String, count: Int) {
     ) {
         Text(
             text = title.uppercase(),
-            style = StarveilType.techSmall.copy(letterSpacing = 1.sp),
+            style = StarveilType.tech.copy(letterSpacing = 1.sp),
             color = StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -369,7 +369,7 @@ private fun PickerSection(title: String, count: Int) {
         )
         Text(
             text = count.toString(),
-            style = StarveilType.techSmall.copy(letterSpacing = 0.4.sp),
+            style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink2,
             maxLines = 1,
         )
@@ -395,11 +395,14 @@ private fun LatencyPill(
         ms,
         node.health?.isReliable() ?: true,
     )
-    val failure = !testing && grade == com.justnpcx.starveil.core.model.LatencyGrade.UNKNOWN
+    val timedOut = !testing && ms == null && node.health?.latest?.reachable == false
+    val unknown = !testing && ms == null && !timedOut
+    val failure = timedOut
     val tone = when {
         testing -> StarveilColors.ink2
-        failure -> StarveilColors.err
-        else -> latencyColor(grade)
+        timedOut -> StarveilColors.err
+        ms != null -> latencyColor(grade)
+        else -> StarveilColors.ink2
     }
     StarveilLatencyPill(
         label = when {
@@ -409,9 +412,10 @@ private fun LatencyPill(
         },
         tone = tone,
         selected = selected,
-        outline = !selected && !failure,
+        outline = !selected && !timedOut,
         tinted = false,
         failure = failure,
+        unknown = unknown,
         width = StarveilSpacing.nodePillWidth,
         measuring = testing,
         onClick = if (testing) null else onRetest,

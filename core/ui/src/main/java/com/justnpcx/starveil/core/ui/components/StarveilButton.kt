@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
@@ -54,7 +55,7 @@ fun StarveilButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = StarveilSpacing.buttonHeight),
-        shape = shape ?: if (wide) RoundedCornerShape(15.dp) else CircleShape,
+        shape = shape ?: if (wide) StarveilShapes.menu else CircleShape,
         color = when {
             !enabled -> StarveilColors.segBg
             confirm -> StarveilColors.selBg
@@ -69,9 +70,9 @@ fun StarveilButton(
         border = BorderStroke(
             1.dp,
             when {
-                !enabled -> StarveilColors.hairline
+                !enabled -> StarveilColors.line
                 confirm -> Color.Transparent
-                else -> StarveilColors.glassBorder
+                else -> StarveilColors.line
             },
         ),
     ) {
@@ -83,7 +84,7 @@ fun StarveilButton(
         ) {
             Text(
                 text = text,
-                style = if (confirm) StarveilType.button else StarveilType.label,
+                style = if (confirm) StarveilType.button else StarveilType.rowSub,
             )
         }
     }
@@ -113,7 +114,7 @@ fun StarveilButton(
         contentColor = if (enabled) StarveilColors.ink else StarveilColors.ink2,
         border = BorderStroke(
             1.dp,
-            if (enabled) StarveilColors.glassBorder else StarveilColors.hairline,
+            if (enabled) StarveilColors.line else StarveilColors.line,
         ),
     ) {
         Row(
