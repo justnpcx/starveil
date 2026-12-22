@@ -85,22 +85,21 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
     // material resolved over the page, so the widget stays readable on any
     // wallpaper.
     // The widget lives outside Compose's theme, so it reads the night mode
-    // itself. The two sets are the warm porcelain tokens, not the old cool
-    // greys the widget shipped with.
+    // itself. These are the Z13 cool-grey tokens, mirrored from Palette.kt.
     val dark = (LocalContext.current.resources.configuration.uiMode and
         android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
         android.content.res.Configuration.UI_MODE_NIGHT_YES
-    val surface = ColorProvider(if (dark) Color(0xFF1D1C1A) else Color(0xFFFFFDFA))
+    val surface = ColorProvider(if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF))
     val dot = ColorProvider(
         when {
-            connected && dark -> Color(0xFF81C995)
-            connected -> Color(0xFF137333)
-            dark -> Color(0xFF8E8A83)
-            else -> Color(0xFF74776F)
+            connected && dark -> Color(0xFF9AC7AB)
+            connected -> Color(0xFF367255)
+            dark -> Color(0xFF8E8E93)
+            else -> Color(0xFF8E8E93)
         },
     )
-    val strong = ColorProvider(if (dark) Color(0xFFE6E3DE) else Color(0xFF1F1F1F))
-    val dim = ColorProvider(if (dark) Color(0xFFC7C3BC) else Color(0xFF444746))
+    val strong = ColorProvider(if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1C1E))
+    val dim = ColorProvider(if (dark) Color(0xFFAEAEB2) else Color(0xFF636366))
 
     Column(
         modifier = GlanceModifier

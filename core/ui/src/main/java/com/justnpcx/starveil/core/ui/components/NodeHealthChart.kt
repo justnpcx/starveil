@@ -33,6 +33,8 @@ import com.justnpcx.starveil.core.model.AvailabilityBand
 import com.justnpcx.starveil.core.model.LatencySample
 import com.justnpcx.starveil.core.model.NodeHealth
 import com.justnpcx.starveil.core.model.emaSeries
+import com.justnpcx.starveil.core.model.isReliable
+import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.ui.R
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -58,7 +60,7 @@ fun LatencySparkline(
     val trace = if (health.collecting) emptyList() else emaSeries(health.samples)
     // Read before the Canvas: a colour token is a composable read, and DrawScope
     // is not a composable scope.
-    val line = StarveilColors.accent
+    val line = latencyColor(latencyGrade(health.emaMs, health.isReliable()))
     Box(modifier = modifier.height(height)) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawLatencyTrace(trace, line, strokeWidth = 1.5.dp.toPx())
@@ -107,7 +109,7 @@ fun NodeHealthChart(
     val trace = emaSeries(health.samples)
     // Read before the Canvas: colour tokens are composable reads, and DrawScope
     // is not a composable scope.
-    val line = StarveilColors.accent
+    val line = latencyColor(latencyGrade(health.emaMs, health.isReliable()))
     val loss = StarveilColors.err
     val fillAlpha = StarveilColors.curveFillAlpha
 
@@ -174,7 +176,7 @@ private fun CollectingState(modifier: Modifier, height: Dp?) {
     // A skeleton in the card's own material: the glass face with a highlight
     // that sweeps across it, so the slot reads as "not yet" rather than as a
     // hole punched in the card.
-    val base = StarveilColors.surfaceGlass
+    val base = StarveilColors.card
     val highlight = StarveilColors.ink.copy(alpha = 0.05f)
     val animations = com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
     // The shimmer is decoration: with motion off the slot keeps its material
@@ -208,7 +210,7 @@ private fun CollectingState(modifier: Modifier, height: Dp?) {
     ) {
         Text(
             text = stringResource(R.string.core_health_collecting),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2,
         )
     }
@@ -219,7 +221,7 @@ private fun CollectingState(modifier: Modifier, height: Dp?) {
 private fun AvailabilityBand.color(): Color = when (this) {
     AvailabilityBand.GOOD -> StarveilColors.ok
     AvailabilityBand.FAIR -> StarveilColors.warn
-    AvailabilityBand.POOR -> StarveilColors.errText
+    AvailabilityBand.POOR -> StarveilColors.err
 }
 
 /**

@@ -19,6 +19,12 @@
     <string name="appearance_system">Follow system</string>
     <string name="appearance_light">Day</string>
     <string name="appearance_dark">Night</string>
+    <string name="appearance_theme_color_title">Theme colour</string>
+    <string name="theme_color_ink_blue">Ink blue</string>
+    <string name="theme_color_mist_purple">Mist purple</string>
+    <string name="theme_color_moss_green">Moss green</string>
+    <string name="theme_color_clay">Clay</string>
+    <string name="theme_color_graphite">Graphite</string>
 
 
 

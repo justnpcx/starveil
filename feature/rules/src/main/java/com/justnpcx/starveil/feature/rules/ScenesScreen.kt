@@ -156,12 +156,12 @@ fun ScenesScreen(
                     Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                         Text(
                             text = stringResource(R.string.scenes_permission_title),
-                            style = StarveilType.headline,
+                            style = StarveilType.rowTitle,
                             color = StarveilColors.ink,
                         )
                         Text(
                             text = stringResource(R.string.scenes_permission_body),
-                            style = StarveilType.label,
+                            style = StarveilType.rowSub,
                             color = StarveilColors.ink2,
                             modifier = Modifier.padding(top = StarveilSpacing.xs),
                         )
@@ -229,6 +229,8 @@ fun ScenesScreen(
 
     pendingDelete?.let { scene ->
         AlertDialog(
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.dialog,
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.scenes_delete_title)) },
             text = { Text(stringResource(R.string.scenes_delete_body, scene.name)) },
@@ -288,7 +290,7 @@ private fun SceneCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = scene.name, style = StarveilType.headline, color = StarveilColors.ink)
+                Text(text = scene.name, style = StarveilType.rowTitle, color = StarveilColors.ink)
                 if (active) {
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                     val time = if (appliedAtMs > 0L) {
@@ -303,13 +305,13 @@ private fun SceneCard(
                         } else {
                             stringResource(R.string.scenes_active).uppercase()
                         },
-                        style = StarveilType.techSmall,
+                        style = StarveilType.tech,
                         color = StarveilColors.ok,
                     )
                 }
                 Text(
                     text = sceneSummary(scene, profiles, groups),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -448,7 +450,7 @@ private fun SceneSheet(
         ) {
             Text(
                 text = stringResource(if (initial == null) R.string.scenes_new else R.string.scenes_edit),
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
@@ -497,8 +499,8 @@ private fun SceneSheet(
                 if (!ssidReadable) {
                     Text(
                         text = stringResource(R.string.scenes_ssid_unavailable),
-                        style = StarveilType.label,
-                        color = StarveilColors.errText,
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.err,
                     )
                 }
                 if (!mobile) {
@@ -665,12 +667,12 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TargetRadio(selected = selected, onClick = onClick)
-        Text(text = label, style = StarveilType.body, color = StarveilColors.ink)
+        Text(text = label, style = StarveilType.rowSub, color = StarveilColors.ink)
     }
 }
 

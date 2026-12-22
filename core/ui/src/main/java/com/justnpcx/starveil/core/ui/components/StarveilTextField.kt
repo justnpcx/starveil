@@ -79,7 +79,7 @@ fun StarveilTextField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = StarveilColors.accent,
             unfocusedBorderColor = StarveilColors.ink2,
-            focusedLabelColor = StarveilColors.accentText,
+            focusedLabelColor = StarveilColors.accent,
             unfocusedLabelColor = StarveilColors.ink2,
             cursorColor = StarveilColors.accent,
         ),
@@ -120,7 +120,7 @@ fun StarveilCompactField(
         if (value.isEmpty()) {
             Text(
                 text = placeholder,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -130,7 +130,7 @@ fun StarveilCompactField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = StarveilType.body.copy(color = StarveilColors.ink),
+            textStyle = StarveilType.rowSub.copy(color = StarveilColors.ink),
             cursorBrush = SolidColor(StarveilColors.accent),
             modifier = Modifier
                 .fillMaxWidth()

@@ -403,7 +403,7 @@ private fun RuleMarketDialog(
         ) {
             Text(
                 text = stringResource(R.string.rules_market_title),
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
@@ -413,7 +413,7 @@ private fun RuleMarketDialog(
             )
             Text(
                 text = stringResource(R.string.rules_market_desc),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -429,8 +429,8 @@ private fun RuleMarketDialog(
                         R.string.rules_market_failed,
                         packTitle(LocalContext.current, failure.id),
                     ),
-                    style = StarveilType.label,
-                    color = StarveilColors.errText,
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.err,
                     modifier = Modifier.padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
@@ -452,7 +452,7 @@ private fun RuleMarketDialog(
                 ) {
                     Text(
                         text = packTitle(LocalContext.current, pack.id),
-                        style = StarveilType.headline,
+                        style = StarveilType.rowTitle,
                         color = StarveilColors.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -466,7 +466,7 @@ private fun RuleMarketDialog(
                                 R.string.rules_pack_action_proxy
                             },
                         ),
-                        style = StarveilType.techSmall,
+                        style = StarveilType.tech,
                         color = StarveilColors.ink2,
                         maxLines = 1,
                     )
@@ -549,7 +549,7 @@ private fun RuleRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value,
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -558,7 +558,7 @@ private fun RuleRow(
             Text(
                 text = actionLabel(rule.action) + " " +
                     stringResource(R.string.rules_hits_suffix, hits),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -603,7 +603,7 @@ private fun RuleRow(
                     text = {
                         Text(
                             text = stringResource(R.string.rules_delete),
-                            color = StarveilColors.errText,
+                            color = StarveilColors.err,
                         )
                     },
                     onClick = {
@@ -645,7 +645,7 @@ private fun FallbackRow(position: Int, action: RuleAction) {
         // Title on the left, the fallback action on the right, on one line.
         Text(
             text = stringResource(R.string.rules_fallback_title),
-            style = StarveilType.headline,
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -653,7 +653,7 @@ private fun FallbackRow(position: Int, action: RuleAction) {
         )
         Text(
             text = actionLabel(action),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2,
             maxLines = 1,
         )
@@ -790,8 +790,8 @@ private fun ModeCard(
         if (failed) {
             Text(
                 text = stringResource(R.string.rules_mode_not_in_force),
-                style = StarveilType.label,
-                color = StarveilColors.errText,
+                style = StarveilType.rowSub,
+                color = StarveilColors.err,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.cardInset,
                     end = StarveilSpacing.cardInset,
@@ -848,8 +848,8 @@ private fun RuleSetsCard(
         if (failed) {
             Text(
                 text = stringResource(R.string.rules_ruleset_failed),
-                style = StarveilType.label,
-                color = StarveilColors.errText,
+                style = StarveilType.rowSub,
+                color = StarveilColors.err,
                 modifier = Modifier.padding(
                     start = TEXT_COLUMN_INSET,
                     end = StarveilSpacing.cardInset,
@@ -873,7 +873,7 @@ private fun RuleSetsCard(
         ) {
             Text(
                 text = stringResource(R.string.rules_block_ads_title),
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.weight(1f),
             )
@@ -1030,9 +1030,9 @@ private fun PresetRow(
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = StarveilType.headline, color = StarveilColors.ink)
+            Text(text = title, style = StarveilType.rowTitle, color = StarveilColors.ink)
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
-            Text(text = description, style = StarveilType.label, color = StarveilColors.ink2)
+            Text(text = description, style = StarveilType.rowSub, color = StarveilColors.ink2)
         }
     }
 }
@@ -1107,15 +1107,15 @@ private fun RuleSetVersionRow(
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Text(
             text = statusText,
-            style = StarveilType.label,
-            color = if (failed) StarveilColors.errText else StarveilColors.ink2,
+            style = StarveilType.rowSub,
+            color = if (failed) StarveilColors.err else StarveilColors.ink2,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = stringResource(
                 if (checking) R.string.rules_version_checking else R.string.rules_version_check,
             ),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
             modifier = Modifier
                 .clip(RoundedCornerShape(StarveilSpacing.xs))
@@ -1164,7 +1164,7 @@ private fun SiteLocksCard(
                 Spacer(modifier = Modifier.width(StarveilSpacing.md))
                 Text(
                     text = stringResource(R.string.site_lock_empty),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     modifier = Modifier.weight(1f),
                 )
@@ -1189,13 +1189,13 @@ private fun LockBadge() {
         modifier = Modifier
             .size(StarveilSpacing.iconBed)
             .clip(CircleShape)
-            .background(StarveilColors.accentSoft),
+            .background(StarveilColors.sunken),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = StarveilIcons.Lock,
             contentDescription = null,
-            tint = StarveilColors.accent,
+            tint = StarveilColors.ink2,
             modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
         )
     }
@@ -1249,7 +1249,7 @@ private fun SiteLockItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.site_lock_node),
-                    style = StarveilType.techSmall,
+                    style = StarveilType.tech,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                 )
@@ -1287,7 +1287,7 @@ private fun SiteLockItem(
                     text = {
                         Text(
                             text = stringResource(R.string.site_lock_delete),
-                            color = StarveilColors.errText,
+                            color = StarveilColors.err,
                         )
                     },
                     onClick = {
@@ -1304,7 +1304,7 @@ private fun DomainChip(text: String) {
     Surface(shape = CircleShape, color = StarveilColors.segBg) {
         Text(
             text = text,
-            style = StarveilType.techSmall,
+            style = StarveilType.tech,
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1334,13 +1334,13 @@ private fun NodePill(flag: String?, text: String, available: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (flag != null) {
-                Text(text = flag, style = StarveilType.label, maxLines = 1)
+                Text(text = flag, style = StarveilType.rowSub, maxLines = 1)
                 Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             }
             Text(
                 text = text,
-                style = StarveilType.label,
-                color = if (available) StarveilColors.ink else StarveilColors.errText,
+                style = StarveilType.rowSub,
+                color = if (available) StarveilColors.ink else StarveilColors.err,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1407,7 +1407,7 @@ private fun NewSiteLockDialog(
             ) {
                 Text(
                     text = stringResource(R.string.site_lock_title),
-                    style = StarveilType.title,
+                    style = StarveilType.pageTitle,
                     color = StarveilColors.ink,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
@@ -1458,14 +1458,14 @@ private fun NewSiteLockDialog(
                                 if (invalid) R.string.site_lock_invalid_target
                                 else R.string.site_lock_duplicate,
                             ),
-                            style = StarveilType.label,
-                            color = StarveilColors.errText,
+                            style = StarveilType.rowSub,
+                            color = StarveilColors.err,
                         )
                     }
                     Spacer(modifier = Modifier.height(StarveilSpacing.md))
                     Text(
                         text = stringResource(R.string.site_lock_node),
-                        style = StarveilType.label,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink2,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.xs))

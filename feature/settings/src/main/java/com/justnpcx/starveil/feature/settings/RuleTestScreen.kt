@@ -789,7 +789,7 @@ fun RuleTestScreen(
                         if (outcome.verified) R.string.doctor_fixed else R.string.doctor_fix_broken,
                         outcome.applied,
                     ),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = if (outcome.verified) StarveilColors.ok else StarveilColors.warn,
                     modifier = Modifier.padding(
                         start = StarveilSpacing.cardInset,
@@ -848,7 +848,7 @@ fun RuleTestScreen(
                             com.justnpcx.starveil.core.data.diagnostics.doctor.RemedyKind.MANUAL -> {
                                 Text(
                                     text = stringResource(R.string.doctor_remedy_manual),
-                                    style = StarveilType.label,
+                                    style = StarveilType.rowSub,
                                     color = StarveilColors.ink2,
                                     maxLines = 1,
                                 )
@@ -864,7 +864,7 @@ fun RuleTestScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.rowHeight)
+                        .height(StarveilSpacing.secondaryRowHeight)
                         .clickable(role = Role.Button) { normalExpanded = !normalExpanded }
                         .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
@@ -883,7 +883,7 @@ fun RuleTestScreen(
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                     Text(
                         text = stringResource(R.string.doctor_normal_checks, normalItems.size),
-                        style = StarveilType.body,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -909,7 +909,7 @@ fun RuleTestScreen(
                         normalItems.forEach { item ->
                             Text(
                                 text = item,
-                                style = StarveilType.label,
+                                style = StarveilType.rowSub,
                                 color = StarveilColors.ink2,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -925,7 +925,7 @@ fun RuleTestScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.rowHeight)
+                    .height(StarveilSpacing.secondaryRowHeight)
                     .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -935,7 +935,7 @@ fun RuleTestScreen(
                     } else {
                         stringResource(R.string.services_title)
                     },
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = if (!tunnelUp) StarveilColors.warn else StarveilColors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -955,13 +955,13 @@ fun RuleTestScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.rowHeight)
+                        .height(StarveilSpacing.secondaryRowHeight)
                         .padding(horizontal = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = result.service.label,
-                        style = StarveilType.body,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -970,7 +970,7 @@ fun RuleTestScreen(
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
                         text = serviceStatusLabel(result.status),
-                        style = StarveilType.techSmall,
+                        style = StarveilType.tech,
                         color = when (result.status) {
                             com.justnpcx.starveil.core.data.diagnostics.services.ServiceStatus.AVAILABLE ->
                                 StarveilColors.ok
@@ -985,7 +985,7 @@ fun RuleTestScreen(
                     )
                     Text(
                         text = result.latencyMs.toString() + " ms",
-                        style = StarveilType.techSmall.copy(fontFeatureSettings = "tnum"),
+                        style = StarveilType.tech.copy(fontFeatureSettings = "tnum"),
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         textAlign = TextAlign.End,
@@ -1030,6 +1030,7 @@ fun RuleTestScreen(
         // overview page carries entries, not tables.
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
                 title = stringResource(R.string.diagnostics_hits_title),
                 subtitle = hits.top.firstOrNull()?.let { hit ->
                     stringResource(R.string.diagnostics_hits_summary, hit.ruleText, hit.count)
@@ -1044,6 +1045,7 @@ fun RuleTestScreen(
         )
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
                 title = stringResource(R.string.settings_dns_log_title),
                 subtitle = dnsStatusLine(diagnostics.dnsStats),
                 onClick = onOpenDnsLog,
@@ -1072,7 +1074,7 @@ fun RuleTestScreen(
                         formatBytes(sessionTraffic.downlinkBytes),
                         formatBytes(sessionTraffic.uplinkBytes),
                     ),
-                    style = StarveilType.tileMetaMono,
+                    style = StarveilType.caption,
                     color = StarveilColors.ink,
                     maxLines = 1,
                     softWrap = false,
@@ -1088,13 +1090,13 @@ fun RuleTestScreen(
                 Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                     Text(
                         text = reason,
-                        style = StarveilType.body,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                     Text(
                         text = stringResource(R.string.diagnostics_last_failure_hint),
-                        style = StarveilType.label,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink2,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -1131,13 +1133,13 @@ private fun DoctorStatusRow(text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
-            style = StarveilType.body,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1150,7 +1152,7 @@ private fun DoctorCleanRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1168,7 +1170,7 @@ private fun DoctorCleanRow() {
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Text(
             text = stringResource(R.string.doctor_clean),
-            style = StarveilType.body,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1193,7 +1195,7 @@ private fun DoctorProblemRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1212,7 +1214,7 @@ private fun DoctorProblemRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = StarveilType.diagnosisTitle,
+                style = StarveilType.dialogTitle,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1220,7 +1222,7 @@ private fun DoctorProblemRow(
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
             Text(
                 text = cause,
-                style = StarveilType.diagnosisCause,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1316,8 +1318,8 @@ private fun Placeholder(
     Box(modifier = modifier, contentAlignment = Alignment.TopStart) {
         Text(
             text = text,
-            style = StarveilType.label,
-            color = if (error) StarveilColors.errText else StarveilColors.ink2,
+            style = StarveilType.rowSub,
+            color = if (error) StarveilColors.err else StarveilColors.ink2,
         )
     }
 }
@@ -1342,8 +1344,8 @@ private fun ResultLine(label: String, value: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text = label, style = StarveilType.label, color = StarveilColors.ink2)
-        Text(text = value, style = StarveilType.body, color = StarveilColors.ink)
+        Text(text = label, style = StarveilType.rowSub, color = StarveilColors.ink2)
+        Text(text = value, style = StarveilType.rowSub, color = StarveilColors.ink)
     }
 }
 

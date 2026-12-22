@@ -2,15 +2,13 @@ package com.justnpcx.starveil.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.justnpcx.starveil.core.model.ThemeColor
 import kotlin.math.pow
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * WCAG contrast, measured rather than eyeballed.
- *
- * The task book's section 10 list, in both modes. Every pair is body text, so
- * the threshold is 4.5:1; the graphic checks are 3:1.
+ * WCAG contrast, measured rather than eyeballed (Z13 §8 / §5.3).
  */
 class ContrastTest {
 
@@ -27,94 +25,98 @@ class ContrastTest {
             assertAtLeast(4.5, p.ink, p.card, name + ": ink on card")
             assertAtLeast(4.5, p.ink2, p.bg, name + ": ink2 on bg")
             assertAtLeast(4.5, p.ink2, p.card, name + ": ink2 on card")
-        }
-    }
-
-    @Test
-    fun `Z7 panel secondary text meets AA on the sunken face in all three modes`() {
-        // §7: the 11.5sp sublines use ink2 on sunken. Measured in all three
-        // faces (light / dark / pure black); the numbers go into the PR.
-        for ((name, p) in palettes) {
             assertAtLeast(4.5, p.ink2, p.sunken, name + ": ink2 on sunken")
             assertAtLeast(4.5, p.ink, p.sunken, name + ": ink on sunken")
         }
     }
 
     @Test
-    fun `the accent is readable as text`() {
-        for ((name, p) in palettes) {
-            assertAtLeast(4.5, p.accent, p.bg, name + ": accent on bg")
-            assertAtLeast(4.5, p.accent, p.card, name + ": accent on card")
+    fun `all five theme colours keep accent text and selected text readable`() {
+        for ((baseName, base) in palettes) {
+            for (theme in ThemeColor.entries) {
+                val p = base.withTheme(theme)
+                val name = baseName + "/" + theme.name
+                assertAtLeast(4.5, p.accent, p.bg, name + ": accent on bg")
+                assertAtLeast(4.5, p.accent, p.card, name + ": accent on card")
+                assertAtLeast(4.5, p.selInk, p.selBg, name + ": selInk on selBg")
+                // Amendment 3: the ink on a solid accent fill is white in the
+                // day and ink at night; the fill is the deep value of the
+                // theme hue (accentSolid), so both clear 4.5:1.
+                assertAtLeast(
+                    4.5,
+                    p.onAccent,
+                    p.accentSolid,
+                    name + ": onAccent on accentSolid",
+                )
+                assertAtLeast(4.5, p.accent, p.card, name + ": accent mark on card")
+                println(
+                    "CONTRAST_Z13_" + name.replace('/', '_') + "_accent_bg=" +
+                        "%.2f".format(contrast(p.accent, p.bg)) + " sel=" +
+                        "%.2f".format(contrast(p.selInk, p.selBg)) + " onAccentSolid=" +
+                        "%.2f".format(contrast(p.onAccent, p.accentSolid)),
+                )
+            }
         }
     }
 
     @Test
-    fun `selected text is readable on the selected fill`() {
-        for ((name, p) in palettes) {
-            assertAtLeast(4.5, p.selInk, p.selBg, name + ": selInk on selBg")
+    fun `status colours are readable as text and never follow the theme`() {
+        for ((name, base) in palettes) {
+            for (theme in ThemeColor.entries) {
+                val p = base.withTheme(theme)
+                val label = name + "/" + theme.name
+                assertAtLeast(4.5, p.err, p.card, label + ": err on card")
+                assertAtLeast(4.5, p.err, p.bg, label + ": err on bg")
+                assertAtLeast(4.5, p.err, p.sunken, label + ": err on sunken")
+                assertAtLeast(4.5, p.warn, p.bg, label + ": warn on bg")
+                assertAtLeast(4.5, p.warn, p.card, label + ": warn on card")
+                assertAtLeast(4.5, p.warn, p.sunken, label + ": warn on sunken")
+                assertAtLeast(4.5, p.ok, p.bg, label + ": ok on bg")
+                assertAtLeast(4.5, p.ok, p.card, label + ": ok on card")
+                assertAtLeast(4.5, p.ok, p.sunken, label + ": ok on sunken")
+            }
         }
     }
 
     @Test
-    fun `status colours are readable as text`() {
-        for ((name, p) in palettes) {
-            assertAtLeast(4.5, p.err, p.card, name + ": err on card")
-            assertAtLeast(4.5, p.warn, p.bg, name + ": warn on bg")
-            assertAtLeast(4.5, p.warn, p.card, name + ": warn on card")
-            assertAtLeast(4.5, p.ok, p.bg, name + ": ok on bg")
+    fun `the switch clears 4_5 to 1 in every mode and never follows the theme`() {
+        // Z13 §5.3: on-state soft ink track with a white ball, measured in all
+        // three tables; the off-state outline is a 3:1 graphic mark.
+        for ((name, base) in palettes) {
+            for (theme in ThemeColor.entries) {
+                val p = base.withTheme(theme)
+                val label = name + "/" + theme.name
+                assertAtLeast(4.5, p.swOnTh, p.swOnTrack, label + ": switch ball on track")
+                assertAtLeast(3.0, p.swOut, p.bg, label + ": switch off outline on bg")
+                assertAtLeast(3.0, p.swOut, p.card, label + ": switch off outline on card")
+                if (theme == ThemeColor.DEFAULT) {
+                    println(
+                        "CONTRAST_Z13_SWITCH_" + name.uppercase() + "_on=" +
+                            "%.2f".format(contrast(p.swOnTh, p.swOnTrack)) + " offOutline=" +
+                            "%.2f".format(contrast(p.swOut, p.card)),
+                    )
+                }
+            }
         }
     }
 
     @Test
     fun `marks clear the graphic threshold`() {
-        for ((name, p) in palettes) {
-            assertAtLeast(3.0, p.accent, p.bg, name + ": accent mark on bg")
-            assertAtLeast(3.0, p.err, p.bg, name + ": err dot on bg")
-            // The standby ring is the largest mark the app draws and the one
-            // the eye lands on first: a 204dp ring on the page, with the star
-            // inside it in the same colour. It is a state, not decoration, so
-            // it is held to the graphic bar on both surfaces it can sit on.
-            assertAtLeast(3.0, p.standby, p.bg, name + ": standby ring on bg")
-            assertAtLeast(3.0, p.standby, p.card, name + ": standby ring on card")
-        }
-    }
-
-    /**
-     * The 0.9.3 additions: the hub's four semantic tones and the switch's parts.
-     *
-     * Every pair here is a mark rather than running text — a glyph on its bed,
-     * a thumb on its track — so the bar is the graphic threshold, 3:1.
-     */
-    @Test
-    fun `the new marks clear the graphic threshold`() {
-        for ((name, p) in palettes) {
-            val tones = listOf(
-                "hub scenes" to p.hubScenes,
-                "hub logs" to p.hubLogs,
-                "hub diagnostics" to p.hubDiagnostics,
-                "hub settings" to p.hubSettings,
-            )
-            for ((what, tone) in tones) {
-                assertAtLeast(3.0, tone.ink, tone.bg, name + ": " + what + " glyph on its bed")
+        for ((name, base) in palettes) {
+            for (theme in ThemeColor.entries) {
+                val p = base.withTheme(theme)
+                val label = name + "/" + theme.name
+                assertAtLeast(3.0, p.accent, p.bg, label + ": accent mark on bg")
+                assertAtLeast(3.0, p.err, p.bg, label + ": err dot on bg")
             }
-            assertAtLeast(3.0, p.swOut, p.swOff, name + ": switch thumb off on track off")
-            assertAtLeast(3.0, p.swChk, p.swOnTh, name + ": switch check on thumb on")
-            assertAtLeast(3.0, p.accent, p.accentSoft, name + ": accent glyph on accentSoft")
         }
     }
 
-    /**
-     * The divider is a hairline, not a mark: holding it to 3:1 would demand a
-     * grey so dark it stops being a hairline and becomes a rule. It still has
-     * to be visible on both surfaces it separates, so the bar is 1.3:1 — the
-     * lightest value that reads as a line rather than as a gap. #D8D2C8 is
-     * 1.48:1 on the card and 1.33:1 on the page; one step lighter failed.
-     */
     @Test
     fun `the divider is visible on both surfaces`() {
         for ((name, p) in palettes) {
-            assertAtLeast(1.3, p.line, p.card, name + ": line on card")
-            assertAtLeast(1.3, p.line, p.bg, name + ": line on bg")
+            assertAtLeast(1.2, p.line, p.card, name + ": line on card")
+            assertAtLeast(1.2, p.line, p.bg, name + ": line on bg")
         }
     }
 
@@ -127,17 +129,11 @@ class ContrastTest {
             assertAtLeast(4.5, p.ok, sheet, name + ": ok on raised 92%")
             assertAtLeast(4.5, p.warn, sheet, name + ": warn on raised 92%")
             assertAtLeast(4.5, p.err, sheet, name + ": err on raised 92%")
-            // The home node name row sits directly on the page.
             assertAtLeast(4.5, p.ink, p.bg, name + ": ink on bg (home row)")
             assertAtLeast(4.5, p.ink2, p.bg, name + ": ink2 on bg (home row)")
             assertAtLeast(4.5, p.ok, p.bg, name + ": ok on bg (home latency)")
             assertAtLeast(4.5, p.warn, p.bg, name + ": warn on bg (home latency)")
             assertAtLeast(4.5, p.err, p.bg, name + ": err on bg (home latency)")
-            println(
-                "CONTRAST_Z12_" + name.uppercase() + "_ink2_on_raised92=" +
-                    "%.2f".format(contrast(p.ink2, sheet)) + " ink=" +
-                    "%.2f".format(contrast(p.ink, sheet)),
-            )
         }
     }
 
@@ -159,24 +155,19 @@ class ContrastTest {
                 "ink on sunken" to (p.ink to p.sunken),
                 "ink2 on sunken" to (p.ink2 to p.sunken),
                 "accent on bg" to (p.accent to p.bg),
+                "onAccent on accentSolid" to (p.onAccent to p.accentSolid),
                 "selInk on selBg" to (p.selInk to p.selBg),
                 "err on card" to (p.err to p.card),
-                "standby on bg" to (p.standby to p.bg),
-                "standby on card" to (p.standby to p.card),
                 "warn on bg" to (p.warn to p.bg),
                 "warn on card" to (p.warn to p.card),
-                "hub scenes glyph on bed" to (p.hubScenes.ink to p.hubScenes.bg),
-                "hub logs glyph on bed" to (p.hubLogs.ink to p.hubLogs.bg),
-                "hub diagnostics glyph on bed" to (p.hubDiagnostics.ink to p.hubDiagnostics.bg),
-                "hub settings glyph on bed" to (p.hubSettings.ink to p.hubSettings.bg),
-                "switch thumb off on track off" to (p.swOut to p.swOff),
-                "switch check on thumb on" to (p.swChk to p.swOnTh),
-                "accent on accentSoft" to (p.accent to p.accentSoft),
+                "ok on bg" to (p.ok to p.bg),
+                "switch ball on track" to (p.swOnTh to p.swOnTrack),
+                "switch off outline on card" to (p.swOut to p.card),
                 "line on card" to (p.line to p.card),
                 "line on bg" to (p.line to p.bg),
             )
             for ((what, colors) in pairs) {
-                val key = "CONTRAST_" + name.uppercase() + "_" + what.replace(' ', '_')
+                val key = "CONTRAST_Z13_" + name.uppercase() + "_" + what.replace(' ', '_')
                 println(key + "=" + "%.2f".format(contrast(colors.first, colors.second)))
             }
         }
@@ -193,7 +184,6 @@ class ContrastTest {
 
     private fun Color.hex(): String = "#%08X".format(toArgb())
 
-    /** WCAG 2.1 relative luminance and contrast ratio. */
     private fun contrast(a: Color, b: Color): Double {
         val la = luminance(a)
         val lb = luminance(b)

@@ -10,23 +10,25 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.components.LocalOverlayState
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
@@ -66,8 +68,23 @@ fun StarveilShell(
     snackbarHost: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val entry by navController.currentBackStackEntryAsState()
-    val route = entry?.destination?.route
+    // Z13 §1.1: a tab switch is a cut that lands on one frame. The chrome
+    // (title, dock selection, background wash) cannot follow navigation
+    // directly: the incoming page is composed and laid out a few frames later,
+    // so the new title would sit over an empty body (or the old page's ink).
+    // For the four tab leaves the route comes from the coordinator instead —
+    // the incoming page announces itself when it is ready and the shell and
+    // the page pixels move together. Secondary pages and full-window routes
+    // still follow navigation directly.
+    val coordinator = remember { TabSwitchCoordinator() }
+    val visibleEntries by navController.visibleEntries.collectAsState()
+    val navRoute = visibleEntries.lastOrNull()?.destination?.route
+    val route = if (navRoute in TAB_LEAF_ROUTES) {
+        coordinator.currentRoute ?: navRoute
+    } else {
+        navRoute
+    }
+    TabSwitchSync(coordinator)
     val fullWindow = ownsWindow(route)
     val secondary = route != null && !fullWindow && route !in TOP_LEVEL_ROUTES
     val title = titleFor(route)
@@ -108,20 +125,27 @@ fun StarveilShell(
                 // itself. Applying them here as well would double both.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
-                    // Z12 §1.1: the home page has no title row; the other three
-                    // tab pages keep their shared 28sp title bar untouched.
-                    if (!fullWindow && route != "dashboard") {
+                    // Z13 §1.2: the top bar slot is the same 56dp + status
+                    // bar on all four tabs; home keeps it empty as breathing
+                    // room, so every tab's content starts on the same line.
+                    if (!fullWindow) {
                         StarveilTopBar(
-                            title = title,
+                            // Z13 §3.1: the home tab has no title. Before the
+                            // first entry arrives the route is still null, and
+                            // the bar must already be the empty one it will
+                            // stay: a "Home" word flashing in and out on
+                            // cold start is a flicker of its own.
+                            title = if (route == null || route == "dashboard") "" else title,
                             topLevelTitle = topLevelTitle,
                             showBack = secondary,
                             onBack = { navController.popBackStack() },
-                            actions = actions.content,
+                            actions = if (route == null || route == "dashboard") null else actions.content,
                         )
                     }
                 },
                 bottomBar = {
-                    if (!fullWindow) {
+                    // Z13 §4.2: secondary pages have no dock.
+                    if (!fullWindow && !secondary) {
                         StarveilNavBar(
                             currentRoute = route,
                             onSelect = ::go,
@@ -130,9 +154,40 @@ fun StarveilShell(
                 },
                 snackbarHost = snackbarHost,
                 content = { padding ->
-                    CompositionLocalProvider(LocalTopBarActions provides actions) {
-                        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                    CompositionLocalProvider(
+                        LocalTopBarActions provides actions,
+                        LocalTabSwitchCoordinator provides coordinator,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(padding)
+                                .then(
+                                    if (!fullWindow && secondary) {
+                                        Modifier.navigationBarsPadding()
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        ) {
                             content(PaddingValues(0.dp))
+                            // Z13 §2.3: the 38dp background fade above the
+                            // dock, so scrolled rows fade out instead of
+                            // running through the dock's words. It is a draw
+                            // only, never a touch target.
+                            if (!fullWindow && !secondary) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .height(StarveilSpacing.dockFadeHeight)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.Transparent, StarveilColors.bg),
+                                            ),
+                                        ),
+                                )
+                            }
                         }
                     }
                 },
@@ -188,7 +243,7 @@ private fun StarveilTopBar(
         ) {
             Text(
                 text = title,
-                style = if (topLevelTitle) StarveilType.tabTitle else StarveilType.pageTitle,
+                style = if (topLevelTitle) StarveilType.pageTitle else StarveilType.subPageTitle,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

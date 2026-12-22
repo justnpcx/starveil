@@ -209,6 +209,8 @@ tasks.register("uiTokenCheck") {
 
     val baselinePath = layout.projectDirectory.file("tools/ui-token-baseline.properties")
         .asFile.absolutePath
+    val ratchetPath = layout.projectDirectory.file("tools/ui-ratchet-baseline.properties")
+        .asFile.absolutePath
     val rootPath = rootDir.absolutePath
     val roots = listOf("app/src/main", "feature", "core/ui/src/main")
     val componentDirs = listOf(
@@ -234,10 +236,19 @@ tasks.register("uiTokenCheck") {
     }.map { it.absolutePath }.sorted()
     inputs.files(sourceFiles)
     inputs.file(baselinePath)
+    inputs.file(ratchetPath)
 
     doLast {
         val dp = Regex("""(?<![\w.])-?\d+(?:\.\d+)?\.dp\b""")
         val color = Regex("""Color\(0x|Color\.(White|Black)\b""")
+        // Z13 §8.8: the ratchet also covers radius literals, alpha literals
+        // and references to retired colour aliases. Each count may only go
+        // down; a new literal or a new file with one fails the check.
+        val radius = Regex("""RoundedCornerShape\(\s*[^)]*?\d+(?:\.\d+)?\.dp""")
+        val alpha = Regex("""\balpha\s*=\s*(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?f?)\b""")
+        val alias = Regex(
+            """StarveilColors\.(?:surfaceGlass|surfaceThin|surfaceSolid|glassBorder|hairline|divider|accentText|errText|accentWash|bgTop|bgMid|bgBottom)\b""",
+        )
 
         val baseline = linkedMapOf<String, Int>()
         java.io.File(baselinePath).readLines().forEach { line ->
@@ -247,29 +258,56 @@ tasks.register("uiTokenCheck") {
             baseline[path.trim()] = count.trim().toIntOrNull() ?: 0
         }
 
+        val ratchet = linkedMapOf<String, Int>()
+        java.io.File(ratchetPath).readLines().forEach { line ->
+            val text = line.substringBefore('#').trim()
+            if (text.isEmpty() || !text.contains('|') || !text.contains('=')) return@forEach
+            val key = text.substringBefore('=')
+            ratchet[key] = text.substringAfter('=').trim().toIntOrNull() ?: 0
+        }
+
         val problems = mutableListOf<String>()
         val seen = mutableSetOf<String>()
+        val ratchetSeen = mutableSetOf<String>()
 
         sourceFiles.forEach { absolute ->
             val file = java.io.File(absolute)
             val path = file.relativeTo(java.io.File(rootPath)).invariantSeparatorsPath
-            if (componentDirs.any { path.startsWith(it) }) return@forEach
+            val isComponent = componentDirs.any { path.startsWith(it) }
             val source = file.readText()
 
-            val dpCount = dp.findAll(source).count()
-            if (dpCount > 0) {
-                seen += path
-                val allowed = baseline[path] ?: 0
-                if (dpCount > allowed) {
-                    problems += "$path: $dpCount raw dp values, baseline allows $allowed " +
-                        "(use StarveilSpacing / a shared component)"
+            if (!isComponent) {
+                val dpCount = dp.findAll(source).count()
+                if (dpCount > 0) {
+                    seen += path
+                    val allowed = baseline[path] ?: 0
+                    if (dpCount > allowed) {
+                        problems += "$path: $dpCount raw dp values, baseline allows $allowed " +
+                            "(use StarveilSpacing / a shared component)"
+                    }
                 }
             }
 
-            if (path !in colorAllowed) {
+            if (!isComponent && path !in colorAllowed) {
                 color.findAll(source).forEach { match ->
                     val line = source.substring(0, match.range.first).count { it == '\n' } + 1
                     problems += "$path:$line: literal colour ${match.value} (use StarveilColors)"
+                }
+            }
+
+            listOf(
+                Triple("radius", radius, "raw radius values (use StarveilShapes)"),
+                Triple("alpha", alpha, "raw alpha literals (use a palette alpha or token)"),
+                Triple("alias", alias, "retired colour alias (use the role directly)"),
+            ).forEach { (kind, regex, message) ->
+                val count = regex.findAll(source).count()
+                if (count > 0) {
+                    val key = "$kind|$path"
+                    ratchetSeen += key
+                    val allowed = ratchet[key] ?: 0
+                    if (count > allowed) {
+                        problems += "$path: $count $message, baseline allows $allowed"
+                    }
                 }
             }
         }
@@ -277,6 +315,10 @@ tasks.register("uiTokenCheck") {
         val stale = baseline.keys - seen
         if (stale.isNotEmpty()) {
             println("uiTokenCheck: ${stale.size} baseline entries are now clean (remove them to tighten the ratchet)")
+        }
+        val ratchetStale = ratchet.keys - ratchetSeen
+        if (ratchetStale.isNotEmpty()) {
+            println("uiTokenCheck: ${ratchetStale.size} ratchet baseline entries are now clean (remove them to tighten the ratchet)")
         }
         if (problems.isNotEmpty()) {
             throw GradleException(

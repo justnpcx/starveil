@@ -46,6 +46,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilSegmented
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
@@ -188,8 +189,8 @@ fun RuleEditorScreen(
             if (unavailable) {
                 Text(
                     text = stringResource(R.string.rules_editor_unavailable),
-                    style = StarveilType.label,
-                    color = StarveilColors.errText,
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.err,
                     modifier = Modifier.padding(vertical = StarveilSpacing.md),
                 )
             }
@@ -260,6 +261,8 @@ fun RuleEditorScreen(
 
     if (confirmDiscard) {
         AlertDialog(
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.dialog,
             onDismissRequest = { confirmDiscard = false },
             title = { Text(stringResource(R.string.rules_discard_title)) },
             text = { Text(stringResource(R.string.rules_discard_body)) },
@@ -287,7 +290,7 @@ fun RuleEditorScreen(
 private fun SectionLabel(text: String) {
     Text(
         text = text,
-        style = StarveilType.label.copy(fontWeight = FontWeight.SemiBold),
+        style = StarveilType.rowSub.copy(fontWeight = FontWeight.SemiBold),
         color = StarveilColors.ink2,
         modifier = Modifier.padding(top = StarveilSpacing.md, bottom = StarveilSpacing.sm),
     )
@@ -328,19 +331,19 @@ private fun MatcherTile(
     Box(
         modifier = modifier
             .height(48.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(StarveilShapes.menu)
             .background(if (selected) StarveilColors.selBg else StarveilColors.card)
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
                 color = if (selected) StarveilColors.accent else StarveilColors.line,
-                shape = RoundedCornerShape(14.dp),
+                shape = StarveilShapes.menu,
             )
             .clickable(role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = StarveilType.body,
+            style = StarveilType.rowSub,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) StarveilColors.selInk else StarveilColors.ink,
             textAlign = TextAlign.Center,

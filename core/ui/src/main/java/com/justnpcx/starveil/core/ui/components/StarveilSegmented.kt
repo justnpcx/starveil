@@ -97,7 +97,7 @@ fun StarveilSegmented(
                         // No weight change on selection: a bolder label is a
                         // wider label, and the row would re-measure on every
                         // tap. The pill and the ink carry the selection.
-                        style = StarveilType.body,
+                        style = StarveilType.rowSub,
                         color = tint,
                         maxLines = 1,
                     )

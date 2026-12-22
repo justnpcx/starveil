@@ -34,8 +34,11 @@ object StarveilSpacing {
     /** 2dp — the hairline gap inside a compact measurement (unit baseline). */
     val xxs = 2.dp
 
-    /** 56dp — the one data-row and entry-row height. */
-    val rowHeight = 56.dp
+    /** 60dp — a main list row's height (Z13 §3.2). */
+    val rowHeight = 60.dp
+
+    /** 56dp — a secondary page's row height (Z13 §4.2). */
+    val secondaryRowHeight = 56.dp
 
     /** 48dp — the platform's minimum touch target and the height of a menu row. */
     val touchTarget = 48.dp
@@ -71,6 +74,13 @@ object StarveilSpacing {
     /** The page's left and right margin: 16dp. */
     val pageMargin = lg
 
+    /** Z13 §2: the dock's 18×2dp selected underline. */
+    val dockIndicatorWidth = 18.dp
+    val dockIndicatorHeight = 2.dp
+    val dockIndicatorCorner = 1.dp
+    /** Z13 §2.3: the 38dp gradient mask above the dock. */
+    val dockFadeHeight = 38.dp
+
     /** The floating dock's height, above the system gesture inset. */
     val dockHeight = 66.dp
 
@@ -87,8 +97,8 @@ object StarveilSpacing {
      */
     val readingWidth = 640.dp
 
-    /** A card's own inset: text starts 14dp inside it. */
-    val cardInset = 14.dp
+    /** A card's own inset: text starts 16dp inside it (Z13 §8.7). */
+    val cardInset = lg
 
     /** From a group's caption to its first card. */
     val groupTitleToCard = sm
@@ -101,7 +111,7 @@ object StarveilSpacing {
      * third value is a screen with a grouping problem, not a spacing one.
      */
     val cardGap = 12.dp
-    val groupGap = 16.dp
+    val groupGap = xl
 
     /** An entry row and a data row are the same height. */
     val entryRowHeight = rowHeight
@@ -119,11 +129,16 @@ object StarveilSpacing {
     val nodeCardHeight = 72.dp
     val nodeCardGap = sm
 
+    /** Z13 §7.2: the node row's fixed right cluster (star + pill + menu). */
+    val nodeRowTrailingWidth = 124.dp
+    val nodeRowStarWidth = 34.dp
+    val nodeRowMenuWidth = 34.dp
+
     /** The flag slot at the start of a node row. */
     val nodeFlagSize = 24.dp
 
-    /** The action target (star / overflow) at the end of a node row. */
-    val nodeRowActionSize = 40.dp
+    /** The action slot (star / overflow) in the 124dp right cluster: 34dp. */
+    val nodeRowActionSize = 34.dp
 
     /** The latency pill inside a node row: narrower than the home tile's 64dp. */
     val nodePillWidth = 56.dp
@@ -166,6 +181,10 @@ object StarveilSpacing {
 
     /** A chip's visual capsule is 36dp; its touch target stays 48dp. */
     val chipHeight = 36.dp
+
+    /** The five-colour selector's swatch: 30dp disc in a 48dp touch target. */
+    val themeSwatchSize = 30.dp
+    val themeSwatchRing = 2.dp
 
     /** A reading pill's fixed width, on every page. */
     val pillWidth = 64.dp
@@ -264,8 +283,13 @@ object StarveilSpacing {
     const val homeRingCenterFraction = 0.42f
     /** Air from the ring disk's bottom edge to the node name row: 32dp. */
     val homeNodeNameGap = 32.dp
-    /** The node name row's fixed height; skeleton and data share it. */
-    val homeNodeNameRowHeight = 28.dp
+    /** The two-line node name row's fixed height; skeleton and data share it. */
+    val homeNodeNameRowHeight = 44.dp
+    /** Gap between the name line and the latency line. */
+    val homeNodeLatencyGap = 4.dp
+    /** Z13 §6.1: name + 88dp decoration budget, clamped to 160..328dp. */
+    val homeNodeNameDecorOverhead = 88.dp
+    val homeNodeNameMinWidth = 160.dp
     /** The node name row's maximum width: 328dp. */
     val homeNodeNameMaxWidth = 328.dp
     /** Fading decorative line: 1dp tall, minimum 10dp wide. */
@@ -273,8 +297,9 @@ object StarveilSpacing {
     val homeNodeLineMinWidth = 10.dp
     /** The rotated diamond dot: 4×4dp. */
     val homeNodeDiamondSize = 4.dp
-    /** Gap between line, diamond and the text run. */
+    /** Gap between line, diamond and the text run (diamond sits 12dp from the name). */
     val homeNodeDecorGap = 6.dp
+    val homeNodeDiamondTextGap = 12.dp
     /** Loading skeleton on the node name row: 120×14dp, centred. */
     val homeNodeSkeletonWidth = 120.dp
     val homeNodeSkeletonHeight = 14.dp

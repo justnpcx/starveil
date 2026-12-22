@@ -1,30 +1,37 @@
 package com.justnpcx.starveil.core.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import com.justnpcx.starveil.core.ui.icons.StarveilIcons
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /**
- * A switch, on Material's own.
+ * Z13 §5 switch C: soft ink when on, hollow outline when off.
  *
- * The platform's switch is the control people already know: 52x32, a 16dp thumb
- * when off and a 24dp one with a tick when on, a 2dp outline, and the press and
- * disabled states that come with it. Drawing our own was the thing that made
- * this app's settings look like a different app's settings.
- *
- * Only the colours are ours, and they are the task book's: the off state is a
- * quiet grey trough with a grey thumb and outline, the on state is the accent
- * with a thumb that stays legible on it — white in the day, deep blue at night,
- * so the tick is light on dark rather than a white disc on a pale blue track.
+ * Geometry stays 52×32 (on thumb 24dp at the right, off thumb 16dp hollow at
+ * the left). On is a soft-ink track (ink at 85% in the day, a deep neutral at
+ * night) with the thumb in the mode's own ink — white in the day, ink at
+ * night, both clearing 4.5:1 on the track; off is a neutral outline track
+ * with a hollow ball. Never pure black, never brand blue, never the theme
+ * accent. Every switch in the app uses this component.
  */
 @Composable
 fun StarveilSwitch(
@@ -36,43 +43,93 @@ fun StarveilSwitch(
 ) {
     val haptics = LocalHapticFeedback.current
     val animations = LocalAnimationsEnabled.current
-    Switch(
-        checked = checked,
-        // A switch is a confirmation, so it ticks — but only when the system
-        // is not asking for reduced motion.
-        onCheckedChange = onCheckedChange?.let { change ->
-            { next ->
-                if (animations) {
-                    haptics.performHapticFeedback(
-                        if (next) HapticFeedbackType.Confirm else HapticFeedbackType.ToggleOff,
+    val duration = if (animations) 180 else 0
+    val track by animateColorAsState(
+        targetValue = if (checked) StarveilColors.swOnTrack else Color.Transparent,
+        animationSpec = tween(duration),
+        label = "sw-track",
+    )
+    val outline by animateColorAsState(
+        targetValue = if (checked) Color.Transparent else StarveilColors.swOut,
+        animationSpec = tween(duration),
+        label = "sw-outline",
+    )
+    val thumbFill by animateColorAsState(
+        targetValue = if (checked) StarveilColors.swOnTh else Color.Transparent,
+        animationSpec = tween(duration),
+        label = "sw-thumb",
+    )
+    val centerX by animateDpAsState(
+        targetValue = if (checked) 36.dp else 16.dp,
+        animationSpec = tween(duration),
+        label = "sw-x",
+    )
+    val radius by animateDpAsState(
+        targetValue = if (checked) 12.dp else 8.dp,
+        animationSpec = tween(duration),
+        label = "sw-r",
+    )
+    val alpha = if (enabled) 1f else 0.45f
+
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .size(52.dp, 32.dp)
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.toggleable(
+                        value = checked,
+                        enabled = enabled,
+                        role = Role.Switch,
+                        onValueChange = { next ->
+                            if (animations) {
+                                haptics.performHapticFeedback(
+                                    if (next) {
+                                        HapticFeedbackType.Confirm
+                                    } else {
+                                        HapticFeedbackType.ToggleOff
+                                    },
+                                )
+                            }
+                            onCheckedChange(next)
+                        },
                     )
-                }
-                change(next)
-            }
-        },
-        modifier = modifier,
-        enabled = enabled,
-        thumbContent = if (checked) {
-            {
-                Icon(
-                    imageVector = StarveilIcons.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val trackHeight = size.height
+            val corner = CornerRadius(trackHeight / 2f, trackHeight / 2f)
+            drawRoundRect(
+                color = track.copy(alpha = track.alpha * alpha),
+                cornerRadius = corner,
+            )
+            if (outline.alpha > 0.01f) {
+                val stroke = 1.5.dp.toPx()
+                drawRoundRect(
+                    color = outline.copy(alpha = outline.alpha * alpha),
+                    cornerRadius = corner,
+                    style = Stroke(stroke),
                 )
             }
-        } else {
-            null
-        },
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = StarveilColors.swOnTh,
-            checkedTrackColor = StarveilColors.accent,
-            // A border on a filled track is a second edge for nothing.
-            checkedBorderColor = Color.Transparent,
-            checkedIconColor = StarveilColors.swChk,
-            uncheckedThumbColor = StarveilColors.swOut,
-            uncheckedTrackColor = StarveilColors.swOff,
-            uncheckedBorderColor = StarveilColors.swOut,
-            uncheckedIconColor = Color.Transparent,
-        ),
-    )
+            val thumbCenter = Offset(centerX.toPx(), size.height / 2f)
+            val thumbRadius = radius.toPx()
+            if (thumbFill.alpha > 0.01f) {
+                drawCircle(
+                    color = thumbFill.copy(alpha = thumbFill.alpha * alpha),
+                    radius = thumbRadius,
+                    center = thumbCenter,
+                )
+            } else if (outline.alpha > 0.01f) {
+                drawCircle(
+                    color = outline.copy(alpha = outline.alpha * alpha),
+                    radius = thumbRadius,
+                    center = thumbCenter,
+                    style = Stroke(1.5.dp.toPx()),
+                )
+            }
+        }
+    }
 }

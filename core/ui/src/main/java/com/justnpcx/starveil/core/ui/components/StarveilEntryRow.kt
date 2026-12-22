@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -43,11 +44,13 @@ fun StarveilEntryRow(
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** 60dp on main pages, 56dp on secondary pages (Z13 §3.2 / §4.2). */
+    height: Dp = StarveilSpacing.rowHeight,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(height)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -66,7 +69,7 @@ fun StarveilEntryRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -75,7 +78,7 @@ fun StarveilEntryRow(
                 Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
                 Text(
                     text = subtitle,
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -86,7 +89,7 @@ fun StarveilEntryRow(
             Spacer(modifier = Modifier.width(StarveilSpacing.md))
             Text(
                 text = value,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
             )

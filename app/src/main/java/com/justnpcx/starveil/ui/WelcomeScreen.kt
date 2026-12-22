@@ -67,7 +67,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Spacer(modifier = Modifier.height(StarveilSpacing.xl))
             Text(
                 text = stringResource(R.string.welcome_title),
-                style = StarveilType.title,
+                style = StarveilType.pageTitle,
                 color = StarveilColors.ink,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -76,7 +76,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             Text(
                 text = stringResource(R.string.welcome_body),
-                style = StarveilType.body,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -103,13 +103,13 @@ fun WelcomeScreen(onStart: () -> Unit) {
                 ) {
                     Text(
                         text = stringResource(R.string.welcome_vpn_title),
-                        style = StarveilType.title,
+                        style = StarveilType.pageTitle,
                         color = StarveilColors.ink,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     Text(
                         text = stringResource(R.string.welcome_vpn_body),
-                        style = StarveilType.body,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink2,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.lg))

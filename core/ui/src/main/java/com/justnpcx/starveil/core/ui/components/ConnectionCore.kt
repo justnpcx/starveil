@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.justnpcx.starveil.core.ui.theme.StarveilBrand
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -89,10 +88,10 @@ enum class ConnectionState {
  * (including connected). Connected draws two mirrored rate arcs on one track
  * (down clockwise from the top, up counter-clockwise), each capped at 180°.
  *
- * The power glyph is the only mark in the middle: light star-blue stroke when
- * idle, a transient rotating arc (inside the face, never on the edge) plus a
- * pulsing glyph while connecting, and the four-stop brand gradient with a
- * breathing halo when connected. The glyph's real bounding box is ~29% of the
+ * The power glyph is the only mark in the middle: ink2 stroke when idle, a
+ * transient rotating theme-colour arc (inside the face, never on the edge)
+ * plus a pulsing glyph while connecting, and the theme accent with a
+ * single-colour breathing halo when connected. The glyph's real bounding box is ~29% of the
  * button diameter (the 84dp icon canvas is ~40%) with a 5dp round stroke.
  *
  * The halo lives inside a constant 256×256dp reserved footprint (radius =
@@ -175,7 +174,7 @@ fun ConnectionCore(
         label = "core-pulse-value",
     )
 
-    // Connected: the brand halo breathes over 3.6s (scale .965–1, opacity
+    // Connected: the theme halo breathes over 3.6s (scale .965–1, opacity
     // .8–1); no state change, no size change.
     val breathTransition = rememberInfiniteTransition(label = "core-breath")
     val breath by breathTransition.animateFloat(
@@ -245,14 +244,16 @@ fun ConnectionCore(
     val accent = StarveilColors.accent
     val warnColor = StarveilColors.warn
     val errColor = StarveilColors.err
-    val powerColor = StarveilColors.ringPower
+    // Z13 §9.3: idle/loading power is neutral ink2; connecting/connected use
+    // the theme accent.
+    val powerColor = StarveilColors.ink2
     val isDark = StarveilColors.isDark
     val faceTop = StarveilColors.ringFaceTop
     val faceMid = StarveilColors.ringFaceMid
     val faceBottom = StarveilColors.ringFaceBottom
     val ringBorder = StarveilColors.ringBorder
-    val brandTint = StarveilColors.ringBrandTint
-    val pinkGlow = StarveilColors.ringPinkGlow
+    val faceTint = StarveilColors.ringFaceTint
+    val faceGlow = StarveilColors.ringFaceGlow
     val glossColor = Color.White.copy(alpha = if (isDark) 0.10f else 0.26f)
     val connected = state == ConnectionState.CONNECTED || state == ConnectionState.WARNING
 
@@ -325,14 +326,16 @@ fun ConnectionCore(
                         errColor.copy(alpha = 0.08f),
                         Color.Transparent,
                     )
+                    // Z13 amendment 6: the halo is a single-colour gradient
+                    // of the selected theme accent (alpha layers only).
                     else -> listOf(
-                        StarveilBrand.blue.copy(
+                        accent.copy(
                             alpha = ConnectionCoreGeometry.glowAlphaBlue * glowOpacity,
                         ),
-                        StarveilBrand.violet.copy(
+                        accent.copy(
                             alpha = ConnectionCoreGeometry.glowAlphaViolet * glowOpacity,
                         ),
-                        StarveilBrand.pink.copy(
+                        accent.copy(
                             alpha = ConnectionCoreGeometry.glowAlphaPink * glowOpacity,
                         ),
                         Color.Transparent,
@@ -348,7 +351,7 @@ fun ConnectionCore(
                     center = center,
                 )
             }
-            // Connecting: brand halo fades in while the arc rotates.
+            // Connecting: theme halo fades in while the arc rotates.
             if (state == ConnectionState.CONNECTING || busy) {
                 if (connectFade > 0f) {
                     val glowRadius = (buttonRadius + ConnectionCoreGeometry.haloRadiusExtraDp.dp.toPx())
@@ -356,13 +359,13 @@ fun ConnectionCore(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                StarveilBrand.blue.copy(
+                                accent.copy(
                                     alpha = ConnectionCoreGeometry.glowAlphaBlue * connectFade * glowOpacity,
                                 ),
-                                StarveilBrand.violet.copy(
+                                accent.copy(
                                     alpha = ConnectionCoreGeometry.glowAlphaViolet * connectFade * glowOpacity,
                                 ),
-                                StarveilBrand.pink.copy(
+                                accent.copy(
                                     alpha = ConnectionCoreGeometry.glowAlphaPink * connectFade * glowOpacity,
                                 ),
                                 Color.Transparent,
@@ -404,7 +407,7 @@ fun ConnectionCore(
                 // Layer 2: centre brand tint.
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(brandTint, Color.Transparent),
+                        colors = listOf(faceTint, Color.Transparent),
                         center = center,
                         radius = radius * 0.78f,
                     ),
@@ -413,7 +416,7 @@ fun ConnectionCore(
                 // Layer 3: bottom pink glow.
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(pinkGlow, Color.Transparent),
+                        colors = listOf(faceGlow, Color.Transparent),
                         center = Offset(size.width / 2f, size.height * 0.86f),
                         radius = radius * 0.72f,
                     ),
@@ -468,19 +471,14 @@ fun ConnectionCore(
                     val arcTopLeft = Offset(center.x - arcRadius, center.y - arcRadius)
                     val arcSize = Size(arcRadius * 2f, arcRadius * 2f)
                     val arcStyle = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
-                    val brandBrush = Brush.linearGradient(
-                        colors = StarveilBrand.colors,
-                        start = Offset(center.x - arcRadius, center.y - arcRadius),
-                        end = Offset(center.x + arcRadius, center.y + arcRadius),
-                    )
-                    val upBrush = Brush.linearGradient(
-                        colors = StarveilBrand.colors.map { it.copy(alpha = 0.55f) },
-                        start = Offset(center.x - arcRadius, center.y - arcRadius),
-                        end = Offset(center.x + arcRadius, center.y + arcRadius),
-                    )
+                    // Z13 §8.3: functional emphasis is one colour — the
+                    // selected theme accent. The brand gradient stays on the
+                    // halo and brand marks only.
+                    val downColor = accent
+                    val upColor = accent.copy(alpha = 0.55f)
                     if (downSweep > 0.01f) {
                         drawArc(
-                            brush = brandBrush,
+                            color = downColor,
                             startAngle = RATE_ARC_START_ANGLE,
                             sweepAngle = downSweep * RATE_ARC_DOWN_DIRECTION,
                             useCenter = false,
@@ -491,7 +489,7 @@ fun ConnectionCore(
                     }
                     if (upSweep > 0.01f) {
                         drawArc(
-                            brush = upBrush,
+                            color = upColor,
                             startAngle = RATE_ARC_START_ANGLE,
                             sweepAngle = upSweep * RATE_ARC_UP_DIRECTION,
                             useCenter = false,
@@ -565,12 +563,8 @@ private fun CoreStateIcon(
         val stroke = 5.dp.toPx()
         when (state) {
             ConnectionState.CONNECTED -> drawPowerGlyph(
-                color = null,
-                brush = Brush.linearGradient(
-                    colors = StarveilBrand.colors,
-                    start = Offset.Zero,
-                    end = Offset(size.width, size.height),
-                ),
+                color = accent,
+                brush = null,
                 stroke = stroke,
             )
 
@@ -723,7 +717,7 @@ object ConnectionCoreGeometry {
     const val glowReserveXDp = 18f
     const val glowReserveYDp = 18f
 
-    /** Pinned brand halo alphas, soft falloff, no hard ring. */
+    /** Pinned halo alpha layers of the one theme accent, soft falloff, no hard ring. */
     const val glowAlphaBlue = 0.28f
     const val glowAlphaViolet = 0.24f
     const val glowAlphaPink = 0.16f

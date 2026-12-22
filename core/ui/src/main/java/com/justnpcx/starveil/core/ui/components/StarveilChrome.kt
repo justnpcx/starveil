@@ -76,7 +76,7 @@ fun StarveilPageHeader(
     ) {
         Text(
             text = title,
-            style = StarveilType.title,
+            style = StarveilType.pageTitle,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -157,7 +157,7 @@ fun StarveilSearchField(
             if (value.isEmpty()) {
                 Text(
                     text = placeholder,
-                    style = StarveilType.body,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                 )
             }
@@ -165,7 +165,7 @@ fun StarveilSearchField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = StarveilType.body.copy(color = StarveilColors.ink),
+                textStyle = StarveilType.rowSub.copy(color = StarveilColors.ink),
                 cursorBrush = SolidColor(StarveilColors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(),

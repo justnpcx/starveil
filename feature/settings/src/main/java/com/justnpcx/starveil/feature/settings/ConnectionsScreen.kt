@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -54,6 +53,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.util.Locale
@@ -199,7 +199,7 @@ fun ConnectionsScreen(
                         // page: a two-row table in a full-height card is a
                         // screen of empty paper.
                         .height(
-                            StarveilSpacing.rowHeight * state.rows.size.coerceAtMost(10) +
+                            StarveilSpacing.secondaryRowHeight * state.rows.size.coerceAtMost(10) +
                                 StarveilSpacing.md,
                         ),
                 ) {
@@ -253,7 +253,7 @@ fun ConnectionsScreen(
                         row.destination,
                         stringResource(R.string.connections_unknown_destination),
                     ),
-                    style = StarveilType.title,
+                    style = StarveilType.pageTitle,
                     color = StarveilColors.ink,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -312,6 +312,8 @@ fun ConnectionsScreen(
     // in flight, and the page offers it while the tunnel looks busiest.
     if (confirmCloseAll) {
         AlertDialog(
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.dialog,
             onDismissRequest = { confirmCloseAll = false },
             title = { Text(stringResource(R.string.connections_close_all_confirm_title)) },
             text = { Text(stringResource(R.string.connections_close_all_confirm_body)) },
@@ -368,7 +370,7 @@ private fun ConnectionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
                 start = StarveilSpacing.cardInset,
@@ -382,7 +384,7 @@ private fun ConnectionRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MiddleEllipsisText(
                     text = host,
-                    style = StarveilType.body,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink,
                     modifier = Modifier.weight(1f),
                 )
@@ -392,7 +394,7 @@ private fun ConnectionRow(
                         if (row.open) R.string.connections_status_open
                         else R.string.connections_status_closed,
                     ),
-                    style = StarveilType.techSmall,
+                    style = StarveilType.tech,
                     color = if (row.open) StarveilColors.ok else StarveilColors.ink2,
                     maxLines = 1,
                     textAlign = TextAlign.End,
@@ -403,7 +405,7 @@ private fun ConnectionRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = app,
-                    style = StarveilType.techSmall,
+                    style = StarveilType.tech,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -411,20 +413,20 @@ private fun ConnectionRow(
                 )
                 Text(
                     text = " · ",
-                    style = StarveilType.techSmall,
+                    style = StarveilType.tech,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                 )
                 Text(
                     text = outcomeLabel(row),
-                    style = StarveilType.techSmall,
+                    style = StarveilType.tech,
                     color = outcomeColour(row),
                     maxLines = 1,
                 )
                 if (showNode) {
                     Text(
                         text = " · " + nodeLabel,
-                        style = StarveilType.techSmall,
+                        style = StarveilType.tech,
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -436,7 +438,7 @@ private fun ConnectionRow(
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 Text(
                     text = formatBytes(row.totalBytes),
-                    style = StarveilType.techSmall.copy(fontFeatureSettings = "tnum"),
+                    style = StarveilType.tech.copy(fontFeatureSettings = "tnum"),
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     textAlign = TextAlign.End,
@@ -469,7 +471,7 @@ private fun outcomeLabel(row: ConnectionDetail): String = when (row.outboundType
 private fun outcomeColour(row: ConnectionDetail): androidx.compose.ui.graphics.Color =
     when (row.outboundType.lowercase()) {
         "direct" -> StarveilColors.ok
-        "block" -> StarveilColors.errText
+        "block" -> StarveilColors.err
         else -> StarveilColors.accent
     }
 
@@ -484,13 +486,13 @@ private fun DetailLine(label: String, value: String) {
     ) {
         Text(
             text = label,
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2,
             modifier = Modifier.width(StarveilSpacing.detailLabel),
         )
         Text(
             text = value.ifBlank { stringResource(R.string.connections_unknown_value) },
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -521,7 +523,10 @@ private fun FilterMenu(
             onClick = { open = true },
             fillWidth = true,
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        com.justnpcx.starveil.core.ui.components.StarveilMoreMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+        ) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.connections_filter_any)) },
                 onClick = {

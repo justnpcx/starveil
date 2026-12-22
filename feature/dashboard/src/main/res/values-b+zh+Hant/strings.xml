@@ -136,6 +136,7 @@
     <!-- Z12.1 首頁：單環 + 資訊層 -->
     <string name="dashboard_open_info">開啟資訊</string>
     <string name="dashboard_latency_unknown">—</string>
+    <string name="dashboard_latency_timeout">逾時</string>
     <string name="dashboard_sub_unlimited_never">無限流量 · 無到期日</string>
     <string name="dashboard_sub_today_used">今日已用 %1$s</string>
     <string name="dashboard_sub_not_added">未新增訂閱</string>

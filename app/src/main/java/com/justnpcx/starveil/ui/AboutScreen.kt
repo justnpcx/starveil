@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +49,6 @@ import com.justnpcx.starveil.core.ui.R as UiR
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
-import com.justnpcx.starveil.core.ui.theme.HubTone
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -60,6 +59,8 @@ import com.justnpcx.starveil.feature.settings.R as SettingsR
 import com.justnpcx.starveil.feature.settings.SettingsViewModel
 import com.justnpcx.starveil.feature.settings.UpdateUiState
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.LocalAppSnackbar
+import kotlinx.coroutines.launch
 
 /**
  * About: the mark, the name, and the four things a version is asked about.
@@ -76,6 +77,8 @@ fun AboutScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val snackbar = LocalAppSnackbar.current
+    val scope = rememberCoroutineScope()
     var showFeatures by remember { mutableStateOf(false) }
     var showLicences by remember { mutableStateOf(false) }
 
@@ -131,7 +134,7 @@ fun AboutScreen(
             Spacer(modifier = Modifier.height(StarveilSpacing.xs))
             Text(
                 text = stringResource(R.string.about_version_line, BuildConfig.VERSION_NAME),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
             )
         }
@@ -143,7 +146,6 @@ fun AboutScreen(
                 icon = StarveilIcons.Refresh,
                 // Blue, like the hub's log rows: this row is about the build
                 // being current, and blue is the app's "information" tone.
-                tone = StarveilColors.hubLogs,
                 title = stringResource(R.string.about_update_title),
                 value = updateText(update),
                 // Busy states are not targets: a second tap while a check or a
@@ -183,21 +185,18 @@ fun AboutScreen(
         StarveilCard {
             AboutRow(
                 icon = StarveilIcons.Star,
-                tone = StarveilColors.hubScenes,
                 title = stringResource(R.string.about_features_title),
                 onClick = { showFeatures = true },
             )
             StarveilDivider(startInset = StarveilSpacing.cardInset)
             AboutRow(
                 icon = StarveilIcons.Link,
-                tone = StarveilColors.hubDiagnostics,
                 title = stringResource(R.string.about_privacy_title),
                 onClick = onOpenPrivacy,
             )
             StarveilDivider(startInset = StarveilSpacing.cardInset)
             AboutRow(
                 icon = StarveilIcons.List,
-                tone = StarveilColors.hubSettings,
                 title = stringResource(R.string.about_licences_title),
                 onClick = { showLicences = true },
             )
@@ -209,12 +208,14 @@ fun AboutScreen(
             // tap goes.
             AboutRow(
                 icon = StarveilIcons.GitHub,
-                // A neutral bed and the mark's own ink: the GitHub logo is a
-                // brand, not one of the app's destinations, so it is the one
-                // row whose glyph is not tinted by a hub tone.
-                tone = HubTone(bg = StarveilColors.segBg, ink = StarveilColors.ink),
                 title = stringResource(R.string.about_github_title),
-                onClick = { openProjectRepo(context) },
+                onClick = {
+                    openProjectRepo(context) {
+                        scope.launch {
+                            snackbar?.showSnackbar(context.getString(SettingsR.string.settings_link_failed))
+                        }
+                    }
+                },
             )
         }
 
@@ -228,14 +229,14 @@ fun AboutScreen(
         ) {
             Text(
                 text = stringResource(R.string.about_footer_kernel, kernel),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.xs))
             Text(
                 text = stringResource(R.string.about_footer_copyright),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 textAlign = TextAlign.Center,
             )
@@ -284,24 +285,21 @@ private fun updateText(state: UpdateUiState): String = when (state) {
  * says why. The message is the settings page's: the same failure, the same
  * sentence.
  */
-private fun openProjectRepo(context: Context) {
+private fun openProjectRepo(context: Context, onFailed: () -> Unit) {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.REPO_URL))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         context.startActivity(intent)
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, SettingsR.string.settings_link_failed, Toast.LENGTH_SHORT).show()
+        onFailed()
     }
 }
 
 /**
- * One line of the card: a toned glyph bed, title, optional value, chevron.
+ * One line of the card: a neutral glyph bed, title, optional value, chevron.
  *
- * The bed is the hub's: a 38dp rounded square in the destination's colour, with
- * the glyph in that tone's ink. The page used to draw bare 20dp outlines in
- * secondary ink, which is the hub's language with the colour taken out — two
- * icon languages in one app. A row that is not a destination (the repository)
- * passes a neutral tone of its own instead of a hub colour.
+ * The bed is the app's one icon language: a 38dp rounded square in the sunken
+ * neutral with the glyph in secondary ink, shared with the hub.
  */
 @Composable
 private fun AboutRow(
@@ -309,9 +307,7 @@ private fun AboutRow(
     title: String,
     value: String = "",
     /** How the value reads: the default for prose, `tech` for a repository path. */
-    valueStyle: androidx.compose.ui.text.TextStyle = StarveilType.label,
-    /** The destination's tone: bed and glyph ink in one value. */
-    tone: HubTone,
+    valueStyle: androidx.compose.ui.text.TextStyle = StarveilType.rowSub,
     enabled: Boolean = true,
     /** True while a check or a download is in flight: a small spinner. */
     busy: Boolean = false,
@@ -328,21 +324,21 @@ private fun AboutRow(
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(tone.bg),
+                .clip(StarveilShapes.field)
+                .background(StarveilColors.sunken),
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.material3.Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = tone.ink,
+                tint = StarveilColors.ink2,
                 modifier = Modifier.size(20.dp),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Text(
             text = title,
-            style = StarveilType.body,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -379,13 +375,13 @@ private fun TextDialog(title: String, body: String, onDismiss: () -> Unit) {
         containerColor = StarveilColors.card,
         shape = StarveilShapes.dialog,
         onDismissRequest = onDismiss,
-        title = { Text(text = title, style = StarveilType.headline, color = StarveilColors.ink) },
+        title = { Text(text = title, style = StarveilType.dialogTitle, color = StarveilColors.ink) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
             ) {
-                Text(text = body, style = StarveilType.body, color = StarveilColors.ink2)
+                Text(text = body, style = StarveilType.rowSub, color = StarveilColors.ink2)
             }
         },
         confirmButton = {

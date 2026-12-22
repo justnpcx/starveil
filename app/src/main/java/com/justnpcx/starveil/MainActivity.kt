@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -23,7 +24,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.rememberNavController
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
+import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.model.ThemeMode
+import com.justnpcx.starveil.core.ui.components.LocalAppSnackbar
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import com.justnpcx.starveil.core.kernel.KernelDiagnostics
 import com.justnpcx.starveil.core.probe.LeakCheckRunner
@@ -109,6 +112,8 @@ class MainActivity : AppCompatActivity() {
                 .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val pureBlack by preferences.pureBlack
                 .collectAsStateWithLifecycle(initialValue = false)
+            val themeColor by preferences.themeColor
+                .collectAsStateWithLifecycle(initialValue = ThemeColor.DEFAULT)
             val welcomeSeen by preferences.welcomeSeen
                 .collectAsStateWithLifecycle(initialValue = false)
             val systemDark = isSystemInDarkTheme()
@@ -138,12 +143,13 @@ class MainActivity : AppCompatActivity() {
             val snackbarHostState = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
             val openDiagnostics by openDiagnosticsRequest.collectAsStateWithLifecycle()
-            StarveilTheme(darkTheme = dark, pureBlack = pureBlack) {
+            StarveilTheme(darkTheme = dark, pureBlack = pureBlack, themeColor = themeColor) {
                 if (!welcomeSeen) {
                     WelcomeScreen(onStart = {
                         scope.launch { preferences.markWelcomeSeen() }
                     })
                 } else {
+                    CompositionLocalProvider(LocalAppSnackbar provides snackbarHostState) {
                     StarveilShell(
                         navController = navController,
                         snackbarHost = {
@@ -164,6 +170,7 @@ class MainActivity : AppCompatActivity() {
                             onOpenDiagnosticsHandled = { openDiagnosticsRequest.value = false },
                             modifier = Modifier.fillMaxSize(),
                         )
+                    }
                     }
                 }
             }

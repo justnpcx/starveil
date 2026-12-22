@@ -104,7 +104,7 @@ internal fun ProfilesAddPanel(
         AddPage.CHANNELS -> Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.add_panel_title_node),
-                style = StarveilType.title,
+                style = StarveilType.pageTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(bottom = StarveilSpacing.md),
             )
@@ -114,7 +114,7 @@ internal fun ProfilesAddPanel(
             if (importing) {
                 Text(
                     text = stringResource(R.string.add_importing),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     modifier = Modifier.padding(bottom = StarveilSpacing.md),
                 )
@@ -263,7 +263,7 @@ private fun SubscriptionForm(
             )
             Text(
                 text = stringResource(R.string.add_row_subscription),
-                style = StarveilType.title,
+                style = StarveilType.pageTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(start = StarveilSpacing.xs),
             )
@@ -320,7 +320,7 @@ private fun ClipboardImportDialog(
         title = {
             Text(
                 text = stringResource(R.string.add_clipboard_form_title),
-                style = StarveilType.headline,
+                style = StarveilType.dialogTitle,
                 color = StarveilColors.ink,
             )
         },
@@ -340,7 +340,7 @@ private fun ClipboardImportDialog(
                 ) {
                     Text(
                         text = stringResource(R.string.add_clipboard_form_formats),
-                        style = StarveilType.label,
+                        style = StarveilType.rowSub,
                         color = StarveilColors.ink2,
                         modifier = Modifier.weight(1f),
                     )
@@ -357,8 +357,8 @@ private fun ClipboardImportDialog(
                 if (detected > 0) {
                     Text(
                         text = stringResource(R.string.add_detected, detected),
-                        style = StarveilType.label,
-                        color = StarveilColors.accentText,
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.accent,
                     )
                 }
             }

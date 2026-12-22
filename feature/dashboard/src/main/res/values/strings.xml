@@ -144,6 +144,7 @@
     <!-- Z12.1 home: single ring + info layer. -->
     <string name="dashboard_open_info">Open info</string>
     <string name="dashboard_latency_unknown">—</string>
+    <string name="dashboard_latency_timeout">Timeout</string>
     <string name="dashboard_sub_unlimited_never">Unlimited · No expiry</string>
     <string name="dashboard_sub_today_used">Used today %1$s</string>
     <string name="dashboard_sub_not_added">No subscription added</string>

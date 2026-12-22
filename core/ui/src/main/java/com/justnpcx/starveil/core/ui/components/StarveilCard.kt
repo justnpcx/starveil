@@ -72,14 +72,14 @@ fun StarveilCard(
     /** The home page's 24dp bento corner. */
     tile: Boolean = false,
     /** The hairline. A selected card passes its accent here. */
-    border: Color = StarveilColors.glassBorder,
+    border: Color = StarveilColors.line,
     /** The hairline's weight; a selected card may sit a little heavier. */
     borderWidth: Dp = 1.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val face = when (tone) {
         CardTone.BASE -> StarveilColors.card
-        CardTone.SELECTED -> StarveilColors.selBg.copy(alpha = 0.55f)
+        CardTone.SELECTED -> StarveilColors.selBg
         CardTone.HIGHLIGHT -> StarveilColors.selBg
         CardTone.ACCENT -> StarveilColors.accentSoft
     }
@@ -88,20 +88,10 @@ fun StarveilCard(
         block -> StarveilShapes.block
         else -> StarveilShapes.card
     }
-    // The day gets a contact shadow and a wide, weak one; the night gets one
-    // deeper shadow, because a #1D1C1A card on #121211 is already separated by
-    // value and a second shadow would only muddy the corner.
-    val day = !StarveilColors.isDark
-    // A press is a movement, not a shape: the card gives 2% and comes back on a
-    // spring. Only on a touch screen — a Fire TV has no finger to press with,
-    // and a D-pad focus moving the card under the cursor is the same defect the
-    // navigation bar spent two rounds removing.
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val touch = LocalConfiguration.current.touchscreen == Configuration.TOUCHSCREEN_FINGER
     val animations = LocalAnimationsEnabled.current
-    // One pressed scale in the whole app: 0.97. A card that gives 2% and a hero
-    // that gives 3% are two different languages for the same gesture.
     val scale by animateFloatAsState(
         targetValue = if (animations && onClick != null && pressed && touch) {
             StarveilMotion.PRESSED_SCALE
@@ -118,41 +108,8 @@ fun StarveilCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(
-                elevation = if (day) 2.dp else 6.dp,
-                shape = shape,
-                ambientColor = StarveilColors.shadowTint.copy(alpha = if (day) 0.06f else 0.10f),
-                spotColor = StarveilColors.shadowTint.copy(alpha = if (day) 0.06f else 0.10f),
-            )
-            .then(
-                if (day) {
-                    Modifier.shadow(
-                        elevation = 10.dp,
-                        shape = shape,
-                        ambientColor = StarveilColors.shadowTint.copy(alpha = 0.05f),
-                        spotColor = StarveilColors.shadowTint.copy(alpha = 0.05f),
-                    )
-                } else {
-                    Modifier
-                },
-            )
             .clip(shape)
             .background(face)
-            // A one-pixel highlight along the top edge is what makes the face
-            // read as a lit surface rather than a flat fill, and it costs one
-            // line instead of a gradient.
-            .drawWithContent {
-                drawContent()
-                if (!day) {
-                    val inset = 18.dp.toPx()
-                    drawLine(
-                        color = Color.White.copy(alpha = 0.055f),
-                        start = Offset(inset, 0.5.dp.toPx()),
-                        end = Offset(size.width - inset, 0.5.dp.toPx()),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                }
-            }
             .border(borderWidth, border, shape)
             .then(
                 if (onClick == null) {
@@ -184,7 +141,7 @@ fun StarveilDivider(
     startInset: Dp = StarveilSpacing.cardInset,
     endInset: Dp = 0.dp,
 ) {
-    val line = StarveilColors.divider
+    val line = StarveilColors.line
     Box(
         modifier = modifier
             .fillMaxWidth()

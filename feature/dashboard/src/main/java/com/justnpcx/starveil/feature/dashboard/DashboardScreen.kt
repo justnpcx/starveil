@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -441,16 +442,14 @@ private fun HomeNodeNameRow(
                 latency = null,
                 latencyTone = StarveilColors.ink2,
             )
-            disconnected -> NodeNameDecorRow(
-                name = stringResource(R.string.dashboard_state_disconnected),
-                latency = null,
-                latencyTone = StarveilColors.ink2,
-            )
             else -> {
+                // Z13 §9.1: the node name is always the protagonist; the
+                // state word lives in the ring only. Disconnected shows the
+                // name without a latency line (no stale reading).
                 val ms = state.health?.emaMs
                 val reliable = state.health?.isReliable() ?: true
                 val tone = if (ms == null) {
-                    StarveilColors.err
+                    StarveilColors.ink2
                 } else {
                     latencyColor(latencyGrade(ms, reliable))
                 }
@@ -458,8 +457,12 @@ private fun HomeNodeNameRow(
                     // The flag emoji is a colour; the home row is neutral ink
                     // plus one graded latency, so only the plain name shows.
                     name = splitNodeFlag(nodeName).second,
-                    latency = ms?.let { stringResource(R.string.dashboard_recent_health, it) }
-                        ?: stringResource(R.string.dashboard_latency_unknown),
+                    latency = if (disconnected) {
+                        null
+                    } else {
+                        ms?.let { stringResource(R.string.dashboard_recent_health, it) }
+                            ?: stringResource(R.string.dashboard_latency_unknown)
+                    },
                     latencyTone = tone,
                 )
             }
@@ -468,10 +471,14 @@ private fun HomeNodeNameRow(
 }
 
 /**
- * A-case decoration: fading 1dp line, 4dp diamond, name + graded latency, then
- * the mirrored pair. Both lines are weighted equally so a short name sits
- * between two equal rules; the name is middle-ellipsized against the width
- * left after the latency, so the latency is never truncated.
+ * Z13 §6: two-line home node row.
+ *
+ * Line 1 is the name centred on the ring axis, with a fading 1dp rule and a
+ * 4dp diamond on both sides, the diamond 12dp from the text. The total width
+ * is clamp(name + 88dp, 160dp, 328dp), so short names contract and long names
+ * keep a middle ellipsis that preserves head and tail. Line 2 is the graded
+ * latency, independently centred on the same axis; its line box is always
+ * reserved, so the name length never moves the latency.
  */
 @Composable
 private fun NodeNameDecorRow(
@@ -479,61 +486,64 @@ private fun NodeNameDecorRow(
     latency: String?,
     latencyTone: Color,
 ) {
+    val nameStyle = StarveilType.rowTitle
+    val latencyStyle = StarveilType.mono
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        val nameStyle = StarveilType.homeNodeName
-        val latencyStyle = StarveilType.homeNodeLatency
-        val fixed = StarveilSpacing.homeNodeDiamondSize * 2 +
-            StarveilSpacing.homeNodeDecorGap * 4 +
-            StarveilSpacing.homeNodeLineMinWidth * 2
-        val textMax = (maxWidth - fixed).coerceAtLeast(StarveilSpacing.none)
-        val separator = " · "
-        val nameMax = remember(name, latency, maxWidth, density.fontScale) {
-            if (latency == null) {
-                textMax
-            } else {
-                val sepWidth = with(density) {
-                    measurer.measure(separator, nameStyle, maxLines = 1, softWrap = false)
-                        .size.width.toDp()
-                }
-                val latWidth = with(density) {
-                    measurer.measure(latency, latencyStyle, maxLines = 1, softWrap = false)
-                        .size.width.toDp()
-                }
-                (textMax - sepWidth - latWidth).coerceAtLeast(StarveilSpacing.none)
+        val available = maxWidth
+        val natural = remember(name, nameStyle, density.fontScale) {
+            with(density) {
+                measurer.measure(name, nameStyle, maxLines = 1, softWrap = false)
+                    .size.width.toDp()
             }
         }
-        Row(
+        val upper = maxOf(
+            StarveilSpacing.homeNodeNameMinWidth,
+            minOf(StarveilSpacing.homeNodeNameMaxWidth, available),
+        )
+        val totalWidth = (natural + StarveilSpacing.homeNodeNameDecorOverhead)
+            .coerceIn(StarveilSpacing.homeNodeNameMinWidth, upper)
+        val nameMax = (totalWidth - StarveilSpacing.homeNodeNameDecorOverhead)
+            .coerceAtLeast(StarveilSpacing.homeNodeLineMinWidth)
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FadingRule(
-                fadeOutToLeft = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(StarveilSpacing.homeNodeLineHeight)
-                    .testTag("node-line-left"),
-            )
-            Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
-            NodeDiamond()
-            Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
-            MiddleEllipsisText(
-                text = name,
-                style = nameStyle,
-                color = StarveilColors.ink,
-                modifier = Modifier.widthIn(max = nameMax),
-                ellipsis = { value, keep -> nodeNameMiddleEllipsis(value, keep) },
-            )
-            if (latency != null) {
-                Text(
-                    text = separator,
-                    style = nameStyle,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.tileLineHeight(nameStyle),
+            Row(
+                modifier = Modifier.width(totalWidth),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FadingRule(
+                    fadeOutToLeft = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(StarveilSpacing.homeNodeLineHeight)
+                        .testTag("node-line-left"),
                 )
+                Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
+                NodeDiamond()
+                Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDiamondTextGap))
+                MiddleEllipsisText(
+                    text = name,
+                    style = nameStyle,
+                    color = StarveilColors.ink,
+                    modifier = Modifier.widthIn(max = nameMax),
+                    ellipsis = { value, keep -> nodeNameMiddleEllipsis(value, keep) },
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDiamondTextGap))
+                NodeDiamond()
+                Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
+                FadingRule(
+                    fadeOutToLeft = false,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(StarveilSpacing.homeNodeLineHeight)
+                        .testTag("node-line-right"),
+                )
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.homeNodeLatencyGap))
+            if (latency != null) {
                 Text(
                     text = latency,
                     style = latencyStyle,
@@ -542,17 +552,13 @@ private fun NodeNameDecorRow(
                     softWrap = false,
                     modifier = Modifier.tileLineHeight(latencyStyle),
                 )
+            } else {
+                Spacer(
+                    modifier = Modifier.height(
+                        with(density) { latencyStyle.lineHeight.toDp() },
+                    ),
+                )
             }
-            Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
-            NodeDiamond()
-            Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
-            FadingRule(
-                fadeOutToLeft = false,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(StarveilSpacing.homeNodeLineHeight)
-                    .testTag("node-line-right"),
-            )
         }
     }
 }

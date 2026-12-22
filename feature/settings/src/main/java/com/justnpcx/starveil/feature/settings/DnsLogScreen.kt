@@ -44,6 +44,7 @@ import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.writeClipboard
@@ -117,7 +118,7 @@ fun DnsLogScreen(
                     if (state.snapshot.samples == 0) {
                         Text(
                             text = stringResource(R.string.dns_log_empty),
-                            style = StarveilType.label,
+                            style = StarveilType.rowSub,
                             color = StarveilColors.ink2,
                         )
                     } else {
@@ -130,7 +131,7 @@ fun DnsLogScreen(
                                 state.snapshot.fallbackPct,
                                 state.snapshot.cacheHitPct,
                             ),
-                            style = StarveilType.log,
+                            style = StarveilType.mono,
                             color = StarveilColors.ink,
                         )
                         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -161,7 +162,7 @@ fun DnsLogScreen(
             if (state.entries.isEmpty()) {
                 Text(
                     text = stringResource(R.string.dns_log_empty_body),
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
                 )
@@ -198,6 +199,8 @@ fun DnsLogScreen(
 
     if (previewing) {
         AlertDialog(
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.dialog,
             onDismissRequest = { previewing = false },
             title = { Text(stringResource(R.string.dns_log_preview_title)) },
             text = {
@@ -208,7 +211,7 @@ fun DnsLogScreen(
                 ) {
                     Text(
                         text = state.exportText,
-                        style = StarveilType.log,
+                        style = StarveilType.mono,
                         color = StarveilColors.ink2,
                     )
                 }
@@ -238,7 +241,7 @@ private fun EntryRow(entry: DnsEntry) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .height(StarveilSpacing.secondaryRowHeight)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -255,7 +258,7 @@ private fun EntryRow(entry: DnsEntry) {
             )
             Text(
                 text = entry.host.ifBlank { stringResource(R.string.dns_log_literal) },
-                style = StarveilType.body,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -287,7 +290,7 @@ private fun EntryRow(entry: DnsEntry) {
                     DnsOutcome.DOH, DnsOutcome.CACHE -> StarveilColors.ok
                     DnsOutcome.LITERAL -> StarveilColors.ink2
                     DnsOutcome.FALLBACK -> StarveilColors.warn
-                    DnsOutcome.FAILED -> StarveilColors.errText
+                    DnsOutcome.FAILED -> StarveilColors.err
                 },
                 maxLines = 1,
                 textAlign = TextAlign.End,

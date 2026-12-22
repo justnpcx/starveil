@@ -64,13 +64,13 @@ fun EmptyState(
             }
             Text(
                 text = title,
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 textAlign = if (centered) TextAlign.Center else TextAlign.Start,
             )
             Text(
                 text = body,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 textAlign = if (centered) TextAlign.Center else TextAlign.Start,
             )
@@ -78,7 +78,7 @@ fun EmptyState(
                 Text(
                     text = example,
                     style = StarveilType.tech,
-                    color = StarveilColors.accentText,
+                    color = StarveilColors.accent,
                     textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 )
             }

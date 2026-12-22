@@ -355,7 +355,7 @@ private fun NodeInfoGroup(
     ) {
         MiddleEllipsisText(
             text = nodeName,
-            style = StarveilType.sheetNodeName,
+            style = StarveilType.dialogTitle,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
             ellipsis = { value, keep -> nodeNameMiddleEllipsis(value, keep) },
@@ -370,22 +370,22 @@ private fun NodeInfoGroup(
     when {
         manual -> Text(
             text = stringResource(R.string.dashboard_sub_source_manual),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2,
         )
         !connected -> Text(
             text = stringResource(R.string.dashboard_node_unconnected),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2,
         )
         state.exitProbeFailed && exit == null -> Text(
             text = stringResource(R.string.dashboard_node_exit_failed),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.warn,
         )
         exit == null -> Text(
             text = stringResource(R.string.dashboard_node_probing),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2,
         )
         else -> {
@@ -399,14 +399,14 @@ private fun NodeInfoGroup(
                 if (country != null) {
                     Text(
                         text = country,
-                        style = StarveilType.sheetMono,
+                        style = StarveilType.mono,
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         softWrap = false,
                     )
                     Text(
                         text = " · ",
-                        style = StarveilType.sheetMono,
+                        style = StarveilType.mono,
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         softWrap = false,
@@ -426,7 +426,7 @@ private fun NodeInfoGroup(
                 Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
                 Text(
                     text = warning,
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.warn,
                 )
             }
@@ -437,19 +437,27 @@ private fun NodeInfoGroup(
 @Composable
 private fun LatencyReadingPill(health: NodeHealth?) {
     val ms = health?.emaMs
-    val failure = ms == null
-    val tone = if (failure) {
-        StarveilColors.err
-    } else {
-        latencyColor(latencyGrade(ms, health?.isReliable() ?: true))
+    // Z13 §9.2: only a real timeout wears red; an unmeasured reading is a
+    // neutral dash on no bed.
+    val timedOut = ms == null && health?.latest?.reachable == false
+    val unknown = ms == null && !timedOut
+    val tone = when {
+        ms != null -> latencyColor(latencyGrade(ms, health?.isReliable() ?: true))
+        timedOut -> StarveilColors.err
+        else -> StarveilColors.ink2
     }
     StarveilLatencyPill(
         label = ms?.let { stringResource(R.string.dashboard_recent_health, it) }
-            ?: stringResource(R.string.dashboard_latency_unknown),
+            ?: if (timedOut) {
+                stringResource(R.string.dashboard_latency_timeout)
+            } else {
+                stringResource(R.string.dashboard_latency_unknown)
+            },
         tone = tone,
         width = StarveilSpacing.pillWidth,
         tinted = true,
-        failure = failure,
+        failure = timedOut,
+        unknown = unknown,
     )
 }
 
@@ -466,8 +474,8 @@ private fun AdaptiveExitAddress(
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val maxWidthPx = constraints.maxWidth
-        val style13 = StarveilType.tileIp
-        val style12 = StarveilType.sheetMono
+        val style13 = StarveilType.mono
+        val style12 = StarveilType.mono
         val (shown, style) = remember(address, maxWidthPx, density.fontScale) {
             if (!constraints.hasBoundedWidth || maxWidthPx <= 0) {
                 address to style13
@@ -556,7 +564,7 @@ private fun RateSlot(
     ) {
         Text(
             text = arrow,
-            style = StarveilType.sheetRateMono,
+            style = StarveilType.mono,
             color = StarveilColors.ink2,
             maxLines = 1,
             softWrap = false,
@@ -564,7 +572,7 @@ private fun RateSlot(
         Spacer(modifier = Modifier.width(StarveilSpacing.xs))
         Text(
             text = "${parts.value} ${parts.unit}",
-            style = StarveilType.sheetRateMono,
+            style = StarveilType.mono,
             color = StarveilColors.ink,
             maxLines = 1,
             softWrap = false,
@@ -586,7 +594,7 @@ private fun SubscriptionInfoGroup(
         ) {
             Text(
                 text = stringResource(R.string.dashboard_sub_usage_title),
-                style = StarveilType.sheetSectionTitle,
+                style = StarveilType.groupLabel,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 softWrap = false,
@@ -604,7 +612,7 @@ private fun SubscriptionInfoGroup(
                 }
                 Text(
                     text = stamp,
-                    style = StarveilType.sheetMono,
+                    style = StarveilType.mono,
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     softWrap = false,
@@ -621,7 +629,7 @@ private fun SubscriptionInfoGroup(
             Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
             Text(
                 text = stringResource(R.string.dashboard_sub_not_added),
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
             )
             return@Column
@@ -643,13 +651,13 @@ private fun SubscriptionInfoGroup(
                 if (summary.expiry == SubscriptionExpiry.NEVER) {
                     Text(
                         text = stringResource(R.string.dashboard_sub_unlimited_never),
-                        style = StarveilType.sheetValue,
+                        style = StarveilType.rowTitle,
                         color = StarveilColors.ink,
                     )
                 } else {
                     Text(
                         text = stringResource(R.string.dashboard_sub_unlimited),
-                        style = StarveilType.sheetValue,
+                        style = StarveilType.rowTitle,
                         color = StarveilColors.ink,
                     )
                     ExpiryLine(summary)
@@ -661,7 +669,7 @@ private fun SubscriptionInfoGroup(
                         R.string.dashboard_sub_remaining_value,
                         formatBytes(summary.remainingBytes ?: 0L),
                     ),
-                    style = StarveilType.sheetValue,
+                    style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                 )
                 ExpiryLine(summary)
@@ -672,7 +680,7 @@ private fun SubscriptionInfoGroup(
                     ?: stringResource(R.string.dashboard_latency_unknown)
                 Text(
                     text = stringResource(R.string.dashboard_sub_today_used, used),
-                    style = StarveilType.sheetValue,
+                    style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                 )
                 if (state.subscriptionUsage != null) {
@@ -698,7 +706,7 @@ private fun ExpiryLine(summary: SubscriptionSummary) {
     Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
     Text(
         text = text,
-        style = StarveilType.label,
+        style = StarveilType.rowSub,
         color = StarveilColors.ink2,
     )
 }
@@ -773,7 +781,7 @@ private fun HistoryInfoGroup(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.dashboard_info_recent_title),
-            style = StarveilType.sheetSectionTitle,
+            style = StarveilType.groupLabel,
             color = StarveilColors.ink2,
             maxLines = 1,
             softWrap = false,
@@ -801,10 +809,10 @@ private fun HistoryInfoRow(
     val code = node.profile.country?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
         ?: protocolShortName(node.profile.type)
     val ms = node.health?.emaMs
-    val tone = if (ms == null) {
-        StarveilColors.err
-    } else {
-        latencyColor(latencyGrade(ms, node.health.isReliable()))
+    val tone = when {
+        ms != null -> latencyColor(latencyGrade(ms, node.health.isReliable()))
+        node.health?.latest?.reachable == false -> StarveilColors.err
+        else -> StarveilColors.ink2
     }
     Row(
         modifier = Modifier
@@ -816,7 +824,7 @@ private fun HistoryInfoRow(
     ) {
         Text(
             text = code,
-            style = StarveilType.sheetMono,
+            style = StarveilType.mono,
             color = StarveilColors.ink2,
             maxLines = 1,
             softWrap = false,
@@ -824,7 +832,7 @@ private fun HistoryInfoRow(
         )
         MiddleEllipsisText(
             text = rawName,
-            style = StarveilType.homeNodeName,
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -832,7 +840,7 @@ private fun HistoryInfoRow(
         Text(
             text = ms?.let { stringResource(R.string.dashboard_recent_health, it) }
                 ?: stringResource(R.string.dashboard_latency_unknown),
-            style = StarveilType.homeNodeLatency,
+            style = StarveilType.mono,
             color = tone,
             maxLines = 1,
             softWrap = false,

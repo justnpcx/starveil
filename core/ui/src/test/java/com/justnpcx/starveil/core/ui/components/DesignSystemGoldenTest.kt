@@ -151,7 +151,7 @@ class DesignSystemGoldenTest {
                     StarveilRow {
                         Text(
                             text = "A row inside a card",
-                            style = StarveilType.headline,
+                            style = StarveilType.rowTitle,
                             color = StarveilColors.ink,
                             modifier = Modifier.weight(1f),
                         )
@@ -161,7 +161,7 @@ class DesignSystemGoldenTest {
                     StarveilRow {
                         Text(
                             text = "A second row",
-                            style = StarveilType.body,
+                            style = StarveilType.rowSub,
                             color = StarveilColors.ink,
                         )
                     }

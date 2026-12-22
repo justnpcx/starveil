@@ -43,8 +43,8 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
-import com.justnpcx.starveil.core.ui.theme.HubTone
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -90,7 +90,6 @@ fun HubScreen(
         StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
             HubRow(
                 icon = StarveilIcons.Activity,
-                tone = StarveilColors.hubDiagnostics,
                 title = stringResource(R.string.hub_diagnostics_title),
                 subtitle = stringResource(R.string.hub_diagnostics_sub),
                 onClick = onOpenDiagnostics,
@@ -101,7 +100,6 @@ fun HubScreen(
             // the fact — and the two are read together.
             HubRow(
                 icon = StarveilIcons.Terminal,
-                tone = StarveilColors.hubLogs,
                 title = stringResource(R.string.hub_connections_title),
                 subtitle = stringResource(R.string.hub_connections_sub),
                 onClick = onOpenConnections,
@@ -109,7 +107,6 @@ fun HubScreen(
             StarveilDivider(startInset = HUB_DIVIDER_INSET)
             HubRow(
                 icon = StarveilIcons.List,
-                tone = StarveilColors.hubLogs,
                 title = stringResource(R.string.nav_logs),
                 subtitle = stringResource(R.string.hub_logs_sub),
                 onClick = onOpenLogs,
@@ -120,7 +117,6 @@ fun HubScreen(
             // report.
             HubRow(
                 icon = StarveilIcons.External,
-                tone = StarveilColors.hubDiagnostics,
                 title = stringResource(R.string.hub_export_title),
                 subtitle = if (building) {
                     stringResource(R.string.hub_export_building)
@@ -139,7 +135,6 @@ fun HubScreen(
             // rows nobody taps.
             HubRow(
                 icon = StarveilIcons.Settings,
-                tone = StarveilColors.hubSettings,
                 title = stringResource(R.string.nav_settings),
                 subtitle = stringResource(R.string.hub_settings_sub),
                 onClick = onOpenSettings,
@@ -147,7 +142,6 @@ fun HubScreen(
             StarveilDivider(startInset = HUB_DIVIDER_INSET)
             HubRow(
                 icon = StarveilIcons.Scenes,
-                tone = StarveilColors.hubScenes,
                 title = stringResource(R.string.nav_scenes),
                 subtitle = stringResource(R.string.hub_scenes_sub),
                 onClick = onOpenScenes,
@@ -184,7 +178,6 @@ private val HUB_DIVIDER_INSET =
 @Composable
 private fun HubRow(
     icon: ImageVector,
-    tone: HubTone,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -211,7 +204,6 @@ private fun HubRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBed(
-            tone = tone.bg,
             modifier = Modifier.graphicsLayer {
                 scaleX = bedScale
                 scaleY = bedScale
@@ -220,7 +212,7 @@ private fun HubRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = tone.ink,
+                tint = StarveilColors.ink2,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -228,7 +220,7 @@ private fun HubRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -239,7 +231,7 @@ private fun HubRow(
             // that ends in an ellipsis explains nothing.
             Text(
                 text = subtitle,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -291,7 +283,6 @@ private fun HubAboutRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBed(
-            tone = StarveilColors.hubAboutBed,
             modifier = Modifier.graphicsLayer {
                 scaleX = bedScale
                 scaleY = bedScale
@@ -305,7 +296,7 @@ private fun HubAboutRow(
             Icon(
                 imageVector = StarveilIcons.Star,
                 contentDescription = null,
-                tint = StarveilColors.hubAboutInk,
+                tint = StarveilColors.ink2,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -313,7 +304,7 @@ private fun HubAboutRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = StarveilType.headline,
+                style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -324,7 +315,7 @@ private fun HubAboutRow(
             // that ends in an ellipsis explains nothing.
             Text(
                 text = subtitle,
-                style = StarveilType.label,
+                style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -343,15 +334,14 @@ private fun HubAboutRow(
 /** The 40dp bed every row's glyph sits on. */
 @Composable
 private fun IconBed(
-    tone: Color,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = modifier
             .size(StarveilSpacing.iconBed)
-            .clip(RoundedCornerShape(14.dp))
-            .background(tone),
+            .clip(StarveilShapes.field)
+            .background(StarveilColors.sunken),
         contentAlignment = Alignment.Center,
     ) {
         content()

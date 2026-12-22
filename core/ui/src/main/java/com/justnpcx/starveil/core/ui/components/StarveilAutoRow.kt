@@ -49,20 +49,18 @@ fun StarveilAutoRow(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // No solid card bed: an unselected Auto row gets the soft accent
-        // circle, while a selected row already sits on accentSoft and the
-        // circle stays transparent so the two beds do not stack.
+        // Z13 §3.3: the Auto row's bolt is neutral, not a coloured accent.
         Box(
             modifier = Modifier
                 .size(iconSize)
                 .clip(CircleShape)
-                .background(if (selected) Color.Transparent else StarveilColors.accentSoft),
+                .background(if (selected) Color.Transparent else StarveilColors.sunken),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = StarveilIcons.Bolt,
                 contentDescription = null,
-                tint = StarveilColors.accent,
+                tint = StarveilColors.ink2,
                 modifier = Modifier.size(iconSize / 2),
             )
         }
@@ -76,7 +74,7 @@ fun StarveilAutoRow(
             )
             Text(
                 text = subtitle,
-                style = StarveilType.labelSmall,
+                style = StarveilType.footnote,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

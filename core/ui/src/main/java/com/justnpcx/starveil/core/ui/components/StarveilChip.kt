@@ -155,7 +155,7 @@ fun StarveilChip(
                 }
                 Text(
                     text = label,
-                    style = StarveilType.label,
+                    style = StarveilType.rowSub,
                     color = content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

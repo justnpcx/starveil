@@ -282,7 +282,7 @@ class HomeZ12Test {
         val nodeRow = rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot()
         assertEquals(32f, nodeRow.top.value - face.bottom.value, 1f)
         assertEquals(328f, (nodeRow.right - nodeRow.left).value, 1f)
-        assertEquals(28f, (nodeRow.bottom - nodeRow.top).value, 0.5f)
+        assertEquals(44f, (nodeRow.bottom - nodeRow.top).value, 0.5f)
     }
 
     @Test
@@ -329,11 +329,64 @@ class HomeZ12Test {
     }
 
     @Test
-    fun `disconnected and no-node copy and unknown latency`() {
-        var st by mutableStateOf(
-            state(connection = ConnectionState.DISCONNECTED, exit = null, health = health317),
+    fun `Z13 name row adapts its width and keeps the latency axis constant`() {
+        var name by mutableStateOf("Tokyo")
+        rule.setContent {
+            Host(state(selectedNodeName = name, health = health317))
+        }
+        rule.waitForIdle()
+        val shortRow = rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot()
+        val shortLeft = rule.onNodeWithTag("node-line-left", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val shortRight = rule.onNodeWithTag("node-line-right", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val shortTotal = (shortRight.right - shortLeft.left).value
+        assertTrue("short name total width $shortTotal should contract", shortTotal >= 160f)
+        assertTrue("short name total width $shortTotal should not exceed max", shortTotal <= 328.5f)
+        val shortLatency = rule.onNodeWithText("317 ms", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val rowCentre = (shortRow.left.value + shortRow.right.value) / 2f
+        assertEquals(
+            rowCentre,
+            (shortLatency.left.value + shortLatency.right.value) / 2f,
+            1.5f,
         )
-        rule.setContent { Host(st, stateWord = "未连接", primaryAction = PowerAction.CONNECT) }
+        val shortLatencyTop = shortLatency.top.value
+
+        name = "HK-HKT-IPv6-Long-Middle-Tail-Vision-443"
+        rule.waitForIdle()
+        val longLeft = rule.onNodeWithTag("node-line-left", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val longRight = rule.onNodeWithTag("node-line-right", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(328f, (longRight.right - longLeft.left).value, 1.5f)
+        val longLatency = rule.onNodeWithText("317 ms", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(shortLatencyTop, longLatency.top.value, 0.5f)
+        assertEquals(
+            rowCentre,
+            (longLatency.left.value + longLatency.right.value) / 2f,
+            1.5f,
+        )
+        assertTrue(
+            rule.onAllNodesWithText("…", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test
+    fun `disconnected and no-node copy and unknown latency`() {
+        var st by mutableStateOf(state())
+        var word by mutableStateOf("已连接")
+        rule.setContent { Host(st, stateWord = word, primaryAction = PowerAction.DISCONNECT) }
+        rule.waitForIdle()
+        val connectedNameTop = rule.onNodeWithText("Tokyo-01", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().top.value
+        val connectedRowTop = rule.onNodeWithTag("home-node-row")
+            .getUnclippedBoundsInRoot().top.value
+
+        st = state(connection = ConnectionState.DISCONNECTED, exit = null, health = health317)
+        word = "未连接"
         rule.waitForIdle()
         assertTrue(
             rule.onAllNodesWithText("未连接", useUnmergedTree = true)
@@ -343,6 +396,22 @@ class HomeZ12Test {
             rule.onAllNodesWithText("317 ms", substring = true, useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
+        // Amendment 4: disconnected hides the latency line completely (no
+        // dash placeholder) while keeping its fixed height, so the name row
+        // and the ring gap do not move.
+        assertTrue(
+            rule.onAllNodesWithText("—", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        // Z13 §9.1: the node name stays on screen when disconnected; only the
+        // ring carries the state word.
+        rule.onNodeWithText("Tokyo-01", useUnmergedTree = true).assertExists()
+        val disconnectedNameTop = rule.onNodeWithText("Tokyo-01", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().top.value
+        val disconnectedRowTop = rule.onNodeWithTag("home-node-row")
+            .getUnclippedBoundsInRoot().top.value
+        assertEquals(connectedNameTop, disconnectedNameTop, 0.5f)
+        assertEquals(connectedRowTop, disconnectedRowTop, 0.5f)
 
         st = state(selectedNodeName = null, selectedNodeId = null, health = null)
         rule.waitForIdle()
@@ -387,7 +456,7 @@ class HomeZ12Test {
             .getUnclippedBoundsInRoot()
         assertEquals(120f, (skeleton.right - skeleton.left).value, 1f)
         assertEquals(14f, (skeleton.bottom - skeleton.top).value, 1f)
-        assertEquals(28f, (
+        assertEquals(44f, (
             rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot().bottom -
                 rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot().top
             ).value, 0.5f)

@@ -36,7 +36,7 @@ fun StarveilTextButton(
     shape: RoundedCornerShape = RoundedCornerShape(StarveilSpacing.md),
     content: @Composable RowScope.() -> Unit,
 ) {
-    ProvideTextStyle(StarveilType.label) {
+    ProvideTextStyle(StarveilType.rowSub) {
         CompositionLocalProvider(
             LocalContentColor provides if (enabled) StarveilColors.accent else StarveilColors.ink2,
         ) {

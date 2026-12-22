@@ -57,7 +57,7 @@ fun PrivacyScreen() {
             ) {
                 Text(
                     text = stringResource(R.string.privacy_intro),
-                    style = StarveilType.body,
+                    style = StarveilType.rowSub,
                     color = StarveilColors.ink,
                 )
                 PolicySection(R.string.privacy_data_title, R.string.privacy_data_body)
@@ -78,12 +78,12 @@ private fun PolicySection(title: Int, body: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs)) {
         Text(
             text = stringResource(title),
-            style = StarveilType.headline,
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
         )
         Text(
             text = stringResource(body),
-            style = StarveilType.label,
+            style = StarveilType.rowSub,
             color = StarveilColors.ink2,
         )
     }

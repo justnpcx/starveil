@@ -8,11 +8,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
 
@@ -21,7 +23,6 @@ val LocalStarveilPalette = staticCompositionLocalOf { LightPalette }
 
 /** The brand gradient. Shared by both modes and never re-tinted. */
 object StarveilBrand {
-    // O final prototype brand gradient: three stops.
     val blue = Color(0xFF4A63E0)
     val violet = Color(0xFF7B4FD0)
     val pink = Color(0xFFC04FA8)
@@ -33,7 +34,8 @@ object StarveilBrand {
 /**
  * Every colour the app is allowed to use.
  *
- * Names are roles: `ink` is "primary text", not "the colour #1F1F1F".
+ * Names are roles: `ink` is "primary text", `accent` is the current theme
+ * preset's functional accent.
  */
 object StarveilColors {
     /** True in the dark table. Components branch on this only for shadows. */
@@ -47,31 +49,26 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.bg
     val card: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.card
-    /** A block inside a card. */
     val raised: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.raised
-    /** A well inside a card. */
     val sunken: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.sunken
     val ink: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ink
     val ink2: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ink2
+    val ink3: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ink3
     val line: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.line
     val chipB: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.chipB
     val accent: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accent
-    /**
-     * The ink that sits on a solid [accent] fill.
-     *
-     * White in the day, the deep navy the scheme already uses in the night:
-     * every preset's accent is light in the dark table, so a dark ink is the
-     * only one that can carry it.
-     */
+    val accentSolid: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accentSolid
     val onAccent: Color
-        @Composable @ReadOnlyComposable get() = if (isDark) Color(0xFF00325B) else Color.White
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.onAccent
     val selBg: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.selBg
     val selInk: Color
@@ -84,10 +81,6 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ok
     val warn: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.warn
-    val standby: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.standby
-    val ringPower: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringPower
     val ringBorder: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringBorder
     val ringFaceTop: Color
@@ -96,10 +89,10 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringFaceMid
     val ringFaceBottom: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringFaceBottom
-    val ringBrandTint: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringBrandTint
-    val ringPinkGlow: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringPinkGlow
+    val ringFaceTint: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringFaceTint
+    val ringFaceGlow: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ringFaceGlow
     val exitDotConnecting: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.exitDotConnecting
     val exitDotConnected: Color
@@ -110,155 +103,102 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOff
     val swOut: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOut
+    val swOnTrack: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOnTrack
     val swOnTh: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOnTh
-    val swChk: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swChk
-    val hubScenes: HubTone
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.hubScenes
-    val hubLogs: HubTone
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.hubLogs
-    val hubDiagnostics: HubTone
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.hubDiagnostics
-    val hubSettings: HubTone
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.hubSettings
-    val hubAboutBed: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.hubAboutBed
-    val hubAboutInk: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.hubAboutInk
     val washes: List<Color>
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.washes
     val shadowTint: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.shadowTint
 
-    // ---- Legacy names, each one an alias of a role above -------------------
-
-    val surfaceGlass: Color
-        @Composable @ReadOnlyComposable get() = card
-    val surfaceThin: Color
-        @Composable @ReadOnlyComposable get() = segBg
-    val surfaceSolid: Color
-        @Composable @ReadOnlyComposable get() = card
-    val glassBorder: Color
-        @Composable @ReadOnlyComposable get() = line
-    val hairline: Color
-        @Composable @ReadOnlyComposable get() = line
-    val divider: Color
-        @Composable @ReadOnlyComposable get() = line
-    val accentText: Color
-        @Composable @ReadOnlyComposable get() = accent
-    val errText: Color
-        @Composable @ReadOnlyComposable get() = err
-    val accentWash: Color
-        @Composable @ReadOnlyComposable get() = selBg
     val curveFillAlpha: Float
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.curveFillAlpha
-    val bgTop: Color
-        @Composable @ReadOnlyComposable get() = bg
-    val bgMid: Color
-        @Composable @ReadOnlyComposable get() = bg
-    val bgBottom: Color
-        @Composable @ReadOnlyComposable get() = bg
 }
 
 /**
- * Material's scheme, from one palette.
- *
- * Every role in the task book's §9.1 list is written out, including the three
- * tonal containers that used to fall back to Material's lavender baseline.
- * There is no "leave it to the default" here: a role that is not listed is a
- * role a future component can paint purple.
+ * Material's scheme, from one palette. Every role is written out so no stock
+ * component falls back to Material's lavender baseline.
  */
-private fun StarveilPalette.scheme(base: ColorScheme): ColorScheme {
-    val onAccent = if (dark) Color(0xFF00325B) else Color.White
-    return base.copy(
-        primary = accent,
-        onPrimary = onAccent,
-        primaryContainer = selBg,
-        onPrimaryContainer = selInk,
-        secondary = accent,
-        onSecondary = onAccent,
-        secondaryContainer = selBg,
-        onSecondaryContainer = selInk,
-        tertiary = accent,
-        onTertiary = onAccent,
-        tertiaryContainer = selBg,
-        onTertiaryContainer = selInk,
-        background = bg,
-        onBackground = ink,
-        surface = card,
-        onSurface = ink,
-        surfaceVariant = segBg,
-        onSurfaceVariant = ink2,
-        surfaceContainerLowest = card,
-        surfaceContainerLow = card,
-        surfaceContainer = card,
-        surfaceContainerHigh = card,
-        surfaceContainerHighest = card,
-        surfaceBright = card,
-        surfaceDim = bg,
-        outline = chipB,
-        outlineVariant = line,
-        error = err,
-        onError = if (dark) Color(0xFF3B0907) else Color.White,
-        errorContainer = card,
-        onErrorContainer = err,
-        // Warm black, like every shadow: pure black is banned on this page.
-        scrim = WarmShadow,
-        inverseSurface = ink,
-        inverseOnSurface = card,
-        inversePrimary = accent,
-        // A raised surface is a shadow, never a tint.
-        surfaceTint = Color.Transparent,
-        // The fixed roles are containers under another name; unset they fall
-        // back to the baseline scheme.
-        primaryFixed = selBg,
-        primaryFixedDim = selBg,
-        onPrimaryFixed = selInk,
-        onPrimaryFixedVariant = selInk,
-        secondaryFixed = selBg,
-        secondaryFixedDim = selBg,
-        onSecondaryFixed = selInk,
-        onSecondaryFixedVariant = selInk,
-        tertiaryFixed = selBg,
-        tertiaryFixedDim = selBg,
-        onTertiaryFixed = selInk,
-        onTertiaryFixedVariant = selInk,
-    )
-}
-
-internal val LightScheme = LightPalette.scheme(lightColorScheme())
-internal val DarkScheme = DarkPalette.scheme(darkColorScheme())
-internal val PureBlackScheme = PureBlackPalette.scheme(darkColorScheme())
+private fun StarveilPalette.scheme(base: ColorScheme): ColorScheme = base.copy(
+    primary = accent,
+    onPrimary = onAccent,
+    primaryContainer = selBg,
+    onPrimaryContainer = selInk,
+    secondary = accent,
+    onSecondary = onAccent,
+    secondaryContainer = selBg,
+    onSecondaryContainer = selInk,
+    tertiary = accent,
+    onTertiary = onAccent,
+    tertiaryContainer = selBg,
+    onTertiaryContainer = selInk,
+    background = bg,
+    onBackground = ink,
+    surface = card,
+    onSurface = ink,
+    surfaceVariant = segBg,
+    onSurfaceVariant = ink2,
+    surfaceContainerLowest = card,
+    surfaceContainerLow = card,
+    surfaceContainer = card,
+    surfaceContainerHigh = card,
+    surfaceContainerHighest = card,
+    surfaceBright = card,
+    surfaceDim = bg,
+    outline = chipB,
+    outlineVariant = line,
+    error = err,
+    onError = if (dark) Color(0xFF3B0907) else Color.White,
+    errorContainer = card,
+    onErrorContainer = err,
+    scrim = shadowTint,
+    inverseSurface = ink,
+    inverseOnSurface = card,
+    inversePrimary = accent,
+    surfaceTint = Color.Transparent,
+    primaryFixed = selBg,
+    primaryFixedDim = selBg,
+    onPrimaryFixed = selInk,
+    onPrimaryFixedVariant = selInk,
+    secondaryFixed = selBg,
+    secondaryFixedDim = selBg,
+    onSecondaryFixed = selInk,
+    onSecondaryFixedVariant = selInk,
+    tertiaryFixed = selBg,
+    tertiaryFixedDim = selBg,
+    onTertiaryFixed = selInk,
+    onTertiaryFixedVariant = selInk,
+)
 
 /**
  * The app's theme.
  *
- * [darkTheme] is decided once, in :app, from the persisted appearance choice.
- * No screen asks which mode it is in; it reads the same roles either way.
+ * [darkTheme] and [pureBlack] decide the mode; [themeColor] is the persisted
+ * five-way accent preset (default mist purple). Surfaces and semantic colours
+ * never follow the preset.
  */
 @Composable
 fun StarveilTheme(
     darkTheme: Boolean = false,
-    /** OLED: the dark table with a true-black page. Ignored in the day table. */
     pureBlack: Boolean = false,
+    themeColor: ThemeColor = ThemeColor.DEFAULT,
     content: @Composable () -> Unit,
 ) {
-    // One accent: the star blue. The five presets (and Material You) are gone,
-    // so the palette is a constant of the mode and needs no memoisation.
-    val palette = when {
-        !darkTheme -> LightPalette
-        pureBlack -> PureBlackPalette
-        else -> DarkPalette
+    val palette = remember(darkTheme, pureBlack, themeColor) {
+        val base = when {
+            !darkTheme -> LightPalette
+            pureBlack -> PureBlackPalette
+            else -> DarkPalette
+        }
+        base.withTheme(themeColor)
     }
-    val scheme = when {
-        !darkTheme -> LightScheme
-        pureBlack -> PureBlackScheme
-        else -> DarkScheme
+    val scheme = remember(palette, darkTheme) {
+        when {
+            !darkTheme -> palette.scheme(lightColorScheme())
+            else -> palette.scheme(darkColorScheme())
+        }
     }
-    // The type scale is fixed in sp, so the size setting is applied where sp is
-    // resolved rather than by rewriting every token: one multiplier here moves
-    // every label, heading and number in the app by the same factor.
     val density = LocalDensity.current
     val animations = rememberAnimationsEnabled()
     CompositionLocalProvider(
@@ -279,21 +219,21 @@ fun StarveilTheme(
 }
 
 /**
- * The radii the design uses, as tokens.
+ * The radii the design uses, as tokens (Z13 §8.6).
  */
 object StarveilShapes {
 
-    /** A card. Large and continuous-feeling, so a card reads as a slab, not a box. */
-    val card = RoundedCornerShape(28.dp)
+    /** A card: 20dp, hairline edge, no shadow. */
+    val card = RoundedCornerShape(20.dp)
 
-    /** A dialog. */
-    val dialog = RoundedCornerShape(34.dp)
+    /** A dialog: 20dp. */
+    val dialog = RoundedCornerShape(20.dp)
 
-    /** A sheet: rounded at the top, square where it meets the screen edge. */
+    /** A sheet: top corners 28dp, square at the screen edge. */
     val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
-    /** A dialog's text input. */
-    val field = RoundedCornerShape(14.dp)
+    /** A dialog's text input / field: 12dp. */
+    val field = RoundedCornerShape(12.dp)
 
     /** The search field: a capsule. */
     val search = RoundedCornerShape(percent = 50)
@@ -301,15 +241,21 @@ object StarveilShapes {
     /** A chip: a capsule. */
     val chip = RoundedCornerShape(percent = 50)
 
-    /** A block inside a card. */
+    /** A block inside a card: 20dp. */
     val block = RoundedCornerShape(20.dp)
 
-    /** A bento tile on the home page: a card, one step tighter than [card]. */
-    val tile = RoundedCornerShape(24.dp)
+    /** A bento tile: 20dp. */
+    val tile = RoundedCornerShape(20.dp)
+
+    /** An overflow menu: 14dp. */
+    val menu = RoundedCornerShape(14.dp)
+
+    /** A snackbar: 14dp. */
+    val snackbar = RoundedCornerShape(14.dp)
 
     /** Material's slots, so a stock component lands on the same corners. */
     val material = androidx.compose.material3.Shapes(
-        extraSmall = RoundedCornerShape(10.dp),
+        extraSmall = menu,
         small = field,
         medium = card,
         large = card,

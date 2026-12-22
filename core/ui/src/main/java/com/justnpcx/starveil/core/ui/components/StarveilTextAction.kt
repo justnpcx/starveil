@@ -36,7 +36,7 @@ fun StarveilTextAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     color: Color = StarveilColors.accent,
-    style: TextStyle = StarveilType.label,
+    style: TextStyle = StarveilType.rowSub,
     alignment: Alignment = Alignment.CenterStart,
     /** Space between the word and the edge of its 48dp target. */
     horizontalPadding: Dp = 0.dp,

@@ -37,7 +37,7 @@ fun StarveilBadge(
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = StarveilColors.surfaceGlass,
+        color = StarveilColors.card,
         border = BorderStroke(1.dp, StarveilColors.accent),
     ) {
         if (content != null) {
@@ -46,7 +46,7 @@ fun StarveilBadge(
             Text(
                 text = text,
                 style = StarveilType.tech,
-                color = StarveilColors.accentText,
+                color = StarveilColors.accent,
                 modifier = Modifier.padding(
                     horizontal = StarveilSpacing.md,
                     vertical = StarveilSpacing.xs,
@@ -72,7 +72,7 @@ fun StarveilSelectedBadge(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(StarveilColors.accent),
+            .background(StarveilColors.accentSolid),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

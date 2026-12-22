@@ -2,7 +2,6 @@ package com.justnpcx.starveil.core.ui.snackbar
 
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -11,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.justnpcx.starveil.core.ui.R
+import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -78,5 +78,5 @@ fun UndoSnackbarHost(
         }
     }
 
-    SnackbarHost(hostState = hostState, modifier = modifier)
+    StarveilSnackbarHost(hostState = hostState, modifier = modifier)
 }
