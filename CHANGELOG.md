@@ -8,6 +8,61 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.9] — 2026-12-22
+
+### Changed
+
+- **Z13: the whole app on one cool-grey + theme-colour design system.** The
+  palette is Apple cool grey (light `#F2F2F7` / card `#FFFFFF` / ink `#1C1C1E`,
+  dark `#121214`, pure black `#000000`), with five low-saturation theme
+  colours (ink blue, mist purple — the default, moss green, clay, graphite)
+  selectable in Settings, applied instantly app-wide and persisted. The theme
+  colour only marks the ring's power glyph and arcs, the dock underline,
+  selected rows and pills, the favourite star, links and focus rings; neutral
+  colours cover ≥95% of every screen. The platform accent `#0B57D0`, the hub's
+  four colours and the 47 old colour aliases are retired. A converged type
+  scale (15 roles, weights 400/500/600, tabular numerals), radius tokens
+  (card 20, sheet 28, dialog 20, menu 14, field 12, chip capsule), an 8dp
+  spacing grid, and Material's 15 colour slots mapped explicitly. Every switch
+  is the soft-ink track with a hollow off state (52×32); Toasts are gone for
+  snackbars; 18 AlertDialogs, 10 bottom sheets and the menus share one shape.
+- **Tab switch is a cut, not a cross-fade.** `Enter/ExitTransition.None`
+  between tabs, each page announces its route through `TabSwitchCoordinator`
+  so title, dock selection, background wash and page pixels change on the
+  same frame; the dock word colour is instant and only the 18×2dp underline
+  slides (150 ms). Secondary pushes keep a 150 ms fade. The top bar slot is
+  56dp + status bar on all four tabs (home empty), and cold start no longer
+  flashes a "Home" title.
+- **Dock:** 13sp labels, selected ink/600, unselected ink2 at full alpha,
+  18×2dp theme-colour underline centred under the word, 38dp fade mask that
+  never intercepts touches, 66dp height.
+- **Home node-name row:** the name is centred with a middle ellipsis, fading
+  thin rules and 12dp diamonds at 12dp from the text, clamped to
+  `clamp(name + 88dp, 160dp, 328dp)`; the latency line sits on the ring axis
+  in 12.5sp graded colour (neutral 「—」 when unknown), and when disconnected
+  shows no latency text and no placeholder while keeping the fixed line
+  height. The ring stays Ø220 / centre 42% / 32dp gap.
+- **Node row:** single-line name with a middle ellipsis, protocol subline,
+  72dp card, fixed 124dp trailing cluster (star + 56dp pill + overflow);
+  selected rows get the theme 10% bed and a solid pill, unselected an outlined
+  pill. The star and overflow button each own a 48×48dp touch target that
+  extends over the pill's edges without a double hit.
+- **Secondary pages:** 20sp title on the 56dp bar, ink back arrow, no dock,
+  20dp card radius without shadow.
+- **Design-token ratchet in CI:** `uiTokenCheck` now also covers radius and
+  alpha literals and retired aliases, each count only allowed to decrease
+  (`tools/ui-ratchet-baseline.properties`).
+
+### Fixed
+
+- **Home halo** is a single-colour gradient of the theme accent (the same
+  .28/.24/.16 alpha layers), so switching the five themes changes it in sync;
+  the brand gradient now lives only on the app icon and the About mark.
+- **Disconnected home** keeps the node name visible without a duplicate state
+  word; the latency pill is neutral when unknown and red only on a real
+  timeout; disconnected/loading ring power uses ink2, connecting/connected the
+  theme colour.
+
 ## [1.0.8] — 2026-12-21
 
 ### Changed
