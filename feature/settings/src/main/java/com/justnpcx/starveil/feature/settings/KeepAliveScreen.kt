@@ -25,11 +25,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * The three switches a Chinese ROM needs before it will let a VPN live.
@@ -186,8 +186,10 @@ private fun KeepAliveRow(
                 color = StarveilColors.ink2,
                 modifier = Modifier.padding(top = StarveilSpacing.xs),
             )
-            StarveilTextButton(onClick = onAction, modifier = Modifier.padding(top = StarveilSpacing.xs)) {
-                Text(action)
-            }
+            StarveilPillAction(
+                text = action,
+                onClick = onAction,
+                modifier = Modifier.padding(top = StarveilSpacing.xs),
+            )
         }
 }

@@ -82,6 +82,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
@@ -144,7 +145,10 @@ internal fun ProfileEditorScreenContent(
                     )
                 },
                 navigationIcon = {
-                    StarveilTextButton(onClick = onDone) { Text(stringResource(R.string.editor_cancel)) }
+                    StarveilPillAction(
+                        text = stringResource(R.string.editor_cancel),
+                        onClick = onDone,
+                    )
                 },
             )
         },
@@ -830,11 +834,11 @@ private fun ProtocolCell(
             .height(StarveilSpacing.touchTarget)
             .semantics { this.selected = selected },
         shape = StarveilShapes.field,
-        color = if (selected) StarveilColors.selBg else StarveilColors.card,
-        contentColor = if (selected) StarveilColors.selInk else StarveilColors.ink2,
+        color = if (selected) StarveilColors.accentStrong else StarveilColors.card,
+        contentColor = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
         border = BorderStroke(
             StarveilSpacing.hairline,
-            if (selected) StarveilColors.selBg else StarveilColors.chipB,
+            if (selected) StarveilColors.accentStrong else StarveilColors.chipB,
         ),
     ) {
         Box(

@@ -118,10 +118,10 @@ import androidx.compose.ui.draw.clip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
+import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
-import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -137,7 +137,6 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Rules — the routing table, in the order it is evaluated.
@@ -443,19 +442,16 @@ fun RulesScreen(
             title = { Text(stringResource(R.string.rules_delete)) },
             text = { Text("${kindLabel(rule.matcher.kind)}: ${rule.matcher.value}") },
             confirmButton = {
-                StarveilTextButton(
-                    onClick = {
+                StarveilDialogActions(
+                    confirmLabel = stringResource(R.string.rules_delete),
+                    onConfirm = {
                         deleteRule(rule)
                         pendingDelete = null
                     },
-                ) {
-                    Text(stringResource(R.string.rules_delete))
-                }
-            },
-            dismissButton = {
-                StarveilTextButton(onClick = { pendingDelete = null }) {
-                    Text(stringResource(R.string.rules_cancel))
-                }
+                    dismissLabel = stringResource(R.string.rules_cancel),
+                    onDismiss = { pendingDelete = null },
+                    destructive = true,
+                )
             },
         )
     }
@@ -581,17 +577,11 @@ private fun RuleMarketDialog(
             }
             // Close sits 16dp under the last switch row.
             Spacer(modifier = Modifier.height(StarveilSpacing.lg))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = StarveilSpacing.pageMargin),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StarveilTextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.rules_market_close))
-                }
-            }
+            StarveilDialogCloseButton(
+                label = stringResource(R.string.rules_market_close),
+                onClick = onDismiss,
+                modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+            )
             Spacer(modifier = Modifier.height(StarveilSpacing.lg))
         }
     }
@@ -811,13 +801,12 @@ private fun RuleRow(
                 }
             },
             confirmButton = {
-                StarveilTextButton(onClick = { showFullName = false }) {
-                    Text(
-                        stringResource(
-                            com.justnpcx.starveil.core.ui.R.string.core_message_dismiss,
-                        ),
-                    )
-                }
+                StarveilDialogCloseButton(
+                    label = stringResource(
+                        com.justnpcx.starveil.core.ui.R.string.core_message_dismiss,
+                    ),
+                    onClick = { showFullName = false },
+                )
             },
         )
     }

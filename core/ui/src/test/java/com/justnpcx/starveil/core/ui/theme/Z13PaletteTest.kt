@@ -146,6 +146,23 @@ class Z13PaletteTest {
     }
 
     @Test
+    fun `accentStrong is the pinned selInk tier in every mode and the corrected light colour for custom`() {
+        for ((modeName, base) in modes) {
+            for (theme in ThemeColor.entries) {
+                val p = base.withTheme(theme)
+                assertEquals(
+                    "$modeName/$theme accentStrong must be the pinned selInk tier",
+                    hex(theme.selInkColor()),
+                    hex(p.accentStrong),
+                )
+            }
+            val custom = base.withCustomTheme(Color(0xFFCB30E0))
+            assertEquals("$modeName/custom accentStrong equals accentSolid", hex(custom.accentSolid), hex(custom.accentStrong))
+            assertEquals("$modeName/custom CB30E0 corrected", "FFB245C1", hex(custom.accentStrong))
+        }
+    }
+
+    @Test
     fun `solid fills always use white ink and a white thumb`() {
         for ((modeName, base) in modes) {
             for (theme in ThemeColor.entries) {

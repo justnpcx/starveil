@@ -67,6 +67,7 @@ import com.google.zxing.multi.GenericMultipleBarcodeReader
 import com.justnpcx.starveil.core.subscription.looksImportableText
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -74,7 +75,6 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.util.concurrent.Executors
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * The scanner: full screen, and it does not close on the first code.
@@ -260,7 +260,8 @@ fun QrScannerScreen(
                     )
                     // A denied permission cannot be asked again from here:
                     // the way out is the system's app settings.
-                    StarveilTextButton(
+                    StarveilPillAction(
+                        text = stringResource(R.string.scan_open_settings),
                         onClick = {
                             runCatching {
                                 context.startActivity(
@@ -271,12 +272,7 @@ fun QrScannerScreen(
                                 )
                             }
                         },
-                    ) {
-                        Text(
-                            text = stringResource(R.string.scan_open_settings),
-                            color = StarveilColors.selInk,
-                        )
-                    }
+                    )
                 }
                 if (galleryHint) {
                     Text(

@@ -50,9 +50,10 @@ fun MessageBanner(
                 modifier = Modifier.weight(1f),
             )
             onDismiss?.let { dismiss ->
-                StarveilTextButton(onClick = dismiss) {
-                    Text(stringResource(R.string.core_message_dismiss))
-                }
+                StarveilPillAction(
+                    text = stringResource(R.string.core_message_dismiss),
+                    onClick = dismiss,
+                )
             }
         }
     }

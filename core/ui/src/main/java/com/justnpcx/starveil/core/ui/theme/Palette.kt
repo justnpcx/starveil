@@ -62,6 +62,13 @@ data class StarveilPalette(
     val accentSolid: Color,
     /** The ink that sits on a solid [accentSolid] fill: always white. */
     val onAccent: Color,
+    /**
+     * The solid fill for selected/filled controls that carry white small text
+     * (chips, dialog confirms, tabs, tiles): the pinned deep value of the theme
+     * hue, never brightened in the dark tables. Presets use the selInk tier; a
+     * custom theme uses its corrected light colour.
+     */
+    val accentStrong: Color,
     /** The fill behind a selected row/pill: theme colour at a fixed 10%. */
     val selBg: Color,
     /** The text on [selBg], pinned per theme to clear 4.5:1. */
@@ -139,6 +146,7 @@ val LightPalette = StarveilPalette(
     chipB = Color(0xFFC7C7CC),
     accent = Color(0xFF7868A4),
     accentSolid = Color(0xFF7868A4),
+    accentStrong = Color(0xFF74659F),
     onAccent = Color(0xFFFFFFFF),
     selBg = Color(0xFFF2F0F6),
     selInk = Color(0xFF74659F),
@@ -160,7 +168,7 @@ val LightPalette = StarveilPalette(
     swOnTh = Color(0xFFFFFFFF),
     wash = Color(0x0D7868A4),
     shadowTint = CoolShadow,
-    disabled = Color(0xFF86868B),
+    disabled = Color(0xFF7A7A80),
 )
 
 /** Dark table (§8.2): page #121214, card #1C1C1E, raised #2C2C2E. */
@@ -178,6 +186,7 @@ val DarkPalette = StarveilPalette(
     chipB = Color(0xFF48484A),
     accent = Color(0xFFAEA4C8),
     accentSolid = Color(0xFF7868A4),
+    accentStrong = Color(0xFF74659F),
     onAccent = Color(0xFFFFFFFF),
     selBg = Color(0xFF2B2A2F),
     selInk = Color(0xFFAEA4C8),
@@ -272,6 +281,7 @@ fun StarveilPalette.withTheme(theme: ThemeColor): StarveilPalette {
     return copy(
         accent = accent,
         accentSolid = solid,
+        accentStrong = theme.selInkColor(),
         onAccent = Color.White,
         selBg = selected,
         selInk = if (dark) accent else theme.selInkColor(),
@@ -297,6 +307,7 @@ fun StarveilPalette.withCustomTheme(correctedLight: Color): StarveilPalette {
     return copy(
         accent = accent,
         accentSolid = solid,
+        accentStrong = solid,
         onAccent = Color.White,
         selBg = selected,
         selInk = if (dark) accent else selInkFor(lightRgb).toColor(),

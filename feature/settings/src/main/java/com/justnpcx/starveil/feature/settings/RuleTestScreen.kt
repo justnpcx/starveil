@@ -79,6 +79,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.components.StarveilCompactField
@@ -1029,7 +1030,7 @@ fun RuleTestScreen(
                     .padding(top = StarveilSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StarveilTextAction(
+                StarveilPillAction(
                     text = stringResource(
                         if (copied) R.string.doctor_copied else R.string.doctor_copy_report,
                     ),
@@ -1038,7 +1039,6 @@ fun RuleTestScreen(
                             ?.setPrimaryClip(ClipData.newPlainText("Starveil", report))
                         copied = true
                     },
-                    color = if (copied) StarveilColors.ok else StarveilColors.selInk,
                 )
             }
         }
@@ -1119,7 +1119,7 @@ fun RuleTestScreen(
                         color = StarveilColors.ink2,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                    StarveilTextAction(
+                    StarveilPillAction(
                         text = stringResource(
                             if (failureCopied) {
                                 R.string.diagnostics_last_failure_copied

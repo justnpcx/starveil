@@ -166,6 +166,13 @@ class ContrastTest {
             // Solid accent fills and their ink (4.4 declared trade-off for moss/clay).
             assertAtLeast(4.4, p.onAccent, p.accentSolid, "$name: onAccent on accentSolid")
             assertAtLeast(4.4, p.onAccent, p.swOnTrack, "$name: onAccent on swOnTrack")
+            // A4: accentStrong carries white small text on filled chips/confirms/tabs.
+            assertAtLeast(4.5, Color.White, p.accentStrong, "$name: white on accentStrong")
+            // A1: destructive confirm ink on the err fill (white light / card ink dark).
+            val destructiveInk = if (p.dark) p.card else Color.White
+            assertAtLeast(4.5, destructiveInk, p.err, "$name: destructive confirm ink on err")
+            // A1: disabled ink on its segBg container clears the declared 3:1 floor.
+            assertAtLeast(3.0, p.disabled, p.segBg, "$name: disabled on segBg")
             // Status text.
             for ((toneName, tone) in listOf("err" to p.err, "ok" to p.ok, "warn" to p.warn)) {
                 assertAtLeast(4.5, tone, p.bg, "$name: $toneName on bg")
@@ -201,7 +208,10 @@ class ContrastTest {
                     "%.2f".format(contrast(redZoneInk, p.err)) + " disabled_card=" +
                     "%.2f".format(contrast(p.disabled, p.card)) + " disabledBg=" +
                     "%.2f".format(contrast(p.disabled, p.bg)) + " placeholder=" +
-                    "%.2f".format(contrast(p.ink2, p.card)),
+                    "%.2f".format(contrast(p.ink2, p.card)) + " accentStrong=" +
+                "%.2f".format(contrast(Color.White, p.accentStrong)) + " destructive=" +
+                "%.2f".format(contrast(destructiveInk, p.err)) + " disabledSeg=" +
+                "%.2f".format(contrast(p.disabled, p.segBg)),
             )
         }
     }

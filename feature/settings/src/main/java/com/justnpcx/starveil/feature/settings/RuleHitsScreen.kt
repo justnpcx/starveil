@@ -28,8 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
-import com.justnpcx.starveil.core.ui.components.StarveilTextAction
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -128,7 +128,7 @@ fun RuleHitsScreen(
                         .padding(horizontal = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    StarveilTextAction(
+                    StarveilPillAction(
                         text = stringResource(R.string.diagnostics_hits_reset),
                         onClick = { confirmReset = true },
                     )
@@ -155,19 +155,16 @@ fun RuleHitsScreen(
             title = { Text(stringResource(R.string.diagnostics_hits_reset_confirm_title)) },
             text = { Text(stringResource(R.string.diagnostics_hits_reset_confirm_body)) },
             confirmButton = {
-                StarveilTextButton(
-                    onClick = {
+                StarveilDialogActions(
+                    confirmLabel = stringResource(R.string.diagnostics_hits_reset),
+                    onConfirm = {
                         confirmReset = false
                         viewModel.resetHits()
                     },
-                ) {
-                    Text(stringResource(R.string.diagnostics_hits_reset))
-                }
-            },
-            dismissButton = {
-                StarveilTextButton(onClick = { confirmReset = false }) {
-                    Text(stringResource(R.string.settings_cancel))
-                }
+                    dismissLabel = stringResource(R.string.settings_cancel),
+                    onDismiss = { confirmReset = false },
+                    destructive = true,
+                )
             },
         )
     }

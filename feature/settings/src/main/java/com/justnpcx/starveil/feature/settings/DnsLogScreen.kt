@@ -51,7 +51,8 @@ import com.justnpcx.starveil.core.ui.util.writeClipboard
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -90,16 +91,13 @@ fun DnsLogScreen(
     // leave the export disabled after samples arrived.
     SideEffect {
         topBar?.content = {
-            StarveilTextButton(
-                enabled = state.snapshot.samples > 0,
+            StarveilPillAction(
+                text = stringResource(
+                    if (copied) R.string.dns_log_copied else R.string.dns_log_export,
+                ),
                 onClick = { previewing = true },
-            ) {
-                Text(
-                    stringResource(
-                        if (copied) R.string.dns_log_copied else R.string.dns_log_export,
-                    ),
-                )
-            }
+                enabled = state.snapshot.samples > 0,
+            )
         }
     }
 
@@ -138,9 +136,10 @@ fun DnsLogScreen(
                         // No refresh button: the view model ticks every two
                         // seconds while the page is open, so the one control
                         // that mattered was the one that clears.
-                        StarveilTextButton(onClick = viewModel::clear) {
-                            Text(stringResource(R.string.dns_log_clear))
-                        }
+                        StarveilPillAction(
+                            text = stringResource(R.string.dns_log_clear),
+                            onClick = viewModel::clear,
+                        )
                     }
                 }
             }
@@ -217,20 +216,16 @@ fun DnsLogScreen(
                 }
             },
             confirmButton = {
-                StarveilTextButton(
-                    onClick = {
+                StarveilDialogActions(
+                    confirmLabel = stringResource(R.string.dns_log_copy),
+                    onConfirm = {
                         writeClipboard(context, state.exportText, "Starveil DNS log")
                         previewing = false
                         copied = true
                     },
-                ) {
-                    Text(stringResource(R.string.dns_log_copy))
-                }
-            },
-            dismissButton = {
-                StarveilTextButton(onClick = { previewing = false }) {
-                    Text(stringResource(R.string.dns_log_cancel))
-                }
+                    dismissLabel = stringResource(R.string.dns_log_cancel),
+                    onDismiss = { previewing = false },
+                )
             },
         )
     }

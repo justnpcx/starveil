@@ -45,6 +45,8 @@ object StarveilSpacing {
     /** Switch thumb shadow: two soft layers under the white ball. */
     val switchShadowOuterAlpha = 0.20f
     val switchShadowInnerAlpha = 0.08f
+    /** A3: the segmented pill's 2dp light-mode shadow alpha. */
+    val segmentPillShadowAlpha = 0.12f
 
     /** 48dp — the platform's minimum touch target and the height of a menu row. */
     val touchTarget = 48.dp

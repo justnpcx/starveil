@@ -71,6 +71,8 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accent
     val accentSolid: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accentSolid
+    val accentStrong: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accentStrong
     val onAccent: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.onAccent
     val selBg: Color
