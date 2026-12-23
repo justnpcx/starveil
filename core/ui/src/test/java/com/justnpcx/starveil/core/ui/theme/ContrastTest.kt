@@ -134,6 +134,78 @@ class ContrastTest {
         }
     }
 
+    @Test
+    fun `A1 contrast pairs hold on every palette, preset and the custom worst case`() {
+        // The A1 pair list: body ink, selInk/link, pill ink, delete red-zone
+        // ink, star/short-line graphics, disabled and placeholder. Every pair
+        // is measured on light, dark and pure black across the five presets
+        // and the custom worst case #CB30E0 -> #B245C1.
+        val variants = mutableListOf<Pair<String, StarveilPalette>>()
+        for ((baseName, base) in palettes) {
+            for (theme in ThemeColor.entries) {
+                variants += (baseName + "/" + theme.name) to base.withTheme(theme)
+            }
+            variants += (baseName + "/custom-CB30E0") to base.withCustomTheme(Color(0xFFCB30E0))
+        }
+        for ((name, p) in variants) {
+            // Body text.
+            for ((surfaceName, surface) in listOf("bg" to p.bg, "card" to p.card, "sunken" to p.sunken)) {
+                assertAtLeast(4.5, p.ink, surface, "$name: ink on $surfaceName")
+                assertAtLeast(4.5, p.ink2, surface, "$name: ink2 on $surfaceName")
+                // Placeholder is ink2; declared as a role that must clear 3:1.
+                assertAtLeast(3.0, p.ink2, surface, "$name: placeholder ink2 on $surfaceName")
+            }
+            // Link and selected text.
+            assertAtLeast(4.5, p.selInk, p.selBg, "$name: selInk on selBg")
+            assertAtLeast(4.5, p.selInk, p.bg, "$name: link selInk on bg")
+            assertAtLeast(4.5, p.selInk, p.card, "$name: link selInk on card")
+            // Star and short-line graphic colours.
+            assertAtLeast(3.0, p.accent, p.bg, "$name: accent graphic on bg")
+            assertAtLeast(3.0, p.accent, p.card, "$name: accent graphic on card")
+            assertAtLeast(3.0, p.accent, p.sunken, "$name: accent graphic on sunken")
+            // Solid accent fills and their ink (4.4 declared trade-off for moss/clay).
+            assertAtLeast(4.4, p.onAccent, p.accentSolid, "$name: onAccent on accentSolid")
+            assertAtLeast(4.4, p.onAccent, p.swOnTrack, "$name: onAccent on swOnTrack")
+            // Status text.
+            for ((toneName, tone) in listOf("err" to p.err, "ok" to p.ok, "warn" to p.warn)) {
+                assertAtLeast(4.5, tone, p.bg, "$name: $toneName on bg")
+                assertAtLeast(4.5, tone, p.card, "$name: $toneName on card")
+                assertAtLeast(4.5, tone, p.sunken, "$name: $toneName on sunken")
+            }
+            // Pill ink: selected solid, tinted on card/sheet, failure bed.
+            val selectedInk = if (p.dark) p.card else p.onAccent
+            val sheet = blend(p.raised, p.bg, 0.92f)
+            for ((toneName, tone) in listOf("ok" to p.ok, "warn" to p.warn, "err" to p.err, "unknown" to p.ink2)) {
+                assertAtLeast(4.5, selectedInk, tone, "$name: pill selected solid $toneName")
+                assertAtLeast(4.5, tone, blend(tone, p.card, 0.12f), "$name: pill tinted $toneName on card")
+                assertAtLeast(4.5, tone, blend(tone, sheet, 0.12f), "$name: pill tinted $toneName on sheet")
+            }
+            assertAtLeast(4.5, p.err, p.segBg, "$name: pill failure err on segBg")
+            // Delete red-zone label/icon.
+            val redZoneInk = if (p.dark) p.card else p.onAccent
+            assertAtLeast(4.5, redZoneInk, p.err, "$name: delete red-zone ink on err")
+            // Disabled ink/graphic (declared >=3:1) and the disabled switch ball.
+            assertAtLeast(3.0, p.disabled, p.bg, "$name: disabled on bg")
+            assertAtLeast(3.0, p.disabled, p.card, "$name: disabled on card")
+            assertAtLeast(3.0, Color.White, p.disabled, "$name: disabled switch ball on disabled track")
+            // Theme switch: on track and off track are reported, the on ball is asserted.
+            assertAtLeast(4.4, p.swOnTh, p.swOnTrack, "$name: switch ball on on-track")
+            println(
+                "CONTRAST_A1_" + name.replace('/', '_') + " ink_bg=" +
+                    "%.2f".format(contrast(p.ink, p.bg)) + " ink2_card=" +
+                    "%.2f".format(contrast(p.ink2, p.card)) + " selInk_card=" +
+                    "%.2f".format(contrast(p.selInk, p.card)) + " selInk_selBg=" +
+                    "%.2f".format(contrast(p.selInk, p.selBg)) + " accent_card=" +
+                    "%.2f".format(contrast(p.accent, p.card)) + " onAccent_solid=" +
+                    "%.2f".format(contrast(p.onAccent, p.accentSolid)) + " redZone=" +
+                    "%.2f".format(contrast(redZoneInk, p.err)) + " disabled_card=" +
+                    "%.2f".format(contrast(p.disabled, p.card)) + " disabledBg=" +
+                    "%.2f".format(contrast(p.disabled, p.bg)) + " placeholder=" +
+                    "%.2f".format(contrast(p.ink2, p.card)),
+            )
+        }
+    }
+
     private fun blend(over: Color, under: Color, alpha: Float): Color = Color(
         red = over.red * alpha + under.red * (1f - alpha),
         green = over.green * alpha + under.green * (1f - alpha),

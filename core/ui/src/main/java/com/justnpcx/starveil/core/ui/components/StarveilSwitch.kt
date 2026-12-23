@@ -55,7 +55,9 @@ fun StarveilSwitch(
         animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-x",
     )
-    val alpha = if (enabled) 1f else 0.45f
+    val trackColor = if (enabled) track else StarveilColors.disabled
+    val ballColor = Color.White
+    val shadowAlpha = if (enabled) 1f else 0.5f
     val shadow = StarveilColors.shadowTint
 
     Box(
@@ -90,7 +92,7 @@ fun StarveilSwitch(
             val trackHeight = size.height
             val corner = CornerRadius(trackHeight / 2f, trackHeight / 2f)
             drawRoundRect(
-                color = track.copy(alpha = track.alpha * alpha),
+                color = trackColor,
                 cornerRadius = corner,
             )
             val thumbCenter = Offset(centerX.toPx(), size.height / 2f)
@@ -99,8 +101,8 @@ fun StarveilSwitch(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        shadow.copy(alpha = StarveilSpacing.switchShadowOuterAlpha * alpha),
-                        shadow.copy(alpha = StarveilSpacing.switchShadowInnerAlpha * alpha),
+                        shadow.copy(alpha = StarveilSpacing.switchShadowOuterAlpha * shadowAlpha),
+                        shadow.copy(alpha = StarveilSpacing.switchShadowInnerAlpha * shadowAlpha),
                         Color.Transparent,
                     ),
                     center = Offset(thumbCenter.x, thumbCenter.y + 1.dp.toPx()),
@@ -110,7 +112,7 @@ fun StarveilSwitch(
                 center = Offset(thumbCenter.x, thumbCenter.y + 1.dp.toPx()),
             )
             drawCircle(
-                color = Color.White.copy(alpha = alpha),
+                color = ballColor,
                 radius = thumbRadius,
                 center = thumbCenter,
             )

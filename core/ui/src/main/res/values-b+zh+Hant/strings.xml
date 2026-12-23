@@ -25,6 +25,8 @@
     <string name="core_chain_field">前置節點</string>
     <string name="core_node_favorite_add">收藏並置頂</string>
     <string name="core_node_favorite_remove">取消收藏</string>
+    <string name="core_node_favorite_on">已收藏</string>
+    <string name="core_node_favorite_off">未收藏</string>
     <string name="core_node_actions">節點操作</string>
     <string name="core_deleted">已刪除 %1$s</string>
     <string name="core_delete">刪除</string>

@@ -113,6 +113,8 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.wash
     val shadowTint: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.shadowTint
+    val disabled: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.disabled
 
     val curveFillAlpha: Float
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.curveFillAlpha
