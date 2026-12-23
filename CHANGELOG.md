@@ -8,6 +8,110 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.10] — 2026-12-23
+
+### Added
+
+- **Motion ruler (M1) and nine animation scenes (M2).** Every animation in the
+  app now names a token in `Motion`: durations (press 80, accept 100, micro
+  120, colorSync 150, short 200, medium 300, long 450, loop 1200), three
+  curves (enter / exit / standard), two springs (`springStar`,
+  `springReturn`), list stagger `min(index × 25, 100) ms`, press scales, and
+  the rule that every exit is the matching enter × 0.7. `motionTokenCheck`
+  enforces the ruler in CI: no bare `durationMillis`, `tween(`, `spring(`,
+  easing literals or animation-use `delay(`, and no `animate*AsState`,
+  `AnimatedVisibility`, `Crossfade`, `animateItem`, `animateScrollBy`,
+  `animateScrollToItem`, `Animatable.animateTo` or `infiniteRepeatable`
+  without an explicit `Motion` spec. Nine scenes are wired: tab cut with
+  sliding 18×2dp underline, 11 bottom sheets, secondary push/pop with
+  predictive back, favourite FLIP + placement, ring accept/connecting
+  arc/pulse/halo settle, switch and chip sync, anchored ⋮ menus,
+  toast/snackbar in/out/replace, and first-show list stagger.
+- **Four states across twelve surfaces (S1).** Empty states use a neutral
+  line icon, one sentence and pinned actions (nodes add/import, picker
+  add/close, rules new/market, connections one line, logs refresh, scenes
+  create; settings/per-app/chain declared as always-content). Loading uses
+  static skeletons with matching geometry; cached content stays visible with
+  a reserved 2dp top progress line; no fake empty state on cold start. Errors
+  are inline bars with a retry action that disables while retrying, keeping
+  cached rows. Long names use single-line middle ellipsis in a 116dp column;
+  sublines are structured segments (primary segment kept first); row heights
+  grow from 72dp so fontScale 1.3 stays single-line.
+- **Swipe-to-delete and long-press row menus (G1).** Manual nodes, self-made
+  rules and scenes can be swiped left 1:1 to reveal a red delete zone; release
+  at ≥72dp deletes, shorter travel springs back, diagonals over 30° scroll.
+  Delete is immediate with a full snapshot (entity, favourite/group/scene
+  targets, app-rule and latency references) and an undo Snackbar for at most
+  5s from entry completion; undo restores original index, references, id and
+  selection (without auto-reconnecting), and later edits inside the window
+  are overridden by the snapshot with a Snackbar note. A second delete voids
+  the first snapshot and replaces the Snackbar. Long-press opens the existing
+  row menu (Edit first, right-aligned, system timeout, one haptic tier,
+  0.98/`micro` press). TalkBack gets a custom Delete action, announces
+  “Deleted X”, moves focus to the next/previous row or the empty-state title,
+  and returns focus to the restored row after undo.
+- **Accessibility (A1).** Reduced motion (`ANIMATOR_DURATION_SCALE == 0`)
+  turns every token duration to zero, disables translation/overshoot/
+  stagger/pulse, freezes the connecting arc and skeleton, and turns the top
+  progress line into a static 35% bar; `0 < scale < 1` scales durations and
+  `scale > 1` is capped at 2×. Large type is verified at 1.3 and 2.0 (rows
+  grow, sheets scroll, chips stay equal-width with an 11sp floor). Touch
+  targets are at least 48dp: star/⋮ extend over the pill with priority over
+  it, chips have a 48dp hit row around a 36dp capsule, switch rows are 56dp
+  whole-row targets, and every dock item is ≥48dp. A new `disabled` colour
+  token and placeholder colours meet the declared ≥3:1 floor; the contrast
+  test covers light/dark/pure-black × five presets + the custom worst case
+  (`#CB30E0` → `#B245C1`). Switches, radios and the favourite star announce
+  state; the ring announces connected/disconnected/failed once; sheets take
+  focus on open and return it to the trigger on close; D-pad focus order
+  follows visual order with a visible focus ring; swipe-delete, dock
+  underline and menu anchoring mirror in RTL; landscape scrolls without
+  overlap.
+- **Z15–Z18 polish.** Equal-width chips with auto-shrink to the 11sp floor;
+  measured 116dp name column with middle ellipsis; country-code badge;
+  variable fonts (Noto SC/TC plus Inter/JetBrains Mono); preview-only custom
+  theme sheet with corrupt-value fallback; unified radio mark (10dp dot,
+  15sp label); 11-sheet state list; v3 dark tokens and `selInk` links;
+  semantic latency pill; saturation drag; ring first-frame fix; favourite
+  follow; pure-black previews; About row 56.
+
+### Changed
+
+- **Motion tokens are now the only animation source.** List placement,
+  swipe collapse and sheet/secondary transitions use `Motion` tokens; exit
+  durations are derived from enter × 0.7. `Motion.loop`/`linear` are reserved
+  for the connecting arc and power pulse, and `Motion.long` for the ring
+  halo settle; the top progress and refresh spin use `Motion.standard`.
+- **Snackbar/toast replacement.** A new snackbar dismisses the current one
+  before showing (the old undo settles); `Indefinite` is never rewritten to
+  5s. Undo snackbars last at most 5s from entry completion.
+- **Reduced-motion fallbacks** replace the previous partial handling: no
+  fade exception, static skeleton, static top progress bar that draws nothing
+  while `visible=false`, and the ring stays on its status word.
+- **Disabled controls** use the new `StarveilColors.disabled` token with a
+  white switch ball on a grey track instead of lowering whole-component
+  alpha; text fields have explicit placeholder/disabled colours.
+
+### Fixed
+
+- **Connection cancel no longer reports a failure.** `DashboardScreen`
+  announces a failed connection only when the real failure counter increments;
+  a user cancel stays silent and a real failure announces once. The ring’s
+  duplicate `liveRegion` announcement was removed.
+- **List stagger is actually wired** to the first show of Nodes, Rules and
+  Scenes (first show only; returning, filtering, refreshing and
+  skeleton-to-content do not replay), capped at 100ms.
+- **Motion ratchet blind spots closed:** `animateScrollBy`,
+  `animateScrollToItem`, `Animatable` and `infiniteRepeatable` are checked;
+  `LazyListFollow` and the Profiles refresh spin use Motion tokens.
+- **Inline error retry** on node import/refresh, scenes save/delete/move and
+  subscription refresh/import (mapped into Nodes); the rule-market pack
+  failure retries in place.
+- **Displacement fade** is judged by the global list index (not the local
+  section index) for the node picker.
+- **Scene delete icon** now uses `ink2` in dark themes (contrast), and the
+  long-press rule menu anchors to the row’s end edge instead of the ⋮ box.
+
 ## [1.0.9] — 2026-12-22
 
 ### Changed
