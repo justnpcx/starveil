@@ -103,13 +103,68 @@ class KernelConnectionLogTest {
     }
 
     @Test
-    fun `an unknown connection in an update is still shown`() {
+    fun `an unknown id update with destination is still shown`() {
         val rows = KernelConnectionLog.apply(
             emptyList(),
             event(id = "late", kind = ConnectionEventKind.UPDATE, up = 1),
             nowMs = 1_000,
         )
         assertEquals("late", rows.single().id)
+    }
+
+    @Test
+    fun `empty destination unknown id update creates no row`() {
+        val rows = KernelConnectionLog.apply(
+            emptyList(),
+            KernelConnection(
+                id = "ghost",
+                destination = "",
+                domain = "",
+                rule = "",
+                outbound = "",
+                outboundType = "",
+                createdAtMs = 0L,
+                event = ConnectionEventKind.UPDATE,
+                uplinkDelta = 1,
+                downlinkDelta = 2,
+            ),
+            nowMs = 1_000,
+        )
+        assertTrue(rows.isEmpty())
+    }
+
+    @Test
+    fun `an empty update to an existing row keeps its non-empty fields`() {
+        val created = KernelConnectionLog.apply(emptyList(), event(id = "a"), nowMs = 1_000)
+        val updated = KernelConnectionLog.apply(
+            created,
+            KernelConnection(
+                id = "a",
+                destination = "",
+                domain = "",
+                rule = "",
+                outbound = "",
+                outboundType = "",
+                createdAtMs = 0L,
+                event = ConnectionEventKind.UPDATE,
+                appPackage = "",
+                uplinkDelta = 3,
+                downlinkDelta = 4,
+                network = "",
+                protocol = "",
+            ),
+            nowMs = 2_000,
+        )
+        val row = updated.single()
+        assertEquals("1.2.3.4:443", row.destination)
+        assertEquals("example.com", row.domain)
+        assertEquals("geosite:cn", row.rule)
+        assertEquals("direct", row.outbound)
+        assertEquals("com.example.app", row.appPackage)
+        assertEquals("tcp", row.network)
+        assertEquals("tls", row.protocol)
+        assertEquals(3, row.uplinkBytes)
+        assertEquals(4, row.downlinkBytes)
     }
 
     @Test

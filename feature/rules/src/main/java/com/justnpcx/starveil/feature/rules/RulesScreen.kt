@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,7 +33,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -62,6 +62,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.justnpcx.starveil.core.ui.components.StarveilRadio
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.data.ruleset.RulePackFailure
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
@@ -530,14 +531,19 @@ private fun RuleRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .heightIn(min = StarveilSpacing.rowHeight)
             .background(if (highlighted) StarveilColors.selBg else Color.Transparent)
             .combinedClickable(
                 role = Role.Button,
                 onClick = onEdit,
                 onLongClick = { menuOpen = true },
             )
-            .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.md),
+            .padding(
+                start = StarveilSpacing.cardInset,
+                end = StarveilSpacing.md,
+                top = StarveilSpacing.xs,
+                bottom = StarveilSpacing.xs,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -981,7 +987,7 @@ private fun PresetRow(
                     onSelect()
                 },
             )
-            .height(StarveilSpacing.rowHeight)
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
             .padding(
                 start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.cardInset,
@@ -990,44 +996,7 @@ private fun PresetRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The mark is an accent ring with an accent dot, or an empty ring: a
-        // Material radio button would bring its own tint and its own size.
-        Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .border(
-                        1.5.dp,
-                        if (selected) StarveilColors.accent else StarveilColors.ink2,
-                        CircleShape,
-                    ),
-            )
-            // The dot grows in rather than popping; reduced motion keeps the
-            // instant swap.
-            val dotScale by androidx.compose.animation.core.animateFloatAsState(
-                targetValue = if (selected) 1f else 0f,
-                animationSpec = if (animations) {
-                    androidx.compose.animation.core.tween(140)
-                } else {
-                    androidx.compose.animation.core.tween(0)
-                },
-                label = "preset-dot",
-            )
-            if (dotScale > 0.01f) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .graphicsLayer {
-                            scaleX = dotScale
-                            scaleY = dotScale
-                            alpha = dotScale
-                        }
-                        .clip(CircleShape)
-                        .background(StarveilColors.accent),
-                )
-            }
-        }
+        StarveilRadio(selected = selected)
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = StarveilType.rowTitle, color = StarveilColors.ink)
@@ -1088,12 +1057,14 @@ private fun RuleSetVersionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .heightIn(min = StarveilSpacing.rowHeight)
             .padding(
                 start = StarveilSpacing.cardInset,
                 // 8dp here plus the action's own 4dp puts the label's right
                 // edge on the switches' 12dp, so the card has one right edge.
                 end = StarveilSpacing.sm,
+                top = StarveilSpacing.xs,
+                bottom = StarveilSpacing.xs,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1116,7 +1087,7 @@ private fun RuleSetVersionRow(
                 if (checking) R.string.rules_version_checking else R.string.rules_version_check,
             ),
             style = StarveilType.rowSub,
-            color = if (checking) StarveilColors.ink2 else StarveilColors.accent,
+            color = if (checking) StarveilColors.ink2 else StarveilColors.selInk,
             modifier = Modifier
                 .clip(RoundedCornerShape(StarveilSpacing.xs))
                 .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
@@ -1143,7 +1114,7 @@ private fun SiteLocksCard(
             Text(
                 text = stringResource(R.string.site_lock_applying),
                 style = StarveilType.tech,
-                color = StarveilColors.accent,
+                color = StarveilColors.selInk,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.cardInset,
                     end = StarveilSpacing.cardInset,
@@ -1214,7 +1185,7 @@ private fun SiteLockItem(
     val profile = profiles.firstOrNull {
         it.name == lock.nodeName && it.server == lock.nodeServer && it.port == lock.nodePort
     } ?: profiles.firstOrNull { it.server == lock.nodeServer && it.port == lock.nodePort }
-    val flag = CountryFlags.flag(profile?.country)
+    val countryCode = CountryFlags.code(profile?.country)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1255,7 +1226,7 @@ private fun SiteLockItem(
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 NodePill(
-                    flag = flag,
+                    flag = countryCode,
                     text = if (row.available) {
                         lock.nodeName
                     } else {
@@ -1334,7 +1305,7 @@ private fun NodePill(flag: String?, text: String, available: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (flag != null) {
-                Text(text = flag, style = StarveilType.rowSub, maxLines = 1)
+                com.justnpcx.starveil.core.ui.components.CountryCodeBadge(flag)
                 Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             }
             Text(
@@ -1381,17 +1352,6 @@ private fun NewSiteLockDialog(
     val normalized = parsed.mapNotNull(::normalizeSiteLockTarget).distinct()
     val invalid = parsed.isNotEmpty() && normalized.size != parsed.size
     val duplicate = normalized.any { it in existingDomains }
-    // NodeChoiceList always includes its SectionLabel caption row (the count at
-    // the right, 8dp top + 16dp line + 2dp bottom); the search field appears
-    // only above 8 nodes. Both are part of the list height, or the last row's
-    // second line is clipped under the footer.
-    val listChrome = StarveilSpacing.sm + StarveilSpacing.xxs + StarveilSpacing.lg +
-        if (profiles.size > 8) StarveilSpacing.rowHeight + StarveilSpacing.xs else StarveilSpacing.none
-    val rows = profiles.size.coerceIn(1, 4)
-    // The caption row above the first node also takes one arrangement gap.
-    val listHeight = StarveilSpacing.nodeCardHeight * rows +
-        StarveilSpacing.nodeCardGap * rows + listChrome
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true),
@@ -1403,20 +1363,16 @@ private fun NewSiteLockDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .fillMaxHeight(0.94f)
                     .padding(StarveilSpacing.lg),
             ) {
                 Text(
                     text = stringResource(R.string.site_lock_title),
-                    style = StarveilType.pageTitle,
+                    style = StarveilType.dialogTitle,
                     color = StarveilColors.ink,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.site_lock_presets),
                         style = StarveilType.tech,
@@ -1469,25 +1425,25 @@ private fun NewSiteLockDialog(
                         color = StarveilColors.ink2,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                    NodeChoiceList(
-                        profiles = profiles,
-                        isSelected = { it.id == selected?.id },
-                        onSelect = { selected = it },
-                        searchLabel = stringResource(R.string.site_lock_node_search),
-                        emptyText = stringResource(R.string.site_lock_node_empty),
-                        height = listHeight,
-                        trailing = { _, isSelected ->
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = StarveilIcons.Check,
-                                    contentDescription = null,
-                                    tint = StarveilColors.accent,
-                                    modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
-                                )
-                            }
-                        },
-                    )
                 }
+                NodeChoiceList(
+                    profiles = profiles,
+                    isSelected = { it.id == selected?.id },
+                    onSelect = { selected = it },
+                    searchLabel = stringResource(R.string.site_lock_node_search),
+                    emptyText = stringResource(R.string.site_lock_node_empty),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    trailing = { _, isSelected ->
+                        if (isSelected) {
+                            Icon(
+                                imageVector = StarveilIcons.Check,
+                                contentDescription = null,
+                                tint = StarveilColors.accent,
+                                modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+                            )
+                        }
+                    },
+                )
                 // Actions sit directly under the content, 16dp below it.
                 Spacer(modifier = Modifier.height(StarveilSpacing.lg))
                 StarveilDialogActions(

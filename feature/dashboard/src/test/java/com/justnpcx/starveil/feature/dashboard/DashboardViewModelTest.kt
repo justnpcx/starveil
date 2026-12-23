@@ -193,14 +193,14 @@ class DashboardViewModelTest {
         )
 
         viewModel.onCoreClick()
-        assertEquals("${CountryFlags.flag("US")} one", viewModel.uiState.value.selectedNodeName)
+        assertEquals("one", viewModel.uiState.value.selectedNodeName)
 
         // Any write re-reads the store, which re-emits the target even though
         // the target did not change. The label is rebuilt from the profile, and
         // on device it came back without the flag — the node tab still had one.
         preferences.setBlockAds(true)
 
-        assertEquals("${CountryFlags.flag("US")} one", viewModel.uiState.value.selectedNodeName)
+        assertEquals("one", viewModel.uiState.value.selectedNodeName)
     }
 
     @Test

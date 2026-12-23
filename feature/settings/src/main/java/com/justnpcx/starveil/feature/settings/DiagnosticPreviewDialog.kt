@@ -55,7 +55,7 @@ fun DiagnosticPreviewDialog(
             ) {
                 Text(
                     text = stringResource(R.string.diagnostics_preview_title),
-                    style = StarveilType.pageTitle,
+                    style = StarveilType.dialogTitle,
                     color = StarveilColors.ink,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))

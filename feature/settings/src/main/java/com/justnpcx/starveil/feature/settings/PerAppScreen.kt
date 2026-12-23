@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -19,8 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.model.AppRoute
 import com.justnpcx.starveil.core.model.Profile
@@ -194,7 +195,7 @@ private fun AppRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
             .clickable(onClick = onEdit, role = Role.Button)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
@@ -219,7 +220,7 @@ private fun AppRow(
         Text(
             text = target,
             style = StarveilType.rowSub,
-            color = StarveilColors.accent,
+            color = StarveilColors.selInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -255,11 +256,13 @@ private fun TargetDialog(
     ) {
         Column(
             modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.94f)
                 .navigationBarsPadding(),
         ) {
             Text(
                 text = title,
-                style = StarveilType.pageTitle,
+                style = StarveilType.dialogTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
@@ -268,11 +271,7 @@ private fun TargetDialog(
                     bottom = StarveilSpacing.sm,
                 ),
             )
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = StarveilSpacing.pageMargin),
-            ) {
+            Column(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
                 TargetOption(
                     label = stringResource(R.string.per_app_target_default),
                     selected = selected == null,
@@ -283,17 +282,21 @@ private fun TargetDialog(
                     selected = selected == AppRoute.Direct,
                     onSelect = { onSelect(AppRoute.Direct) },
                 )
-                // The same searchable list the lock dialog uses: a node list
-                // without a filter is a scroll, not a choice.
-                NodeChoiceList(
-                    profiles = nodes,
-                    isSelected = { selected == AppRoute.Node(it.id) },
-                    onSelect = { onSelect(AppRoute.Node(it.id)) },
-                    searchLabel = stringResource(R.string.per_app_node_search),
-                    emptyText = stringResource(R.string.per_app_empty),
-                    height = 260.dp,
-                )
             }
+            // The same searchable list the lock dialog uses: a node list
+            // without a filter is a scroll, not a choice. It fills whatever
+            // height the sheet leaves above its bottom edge.
+            NodeChoiceList(
+                profiles = nodes,
+                isSelected = { selected == AppRoute.Node(it.id) },
+                onSelect = { onSelect(AppRoute.Node(it.id)) },
+                searchLabel = stringResource(R.string.per_app_node_search),
+                emptyText = stringResource(R.string.per_app_empty),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = StarveilSpacing.pageMargin),
+            )
         }
     }
 }
@@ -304,30 +307,12 @@ private fun TargetOption(
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(vertical = StarveilSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = StarveilColors.accent,
-                unselectedColor = StarveilColors.ink2,
-            ),
-        )
-        Text(
-            text = label,
-            style = StarveilType.rowSub,
-            color = StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    StarveilRadioRow(
+        label = label,
+        selected = selected,
+        onSelect = onSelect,
+        inset = StarveilSpacing.none,
+    )
 }
 
 @Composable

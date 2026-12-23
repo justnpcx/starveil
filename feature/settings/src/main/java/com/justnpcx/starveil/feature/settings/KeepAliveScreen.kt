@@ -175,7 +175,7 @@ private fun KeepAliveRow(
                         color = if (statusIsWarning) {
                             StarveilColors.err
                         } else {
-                            StarveilColors.accent
+                            StarveilColors.ok
                         },
                     )
                 }

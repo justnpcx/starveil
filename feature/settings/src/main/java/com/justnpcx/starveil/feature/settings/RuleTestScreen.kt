@@ -660,10 +660,13 @@ fun RuleTestScreen(
                 // examples, and a label only ate the width they needed. A
                 // flow row keeps every label whole and starts on the input's
                 // left edge; a scrolling row cut the third one at the card.
-                androidx.compose.foundation.layout.FlowRow(
+                // Three fixed chips, equal width, one row: 296dp available
+                // inside the card, 8dp gaps, ~93dp each. The chip's inner
+                // padding drops to 8dp and the label auto-shrinks to an 11sp
+                // floor under fontScale 1.3, so youtube.com stays whole.
+                Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
                 ) {
                     EXAMPLE_DOMAINS.forEach { domain ->
                         StarveilChip(
@@ -673,6 +676,8 @@ fun RuleTestScreen(
                                 query = domain
                                 viewModel.test(domain)
                             },
+                            modifier = Modifier.weight(1f),
+                            fillWidth = true,
                         )
                     }
                 }
@@ -1019,7 +1024,7 @@ fun RuleTestScreen(
                             ?.setPrimaryClip(ClipData.newPlainText("Starveil", report))
                         copied = true
                     },
-                    color = if (copied) StarveilColors.ok else StarveilColors.accent,
+                    color = if (copied) StarveilColors.ok else StarveilColors.selInk,
                 )
             }
         }
@@ -1195,8 +1200,13 @@ private fun DoctorProblemRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
-            .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .padding(
+                start = StarveilSpacing.cardInset,
+                end = StarveilSpacing.cardInset,
+                top = StarveilSpacing.xs,
+                bottom = StarveilSpacing.xs,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -1329,7 +1339,7 @@ private fun Placeholder(
 private fun outcomeColour(outbound: String): Color = when (outbound) {
     "reject" -> StarveilColors.err
     "direct" -> StarveilColors.ok
-    else -> StarveilColors.accent
+    else -> StarveilColors.selInk
 }
 
 /** The three addresses the chips offer. */

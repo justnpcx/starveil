@@ -13,6 +13,9 @@ import com.justnpcx.starveil.core.model.AppRoute
 import com.justnpcx.starveil.core.model.KillSwitchMode
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.ThemeColor
+import com.justnpcx.starveil.core.model.resolveCustomThemeColor
+import com.justnpcx.starveil.core.model.resolveThemeColor
+import com.justnpcx.starveil.core.model.resolveThemeSelection
 import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.core.model.RoutePreset
 import com.justnpcx.starveil.core.model.Scene
@@ -382,6 +385,22 @@ interface PreferencesRepository {
 
     suspend fun setThemeColor(color: ThemeColor) = Unit
 
+    /**
+     * The theme selection: a preset name or [THEME_SELECTION_CUSTOM].
+     *
+     * Kept apart from [themeColor] so selecting a preset never clears the
+     * custom colour: the custom value stays stored and re-selectable.
+     */
+    val themeSelection: Flow<String>
+        get() = kotlinx.coroutines.flow.flowOf(ThemeColor.DEFAULT.name)
+
+    suspend fun setThemeSelection(selection: String) = Unit
+
+    /** The corrected custom theme colour as `#RRGGBB`, or null when none was saved. */
+    val customThemeColor: Flow<String?> get() = kotlinx.coroutines.flow.flowOf(null)
+
+    suspend fun setCustomThemeColor(hex: String) = Unit
+
     /** Whether the picker may move the selected node. Persisted. */
     val nodeSelectionMode: Flow<NodeSelectionMode>
         get() = kotlinx.coroutines.flow.flowOf(NodeSelectionMode.AUTO)
@@ -648,6 +667,8 @@ class DataStorePreferencesRepository @Inject constructor(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val PURE_BLACK = booleanPreferencesKey("pure_black")
         val THEME_COLOR = stringPreferencesKey("theme_color")
+        val THEME_SELECTION = stringPreferencesKey("theme_selection")
+        val CUSTOM_THEME_COLOR = stringPreferencesKey("custom_theme_color")
         val NODE_SELECTION_MODE = stringPreferencesKey("node_selection_mode")
         val CLIPBOARD_OFFER_HASH = stringPreferencesKey("clipboard_offer_hash")
         val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")
@@ -693,10 +714,49 @@ class DataStorePreferencesRepository @Inject constructor(
 
     override val themeColor: Flow<ThemeColor> = dataStore.data
         .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
-        .map { prefs -> ThemeColor.fromStorage(prefs[Keys.THEME_COLOR]) }
+        .map { prefs ->
+            resolveThemeColor(
+                selection = prefs[Keys.THEME_SELECTION],
+                legacyColor = prefs[Keys.THEME_COLOR],
+                customRaw = prefs[Keys.CUSTOM_THEME_COLOR],
+            )
+        }
 
     override suspend fun setThemeColor(color: ThemeColor) {
-        dataStore.edit { it[Keys.THEME_COLOR] = color.name }
+        dataStore.edit {
+            it[Keys.THEME_COLOR] = color.name
+            it[Keys.THEME_SELECTION] = color.name
+        }
+    }
+
+    // Old builds stored only THEME_COLOR (the preset name). A missing
+    // selection therefore migrates to that preset; a custom colour starts
+    // empty until one is saved.
+    override val themeSelection: Flow<String> = dataStore.data
+        .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
+        .map { prefs ->
+            resolveThemeSelection(
+                selection = prefs[Keys.THEME_SELECTION],
+                legacyColor = prefs[Keys.THEME_COLOR],
+                customRaw = prefs[Keys.CUSTOM_THEME_COLOR],
+            )
+        }
+
+    override suspend fun setThemeSelection(selection: String) {
+        dataStore.edit {
+            it[Keys.THEME_SELECTION] = selection
+            if (ThemeColor.entries.any { c -> c.name == selection }) {
+                it[Keys.THEME_COLOR] = selection
+            }
+        }
+    }
+
+    override val customThemeColor: Flow<String?> = dataStore.data
+        .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
+        .map { prefs -> resolveCustomThemeColor(prefs[Keys.CUSTOM_THEME_COLOR]) }
+
+    override suspend fun setCustomThemeColor(hex: String) {
+        dataStore.edit { it[Keys.CUSTOM_THEME_COLOR] = hex }
     }
 
     override val nodeSelectionMode: Flow<NodeSelectionMode> = dataStore.data

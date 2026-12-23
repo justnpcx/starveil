@@ -10,11 +10,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -40,6 +42,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -63,6 +67,7 @@ import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.ui.components.ConnectionCore
 import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
 import com.justnpcx.starveil.core.ui.components.ConnectionState
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.components.latencyColor
@@ -327,9 +332,13 @@ internal fun HomeContent(
         StarveilSpacing.homeSwipeUpThreshold.toPx()
     }
     val openInfo by rememberUpdatedState(onOpenInfo)
+    var contentTopPx by remember { mutableStateOf(0) }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
+            .onGloballyPositioned { coords ->
+                contentTopPx = coords.positionInWindow().y.toInt()
+            }
             .pointerInput(thresholdPx) {
                 var total = 0f
                 detectVerticalDragGestures(
@@ -343,14 +352,20 @@ internal fun HomeContent(
                 )
             },
     ) {
-        // 42% of the window, not of the content box: the dock and the status
-        // bar are chrome around the page, and the reference frame (360×800,
-        // ring centre y=336) measures from the top of the window.
+        // 42% of the window, not of the content box: the reference frame is
+        // the window's physical height including the status bar and excluding
+        // the navigation bar (360×800 gives ring centre y=336). The offsets
+        // below are applied inside the shell's content box, so subtract the
+        // measured top of this box in window coordinates rather than
+        // guessing "status bar + title slot": the chrome can change shape, and
+        // only the measurement knows where the content actually starts.
         val density = LocalDensity.current
         val windowHeight = with(density) {
-            LocalView.current.rootView.height.toDp()
+            val physical = LocalView.current.rootView.height - WindowInsets.navigationBars.getBottom(this)
+            physical.toDp()
         }.takeIf { it.value > 0f } ?: maxHeight
-        val centerY = windowHeight * StarveilSpacing.homeRingCenterFraction
+        val contentTop = with(density) { contentTopPx.toDp() }
+        val centerY = windowHeight * StarveilSpacing.homeRingCenterFraction - contentTop
         val ringTop = centerY - ConnectionCoreGeometry.footprintHeightDp.dp / 2
         val nodeRowTop = centerY +
             ConnectionCoreGeometry.diameterDp.dp / 2 +

@@ -20,13 +20,13 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
 /**
- * A text link: an accent word with a 48dp target.
+ * A text link: a selInk word with a 48dp target.
  *
  * The app had a private copy of this in three features, each with its own
  * height and colour. The touch target is the whole point — a 12.5sp word is a
  * 9mm miss on a phone — so it is 48dp tall here and callers cannot shrink it.
  *
- * [enabled] false keeps the word in place and drops the accent, rather than
+ * [enabled] false keeps the word in place and drops the link colour, rather than
  * removing a control and re-flowing the row.
  */
 @Composable
@@ -35,7 +35,7 @@ fun StarveilTextAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    color: Color = StarveilColors.accent,
+    color: Color = StarveilColors.selInk,
     style: TextStyle = StarveilType.rowSub,
     alignment: Alignment = Alignment.CenterStart,
     /** Space between the word and the edge of its 48dp target. */

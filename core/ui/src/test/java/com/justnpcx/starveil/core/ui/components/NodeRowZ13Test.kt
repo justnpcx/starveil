@@ -3,9 +3,11 @@ package com.justnpcx.starveil.core.ui.components
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -36,6 +38,46 @@ class NodeRowZ13Test {
 
     private val longName =
         "HK-HKT-IPv6-Long-Middle-Tail-Vision-443-Very-Long-Subscription-Node-Name"
+
+    @Test
+    fun `the 360dp card leaves a 116dp name column between badge and cluster`() {
+        rule.setContent {
+            StarveilTheme {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                ) {
+                    StarveilNodeRow(
+                        profile = Profile(
+                            id = 2L,
+                            name = "HY2+Reality-hy2-443",
+                            type = ProfileType.HYSTERIA2,
+                            server = "node.example",
+                            port = 443,
+                            country = "JP",
+                        ),
+                        selected = false,
+                        onClick = {},
+                        modifier = Modifier.testTag("node-row"),
+                        favorite = false,
+                        onFavorite = {},
+                        onMenu = {},
+                        trailing = { Text("185 ms") },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        val row = rule.onNodeWithTag("node-row").getUnclippedBoundsInRoot()
+        assertEquals("card width", 328f, (row.right - row.left).value, 1f)
+        val name = rule.onNodeWithText("…", substring = true, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals("name starts after 16dp inset + 32dp badge + 12dp gap", 60f, name.left.value - row.left.value, 1f)
+        val nameWidth = (name.right - name.left).value
+        assertTrue("name column stays within 116dp, was $nameWidth", nameWidth <= 116.5f)
+        assertTrue("ellipsis text fills the 116dp column, was $nameWidth", nameWidth >= 100f)
+    }
 
     @Test
     fun `star and overflow expose 48dp targets without moving the 124dp cluster`() {

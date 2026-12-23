@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +42,7 @@ import com.justnpcx.starveil.core.data.geo.DnsOutcome
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -241,8 +241,8 @@ private fun EntryRow(entry: DnsEntry) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
-            .padding(horizontal = StarveilSpacing.cardInset),
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.xs),
         verticalArrangement = Arrangement.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -251,7 +251,7 @@ private fun EntryRow(entry: DnsEntry) {
                     Instant.ofEpochMilli(entry.atMs).atZone(ZoneId.systemDefault()),
                 ),
                 style = StarveilType.tech,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = MonoFamily,
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 modifier = Modifier.width(StarveilSpacing.pillWidth),

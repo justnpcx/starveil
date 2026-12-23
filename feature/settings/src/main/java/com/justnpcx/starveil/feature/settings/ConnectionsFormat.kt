@@ -20,7 +20,13 @@ internal object ConnectionsFormat {
 
     /** Host cell: sniffed domain, else destination IP:port, else unknown. */
     fun hostText(domain: String, destination: String, unknownLabel: String): String =
-        domain.trim().ifBlank { destination.trim().ifBlank { unknownLabel } }
+        domain.trim().ifBlank { destinationText(destination).ifBlank { unknownLabel } }
+
+    /** A destination with a zero port dropped: `1.2.3.4:0` reads as `1.2.3.4`. */
+    fun destinationText(destination: String): String {
+        val trimmed = destination.trim()
+        return if (trimmed.endsWith(":0")) trimmed.dropLast(2) else trimmed
+    }
 
     /**
      * The clock column: when the connection started, or a dash when the start

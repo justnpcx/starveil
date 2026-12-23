@@ -865,7 +865,7 @@ private fun PasteLinkRow(
             Text(
                 text = stringResource(R.string.editor_paste_filled),
                 style = StarveilType.rowSub,
-                color = StarveilColors.accent,
+                color = StarveilColors.selInk,
                 modifier = Modifier.weight(1f),
             )
             StarveilTextButton(onClick = onUndo) { Text(stringResource(R.string.editor_paste_undo)) }

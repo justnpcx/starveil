@@ -51,6 +51,8 @@ dependencies {
     // For LocalLifecycleOwner: the core's ambient loops must pause when the
     // screen is not visible (design system §5.5).
     implementation(libs.lifecycle.runtime.compose)
+    // Reading the per-app language chosen through AppCompatDelegate (T14).
+    implementation(libs.appcompat)
 
     testImplementation(libs.junit)
     // Gesture tests: a real pointer stream through Compose, on the JVM.

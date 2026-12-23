@@ -316,14 +316,14 @@ private fun AboutRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(StarveilSpacing.iconBed)
                 .clip(StarveilShapes.field)
                 .background(StarveilColors.sunken),
             contentAlignment = Alignment.Center,
@@ -338,7 +338,7 @@ private fun AboutRow(
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Text(
             text = title,
-            style = StarveilType.rowSub,
+            style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -346,7 +346,7 @@ private fun AboutRow(
             CircularProgressIndicator(
                 modifier = Modifier.size(14.dp),
                 strokeWidth = 1.5.dp,
-                color = StarveilColors.accent,
+                color = StarveilColors.selInk,
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.xs))
         }

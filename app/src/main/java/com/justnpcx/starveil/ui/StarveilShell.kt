@@ -17,7 +17,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavHostController
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.components.LocalOverlayState
@@ -68,23 +68,12 @@ fun StarveilShell(
     snackbarHost: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    // Z13 §1.1: a tab switch is a cut that lands on one frame. The chrome
-    // (title, dock selection, background wash) cannot follow navigation
-    // directly: the incoming page is composed and laid out a few frames later,
-    // so the new title would sit over an empty body (or the old page's ink).
-    // For the four tab leaves the route comes from the coordinator instead —
-    // the incoming page announces itself when it is ready and the shell and
-    // the page pixels move together. Secondary pages and full-window routes
-    // still follow navigation directly.
-    val coordinator = remember { TabSwitchCoordinator() }
-    val visibleEntries by navController.visibleEntries.collectAsState()
-    val navRoute = visibleEntries.lastOrNull()?.destination?.route
-    val route = if (navRoute in TAB_LEAF_ROUTES) {
-        coordinator.currentRoute ?: navRoute
-    } else {
-        navRoute
-    }
-    TabSwitchSync(coordinator)
+    // Every piece of chrome (title, dock selection, background wash) follows
+    // the current leaf route of the NavController in the same frame as the
+    // page itself. No delayed hold and no coordinator: a tab switch is a cut
+    // that lands on one frame.
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val route = backStackEntry?.destination?.route
     val fullWindow = ownsWindow(route)
     val secondary = route != null && !fullWindow && route !in TOP_LEVEL_ROUTES
     val title = titleFor(route)
@@ -156,7 +145,6 @@ fun StarveilShell(
                 content = { padding ->
                     CompositionLocalProvider(
                         LocalTopBarActions provides actions,
-                        LocalTabSwitchCoordinator provides coordinator,
                     ) {
                         Box(
                             modifier = Modifier

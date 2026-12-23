@@ -38,7 +38,7 @@ fun StarveilBadge(
         modifier = modifier,
         shape = CircleShape,
         color = StarveilColors.card,
-        border = BorderStroke(1.dp, StarveilColors.accent),
+        border = BorderStroke(1.dp, StarveilColors.selInk),
     ) {
         if (content != null) {
             content()
@@ -46,7 +46,7 @@ fun StarveilBadge(
             Text(
                 text = text,
                 style = StarveilType.tech,
-                color = StarveilColors.accent,
+                color = StarveilColors.selInk,
                 modifier = Modifier.padding(
                     horizontal = StarveilSpacing.md,
                     vertical = StarveilSpacing.xs,

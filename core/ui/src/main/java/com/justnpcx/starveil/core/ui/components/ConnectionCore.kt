@@ -330,13 +330,13 @@ fun ConnectionCore(
                     // of the selected theme accent (alpha layers only).
                     else -> listOf(
                         accent.copy(
-                            alpha = ConnectionCoreGeometry.glowAlphaBlue * glowOpacity,
+                            alpha = ConnectionCoreGeometry.glowAlphaOuter * glowOpacity,
                         ),
                         accent.copy(
-                            alpha = ConnectionCoreGeometry.glowAlphaViolet * glowOpacity,
+                            alpha = ConnectionCoreGeometry.glowAlphaMiddle * glowOpacity,
                         ),
                         accent.copy(
-                            alpha = ConnectionCoreGeometry.glowAlphaPink * glowOpacity,
+                            alpha = ConnectionCoreGeometry.glowAlphaInner * glowOpacity,
                         ),
                         Color.Transparent,
                     )
@@ -360,13 +360,13 @@ fun ConnectionCore(
                         brush = Brush.radialGradient(
                             colors = listOf(
                                 accent.copy(
-                                    alpha = ConnectionCoreGeometry.glowAlphaBlue * connectFade * glowOpacity,
+                                    alpha = ConnectionCoreGeometry.glowAlphaOuter * connectFade * glowOpacity,
                                 ),
                                 accent.copy(
-                                    alpha = ConnectionCoreGeometry.glowAlphaViolet * connectFade * glowOpacity,
+                                    alpha = ConnectionCoreGeometry.glowAlphaMiddle * connectFade * glowOpacity,
                                 ),
                                 accent.copy(
-                                    alpha = ConnectionCoreGeometry.glowAlphaPink * connectFade * glowOpacity,
+                                    alpha = ConnectionCoreGeometry.glowAlphaInner * connectFade * glowOpacity,
                                 ),
                                 Color.Transparent,
                             ),
@@ -718,9 +718,9 @@ object ConnectionCoreGeometry {
     const val glowReserveYDp = 18f
 
     /** Pinned halo alpha layers of the one theme accent, soft falloff, no hard ring. */
-    const val glowAlphaBlue = 0.28f
-    const val glowAlphaViolet = 0.24f
-    const val glowAlphaPink = 0.16f
+    const val glowAlphaOuter = 0.28f
+    const val glowAlphaMiddle = 0.24f
+    const val glowAlphaInner = 0.16f
 
     /** Halo breathing swing cap (≤ .08). */
     const val glowBreathSwing = 0.08f

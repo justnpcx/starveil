@@ -73,10 +73,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.verticalScroll
@@ -155,7 +158,7 @@ private const val MESSAGE_VISIBLE_MS = 2_500L
  * scanning a QR code, pasting from the clipboard, or typing a share link /
  * subscription URL; all three funnel through the same importer.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ProfilesScreen(
     viewModel: ProfilesViewModel = hiltViewModel(),
@@ -204,6 +207,7 @@ fun ProfilesScreen(
     val linkImport by viewModel.lastLinkImport.collectAsStateWithLifecycle()
     val highlightedNode by viewModel.highlightedNode.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    var favoriteFollow by remember { mutableStateOf<FavoriteFollow?>(null) }
     val context = LocalContext.current
     // A share link handed to the app. Keyed on the link so a second one while
     // this screen is open is imported too, and reported through the same
@@ -405,6 +409,30 @@ fun ProfilesScreen(
         viewModel.clearHighlight()
     }
 
+    // A favourite tap re-sorts the list: follow the row to its new place once
+    // the layout has settled, and make sure it is fully visible.
+    LaunchedEffect(favoriteFollow, gridEntries) {
+        val target = favoriteFollow ?: return@LaunchedEffect
+        delay(40)
+        val index = gridEntries.indexOfFirst {
+            it is NodeGridEntry.Card && it.profile.id == target.id
+        }
+        if (index < 0) return@LaunchedEffect
+        val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+        if (info == null) {
+            listState.animateScrollToItem(index)
+        } else {
+            val top = listState.layoutInfo.viewportStartOffset
+            val bottom = listState.layoutInfo.viewportEndOffset
+            val delta = when {
+                info.offset < top -> info.offset - top
+                info.offset + info.size > bottom -> info.offset + info.size - bottom
+                else -> 0
+            }
+            if (delta != 0) listState.animateScrollBy(delta.toFloat())
+        }
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     // A Snackbar instead of a banner above the list: the banner pushed the
     // whole list down every time a message appeared, which is a layout shift in
@@ -493,13 +521,6 @@ fun ProfilesScreen(
                             creatingGroup = true
                         },
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profiles_group_by_region)) },
-                        onClick = {
-                            showGroupMenu = false
-                            viewModel.groupByRegion()
-                        },
-                    )
                 }
             }
         }
@@ -515,26 +536,6 @@ fun ProfilesScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            state.message?.let { message ->
-                if (message is ProfilesMessage.NoRegionsFound) {
-                    // A dialog, not the banner. "By region" is the one action
-                    // whose failure is "nothing appears", so a strip at the top
-                    // of the list is exactly the wrong shape for it — the user
-                    // tapped a button and watched the list, not the header.
-                    AlertDialog(
-            containerColor = StarveilColors.card,
-            shape = StarveilShapes.dialog,
-                        onDismissRequest = viewModel::dismissMessage,
-                        title = { Text(stringResource(R.string.profiles_group_by_region)) },
-                        text = { Text(message.text()) },
-                        confirmButton = {
-                            StarveilTextButton(onClick = viewModel::dismissMessage) {
-                                Text(stringResource(R.string.profiles_dialog_ok))
-                            }
-                        },
-                    )
-                }
-            }
             if (!state.hasProfiles && state.loading) {
                 // The first read is not the same as an empty library. Showing
                 // "No nodes yet" while the database is still opening made a
@@ -637,54 +638,62 @@ fun ProfilesScreen(
                             }
                         },
                     ) { entry ->
-                        when (entry) {
-                            is NodeGridEntry.Header -> GroupSectionHeader(
-                                section = entry.section,
-                                onMenu = { group -> groupMenu = group },
-                            )
-                            is NodeGridEntry.Card -> NodeCard(
-                                profile = entry.profile,
-                                nameSuffix = disambiguators[entry.profile.id],
-                                health = state.health[entry.profile.id],
-                                selected = entry.profile.id == state.selectedId,
-                                highlighted = entry.profile.id == highlightedNode,
-                                testing = testingIds[entry.profile.id] == true,
-                                onSelect = { viewModel.select(entry.profile.id) },
-                                onMenu = { rowMenu = entry.profile },
-                                onFavorite = { viewModel.toggleFavorite(entry.profile) },
-                                onRetest = { testNode(entry.profile.id) },
-                            )
-                            is NodeGridEntry.Empty -> Text(
-                                text = stringResource(R.string.profiles_group_empty_body),
-                                style = StarveilType.rowSub,
-                                color = StarveilColors.ink2,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        horizontal = StarveilSpacing.xs,
-                                        vertical = StarveilSpacing.md,
-                                    ),
-                            )
-                            NodeGridEntry.TimedOut -> Text(
-                                text = stringResource(
-                                    if (showTimedOut) {
-                                        R.string.profiles_timed_out_shown
-                                    } else {
-                                        R.string.profiles_timed_out_hidden
+                        Box(modifier = Modifier.animateItem()) {
+                            when (entry) {
+                                is NodeGridEntry.Header -> GroupSectionHeader(
+                                    section = entry.section,
+                                    onMenu = { group -> groupMenu = group },
+                                )
+                                is NodeGridEntry.Card -> NodeCard(
+                                    profile = entry.profile,
+                                    nameSuffix = disambiguators[entry.profile.id],
+                                    health = state.health[entry.profile.id],
+                                    selected = entry.profile.id == state.selectedId,
+                                    highlighted = entry.profile.id == highlightedNode,
+                                    testing = testingIds[entry.profile.id] == true,
+                                    onSelect = { viewModel.select(entry.profile.id) },
+                                    onMenu = { rowMenu = entry.profile },
+                                    onFavorite = {
+                                        viewModel.toggleFavorite(entry.profile)
+                                        favoriteFollow = FavoriteFollow(
+                                            entry.profile.id,
+                                            (favoriteFollow?.token ?: 0) + 1,
+                                        )
                                     },
-                                    timedOut.size,
-                                ),
-                                style = StarveilType.rowSub,
-                                color = StarveilColors.accent,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(StarveilSpacing.xs))
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClick = { showTimedOut = !showTimedOut },
-                                    )
-                                    .padding(vertical = StarveilSpacing.sm),
-                            )
+                                    onRetest = { testNode(entry.profile.id) },
+                                )
+                                is NodeGridEntry.Empty -> Text(
+                                    text = stringResource(R.string.profiles_group_empty_body),
+                                    style = StarveilType.rowSub,
+                                    color = StarveilColors.ink2,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            horizontal = StarveilSpacing.xs,
+                                            vertical = StarveilSpacing.md,
+                                        ),
+                                )
+                                NodeGridEntry.TimedOut -> Text(
+                                    text = stringResource(
+                                        if (showTimedOut) {
+                                            R.string.profiles_timed_out_shown
+                                        } else {
+                                            R.string.profiles_timed_out_hidden
+                                        },
+                                        timedOut.size,
+                                    ),
+                                    style = StarveilType.rowSub,
+                                    color = StarveilColors.selInk,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = { showTimedOut = !showTimedOut },
+                                        )
+                                        .padding(vertical = StarveilSpacing.sm),
+                                )
+                            }
                         }
                     }
                 }
@@ -982,10 +991,14 @@ fun ProfilesScreen(
                     text = stringResource(
                         if (profile.favorite) R.string.profiles_favorite_remove else R.string.profiles_favorite_add,
                     ),
-                    icon = if (profile.favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
+                    icon = if (profile.favorite) StarveilIcons.StarFilled else StarveilIcons.StarOutline,
                 ) {
                     rowMenu = null
                     viewModel.toggleFavorite(profile)
+                    favoriteFollow = FavoriteFollow(
+                        profile.id,
+                        (favoriteFollow?.token ?: 0) + 1,
+                    )
                 }
                 NodeMenuRow(
                     text = stringResource(R.string.profiles_row_share),
@@ -1598,8 +1611,8 @@ private fun GroupTab(
     ) {
         Text(
             text = name,
-            style = StarveilType.rowSub.copy(
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            style = StarveilType.rowSub.withWeight(
+                if (selected) FontWeight(600) else FontWeight(400),
             ),
             color = if (selected) StarveilColors.selInk else StarveilColors.ink2,
             maxLines = 1,
@@ -1700,8 +1713,8 @@ internal fun AutoCard(
             subtitle = sub,
             selected = auto,
             modifier = Modifier
-                .height(StarveilSpacing.rowHeight)
-                .padding(horizontal = StarveilSpacing.md),
+                .heightIn(min = StarveilSpacing.rowHeight)
+                .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.xs),
             iconSize = 36.dp,
             badgeSize = 22.dp,
         )
@@ -1727,7 +1740,7 @@ private fun GroupSectionHeader(
             color = StarveilColors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
         )
         if (section.group != null) {
             Text(
@@ -1749,7 +1762,6 @@ private fun GroupSectionHeader(
             color = StarveilColors.ink2,
             maxLines = 1,
         )
-        Spacer(modifier = Modifier.weight(1f))
         if (section.group != null) {
             SmallAction(
                 icon = StarveilIcons.More,
@@ -2027,7 +2039,7 @@ private fun StatusDot(status: NodeStatus, modifier: Modifier = Modifier) {
     val animationsEnabled =
         com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
     val face by animateColorAsState(
-        targetValue = if (status == NodeStatus.UP) StarveilColors.accent else StarveilColors.err,
+        targetValue = if (status == NodeStatus.UP) StarveilColors.ok else StarveilColors.err,
         animationSpec = StarveilMotion.stateTransition(animationsEnabled),
         label = "status-dot",
     )
@@ -2187,8 +2199,10 @@ private fun FilterSheet(
     onClear: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sheet,
     ) {
@@ -2206,7 +2220,7 @@ private fun FilterSheet(
             ) {
                 Text(
                     text = stringResource(R.string.profiles_filter_title),
-                    style = StarveilType.rowTitle,
+                    style = StarveilType.dialogTitle,
                     color = StarveilColors.ink,
                     modifier = Modifier.weight(1f),
                 )
@@ -2217,7 +2231,7 @@ private fun FilterSheet(
                         color = if (filter is NodeFilter.All) {
                             StarveilColors.ink2
                         } else {
-                            StarveilColors.accent
+                            StarveilColors.selInk
                         },
                     )
                 }
@@ -2262,7 +2276,7 @@ private fun FilterSheet(
                             // The code, not a translated country name: the name
                             // is the locale's business and the flag already says
                             // which country this is.
-                            label = CountryFlags.flag(iso)?.let { "$it $iso" } ?: iso,
+                            label = iso,
                             selected = selected,
                             onClick = { onCountry(if (selected) null else iso) },
                             surface = ChipSurface.Dialog,
@@ -2388,7 +2402,7 @@ private fun StarveilSheetRow(
     trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    val tint = if (destructive) StarveilColors.err else StarveilColors.accent
+    val tint = if (destructive) StarveilColors.err else StarveilColors.selInk
     Column {
         if (showDivider) {
             StarveilDivider(startInset = StarveilSpacing.pageMargin, endInset = StarveilSpacing.pageMargin)
@@ -2720,7 +2734,7 @@ private fun NodesLoadingState() {
         StarveilCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .height(StarveilSpacing.secondaryRowHeight),
             block = true,
         ) {
             Column(modifier = Modifier.padding(StarveilSpacing.md)) {
@@ -2764,3 +2778,6 @@ private fun NodesLoadingState() {
         }
     }
 }
+
+/** A favourite tap awaiting its row's new position in the sorted list. */
+private data class FavoriteFollow(val id: Long, val token: Int)

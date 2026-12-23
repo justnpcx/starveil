@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /**
@@ -174,7 +176,7 @@ private fun RowScope.NavItem(
             }
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = ripple(color = StarveilColors.selBg),
                 role = Role.Tab,
                 onClick = onClick,
             )
@@ -188,8 +190,8 @@ private fun RowScope.NavItem(
         if (visible) {
             Text(
                 text = label,
-                style = StarveilType.navLabel.copy(
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                style = StarveilType.navLabel.withWeight(
+                    if (selected) FontWeight(600) else FontWeight(500),
                 ),
                 color = tint,
                 maxLines = 1,

@@ -151,7 +151,7 @@ fun AddTile(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) StarveilColors.accent else StarveilColors.ink2.copy(alpha = 0.45f),
+            tint = if (enabled) StarveilColors.selInk else StarveilColors.ink2.copy(alpha = 0.45f),
             modifier = Modifier.size(28.dp),
         )
         Spacer(modifier = Modifier.size(StarveilSpacing.xs))
@@ -202,7 +202,7 @@ fun AddActionRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (expanded) StarveilColors.accent else StarveilColors.ink2,
+                tint = if (expanded) StarveilColors.selInk else StarveilColors.ink2,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.md))

@@ -21,7 +21,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import com.justnpcx.starveil.core.model.ProfileType
-import com.justnpcx.starveil.core.ui.theme.MonoFamily
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+import com.justnpcx.starveil.core.ui.theme.SansFamily
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -35,62 +36,6 @@ import kotlinx.coroutines.delay
  * relative-age helpers they used stay here so the new row, info sheet and the
  * existing unit tests keep one implementation.
  */
-
-/**
- * A name that keeps both ends, measured against the space it actually has.
- *
- * The tail is favoured: a node name's suffix (city, port) identifies it more
- * often than the repeated middle does. Width is measured with the real style
- * and font scale, so the ellipsis is decided by pixels, not by a guess at
- * characters per dp.
- */
-@Composable
-internal fun MiddleEllipsisText(
-    text: String,
-    style: TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-    ellipsis: (String, Int) -> String = { value, keep -> middleEllipsis(value, keep) },
-) {
-    BoxWithConstraints(modifier = modifier) {
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        val maxWidthPx = constraints.maxWidth
-        val shown = remember(text, maxWidthPx, style, density.fontScale, ellipsis) {
-            if (!constraints.hasBoundedWidth) {
-                text
-            } else if (maxWidthPx <= 0) {
-                "…"
-            } else {
-                val full = measurer.measure(text, style, maxLines = 1, softWrap = false)
-                if (full.size.width <= maxWidthPx) {
-                    text
-                } else {
-                    val count = text.codePointCount(0, text.length)
-                    var result = "…"
-                    for (keep in count downTo 2) {
-                        val candidate = ellipsis(text, keep)
-                        val width = measurer.measure(candidate, style, maxLines = 1, softWrap = false).size.width
-                        if (width <= maxWidthPx) {
-                            result = candidate
-                            break
-                        }
-                    }
-                    result
-                }
-            }
-        }
-        Text(
-            text = shown,
-            style = style,
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier.tileLineHeight(style),
-        )
-    }
-}
 
 /**
  * The home node name's own ellipsis: the head keeps whole dash-separated
@@ -272,7 +217,7 @@ internal fun relativeAge(nowMs: Long, atMs: Long): RelativeAge? {
     }
 }
 
-/** Marks every numeric run with the mono face and tabular digits. */
+/** Marks every numeric run with the Inter face and tabular digits. */
 internal fun annotateDigits(text: String): AnnotatedString = buildAnnotatedString {
     append(text)
     var i = 0
@@ -282,7 +227,7 @@ internal fun annotateDigits(text: String): AnnotatedString = buildAnnotatedStrin
             while (i < text.length && (text[i].isDigit() || text[i] == '.' || text[i] == ',')) i++
             addStyle(
                 SpanStyle(
-                    fontFamily = MonoFamily,
+                    fontFamily = SansFamily,
                     fontFeatureSettings = "tnum",
                 ),
                 start,

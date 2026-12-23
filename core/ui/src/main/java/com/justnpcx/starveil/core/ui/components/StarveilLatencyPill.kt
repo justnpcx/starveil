@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.theme.withWeight
 
 private val PILL_HEIGHT = 20.dp
 
@@ -125,10 +126,9 @@ fun StarveilLatencyPill(
             }
             Text(
                 text = label,
-                style = StarveilType.rowSub.copy(
+                style = StarveilType.rowSub.withWeight(FontWeight(600)).copy(
                     fontSize = fontSize,
                     lineHeight = 16.sp,
-                    fontWeight = FontWeight.Bold,
                     letterSpacing = 0.sp,
                     fontFeatureSettings = "tnum",
                 ),

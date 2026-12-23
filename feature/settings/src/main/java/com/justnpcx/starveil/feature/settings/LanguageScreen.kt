@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.core.os.LocaleListCompat
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -110,27 +109,9 @@ fun LanguageScreen() {
 
 @Composable
 private fun LanguageRow(label: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = StarveilColors.accent,
-                unselectedColor = StarveilColors.ink2,
-            ),
-        )
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
-        Text(
-            text = label,
-            style = StarveilType.rowSub,
-            color = StarveilColors.ink,
-            modifier = Modifier.weight(1f),
-        )
-    }
+    StarveilRadioRow(
+        label = label,
+        selected = selected,
+        onSelect = onSelect,
+    )
 }

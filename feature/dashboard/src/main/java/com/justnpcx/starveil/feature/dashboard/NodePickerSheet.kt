@@ -65,6 +65,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.theme.withWeight
 
 /** Above this many nodes the picker grows a search field. */
 private const val SEARCH_THRESHOLD = 8
@@ -205,7 +206,6 @@ internal fun PickerContent(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .padding(horizontal = StarveilSpacing.pageMargin),
-            height = null,
             auto = {
                 AutoRow(
                     auto = auto,
@@ -281,14 +281,14 @@ internal fun PickerContent(
         ) {
             Text(
                 text = stringResource(R.string.dashboard_picker_manage),
-                style = StarveilType.rowSub.copy(fontWeight = FontWeight.SemiBold),
-                color = StarveilColors.accent,
+                style = StarveilType.rowSub.withWeight(FontWeight(600)),
+                color = StarveilColors.selInk,
                 modifier = Modifier.weight(1f),
             )
             Icon(
                 imageVector = StarveilIcons.Chevron,
                 contentDescription = null,
-                tint = StarveilColors.accent,
+                tint = StarveilColors.selInk,
                 modifier = Modifier.size(16.dp),
             )
         }
