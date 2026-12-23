@@ -31,12 +31,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Z13 amendment 3: the selected node row's pill is a solid accent bed whose
- * text is the mode's own ink.
+ * The selected node row's pill is a solid semantic bed whose text is the
+ * mode's high-contrast ink.
  *
- * In the day the bed is the theme accent and the text is white; at night and
- * in pure black the text is the mode's ink (#F2F2F7), never a hard-coded
- * white. The picture is the evidence: one row per mode, drawn side by side.
+ * In the day the bed is the semantic tone and the text is white; at night and
+ * in pure black the text is the dark card ink, never a hard-coded white. The
+ * picture is the evidence: one row per mode, drawn side by side.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -141,7 +141,7 @@ class SelectedPillGoldenTest {
                     trailing = {
                         StarveilLatencyPill(
                             label = "125 ms",
-                            tone = StarveilColors.ink,
+                            tone = StarveilColors.ok,
                             selected = true,
                             width = StarveilSpacing.nodePillWidth,
                         )

@@ -52,7 +52,7 @@ import com.justnpcx.starveil.core.ui.theme.withWeight
  * vertically centred across both rows. The star and overflow carry 48dp touch
  * targets that extend inward over the pill's edges (never overlapping each
  * other), while the visual geometry stays 124dp wide. The row is 72dp tall and
- * a selected row wears selBg plus the pill's solid theme fill.
+ * a selected row wears selBg plus the pill's solid semantic fill.
  */
 @Composable
 fun StarveilNodeRow(

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -19,12 +18,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.Profile
@@ -70,7 +70,11 @@ fun NodeChoiceList(
 ) {
     var query by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
-    var follow by remember { mutableStateOf<FollowTarget?>(null) }
+    var followId by remember { mutableStateOf<Long?>(null) }
+    var followToken by remember { mutableIntStateOf(0) }
+    val itemHeightPx = with(LocalDensity.current) {
+        StarveilSpacing.nodeCardHeight.roundToPx()
+    }
     val searching = query.isNotBlank()
     val matches = remember(profiles, query) {
         if (!searching) {
@@ -106,11 +110,10 @@ fun NodeChoiceList(
             return@Column
         }
         // A favourite tap re-sorts the list; the row the finger touched is
-        // followed to its new place and brought fully into the viewport.
-        LaunchedEffect(follow, profiles, searching, sections, recent) {
-            val target = follow ?: return@LaunchedEffect
-            delay(40)
-            val id = target.id
+        // followed to its new place and brought fully into the viewport only
+        // when it is not already fully visible.
+        LaunchedEffect(followToken, profiles, searching, sections, recent) {
+            val id = followId ?: return@LaunchedEffect
             val candidates = buildList {
                 if (header != null) add("header")
                 if (!searching) {
@@ -135,8 +138,7 @@ fun NodeChoiceList(
             }
             val index = candidates.indexOfFirst { it == id.toString() || it.endsWith("-$id") }
             if (index < 0) return@LaunchedEffect
-            listState.animateScrollToItem(index)
-            ensureFullyVisible(listState, index)
+            listState.animateToNearestFullyVisible(index, itemHeightPx)
         }
         LazyColumn(
             state = listState,
@@ -164,7 +166,8 @@ fun NodeChoiceList(
                                 onFavorite = onFavorite?.let { cb ->
                                     {
                                         cb(profile)
-                                        follow = FollowTarget(profile.id, (follow?.token ?: 0) + 1)
+                                        followId = profile.id
+                                        followToken++
                                     }
                                 },
                                 onMenu = onMenu,
@@ -184,7 +187,8 @@ fun NodeChoiceList(
                             onFavorite = onFavorite?.let { cb ->
                                 {
                                     cb(profile)
-                                    follow = FollowTarget(profile.id, (follow?.token ?: 0) + 1)
+                                    followId = profile.id
+                                    followToken++
                                 }
                             },
                             onMenu = onMenu,
@@ -204,7 +208,8 @@ fun NodeChoiceList(
                                 onFavorite = onFavorite?.let { cb ->
                                     {
                                         cb(profile)
-                                        follow = FollowTarget(profile.id, (follow?.token ?: 0) + 1)
+                                        followId = profile.id
+                                        followToken++
                                     }
                                 },
                                 onMenu = onMenu,
@@ -225,7 +230,8 @@ fun NodeChoiceList(
                             onFavorite = onFavorite?.let { cb ->
                                 {
                                     cb(profile)
-                                    follow = FollowTarget(profile.id, (follow?.token ?: 0) + 1)
+                                    followId = profile.id
+                                    followToken++
                                 }
                             },
                             onMenu = onMenu,
@@ -253,22 +259,6 @@ private fun SectionLabel(title: String, count: Int) {
         )
         Text(text = count.toString(), style = StarveilType.tech, color = StarveilColors.ink2)
     }
-}
-
-/** A favourite tap awaiting its row's new position. */
-private data class FollowTarget(val id: Long, val token: Int)
-
-/** Scrolls the least amount needed to bring [index] fully inside the viewport. */
-internal suspend fun ensureFullyVisible(state: LazyListState, index: Int) {
-    val info = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
-    val top = state.layoutInfo.viewportStartOffset
-    val bottom = state.layoutInfo.viewportEndOffset
-    val delta = when {
-        info.offset < top -> info.offset - top
-        info.offset + info.size > bottom -> info.offset + info.size - bottom
-        else -> 0
-    }
-    if (delta != 0) state.scrollBy(delta.toFloat())
 }
 
 /**
