@@ -64,6 +64,13 @@ data class PickerNodeUi(val profile: Profile, val health: NodeHealth?)
 /** Single source of truth for the Dashboard screen. */
 data class DashboardUiState(
     val connectionState: ConnectionState = ConnectionState.DISCONNECTED,
+    /**
+     * M2-5/P1: increments only when a connect attempt really failed. A user
+     * cancel (e.g. stopping the tunnel from the tile/notification while it is
+     * connecting) leaves it unchanged, so the screen never announces "failed"
+     * for a cancel.
+     */
+    val connectFailureCount: Int = 0,
     val stats: TrafficStats = TrafficStats(),
     /** Bounded ring of recent rates; never grows past [HISTORY_SIZE]. */
     val history: List<TrafficSample> = emptyList(),
@@ -1314,6 +1321,7 @@ class DashboardViewModel @Inject constructor(
                             isBusy = false,
                             connectionState = ConnectionState.DISCONNECTED,
                             notice = DashboardNotice.NoTarget,
+                            connectFailureCount = it.connectFailureCount + 1,
                         )
                     }
                     return
@@ -1385,6 +1393,11 @@ class DashboardViewModel @Inject constructor(
                         } else {
                             DashboardNotice.KillSwitchFailed
                         },
+                        connectFailureCount = if (blocked) {
+                            it.connectFailureCount
+                        } else {
+                            it.connectFailureCount + 1
+                        },
                     )
                 }
             }
@@ -1394,6 +1407,7 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.NoTarget,
+                    connectFailureCount = it.connectFailureCount + 1,
                 )
             }
 
@@ -1405,6 +1419,7 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.ConfigUnbuildable,
+                    connectFailureCount = it.connectFailureCount + 1,
                 )
             }
 
@@ -1413,6 +1428,7 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.WireGuardDnsMissing,
+                    connectFailureCount = it.connectFailureCount + 1,
                 )
             }
 
@@ -1421,6 +1437,7 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.KernelRefused(outcome.reason),
+                    connectFailureCount = it.connectFailureCount + 1,
                 )
             }
 

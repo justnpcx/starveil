@@ -197,4 +197,7 @@
     <string name="site_lock_applying">正在把锁定应用到当前隧道…</string>
     <string name="site_lock_presets">预设</string>
     <string name="site_lock_ranges">+%1$d 个地址段</string>
+    <string name="rules_deleted">%1$s 已删除</string>
+    <string name="scenes_deleted">%1$s 已删除</string>
+    <string name="scenes_error">场景更新失败，请重试。</string>
 </resources>

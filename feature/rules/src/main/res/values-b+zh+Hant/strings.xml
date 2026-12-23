@@ -197,4 +197,7 @@
     <string name="site_lock_applying">正在把鎖定套用到目前通道…</string>
     <string name="site_lock_presets">預設</string>
     <string name="site_lock_ranges">+%1$d 個位址段</string>
+    <string name="rules_deleted">%1$s 已刪除</string>
+    <string name="scenes_deleted">%1$s 已刪除</string>
+    <string name="scenes_error">場景更新失敗，請重試。</string>
 </resources>

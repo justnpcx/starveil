@@ -212,6 +212,7 @@ fun AboutScreen(
                 onClick = {
                     openProjectRepo(context) {
                         scope.launch {
+                            snackbar?.currentSnackbarData?.dismiss()
                             snackbar?.showSnackbar(context.getString(SettingsR.string.settings_link_failed))
                         }
                     }

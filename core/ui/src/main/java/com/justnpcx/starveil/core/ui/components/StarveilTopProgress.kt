@@ -45,7 +45,7 @@ fun StarveilTopProgress(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = Motion.linear(Motion.loop, scale),
+                animation = Motion.standard(Motion.medium, scale),
                 repeatMode = RepeatMode.Restart,
             ),
             label = "top-progress-phase",
@@ -58,8 +58,10 @@ fun StarveilTopProgress(
         modifier = modifier
             .fillMaxWidth()
             .height(StarveilSpacing.topProgressHeight)
-            .background(track),
+            .then(if (visible) Modifier.background(track) else Modifier),
     ) {
+        // The 2dp slot stays reserved, but an invisible bar draws nothing:
+        // reserved height is not a reason to keep a line on screen.
         if (!visible) return@Box
         if (!animated) {
             Box(

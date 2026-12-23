@@ -102,6 +102,35 @@ fun NodeChoiceList(
     // A filter over six rows is furniture; over a subscription it is the
     // difference between scrolling and typing. It appears when it earns its
     // line.
+    // The row's real place in the whole list, not its index inside one band:
+    // a favourite that jumps from a folder into Recent moves across bands, and
+    // the >3-row fade must see the full displacement (P1: global index).
+    val globalIndex = remember(searching, matches, recent, sections, auto, header, recentLabel) {
+        val map = mutableMapOf<Long, Int>()
+        var pos = 0
+        if (header != null) pos++
+        if (searching) {
+            matches.forEach { map[it.id] = pos; pos++ }
+        } else {
+            if (auto != null) pos++
+            val recentIds = recent.map { it.id }.toSet()
+            if (recent.isNotEmpty() && recentLabel != null) {
+                pos++ // caption
+                recent.forEach { map[it.id] = pos; pos++ }
+            }
+            val shown = mutableSetOf<Long>()
+            sections.forEach { section ->
+                val members = section.profiles.filter { it.id !in recentIds && shown.add(it.id) }
+                if (members.isNotEmpty()) {
+                    pos++ // section label
+                    members.forEach { map[it.id] = pos; pos++ }
+                }
+            }
+            matches.filter { it.id !in recentIds && shown.add(it.id) }
+                .forEach { map[it.id] = pos; pos++ }
+        }
+        map
+    }
     val searchable = profiles.size > SEARCH_THRESHOLD || query.isNotBlank()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs)) {
         if (searchable) {
@@ -165,7 +194,7 @@ fun NodeChoiceList(
             }
             val index = candidates.indexOfFirst { it == id.toString() }
             if (index < 0) return@LaunchedEffect
-            listState.animateToNearestFullyVisible(index, itemHeightPx)
+            listState.animateToNearestFullyVisible(index, itemHeightPx, motionScale)
         }
         LazyColumn(
             state = listState,
@@ -188,7 +217,7 @@ fun NodeChoiceList(
                     }
                 } else {
                     itemsIndexed(matches, key = { _, it -> it.id }) { index, profile ->
-                        val fadeAlpha = rememberDisplacementAlpha(profile.id, index)
+                        val fadeAlpha = rememberDisplacementAlpha(profile.id, globalIndex[profile.id] ?: index)
                         Box(
                             Modifier
                                 .graphicsLayer { alpha = fadeAlpha }
@@ -218,7 +247,7 @@ fun NodeChoiceList(
             if (recent.isNotEmpty() && recentLabel != null) {
                 item(key = "recent-cap") { SectionLabel(recentLabel, recent.size) }
                 itemsIndexed(recent, key = { _, it -> it.id }) { index, profile ->
-                    val fadeAlpha = rememberDisplacementAlpha(profile.id, index)
+                    val fadeAlpha = rememberDisplacementAlpha(profile.id, globalIndex[profile.id] ?: index)
                     Box(
                         Modifier
                             .graphicsLayer { alpha = fadeAlpha }
@@ -249,7 +278,7 @@ fun NodeChoiceList(
                 if (members.isNotEmpty()) {
                     item(key = "s-" + section.title) { SectionLabel(section.title, members.size) }
                     itemsIndexed(members, key = { _, it -> it.id }) { index, profile ->
-                        val fadeAlpha = rememberDisplacementAlpha(profile.id, index)
+                        val fadeAlpha = rememberDisplacementAlpha(profile.id, globalIndex[profile.id] ?: index)
                         Box(
                             Modifier
                                 .graphicsLayer { alpha = fadeAlpha }
@@ -279,7 +308,7 @@ fun NodeChoiceList(
             val rest = matches.filter { it.id !in recentIds && shown.add(it.id) }
             if (rest.isNotEmpty()) {
                 itemsIndexed(rest, key = { _, it -> it.id }) { index, profile ->
-                    val fadeAlpha = rememberDisplacementAlpha(profile.id, index)
+                    val fadeAlpha = rememberDisplacementAlpha(profile.id, globalIndex[profile.id] ?: index)
                     Box(
                         Modifier
                             .graphicsLayer { alpha = fadeAlpha }

@@ -31,6 +31,9 @@ object StarveilSpacing {
     /** 1dp — a hairline border or divider. */
     val hairline = 1.dp
 
+    /** A1: the 2dp focus ring drawn inside a focused control on D-pad/keyboard. */
+    val focusRingStroke = 2.dp
+
     /** 2dp — the hairline gap inside a compact measurement (unit baseline). */
     val xxs = 2.dp
 

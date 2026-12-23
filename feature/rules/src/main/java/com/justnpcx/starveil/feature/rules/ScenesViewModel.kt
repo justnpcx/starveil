@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.rules
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
@@ -8,13 +9,25 @@ import com.justnpcx.starveil.core.data.repository.ProfileRepository
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.model.Scene
+import com.justnpcx.starveil.core.ui.snackbar.UndoBus
+import com.justnpcx.starveil.core.ui.util.DeleteSnapshot
+import com.justnpcx.starveil.core.ui.util.RestoreEvent
+import kotlinx.coroutines.flow.first
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** P1: a local write failed; the bar offers the sentence and the retry. */
+data class ScenesError(
+    @StringRes val messageRes: Int,
+    val retry: () -> Unit,
+)
 
 data class ScenesUiState(
     val scenes: List<Scene> = emptyList(),
@@ -46,12 +59,45 @@ class ScenesViewModel @Inject constructor(
     profiles: ProfileRepository,
     groups: GroupRepository,
     private val applyState: com.justnpcx.starveil.core.data.scene.SceneApplyState,
+    private val undo: UndoBus,
 ) : ViewModel() {
+
+    /** A1: the scene an undo just restored, for focus return. */
+    private val _restoredEvent = MutableStateFlow<RestoreEvent?>(null)
+    val restoredEvent: StateFlow<RestoreEvent?> = _restoredEvent.asStateFlow()
+    private var restoreSeq = 0
+
 
     // Not a flow on the controller: it is a plain fact written from a service.
     // Two seconds is enough for a badge that changes when a network changes.
     private data class Applied(val sceneId: Long, val atMs: Long)
     private val activeScene = kotlinx.coroutines.flow.MutableStateFlow(Applied(0L, 0L))
+
+    private val error = MutableStateFlow<ScenesError?>(null)
+    val lastError: StateFlow<ScenesError?> = error.asStateFlow()
+    private var retryAction: (() -> Unit)? = null
+
+    private fun setError(action: () -> Unit) {
+        retryAction = action
+        error.value = ScenesError(R.string.scenes_error, action)
+    }
+
+    private fun clearError() {
+        error.value = null
+        retryAction = null
+    }
+
+    fun retryFailed() {
+        val action = retryAction ?: return
+        error.value = null
+        action()
+    }
+
+    private suspend fun writeScenes(scenes: List<Scene>, onFailure: () -> Unit): Boolean =
+        runCatching { preferences.setScenes(scenes) }.fold(
+            onSuccess = { clearError(); true },
+            onFailure = { setError(onFailure); false },
+        )
 
     init {
         viewModelScope.launch {
@@ -97,13 +143,50 @@ class ScenesViewModel @Inject constructor(
             } else {
                 current + scene
             }
-            preferences.setScenes(updated)
+            writeScenes(updated) { save(scene) }
         }
     }
 
     fun delete(id: Long) {
         viewModelScope.launch {
-            preferences.setScenes(uiState.value.scenes.filterNot { it.id == id })
+            writeScenes(uiState.value.scenes.filterNot { it.id == id }) { delete(id) }
+        }
+    }
+
+    /**
+     * G1: hard delete + snapshot of the scene and its index, with undo.
+     *
+     * Restoring puts the scene back at its original index with the same id and
+     * target. If it was edited during the window the snapshot wins and the bar
+     * says the references were restored.
+     */
+    fun deleteWithUndo(scene: Scene) {
+        viewModelScope.launch {
+            val current = preferences.scenes.first()
+            val index = current.indexOfFirst { it.id == scene.id }
+            val snapshot = current.getOrNull(index) ?: scene
+            if (!writeScenes(current.filterNot { it.id == scene.id }) { deleteWithUndo(scene) }) {
+                return@launch
+            }
+            undo.show(R.string.scenes_deleted, listOf(snapshot.name)) {
+                fun restore() {
+                    viewModelScope.launch {
+                        val now = preferences.scenes.first()
+                        val existing = now.indexOfFirst { it.id == snapshot.id }
+                        val changed = existing >= 0 && now[existing] != snapshot
+                        val restored = DeleteSnapshot.restoreSceneAt(
+                            now,
+                            snapshot,
+                            if (index >= 0) index else now.size,
+                        )
+                        if (writeScenes(restored) { restore() }) {
+                            if (changed) undo.showInfo(com.justnpcx.starveil.core.ui.R.string.core_undo_restored)
+                            _restoredEvent.value = RestoreEvent(snapshot.id, ++restoreSeq)
+                        }
+                    }
+                }
+                restore()
+            }
         }
     }
 
@@ -117,7 +200,7 @@ class ScenesViewModel @Inject constructor(
             if (target !in current.indices) return@launch
             val moved = current.removeAt(index)
             current.add(target, moved)
-            preferences.setScenes(current)
+            writeScenes(current) { move(id, up) }
         }
     }
 }

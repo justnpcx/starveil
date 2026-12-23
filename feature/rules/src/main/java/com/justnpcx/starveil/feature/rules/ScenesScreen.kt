@@ -1,5 +1,10 @@
 package com.justnpcx.starveil.feature.rules
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.foundation.focusable
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -27,6 +32,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +41,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
@@ -47,9 +54,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -74,10 +85,15 @@ import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
+import com.justnpcx.starveil.core.ui.components.SwipeDeleteRow
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
+import com.justnpcx.starveil.core.ui.components.StarveilInlineError
+import com.justnpcx.starveil.core.ui.components.rememberAppearance
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.SegmentedSubline
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
@@ -106,7 +122,42 @@ fun ScenesScreen(
     viewModel: ScenesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lastError by viewModel.lastError.collectAsStateWithLifecycle()
+    val restoredEvent by viewModel.restoredEvent.collectAsStateWithLifecycle()
+    val view = LocalView.current
     val context = LocalContext.current
+    val focusRequesters = remember { mutableStateMapOf<Long, FocusRequester>() }
+    val emptyFocus = remember { FocusRequester() }
+    var pendingFocus by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(restoredEvent) {
+        restoredEvent?.let { pendingFocus = it.id }
+    }
+    LaunchedEffect(pendingFocus, state.scenes, focusRequesters.size, state.isEmpty) {
+        val id = pendingFocus ?: return@LaunchedEffect
+        if (id == -1L) {
+            if (state.isEmpty) {
+                emptyFocus.requestFocus()
+                pendingFocus = null
+            }
+        } else {
+            val requester = focusRequesters[id] ?: return@LaunchedEffect
+            requester.requestFocus()
+            pendingFocus = null
+        }
+    }
+    fun deleteScene(scene: Scene) {
+        val ids = state.scenes.map { it.id }
+        val index = ids.indexOf(scene.id)
+        val next = ids.getOrNull(index + 1) ?: ids.getOrNull(index - 1)
+        view.announceForAccessibility(context.getString(com.justnpcx.starveil.core.ui.R.string.core_deleted, scene.name))
+        pendingFocus = next ?: -1L
+        viewModel.deleteWithUndo(scene)
+    }
+    val appearance = rememberAppearance()
+    var sawSkeleton by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.loading) {
+        if (state.loading) sawSkeleton = true
+    }
     var editing by remember { mutableStateOf<Scene?>(null) }
     var showDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Scene?>(null) }
@@ -193,13 +244,29 @@ fun ScenesScreen(
                 onAction = openNewScene,
             )
 
+            lastError?.let { failure ->
+                StarveilInlineError(
+                    message = stringResource(failure.messageRes),
+                    onRetry = viewModel::retryFailed,
+                    modifier = Modifier.padding(
+                        horizontal = StarveilSpacing.pageMargin,
+                        vertical = StarveilSpacing.sm,
+                    ),
+                )
+            }
+
             when {
                 state.loading -> ScenesLoadingState()
                 state.isEmpty -> {
                     // A definition is not an example. The card shows the shape
                     // of a scene with a real preset; S1 pins the one action:
                     // create the first scene.
-                    SceneEmptyState(onCreate = openNewScene)
+                    SceneEmptyState(
+                        modifier = Modifier
+                            .focusRequester(emptyFocus)
+                            .focusable(),
+                        onCreate = openNewScene,
+                    )
                 }
                 else -> {
                 LazyColumn(
@@ -213,23 +280,42 @@ fun ScenesScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.cardGap),
                 ) {
-                    items(state.scenes, key = { it.id }) { scene ->
-                        SceneCard(
-                            scene = scene,
-                            profiles = state.profiles,
-                            groups = state.groups,
-                            onClick = {
-                                editing = scene
-                                showDialog = true
-                            },
-                            active = scene.id == state.activeSceneId,
-                            appliedAtMs = if (scene.id == state.activeSceneId) {
-                                state.activeAppliedAtMs
-                            } else {
-                                0L
-                            },
-                            onDelete = { pendingDelete = scene },
-                        )
+                    itemsIndexed(state.scenes, key = { _, it -> it.id }) { index, scene ->
+                        AppearOnFirstShow(
+                            key = "s-" + scene.id,
+                            index = index,
+                            seen = appearance,
+                            play = !sawSkeleton,
+                        ) {
+                            val rowFocus = remember(scene.id) { FocusRequester() }
+                            DisposableEffect(scene.id) {
+                                focusRequesters[scene.id] = rowFocus
+                                onDispose { focusRequesters.remove(scene.id) }
+                            }
+                            SwipeDeleteRow(
+                                onDelete = { deleteScene(scene) },
+                                deleteLabel = stringResource(com.justnpcx.starveil.core.ui.R.string.core_delete),
+                            ) {
+                                SceneCard(
+                                    modifier = Modifier.focusRequester(rowFocus),
+                                    scene = scene,
+                                    profiles = state.profiles,
+                                    groups = state.groups,
+                                    onClick = {
+                                        editing = scene
+                                        showDialog = true
+                                    },
+                                    active = scene.id == state.activeSceneId,
+                                    appliedAtMs = if (scene.id == state.activeSceneId) {
+                                        state.activeAppliedAtMs
+                                    } else {
+                                        0L
+                                    },
+                                    onDelete = { pendingDelete = scene },
+                                    onDeleteNow = { deleteScene(scene) },
+                                )
+                            }
+                        }
                     }
                 }
                 }
@@ -247,7 +333,7 @@ fun ScenesScreen(
             confirmButton = {
                 StarveilTextButton(
                     onClick = {
-                        viewModel.delete(scene.id)
+                        deleteScene(scene)
                         pendingDelete = null
                     },
                 ) { Text(stringResource(R.string.scenes_delete)) }
@@ -329,6 +415,7 @@ private fun ScenesLoadingState() {
 
 @Composable
 private fun SceneCard(
+    modifier: Modifier = Modifier,
     scene: Scene,
     profiles: List<Profile>,
     groups: List<ProxyGroup>,
@@ -337,49 +424,92 @@ private fun SceneCard(
     appliedAtMs: Long = 0L,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    onDeleteNow: () -> Unit,
 ) {
-    StarveilCard(onClick = onClick) {
-        Row(
-            modifier = Modifier.padding(StarveilSpacing.cardInset),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                MiddleEllipsisText(
-                    text = scene.name,
-                    style = StarveilType.rowTitle,
-                    color = StarveilColors.ink,
-                    modifier = Modifier.fillMaxWidth(),
+    var longMenu by remember { mutableStateOf(false) }
+    val deleteLabel = stringResource(R.string.scenes_delete)
+    Box(modifier = modifier.fillMaxWidth()) {
+        StarveilCard(
+            onClick = onClick,
+            onLongClick = { longMenu = true },
+            modifier = Modifier.semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(deleteLabel) {
+                        onDeleteNow()
+                        true
+                    },
                 )
-                if (active) {
-                    val time = if (appliedAtMs > 0L) {
-                        android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-                            .format(java.util.Date(appliedAtMs))
-                    } else {
-                        null
-                    }
-                    Text(
-                        text = if (time != null) {
-                            stringResource(R.string.scenes_active_at, time).uppercase()
+            },
+        ) {
+            Row(
+                modifier = Modifier.padding(StarveilSpacing.cardInset),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    MiddleEllipsisText(
+                        text = scene.name,
+                        style = StarveilType.rowTitle,
+                        color = StarveilColors.ink,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (active) {
+                        val time = if (appliedAtMs > 0L) {
+                            android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+                                .format(java.util.Date(appliedAtMs))
                         } else {
-                            stringResource(R.string.scenes_active).uppercase()
-                        },
-                        style = StarveilType.tech,
-                        color = StarveilColors.ok,
-                        modifier = Modifier.padding(top = StarveilSpacing.xxs),
+                            null
+                        }
+                        Text(
+                            text = if (time != null) {
+                                stringResource(R.string.scenes_active_at, time).uppercase()
+                            } else {
+                                stringResource(R.string.scenes_active).uppercase()
+                            },
+                            style = StarveilType.tech,
+                            color = StarveilColors.ok,
+                            modifier = Modifier.padding(top = StarveilSpacing.xxs),
+                        )
+                    }
+                    SegmentedSubline(
+                        segments = sceneSummarySegments(scene, profiles, groups),
+                        separator = " → ",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = StarveilSpacing.xs),
                     )
                 }
-                SegmentedSubline(
-                    segments = sceneSummarySegments(scene, profiles, groups),
-                    separator = " → ",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = StarveilSpacing.xs),
-                )
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = deleteLabel,
+                    )
+                }
             }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.scenes_delete),
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .width(StarveilSpacing.touchTarget),
+        ) {
+            StarveilMoreMenu(expanded = longMenu, onDismissRequest = { longMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rules_edit)) },
+                    onClick = {
+                        longMenu = false
+                        onClick()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = deleteLabel,
+                            color = StarveilColors.err,
+                        )
+                    },
+                    onClick = {
+                        longMenu = false
+                        onDelete()
+                    },
                 )
             }
         }
@@ -429,13 +559,16 @@ private fun RoutePreset.labelRes(): Int = when (this) {
  * scene will do.
  */
 @Composable
-private fun ColumnScope.SceneEmptyState(onCreate: () -> Unit) {
+private fun ColumnScope.SceneEmptyState(
+    modifier: Modifier = Modifier,
+    onCreate: () -> Unit,
+) {
     // Content height, not the rest of the page: a card that fills the screen
     // leaves its lower half empty and reads as a loading placeholder.
     EmptyState(
         title = stringResource(R.string.scenes_empty_title),
         body = stringResource(R.string.scenes_empty_body),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(
                 start = StarveilSpacing.pageMargin,

@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import com.justnpcx.starveil.core.ui.R
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * One reversible action, waiting to be offered.
@@ -24,7 +25,9 @@ import kotlinx.coroutines.flow.Flow
 data class UndoRequest(
     @StringRes val messageRes: Int,
     val args: List<Any> = emptyList(),
-    val onUndo: () -> Unit,
+    val onUndo: () -> Unit = {},
+    /** False for a plain note (e.g. "references restored") with no action. */
+    val hasAction: Boolean = true,
 )
 
 /**
@@ -38,6 +41,9 @@ data class UndoRequest(
  */
 interface UndoBus {
     fun show(@StringRes messageRes: Int, args: List<Any> = emptyList(), onUndo: () -> Unit)
+
+    /** A short note with no action, replacing whatever the bar was showing. */
+    fun showInfo(@StringRes messageRes: Int, args: List<Any> = emptyList()) {}
 }
 
 /** The same object seen from the shell's side. */
@@ -62,17 +68,23 @@ fun UndoSnackbarHost(
     val actionLabel = stringResource(R.string.core_undo)
 
     LaunchedEffect(requests, actionLabel) {
-        requests.requests.collect { request ->
+        // collectLatest: a second delete replaces the first bar at once. The
+        // first request is cancelled before its Undo can run, which is exactly
+        // the "first snapshot is voided" rule of G1.
+        requests.requests.collectLatest { request ->
+            // Replace, never queue: the bar on screen (and its undo window)
+            // settles at once, then the new one shows from the top.
+            hostState.currentSnackbarData?.dismiss()
             val result = hostState.showSnackbar(
                 message = context.getString(request.messageRes, *request.args.toTypedArray()),
-                actionLabel = actionLabel,
+                actionLabel = if (request.hasAction) actionLabel else null,
                 // Long, and deliberately not Indefinite: the delete has
                 // already happened, so a Snackbar that waits for an answer
                 // would be a dialog wearing a different hat. But it is an undo
                 // of something destructive, and Short is ~4 s — not enough to
                 // notice a bar that appears under a finger still resting from
                 // the swipe. On device it timed out before it could be tapped.
-                duration = SnackbarDuration.Long,
+                duration = if (request.hasAction) SnackbarDuration.Long else SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) request.onUndo()
         }

@@ -228,6 +228,36 @@ object StarveilIcons {
         }
     }
 
+    /** Delete: a bin outline, the red-zone mark and menu glyph. */
+    val Delete: ImageVector by lazy {
+        strokeIcon("Line.Delete") {
+            iconPath {
+                moveTo(5f, 7f)
+                horizontalLineTo(19f)
+            }
+            iconPath {
+                moveTo(9f, 7f)
+                verticalLineTo(5f)
+                horizontalLineTo(15f)
+                verticalLineTo(7f)
+            }
+            iconPath {
+                moveTo(7f, 7f)
+                lineTo(8f, 19f)
+                horizontalLineTo(16f)
+                lineTo(17f, 7f)
+            }
+            iconPath {
+                moveTo(10f, 11f)
+                verticalLineTo(16f)
+            }
+            iconPath {
+                moveTo(14f, 11f)
+                verticalLineTo(16f)
+            }
+        }
+    }
+
     /** Add: a plus. */
     val Add: ImageVector by lazy {
         strokeIcon("Line.Add") {

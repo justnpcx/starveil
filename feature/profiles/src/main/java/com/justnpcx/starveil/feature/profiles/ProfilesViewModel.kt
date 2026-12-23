@@ -10,12 +10,16 @@ import com.justnpcx.starveil.core.data.repository.NodeAutoPicker
 import com.justnpcx.starveil.core.data.repository.NodeHealthRepository
 import com.justnpcx.starveil.core.data.geo.CountryResolver
 import com.justnpcx.starveil.core.data.repository.ProfileRepository
+import com.justnpcx.starveil.core.model.AppRoute
 import com.justnpcx.starveil.core.model.GroupMode
+import com.justnpcx.starveil.core.model.LatencySample
 import com.justnpcx.starveil.core.model.NodeHealth
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.NodeRegions
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.ProxyGroup
+import com.justnpcx.starveil.core.model.Scene
+import com.justnpcx.starveil.core.model.SceneTarget
 import com.justnpcx.starveil.core.model.nodeHealthOf
 import com.justnpcx.starveil.core.subscription.ImportFailure
 import com.justnpcx.starveil.core.subscription.ImportOutcome
@@ -28,6 +32,8 @@ import com.justnpcx.starveil.core.subscription.SubscriptionFailure
 import com.justnpcx.starveil.core.subscription.SubscriptionUpdateOutcome
 import com.justnpcx.starveil.core.subscription.SubscriptionUpdater
 import com.justnpcx.starveil.core.ui.snackbar.UndoBus
+import com.justnpcx.starveil.core.ui.util.RestoreEvent
+import com.justnpcx.starveil.core.ui.util.DeleteSnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.security.MessageDigest
 import javax.inject.Inject
@@ -35,6 +41,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -222,6 +229,37 @@ class ProfilesViewModel @Inject constructor(
 
     private val importing = MutableStateFlow(false)
     private val message = MutableStateFlow<ProfilesMessage?>(null)
+
+    /**
+     * P1: the failed import/refresh, kept as a persistent inline error with a
+     * retry rather than only a transient Snackbar. [retryFailure] re-runs the
+     * exact operation that failed.
+     */
+    private val error = MutableStateFlow<ProfilesMessage?>(null)
+    val lastError: StateFlow<ProfilesMessage?> = error
+
+    /** A1: the row an undo just restored, for focus return. */
+    private val _restoredEvent = MutableStateFlow<RestoreEvent?>(null)
+    val restoredEvent: StateFlow<RestoreEvent?> = _restoredEvent.asStateFlow()
+    private var restoreSeq = 0
+    private var retryFailure: (() -> Unit)? = null
+
+    private fun setFailure(failure: ProfilesMessage, retry: () -> Unit) {
+        error.value = failure
+        retryFailure = retry
+    }
+
+    private fun clearFailure() {
+        error.value = null
+        retryFailure = null
+    }
+
+    fun retryFailed() {
+        if (importing.value) return
+        val action = retryFailure ?: return
+        error.value = null
+        action()
+    }
     private val nodeFilter = MutableStateFlow<NodeFilter>(NodeFilter.All)
     private val searchQuery = MutableStateFlow("")
     private val share = MutableStateFlow<ShareTarget?>(null)
@@ -667,9 +705,109 @@ class ProfilesViewModel @Inject constructor(
      */
     fun deleteWithUndo(profile: Profile) {
         viewModelScope.launch {
-            delete(profile.id)
-            undo.show(R.string.profiles_deleted, listOf(profile.name)) { restore(profile) }
+            // G1: snapshot the entity and every reference that names it before
+            // the row is gone. Undo puts the snapshot back even if something
+            // changed while the Snackbar was up.
+            val all = profiles.observeAll().first()
+            val dependents = all
+                .filter { it.id != profile.id && it.frontNodeKey == profile.nodeKey }
+                .map { it.id to it.frontNodeKey }
+            val routes = preferences.perAppRoutes.first()
+                .filterValues { it is AppRoute.Node && it.profileId == profile.id }
+            val scenes = preferences.scenes.first()
+            val sceneSnapshots = scenes.mapIndexedNotNull { index, scene ->
+                if (scene.target == SceneTarget.Node(profile.id)) Triple(index, scene.id, scene) else null
+            }
+            val samples = nodeHealth.observeAll().first()[profile.id].orEmpty()
+            val wasSelected = preferences.selectedProfileId.first() == profile.id
+            val snapshot = NodeSnapshot(
+                profile = profile,
+                wasSelected = wasSelected,
+                frontDependents = dependents,
+                appRoutes = routes,
+                scenes = sceneSnapshots,
+                samples = samples,
+            )
+            profiles.deleteById(profile.id)
+            if (wasSelected) preferences.setSelectedProfileId(0L)
+            undo.show(R.string.profiles_deleted, listOf(profile.name)) {
+                viewModelScope.launch { restoreSnapshot(snapshot) }
+            }
         }
+    }
+
+    /** The entity plus everything that pointed at it at delete time. */
+    private data class NodeSnapshot(
+        val profile: Profile,
+        val wasSelected: Boolean,
+        val frontDependents: List<Pair<Long, String?>>,
+        val appRoutes: Map<String, AppRoute>,
+        val scenes: List<Triple<Int, Long, Scene>>,
+        val samples: List<LatencySample>,
+    )
+
+    /**
+     * Put the snapshot back at its original id and references.
+     *
+     * The snapshot wins: a reference edited during the undo window is
+     * overwritten, and a route created to the deleted node is dropped. When
+     * anything had to be overwritten the bar says the references were restored.
+     * Selection returns but the tunnel is not reconnected (undo is not connect).
+     */
+    private suspend fun restoreSnapshot(snapshot: NodeSnapshot) {
+        val profile = snapshot.profile
+        var changed = false
+        profiles.upsert(profile)
+        if (snapshot.wasSelected) {
+            if (preferences.selectedProfileId.first() != profile.id) {
+                preferences.setSelectedProfileId(profile.id)
+                changed = true
+            }
+        }
+        if (snapshot.frontDependents.isNotEmpty()) {
+            val now = profiles.observeAll().first()
+            snapshot.frontDependents.forEach { (id, key) ->
+                val dependent = now.firstOrNull { it.id == id }
+                if (dependent != null && dependent.frontNodeKey != key) {
+                    profiles.upsert(dependent.copy(frontNodeKey = key))
+                    changed = true
+                }
+            }
+        }
+        val currentRoutes = preferences.perAppRoutes.first()
+        val restoredRoutes = DeleteSnapshot.restoreAppRoutes(
+            current = currentRoutes,
+            snapshot = snapshot.appRoutes,
+            nodeId = profile.id,
+        )
+        if (restoredRoutes != currentRoutes) {
+            preferences.setPerAppRoutes(restoredRoutes)
+            changed = true
+        }
+        val snapshotSceneIds = snapshot.scenes.map { it.second }.toSet()
+        val currentScenes = preferences.scenes.first()
+        var scenesOut = DeleteSnapshot.clearUnsnapshottedSceneTargets(
+            currentScenes,
+            snapshotSceneIds,
+            profile.id,
+        )
+        if (scenesOut != currentScenes) changed = true
+        snapshot.scenes.forEach { (index, _, scene) ->
+            val before = scenesOut
+            scenesOut = DeleteSnapshot.restoreSceneAt(scenesOut, scene, index)
+            if (scenesOut != before) changed = true
+        }
+        if (scenesOut != currentScenes) preferences.setScenes(scenesOut)
+        val currentSamples = nodeHealth.observeAll().first()[profile.id].orEmpty()
+        if (snapshot.samples.isNotEmpty() && currentSamples != snapshot.samples) {
+            changed = true
+            nodeHealth.forget(profile.id)
+            snapshot.samples.forEach { sample ->
+                nodeHealth.record(profile.id, sample.latencyMs, sample.atMs, sample.weightTenths)
+            }
+        }
+        if (changed) undo.showInfo(com.justnpcx.starveil.core.ui.R.string.core_undo_restored)
+        _restoredEvent.value = RestoreEvent(profile.id, ++restoreSeq)
     }
 
     /**
@@ -702,6 +840,7 @@ class ProfilesViewModel @Inject constructor(
     fun importMany(text: String) {
         viewModelScope.launch {
             importing.value = true
+            error.value = null
             val outcome = importer.importMany(text)
             // The row to point at: what was created, or — when everything was
             // already there — the node that already existed.
@@ -721,6 +860,12 @@ class ProfilesViewModel @Inject constructor(
                     outcome.failures.firstOrNull() ?: ImportFailure.NothingToImport,
                 )
             }
+            val failure = message.value as? ProfilesMessage.ImportFailed
+            if (failure != null) {
+                setFailure(failure) { importMany(text) }
+            } else {
+                clearFailure()
+            }
             importing.value = false
         }
     }
@@ -729,6 +874,7 @@ class ProfilesViewModel @Inject constructor(
     fun importSubscription(url: String, name: String) {
         viewModelScope.launch {
             importing.value = true
+            error.value = null
             message.value = when (val outcome = importer.import(url, name)) {
                 is ImportOutcome.AddedNode -> {
                     highlight.value = outcome.id
@@ -750,6 +896,12 @@ class ProfilesViewModel @Inject constructor(
                     ProfilesMessage.ImportedNodes(outcome.nodeCount, outcome.dropped)
                 }
                 is ImportOutcome.Failed -> ProfilesMessage.ImportFailed(outcome.failure)
+            }
+            val failure = message.value as? ProfilesMessage.ImportFailed
+            if (failure != null) {
+                setFailure(failure) { importSubscription(url, name) }
+            } else {
+                clearFailure()
             }
             importing.value = false
         }
@@ -780,6 +932,7 @@ class ProfilesViewModel @Inject constructor(
     fun import(text: String) {
         viewModelScope.launch {
             importing.value = true
+            error.value = null
             message.value = when (val outcome = importer.import(text)) {
                 is ImportOutcome.AddedNode -> {
                     highlight.value = outcome.id
@@ -792,6 +945,12 @@ class ProfilesViewModel @Inject constructor(
                 is ImportOutcome.AddedSubscription ->
                     ProfilesMessage.ImportedNodes(outcome.nodeCount, outcome.dropped)
                 is ImportOutcome.Failed -> ProfilesMessage.ImportFailed(outcome.failure)
+            }
+            val failure = message.value as? ProfilesMessage.ImportFailed
+            if (failure != null) {
+                setFailure(failure) { import(text) }
+            } else {
+                clearFailure()
             }
             importing.value = false
         }
@@ -812,6 +971,7 @@ class ProfilesViewModel @Inject constructor(
         if (url.isNullOrBlank()) return
         viewModelScope.launch {
             importing.value = true
+            error.value = null
             refreshScheduler.schedule(group.id)
             message.value = when (val outcome = updater.update(group.id, url)) {
                 is SubscriptionUpdateOutcome.Success -> {
@@ -823,6 +983,12 @@ class ProfilesViewModel @Inject constructor(
                     ProfilesMessage.Refreshed(outcome.profileCount, outcome.dropped)
                 }
                 is SubscriptionUpdateOutcome.Failure -> ProfilesMessage.RefreshFailed(outcome.reason)
+            }
+            val failure = message.value as? ProfilesMessage.RefreshFailed
+            if (failure != null) {
+                setFailure(failure) { refreshSubscription(group) }
+            } else {
+                clearFailure()
             }
             importing.value = false
         }

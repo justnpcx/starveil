@@ -26,4 +26,7 @@
     <string name="core_node_favorite_add">收藏并置顶</string>
     <string name="core_node_favorite_remove">取消收藏</string>
     <string name="core_node_actions">节点操作</string>
+    <string name="core_deleted">已删除 %1$s</string>
+    <string name="core_delete">删除</string>
+    <string name="core_undo_restored">已按快照恢复引用</string>
 </resources>

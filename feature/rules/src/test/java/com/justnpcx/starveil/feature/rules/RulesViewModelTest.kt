@@ -37,6 +37,8 @@ import com.justnpcx.starveil.core.model.KillSwitchMode
 import kotlinx.coroutines.flow.StateFlow
 import com.justnpcx.starveil.core.model.RoutePreset
 import com.justnpcx.starveil.core.model.Scene
+import com.justnpcx.starveil.core.ui.snackbar.UndoBus
+import com.justnpcx.starveil.core.ui.snackbar.UndoRequest
 
 /**
  * The rule list. Order is the routing decision — the first match wins — so
@@ -58,7 +60,7 @@ class RulesViewModelTest {
     @Test
     fun `add appends after the last rule`() = runBlocking {
         val repository = FakeRules()
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits)
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
         val job = launch { viewModel.uiState.collect {} }
 
         viewModel.add(MatcherKind.DOMAIN_SUFFIX, "example.com", RuleAction.DIRECT)
@@ -78,7 +80,7 @@ class RulesViewModelTest {
     @Test
     fun `subscribing to a pack is a preference change and shows in force`() = runBlocking {
         val preferences = FakePreferences()
-        val viewModel = RulesViewModel(FakeRules(), FakeFlowLog(), preferences, NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits)
+        val viewModel = RulesViewModel(FakeRules(), FakeFlowLog(), preferences, NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
         val job = launch { viewModel.uiState.collect {} }
 
         viewModel.setPackSubscribed("ads-enhanced", subscribed = true)
@@ -105,7 +107,7 @@ class RulesViewModelTest {
         )
         val viewModel = RulesViewModel(
             FakeRules(), FakeFlowLog(), preferences, NoRuleSets, NoRulePacks,
-            NoRuleSetUpdates, NoRuleHits,
+            NoRuleSetUpdates, NoRuleHits, RecordingUndo(),
         )
         val job = launch { viewModel.uiState.collect {} }
         yield()
@@ -126,7 +128,7 @@ class RulesViewModelTest {
             seed(Rule(id = 2L, matcher = RuleMatcher(MatcherKind.DOMAIN, "b"), action = RuleAction.PROXY, order = 1))
             seed(Rule(id = 3L, matcher = RuleMatcher(MatcherKind.DOMAIN, "c"), action = RuleAction.PROXY, order = 2))
         }
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits)
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
         val job = launch { viewModel.uiState.collect {} }
         yield()
 
@@ -147,7 +149,7 @@ class RulesViewModelTest {
     @Test
     fun `a blank value is not stored`() = runBlocking {
         val repository = FakeRules()
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits)
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
         val job = launch { viewModel.uiState.collect {} }
 
         viewModel.add(MatcherKind.DOMAIN, "   ", RuleAction.PROXY)
@@ -165,7 +167,7 @@ class RulesViewModelTest {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY, order = 0))
             seed(Rule(id = 2L, matcher = RuleMatcher(MatcherKind.DOMAIN, "b"), action = RuleAction.PROXY, order = 0))
         }
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits)
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
         val job = launch { viewModel.uiState.collect {} }
         yield()
 
@@ -182,7 +184,7 @@ class RulesViewModelTest {
         val repository = FakeRules().apply {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY))
         }
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits)
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
         val job = launch { viewModel.uiState.collect {} }
         yield()
 
@@ -198,7 +200,7 @@ class RulesViewModelTest {
         val repository = FakeRules().apply {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY))
         }
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits)
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
         val job = launch { viewModel.uiState.collect {} }
         yield()
 
@@ -208,7 +210,43 @@ class RulesViewModelTest {
         assertTrue(repository.ordered().isEmpty())
         job.cancel()
     }
+
+
+    @Test
+    fun `delete with undo restores the snapshot and wins over a later edit`() = runBlocking {
+        val repository = FakeRules().apply {
+            seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a.example"), action = RuleAction.PROXY, order = 0))
+            seed(Rule(id = 2L, matcher = RuleMatcher(MatcherKind.DOMAIN, "b.example"), action = RuleAction.DIRECT, order = 1))
+        }
+        val undo = RecordingUndo()
+        val viewModel = RulesViewModel(
+            repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks,
+            NoRuleSetUpdates, NoRuleHits, undo,
+        )
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+        val rule = repository.getById(1L)!!
+
+        viewModel.deleteWithUndo(rule)
+        yield()
+        assertTrue(repository.getById(1L) == null)
+        assertEquals(R.string.rules_deleted, undo.request?.messageRes)
+        assertEquals(listOf("a.example"), undo.request?.args)
+
+        // Edited while the undo window is open: the snapshot wins.
+        repository.upsert(rule.copy(action = RuleAction.DIRECT))
+        undo.request!!.onUndo()
+        yield()
+
+        assertEquals(rule, repository.getById(1L))
+        assertEquals(
+            com.justnpcx.starveil.core.ui.R.string.core_undo_restored,
+            undo.infoRequest?.messageRes,
+        )
+        job.cancel()
+    }
 }
+
 
 /** Reactive, so the ViewModel sees its own writes — as it does against Room. */
 private class FakeRules : RuleRepository {
@@ -237,6 +275,21 @@ private class FakeRules : RuleRepository {
     }
 
     fun ordered(): List<Rule> = state.value.sortedWith(compareBy({ it.order }, { it.id }))
+}
+
+private class RecordingUndo : UndoBus {
+    var request: UndoRequest? = null
+        private set
+    var infoRequest: UndoRequest? = null
+        private set
+
+    override fun show(messageRes: Int, args: List<Any>, onUndo: () -> Unit) {
+        request = UndoRequest(messageRes = messageRes, args = args, onUndo = onUndo)
+    }
+
+    override fun showInfo(messageRes: Int, args: List<Any>) {
+        infoRequest = UndoRequest(messageRes = messageRes, args = args, hasAction = false)
+    }
 }
 
 /** The flow view is not what these tests are about; it only has to exist. */
