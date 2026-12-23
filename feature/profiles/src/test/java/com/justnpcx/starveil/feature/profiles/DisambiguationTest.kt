@@ -72,9 +72,10 @@ class DisambiguationTest {
     fun `a long host keeps both ends`() {
         val out = middleEllipsis("a-very-long-subdomain.example.com")
 
+        assertEquals("a-very-long-s…le.com", out)
         assertTrue(out.length <= 20)
         assertTrue(out.startsWith("a-very"))
-        assertTrue(out.endsWith("ample.com"))
+        assertTrue(out.endsWith("le.com"))
         assertTrue(out.contains("…"))
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -91,6 +92,20 @@ class MiddleEllipsisWidthTest {
         rule.waitForIdle()
         rule.onNodeWithText("Tokyo", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("…", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the tail-favoured budget keeps the identifying suffix`() {
+        val name = "HY2+Reality-hy2-443"
+        // Budget includes the ellipsis; tail = max(3, ceil((keep-1)*0.3)).
+        assertEquals("HY2+Reali…-443", middleEllipsis(name, 14))
+        assertEquals("HY2+Rea…-443", middleEllipsis(name, 12))
+        assertEquals("HY…443", middleEllipsis(name, 6))
+        assertEquals("H…443", middleEllipsis(name, 5))
+        // Budgets of 4 or less keep the old half-half split.
+        assertEquals("H…43", middleEllipsis(name, 4))
+        assertEquals("…", middleEllipsis(name, 1))
+        assertEquals("", middleEllipsis(name, 0))
     }
 
     @Test
