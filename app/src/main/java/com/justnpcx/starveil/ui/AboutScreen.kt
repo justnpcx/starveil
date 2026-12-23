@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +58,9 @@ import com.justnpcx.starveil.feature.settings.R as SettingsR
 import com.justnpcx.starveil.feature.settings.SettingsViewModel
 import com.justnpcx.starveil.feature.settings.UpdateUiState
 import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
+import com.justnpcx.starveil.core.ui.components.StarveilSpinner
 import com.justnpcx.starveil.core.ui.components.LocalAppSnackbar
+import com.justnpcx.starveil.core.ui.util.focusRing
 import kotlinx.coroutines.launch
 
 /**
@@ -318,6 +319,7 @@ private fun AboutRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             // The 40dp icon bed plus 8dp above and below is exactly the 56dp
             // row; the heightIn still lets long text grow at large font scales.
@@ -346,7 +348,7 @@ private fun AboutRow(
             modifier = Modifier.weight(1f),
         )
         if (busy) {
-            CircularProgressIndicator(
+            StarveilSpinner(
                 modifier = Modifier.size(14.dp),
                 strokeWidth = 1.5.dp,
                 color = StarveilColors.selInk,

@@ -11,6 +11,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -258,6 +259,7 @@ fun ConnectionCore(
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
     LaunchedEffect(pressed) {
         if (pressed && enabled && !busy && animations) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -289,8 +291,10 @@ fun ConnectionCore(
         label = "core-glyph-color",
     )
     val iconCanvasSize = diameter * ConnectionCoreGeometry.iconCanvasRatio
-    val footprintWidth = ConnectionCoreGeometry.footprintWidthDp.dp
-    val footprintHeight = ConnectionCoreGeometry.footprintHeightDp.dp
+    // E-A7: the reserved footprint follows the ring diameter (220 → 256,
+    // i.e. the face plus the 18dp halo reserve on each side).
+    val footprintWidth = ConnectionCoreGeometry.footprintWidthFor(diameter.value).dp
+    val footprintHeight = ConnectionCoreGeometry.footprintHeightFor(diameter.value).dp
     val shadowTint = StarveilColors.shadowTint
 
     Box(
@@ -301,11 +305,13 @@ fun ConnectionCore(
                 this.contentDescription = contentDescription
             }
             .combinedClickable(
-                enabled = enabled && !busy,
+                // E-A2: busy stays focusable (D-pad can still land on the ring)
+                // while the tap does nothing; disabled is not focusable.
+                enabled = enabled,
                 interactionSource = interaction,
                 indication = null,
-                onLongClick = onLongClick,
-                onClick = { onClick() },
+                onLongClick = if (busy) null else onLongClick,
+                onClick = { if (!busy) onClick() },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -400,6 +406,18 @@ fun ConnectionCore(
                         center = center,
                     )
                 }
+            }
+            // E-A2: D-pad focus is an accent ring hugging the face's outer
+            // edge (face radius + 4dp, 2dp stroke), not a rectangle around
+            // the 256dp footprint.
+            if (focused && enabled) {
+                drawCircle(
+                    color = accent,
+                    radius = buttonRadius + ConnectionCoreGeometry.focusRingExtraDp.dp.toPx(),
+                    style = Stroke(
+                        width = StarveilSpacing.focusRingStroke.toPx(),
+                    ),
+                )
             }
         }
 
@@ -761,9 +779,23 @@ object ConnectionCoreGeometry {
     /** The real glyph bounding-box size for the button diameter, in dp. */
     fun glyphBoxDp(diameterDp: Float = this.diameterDp): Float = diameterDp * glyphRatio
 
-    /** The diameter for a given available height — always the same. */
-    @Suppress("UNUSED_PARAMETER")
-    fun diameterFor(availableHeightDp: Float): Float = diameterDp
+    /** E-A7: the ring shrinks to 52% of a short (landscape) window, never above 220. */
+    const val heightFraction = 0.52f
+
+    /** E-A2: focus ring sits 4dp outside the face edge. */
+    const val focusRingExtraDp = 4f
+
+    /** The diameter for a given available height: min(220, height × 0.52). */
+    fun diameterFor(availableHeightDp: Float): Float =
+        if (availableHeightDp <= 0f) {
+            diameterDp
+        } else {
+            minOf(diameterDp, availableHeightDp * heightFraction)
+        }
+
+    /** The reserved halo box for a ring diameter: face + 18dp each side. */
+    fun footprintWidthFor(diameterDp: Float): Float = diameterDp + 2f * glowReserveXDp
+    fun footprintHeightFor(diameterDp: Float): Float = diameterDp + 2f * glowReserveYDp
 
     /** The size in a given state — the same number every time. */
     @Suppress("UNUSED_PARAMETER")

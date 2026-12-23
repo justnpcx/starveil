@@ -46,6 +46,27 @@ class ConnectionCoreGeometryTest {
     }
 
     @Test
+    fun `a short landscape window shrinks the ring to 52 percent of its height`() {
+        // E-A7: portrait keeps Ø220; only when the window is too short for the
+        // halo + node row does the ring shrink to 52% of the window height.
+        assertEquals(220f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 430f))
+        assertEquals(208f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 400f), 0.01f)
+        assertEquals(187.2f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 360f), 0.01f)
+        assertEquals(52f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 100f), 0.01f)
+        assertEquals(220f, ConnectionCoreGeometry.diameterFor(availableHeightDp = 0f))
+        assertEquals(0.52f, ConnectionCoreGeometry.heightFraction, 0.0001f)
+    }
+
+    @Test
+    fun `the footprint follows the diameter while keeping the glow reserve`() {
+        assertEquals(256f, ConnectionCoreGeometry.footprintHeightFor(220f), 0.01f)
+        assertEquals(256f, ConnectionCoreGeometry.footprintWidthFor(220f), 0.01f)
+        assertEquals(208f + 36f, ConnectionCoreGeometry.footprintHeightFor(208f), 0.01f)
+        assertEquals(208f + 36f, ConnectionCoreGeometry.footprintWidthFor(208f), 0.01f)
+        assertEquals(4f, ConnectionCoreGeometry.focusRingExtraDp, 0.01f)
+    }
+
+    @Test
     fun `the halo has a constant 256 by 256 reserved footprint`() {
         assertEquals(256f, ConnectionCoreGeometry.footprintWidthDp)
         assertEquals(256f, ConnectionCoreGeometry.footprintHeightDp)

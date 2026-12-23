@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
@@ -86,7 +85,9 @@ import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
+import com.justnpcx.starveil.core.ui.components.SwipeDeleteGhostHost
 import com.justnpcx.starveil.core.ui.components.SwipeDeleteRow
+import com.justnpcx.starveil.core.ui.components.rememberSwipeDeleteGhost
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilChip
@@ -102,10 +103,12 @@ import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
 
 /**
  * Scenes: the network decides which policy is in force.
@@ -154,6 +157,7 @@ fun ScenesScreen(
         viewModel.deleteWithUndo(scene)
     }
     val appearance = rememberAppearance()
+    val swipeGhost = rememberSwipeDeleteGhost()
     var sawSkeleton by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.loading) {
         if (state.loading) sawSkeleton = true
@@ -195,6 +199,7 @@ fun ScenesScreen(
         showDialog = true
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         // Transparent: the shell paints the page behind every screen.
         containerColor = Color.Transparent,
@@ -294,6 +299,7 @@ fun ScenesScreen(
                             SwipeDeleteRow(
                                 onDelete = { deleteScene(scene) },
                                 deleteLabel = stringResource(com.justnpcx.starveil.core.ui.R.string.core_delete),
+                                ghost = swipeGhost,
                             ) {
                                 SceneCard(
                                     modifier = Modifier.focusRequester(rowFocus),
@@ -320,6 +326,13 @@ fun ScenesScreen(
                 }
             }
         }
+    }
+    // E-G3: the scene list's ghost landing — a full-page overlay inside the
+    // page root Box, over the LazyColumn.
+    SwipeDeleteGhostHost(
+        state = swipeGhost,
+        modifier = Modifier.fillMaxSize(),
+    )
     }
 
     pendingDelete?.let { scene ->
@@ -476,7 +489,10 @@ private fun SceneCard(
                             .padding(top = StarveilSpacing.xs),
                     )
                 }
-                IconButton(onClick = onDelete) {
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
+                ) {
                     Icon(
                         Icons.Filled.Delete,
                         contentDescription = deleteLabel,
@@ -491,14 +507,14 @@ private fun SceneCard(
                 .width(StarveilSpacing.touchTarget),
         ) {
             StarveilMoreMenu(expanded = longMenu, onDismissRequest = { longMenu = false }) {
-                DropdownMenuItem(
+                StarveilDropdownMenuItem(
                     text = { Text(stringResource(R.string.rules_edit)) },
                     onClick = {
                         longMenu = false
                         onClick()
                     },
                 )
-                DropdownMenuItem(
+                StarveilDropdownMenuItem(
                     text = {
                         Text(
                             text = deleteLabel,

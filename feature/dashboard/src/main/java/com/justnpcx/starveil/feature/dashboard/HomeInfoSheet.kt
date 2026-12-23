@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +53,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -69,6 +69,7 @@ import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.markOpenWhile
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.StarveilSpinner
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -81,6 +82,7 @@ import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.util.formatBytes
 import com.justnpcx.starveil.core.ui.util.formatRateParts
 import com.justnpcx.starveil.core.ui.util.RateParts
+import com.justnpcx.starveil.core.ui.util.focusRing
 import kotlin.math.abs
 
 /** Exit readings older than this are called out as stale; a fresh one is not narrated. */
@@ -395,6 +397,7 @@ private fun NodeInfoGroup(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
                     .clickable(role = Role.Button) { onCopyIp(exit.address) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -746,6 +749,7 @@ private fun RefreshAction(
         modifier = Modifier
             .size(StarveilSpacing.sheetRefreshTouch)
             .clip(CircleShape)
+            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
@@ -755,7 +759,7 @@ private fun RefreshAction(
         contentAlignment = Alignment.Center,
     ) {
         if (refreshing) {
-            CircularProgressIndicator(
+            StarveilSpinner(
                 modifier = Modifier.size(StarveilSpacing.sheetRefreshGlyph),
                 color = StarveilColors.ink2,
                 strokeWidth = StarveilSpacing.hairline,
@@ -820,7 +824,8 @@ private fun HistoryInfoRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.historyRowHeight)
+            .heightIn(min = StarveilSpacing.historyRowHeight)
+            .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag("info-history-${node.profile.id}"),
         verticalAlignment = Alignment.CenterVertically,

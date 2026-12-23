@@ -38,6 +38,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * The single chain editor used by both the node menu and the node editor.
@@ -202,6 +203,7 @@ private fun ChainRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
+                .focusRing(16.dp, StarveilColors.accent)
                 .combinedClickable(
                     enabled = enabled,
                     role = Role.Button,

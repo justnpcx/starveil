@@ -69,6 +69,7 @@
     <string name="rules_fallback_title">其餘流量</string>
     <string name="rules_actions">規則操作</string>
     <string name="rules_edit">編輯</string>
+    <string name="rules_switch_a11y">%1$s，啟用</string>
     <string name="rules_delete">刪除</string>
     <string name="rules_move_up">上移</string>
     <string name="rules_move_down">下移</string>

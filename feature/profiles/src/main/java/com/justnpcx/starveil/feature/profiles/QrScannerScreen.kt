@@ -74,6 +74,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.focusRing
 import java.util.concurrent.Executors
 
 /**
@@ -395,6 +396,7 @@ private fun RoundAction(
             .size(48.dp)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.45f))
+            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

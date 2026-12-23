@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -42,6 +41,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
@@ -76,7 +77,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilRadio
+import com.justnpcx.starveil.core.ui.components.SwipeDeleteGhostHost
 import com.justnpcx.starveil.core.ui.components.SwipeDeleteRow
+import com.justnpcx.starveil.core.ui.components.rememberSwipeDeleteGhost
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.data.ruleset.RulePackFailure
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
@@ -129,8 +132,10 @@ import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -204,6 +209,7 @@ fun RulesScreen(
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
     // not replay its entrance.
     val appearance = rememberAppearance()
+    val swipeGhost = rememberSwipeDeleteGhost()
     var sawSkeleton by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.loading) {
         if (state.loading) sawSkeleton = true
@@ -358,6 +364,7 @@ fun RulesScreen(
                                         SwipeDeleteRow(
                                             onDelete = { deleteRule(rule) },
                                             deleteLabel = stringResource(com.justnpcx.starveil.core.ui.R.string.core_delete),
+                                            ghost = swipeGhost,
                                         ) {
                                             RuleRow(
                                                 modifier = Modifier.focusRequester(rowFocus),
@@ -433,6 +440,13 @@ fun RulesScreen(
             },
         )
     }
+
+    // E-G3: the rules list's ghost landing — a full-page overlay inside the
+    // page root Box; the rows live in one card Column.
+    SwipeDeleteGhostHost(
+        state = swipeGhost,
+        modifier = Modifier.fillMaxSize(),
+    )
 
     pendingDelete?.let { rule ->
         AlertDialog(
@@ -540,10 +554,13 @@ private fun RuleMarketDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.rowHeight)
-                        .clickable(role = Role.Switch) {
-                            onToggle(pack.id, pack.id !in subscribed)
-                        }
+                        .heightIn(min = StarveilSpacing.rowHeight)
+                        .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                        .toggleable(
+                            value = pack.id in subscribed,
+                            role = Role.Switch,
+                            onValueChange = { next -> onToggle(pack.id, next) },
+                        )
                         .padding(horizontal = StarveilSpacing.pageMargin),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -631,6 +648,7 @@ private fun RuleRow(
         label = "rule-press",
     )
     val deleteLabel = stringResource(R.string.rules_delete)
+    val switchLabel = stringResource(R.string.rules_switch_a11y, rule.matcher.value)
     val fullTitle = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value
     val subline = actionLabel(rule.action) + " " +
         stringResource(R.string.rules_hits_suffix, hits)
@@ -652,6 +670,7 @@ private fun RuleRow(
                     },
                 )
             }
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -715,7 +734,11 @@ private fun RuleRow(
                 tint = StarveilColors.ink2,
             )
         }
-        StarveilSwitch(checked = rule.enabled, onCheckedChange = onToggle)
+        StarveilSwitch(
+            checked = rule.enabled,
+            onCheckedChange = onToggle,
+            modifier = Modifier.semantics { contentDescription = switchLabel },
+        )
     }
     Box(
         modifier = Modifier
@@ -723,14 +746,14 @@ private fun RuleRow(
             .width(StarveilSpacing.touchTarget),
     ) {
         StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
+            StarveilDropdownMenuItem(
                 text = { Text(stringResource(R.string.rules_edit)) },
                 onClick = {
                     menuOpen = false
                     onEdit()
                 },
             )
-            DropdownMenuItem(
+            StarveilDropdownMenuItem(
                 text = {
                     Text(
                         stringResource(
@@ -743,7 +766,7 @@ private fun RuleRow(
                     showFullName = true
                 },
             )
-            DropdownMenuItem(
+            StarveilDropdownMenuItem(
                 text = { Text(stringResource(R.string.rules_move_top)) },
                 enabled = canMoveUp,
                 onClick = {
@@ -751,7 +774,7 @@ private fun RuleRow(
                     onMoveTop()
                 },
             )
-            DropdownMenuItem(
+            StarveilDropdownMenuItem(
                 text = { Text(stringResource(R.string.rules_move_bottom)) },
                 enabled = canMoveDown,
                 onClick = {
@@ -759,7 +782,7 @@ private fun RuleRow(
                     onMoveBottom()
                 },
             )
-            DropdownMenuItem(
+            StarveilDropdownMenuItem(
                 text = {
                     Text(
                         text = stringResource(R.string.rules_delete),
@@ -825,7 +848,7 @@ private fun FallbackRow(position: Int, action: RuleAction) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.rowHeight)
+            .heightIn(min = StarveilSpacing.rowHeight)
             .padding(
                 start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.md,
@@ -1057,10 +1080,15 @@ private fun RuleSetsCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.rowHeight)
-                // The whole row toggles: a switch is a state readout, not the
-                // only place a finger may land.
-                .clickable(role = Role.Switch) { onToggleAds(!blockAds) }
+                .heightIn(min = StarveilSpacing.rowHeight)
+                // E-A1: the whole row is a real switch target with checked state;
+                // the visual switch stays a readout.
+                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                .toggleable(
+                    value = blockAds,
+                    role = Role.Switch,
+                    onValueChange = onToggleAds,
+                )
                 .padding(
                     start = StarveilSpacing.cardInset,
                     end = StarveilSpacing.md,
@@ -1169,6 +1197,7 @@ private fun PresetRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -1280,6 +1309,7 @@ private fun RuleSetVersionRow(
             color = if (checking) StarveilColors.ink2 else StarveilColors.selInk,
             modifier = Modifier
                 .clip(RoundedCornerShape(StarveilSpacing.xs))
+                .focusRing(StarveilSpacing.focusRingRadiusSm, StarveilColors.accent)
                 .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
                 .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
         )
@@ -1437,14 +1467,14 @@ private fun SiteLockItem(
                 tint = StarveilColors.ink2,
             )
             StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
+                StarveilDropdownMenuItem(
                     text = { Text(stringResource(R.string.site_lock_edit)) },
                     onClick = {
                         menuOpen = false
                         onEdit()
                     },
                 )
-                DropdownMenuItem(
+                StarveilDropdownMenuItem(
                     text = {
                         Text(
                             text = stringResource(R.string.site_lock_delete),

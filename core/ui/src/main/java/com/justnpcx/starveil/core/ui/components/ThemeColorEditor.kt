@@ -36,12 +36,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.ThemeRgb
 import com.justnpcx.starveil.core.model.hslToRgb
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.util.focusRing
 import kotlin.math.roundToInt
 
 /** The saturation ceiling the correction algorithm enforces. */
@@ -64,6 +66,7 @@ fun ThemeColorDot(
     Box(
         modifier = modifier
             .height(StarveilSpacing.touchTarget)
+            .focusRing(24.dp, StarveilColors.accent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics {
                 this.contentDescription = description
@@ -118,6 +121,7 @@ fun AddThemeColorDot(
         modifier = modifier
             .height(StarveilSpacing.touchTarget)
             .clip(CircleShape)
+            .focusRing(24.dp, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = description },
         contentAlignment = Alignment.Center,

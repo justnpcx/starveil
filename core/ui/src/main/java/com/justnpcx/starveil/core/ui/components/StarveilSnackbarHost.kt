@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -35,6 +37,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -160,14 +163,20 @@ fun StarveilSnackbarHost(
                 val action = data.visuals.actionLabel
                 if (action != null) {
                     Spacer(modifier = Modifier.width(StarveilSpacing.lg))
-                    Text(
-                        text = action,
-                        style = StarveilType.rowSub,
-                        color = StarveilColors.card,
+                    Box(
                         modifier = Modifier
-                            .clickable(role = Role.Button) { data.performAction() }
-                            .padding(vertical = StarveilSpacing.xs),
-                    )
+                            .heightIn(min = StarveilSpacing.touchTarget)
+                            .widthIn(min = StarveilSpacing.touchTarget)
+                            .focusRing(12.dp, StarveilColors.accent)
+                            .clickable(role = Role.Button) { data.performAction() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = action,
+                            style = StarveilType.rowSub,
+                            color = StarveilColors.card,
+                        )
+                    }
                 }
             }
         }

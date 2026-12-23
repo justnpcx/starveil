@@ -22,6 +22,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * A button: a capsule with an ink label.
@@ -56,7 +57,9 @@ fun StarveilButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = StarveilSpacing.buttonHeight),
+        modifier = modifier
+            .heightIn(min = StarveilSpacing.buttonHeight)
+            .focusRing(if (wide) 14.dp else 28.dp, StarveilColors.accent),
         shape = shape ?: if (wide) StarveilShapes.menu else CircleShape,
         color = when {
             !enabled -> StarveilColors.segBg
@@ -115,7 +118,9 @@ fun StarveilButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = StarveilSpacing.buttonHeight),
+        modifier = modifier
+            .heightIn(min = StarveilSpacing.buttonHeight)
+            .focusRing(28.dp, StarveilColors.accent),
         shape = CircleShape,
         color = if (enabled) StarveilColors.card else StarveilColors.segBg,
         contentColor = if (enabled) StarveilColors.ink else StarveilColors.disabled,

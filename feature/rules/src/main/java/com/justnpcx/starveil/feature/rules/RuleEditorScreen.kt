@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -50,6 +53,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 
 /**
@@ -160,7 +164,7 @@ fun RuleEditorScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(56.dp)
+                .heightIn(min = 56.dp)
                 .padding(horizontal = StarveilSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -303,7 +307,10 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun MatcherGrid(selected: MatcherKind, onSelect: (MatcherKind) -> Unit) {
     val kinds = MatcherKind.entries
-    Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+    Column(
+        modifier = Modifier.selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+    ) {
         kinds.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
                 pair.forEach { kind ->
@@ -328,7 +335,7 @@ private fun MatcherTile(
 ) {
     Box(
         modifier = modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(StarveilShapes.menu)
             .background(if (selected) StarveilColors.accentStrong else StarveilColors.card)
             .border(
@@ -336,7 +343,8 @@ private fun MatcherTile(
                 color = if (selected) StarveilColors.accentStrong else StarveilColors.line,
                 shape = StarveilShapes.menu,
             )
-            .clickable(role = Role.RadioButton, onClick = onClick),
+            .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(

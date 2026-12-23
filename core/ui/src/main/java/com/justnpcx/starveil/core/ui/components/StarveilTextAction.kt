@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * A text link: a selInk word with a 48dp target.
@@ -45,6 +46,7 @@ fun StarveilTextAction(
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(StarveilSpacing.xs))
+            .focusRing(10.dp, StarveilColors.accent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = horizontalPadding),
         contentAlignment = alignment,
