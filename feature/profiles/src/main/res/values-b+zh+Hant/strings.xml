@@ -199,6 +199,8 @@
     <string name="profiles_scan_prompt">對準分享連結或訂閱二維碼</string>
 
     <string name="profiles_delete">刪除 %1$s</string>
+    <string name="profiles_delete_node">刪除節點</string>
+    <string name="profiles_delete_confirm">刪除</string>
     <string name="profiles_node_delete_title">刪除這個節點？</string>
     <string name="profiles_node_delete_body">%1$s 及其憑證會被刪除。底部提示條可在幾秒內恢復。</string>
 <string name="profiles_row_probe">單測</string>

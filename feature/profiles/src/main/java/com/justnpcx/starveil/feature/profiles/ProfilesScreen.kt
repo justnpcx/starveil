@@ -1170,7 +1170,7 @@ fun ProfilesScreen(
                 // this group, and a repeated heading reads as a new section.
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 NodeMenuRow(
-                    text = stringResource(R.string.profiles_delete, profile.name),
+                    text = stringResource(R.string.profiles_delete_node),
                     icon = StarveilIcons.Close,
                     destructive = true,
                 ) {
@@ -1200,7 +1200,7 @@ fun ProfilesScreen(
             },
             confirmButton = {
                 StarveilDialogActions(
-                    confirmLabel = stringResource(R.string.profiles_delete, profile.name),
+                    confirmLabel = stringResource(R.string.profiles_delete_confirm),
                     onConfirm = {
                         deleteNode(profile)
                         nodeToDelete = null
@@ -1875,7 +1875,8 @@ private fun NodeCard(
     onRetest: () -> Unit,
 ) {
     val reading = latencyReading(profile, health)
-    val deleteLabel = stringResource(R.string.profiles_delete, profile.name)
+    val menuLabel = stringResource(R.string.profiles_delete_node)
+    val a11yLabel = stringResource(R.string.profiles_delete, profile.name)
     var longMenu by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxWidth()) {
         StarveilNodeRow(
@@ -1887,7 +1888,7 @@ private fun NodeCard(
             onLongClick = { longMenu = true },
             modifier = Modifier.semantics {
                 customActions = listOf(
-                    CustomAccessibilityAction(deleteLabel) {
+                    CustomAccessibilityAction(a11yLabel) {
                         onDeleteNow()
                         true
                     },
@@ -1921,7 +1922,7 @@ private fun NodeCard(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = deleteLabel,
+                            text = menuLabel,
                             color = StarveilColors.err,
                         )
                     },

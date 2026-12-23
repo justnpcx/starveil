@@ -16,6 +16,8 @@
     <string name="font_largest">Largest</string>
     <string name="appearance_pure_black">Pure black (OLED)</string>
     <string name="appearance_pure_black_desc">Only applies in Night mode.</string>
+    <string name="appearance_mode_standard_dark">Standard dark</string>
+    <string name="appearance_mode_pure_black">Pure black</string>
     <string name="appearance_system">Follow system</string>
     <string name="appearance_light">Day</string>
     <string name="appearance_dark">Night</string>
