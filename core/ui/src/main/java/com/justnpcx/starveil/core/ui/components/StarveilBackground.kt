@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.core.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -22,53 +22,46 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 /**
  * The page behind every page.
  *
- * A 160° wash from cool grey-blue through a green cast to warm sand, with three
- * very faint colour blooms over it — blue top-left, green right, amber bottom.
- * They are what makes a 68% white card read as glass: without something under
- * it, a translucent surface is just a lighter grey.
+ * A flat cool-grey base with one very faint theme-colour bloom on the home
+ * page: centred at 50% width / 38% height (behind the ring centre), radius 70%
+ * of the screen width, fading radially to transparent. Its alpha is 5% in the
+ * light table and 7% in the dark. The colour follows the current theme, so
+ * switching to moss or clay never leaves a pink or blue cast behind.
  *
  * Painted once, behind the Scaffold; every page is transparent over it.
  *
- * **Baked, not re-shaded.** Four full-screen gradients (one linear, three
- * radial) are cheap on paper and ruinous on a Fire TV's fill rate: measured
- * 97% janky frames on page transitions, against 7% for the same build with a
- * flat page. So the gradients are rendered into a bitmap once per size and
- * blitted afterwards — the result is identical, the cost is one texture copy
- * instead of four shader passes over two million pixels.
+ * **Baked, not re-shaded.** The gradients are rendered into a bitmap once per
+ * size and blitted afterwards — the result is identical, the cost is one
+ * texture copy instead of full-screen shader passes over two million pixels.
  */
 @Composable
 fun StarveilBackground(
     modifier: Modifier = Modifier,
     /**
-     * Whether the page carries the three blooms.
+     * Whether the page carries the bloom.
      *
-     * Only the home page is: it is where the connection card sits on
-     * something. On every other page the blooms landed under inputs and behind
-     * cards and read as stains, so those pages are a flat [StarveilColors.bg].
+     * Only the home page and the welcome screen are: it is where the connection
+     * card sits on something. On every other page the bloom landed under inputs
+     * and behind cards and read as a stain, so those pages are a flat
+     * [StarveilColors.bg].
      */
     showWash: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val top = StarveilColors.bg
-    val mid = StarveilColors.bg
-    val bottom = StarveilColors.bg
     val bg = StarveilColors.bg
-    val washes = StarveilColors.washes
+    val wash = StarveilColors.wash
     Box(
         modifier = modifier
+            // Opaque base colour from the very first layout frame: the page is
+            // never transparent over the black window while its content composes.
+            .background(bg)
             .fillMaxSize()
             .drawWithCache {
                 // Z13 §1.3: bake the wash state once per size, independent of
                 // which page is showing. Switching tabs only chooses between
                 // the flat page colour and the already-baked wash bitmap; no
                 // whole-screen bitmap is rebuilt on the switch frame.
-                val baked = bakeBackground(
-                    size = size,
-                    top = top,
-                    mid = mid,
-                    bottom = bottom,
-                    washes = washes,
-                )
+                val baked = bakeBackground(size = size, bg = bg, wash = wash)
                 onDrawBehind {
                     drawRect(bg)
                     if (showWash) drawImage(baked)
@@ -78,14 +71,11 @@ fun StarveilBackground(
     )
 }
 
-
 /** Renders the whole page background into one bitmap. */
 private fun bakeBackground(
     size: Size,
-    top: Color,
-    mid: Color,
-    bottom: Color,
-    washes: List<Color>,
+    bg: Color,
+    wash: Color,
 ): ImageBitmap {
     val width = size.width.toInt().coerceAtLeast(1)
     val height = size.height.toInt().coerceAtLeast(1)
@@ -96,53 +86,14 @@ private fun bakeBackground(
         canvas = Canvas(bitmap),
         size = Size(width.toFloat(), height.toFloat()),
     ) {
-        drawRect(
-            brush = Brush.linearGradient(
-                colors = listOf(top, mid, bottom),
-                start = Offset(0f, 0f),
-                end = Offset(size.width * 0.35f, size.height),
-            ),
-        )
-        if (washes.size < 3) return@draw
-        // The demo's three blooms, at the demo's positions and — more
-        // importantly — the demo's shapes. They are wide, flat ellipses
-        // (300×200, 280×220, 320×240 on a 390×844 phone), not discs: a disc of
-        // the same radius floods the page.
-        bloom(washes[0], x = 0.12f, y = 0.06f, rx = 0.385f, ry = 0.118f)
-        bloom(washes[1], x = 0.88f, y = 0.30f, rx = 0.359f, ry = 0.130f)
-        bloom(washes[2], x = 0.70f, y = 0.92f, rx = 0.410f, ry = 0.142f)
-    }
-    return bitmap
-}
-
-/**
- * One colour bloom: a soft ellipse that fades out by 65% of its radius.
- *
- * [rx] and [ry] are fractions of the page's width and height. Compose only
- * draws circular radial gradients, so the vertical squash is a transform on
- * the whole draw rather than a property of the brush.
- */
-private fun DrawScope.bloom(
-    color: Color,
-    x: Float,
-    y: Float,
-    rx: Float,
-    ry: Float,
-) {
-    val center = Offset(size.width * x, size.height * y)
-    val radius = size.width * rx
-    // The blooms are defined as fractions of a portrait canvas. On a very tall
-    // screen the vertical fraction is the smaller one, and the ellipse flattens
-    // into a band with a visible long edge — the "smudge" the live build showed
-    // on a 9:20 phone. Clamping the squash keeps it a bloom; the lower alpha in
-    // the palette is what keeps it faint.
-    val squash = ((size.height * ry) / radius).coerceIn(0.82f, 1f)
-    withTransform({
-        scale(1f, squash, pivot = center)
-    }) {
+        drawRect(bg)
+        // One bloom: centre 50% width / 38% height, radius 70% of the screen
+        // width, radial fade to transparent. The palette carries the 5%/7% alpha.
+        val center = Offset(size.width * 0.50f, size.height * 0.38f)
+        val radius = size.width * 0.70f
         drawCircle(
             brush = Brush.radialGradient(
-                colorStops = arrayOf(0f to color, 0.65f to Color.Transparent),
+                colorStops = arrayOf(0f to wash, 1f to Color.Transparent),
                 center = center,
                 radius = radius,
             ),
@@ -150,4 +101,5 @@ private fun DrawScope.bloom(
             center = center,
         )
     }
+    return bitmap
 }

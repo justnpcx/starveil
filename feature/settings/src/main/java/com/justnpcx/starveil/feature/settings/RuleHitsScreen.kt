@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -193,8 +194,8 @@ private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
-            .padding(horizontal = StarveilSpacing.cardInset),
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

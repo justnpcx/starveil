@@ -5,7 +5,9 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -192,21 +194,33 @@ class HomeZ12Test {
                 LocalDensity provides Density(base.density, fontScale),
                 LocalAnimationsEnabled provides false,
             ) {
+                // Shell-padded composition: the same status bar + 56dp title
+                // slot the real shell puts above the page. The ratio is only
+                // meaningful in window coordinates, never in an isolated box.
+                val statusBar = with(base) {
+                    WindowInsets.statusBars.getTop(this).toDp()
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(StarveilColors.bg)
                         .testTag("root"),
                 ) {
-                    HomeContent(
-                        state = state,
-                        stateWord = stateWord,
-                        actionDesc = "点按断开。",
-                        primaryAction = primaryAction,
-                        onRingClick = onRingClick,
-                        onRingLongClick = onRingLongClick,
-                        onOpenInfo = onOpenInfo,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = statusBar + StarveilSpacing.topBarHeight),
+                    ) {
+                        HomeContent(
+                            state = state,
+                            stateWord = stateWord,
+                            actionDesc = "点按断开。",
+                            primaryAction = primaryAction,
+                            onRingClick = onRingClick,
+                            onRingLongClick = onRingLongClick,
+                            onOpenInfo = onOpenInfo,
+                        )
+                    }
                 }
             }
         }

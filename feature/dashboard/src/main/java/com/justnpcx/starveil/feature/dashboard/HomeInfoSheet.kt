@@ -66,6 +66,7 @@ import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.ui.components.LocalOverlayState
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.markOpenWhile
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock

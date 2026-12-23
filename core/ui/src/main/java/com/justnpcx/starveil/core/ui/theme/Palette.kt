@@ -3,6 +3,12 @@ package com.justnpcx.starveil.core.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.justnpcx.starveil.core.model.ThemeColor
+import com.justnpcx.starveil.core.model.ThemeRgb
+import com.justnpcx.starveil.core.model.correctThemeColor
+import com.justnpcx.starveil.core.model.darkTierColor
+import com.justnpcx.starveil.core.model.mix
+import com.justnpcx.starveil.core.model.selInkFor
+import kotlin.math.roundToInt
 
 /**
  * A semantic pair for one destination: the icon's bed and the glyph on it.
@@ -19,8 +25,8 @@ data class HubTone(val bg: Color, val ink: Color)
  *
  * Light is Apple cool grey (bg #F2F2F7, card #FFFFFF, ink #1C1C1E), dark is
  * #121214 / #1C1C1E, pure black is #000000 / #0B0B0D. The functional accent is
- * supplied by the chosen [ThemeColor] preset; surfaces, switches, semantic
- * colours and greys never follow it.
+ * supplied by the chosen [ThemeColor] preset (or the custom corrected colour);
+ * surfaces, semantic colours and greys never follow it.
  */
 @Immutable
 data class StarveilPalette(
@@ -46,22 +52,19 @@ data class StarveilPalette(
     val line: Color,
     /** The outline of an unselected chip. */
     val chipB: Color,
-    /** The functional accent, from the selected theme preset. */
+    /** The functional accent, from the selected theme colour (bright tier in the dark). */
     val accent: Color,
     /**
-     * The solid accent fill: a chip, a selected pill, a filled radio dot.
-     *
-     * The light mode uses the theme colour itself; the dark and pure-black
-     * modes use the same hue's deep value, so the ink that sits on it (see
-     * [onAccent]) keeps at least 4.5:1. The bright variant stays the text
-     * and mark colour ([accent]).
+     * The solid accent fill: a chip, a selected pill, a filled radio dot, the
+     * on-switch track. Always the light deep value (custom: corrected value),
+     * never a bright dark variant.
      */
     val accentSolid: Color,
-    /** The ink that sits on a solid [accent] fill. */
+    /** The ink that sits on a solid [accentSolid] fill: always white. */
     val onAccent: Color,
-    /** The fill behind a selected row/pill: theme accent at a fixed 10%. */
+    /** The fill behind a selected row/pill: theme colour at a fixed 10%. */
     val selBg: Color,
-    /** The text on [selBg]. */
+    /** The text on [selBg], pinned per theme to clear 4.5:1. */
     val selInk: Color,
     /** The trough of a segmented control. */
     val segBg: Color,
@@ -86,22 +89,18 @@ data class StarveilPalette(
     /**
      * A pale accent bed: a pressed or hovered row, a brand mark's plate.
      *
-     * The same 10% of the theme accent as [selBg]; the two names stay apart
+     * The same 10% of the theme colour as [selBg]; the two names stay apart
      * because they answer different questions (selected? or pressed?).
      */
     val accentSoft: Color,
-    /** A switch, off: the trough (transparent — the off switch is an outline). */
+    /** A switch, off: the solid grey track. */
     val swOff: Color,
-    /** A switch, off: the outline and the hollow thumb's ring. */
-    val swOut: Color,
-    /** A switch, on: the soft-ink track. */
+    /** A switch, on: the track — always [accentSolid]. */
     val swOnTrack: Color,
-    /** A switch, on: the thumb — white in light, ink in dark/pure black. */
+    /** A switch, on: the thumb — always white. */
     val swOnTh: Color,
-    /** Page bloom: pink, blue, purple. Static, never animated. */
-    val washPink: Color,
-    val washBlue: Color,
-    val washPurple: Color,
+    /** The home page's single theme-colour bloom (alpha 5% light / 7% dark). */
+    val wash: Color,
     /** The tint every shadow is drawn in. */
     val shadowTint: Color,
 ) {
@@ -110,10 +109,6 @@ data class StarveilPalette(
 
     /** The health curve's fill. */
     val curveFillAlpha = 0.14f
-
-    /** The three blooms, in paint order. */
-    val washes: List<Color> get() = listOf(washPink, washBlue, washPurple)
-
 }
 
 /**
@@ -137,11 +132,11 @@ val LightPalette = StarveilPalette(
     ink3 = Color(0xFF8E8E93),
     line = Color(0xFFD1D1D6),
     chipB = Color(0xFFC7C7CC),
-    accent = Color(0xFF6B5B95),
-    accentSolid = Color(0xFF6B5B95),
+    accent = Color(0xFF7868A4),
+    accentSolid = Color(0xFF7868A4),
     onAccent = Color(0xFFFFFFFF),
-    selBg = Color(0xFFF0EFF4),
-    selInk = Color(0xFF6B5B95),
+    selBg = Color(0xFFF2F0F6),
+    selInk = Color(0xFF74659F),
     segBg = Color(0xFFE9E9EE),
     err = Color(0xFFAD423A),
     ok = Color(0xFF367255),
@@ -150,18 +145,15 @@ val LightPalette = StarveilPalette(
     ringFaceTop = Color(0xFFFFFFFF),
     ringFaceMid = Color(0xFFF7F7FA),
     ringFaceBottom = Color(0xFFE8E8ED),
-    ringFaceTint = Color(0x0F6B5B95),
-    ringFaceGlow = Color(0x0F6B5B95),
+    ringFaceTint = Color(0x0F7868A4),
+    ringFaceGlow = Color(0x0F7868A4),
     exitDotConnecting = Color(0xFFC99A4A),
     exitDotConnected = Color(0xFF4F8F6E),
-    accentSoft = Color(0xFFF0EFF4),
-    swOff = Color(0x00000000),
-    swOut = Color(0xFF636366),
-    swOnTrack = Color(0xFF39393A),
+    accentSoft = Color(0xFFF2F0F6),
+    swOff = Color(0xFFE9E9EA),
+    swOnTrack = Color(0xFF7868A4),
     swOnTh = Color(0xFFFFFFFF),
-    washPink = Color(0x0DE85D9E),
-    washBlue = Color(0x0A4285F4),
-    washPurple = Color(0x097C6CF0),
+    wash = Color(0x0D7868A4),
     shadowTint = CoolShadow,
 )
 
@@ -173,16 +165,16 @@ val DarkPalette = StarveilPalette(
     card = Color(0xFF1C1C1E),
     raised = Color(0xFF2C2C2E),
     sunken = Color(0xFF262628),
-    ink = Color(0xFFF2F2F7),
-    ink2 = Color(0xFFAEAEB2),
+    ink = Color(0xFFFFFFFF),
+    ink2 = Color(0xFFA7A7AD),
     ink3 = Color(0xFF8E8E93),
     line = Color(0x1AFFFFFF),
     chipB = Color(0xFF48484A),
-    accent = Color(0xFFB3A6D9),
-    accentSolid = Color(0xFF6B5B95),
-    onAccent = Color(0xFFF2F2F7),
-    selBg = Color(0xFF2B2A31),
-    selInk = Color(0xFFB3A6D9),
+    accent = Color(0xFFAEA4C8),
+    accentSolid = Color(0xFF7868A4),
+    onAccent = Color(0xFFFFFFFF),
+    selBg = Color(0xFF2B2A2F),
+    selInk = Color(0xFFAEA4C8),
     segBg = Color(0xFF2C2C2E),
     err = Color(0xFFE5A09A),
     ok = Color(0xFF9AC7AB),
@@ -191,18 +183,15 @@ val DarkPalette = StarveilPalette(
     ringFaceTop = Color(0xFF2C2C2E),
     ringFaceMid = Color(0xFF232325),
     ringFaceBottom = Color(0xFF1A1A1C),
-    ringFaceTint = Color(0x14B3A6D9),
-    ringFaceGlow = Color(0x14B3A6D9),
+    ringFaceTint = Color(0x14AEA4C8),
+    ringFaceGlow = Color(0x14AEA4C8),
     exitDotConnecting = Color(0xFFC99A4A),
     exitDotConnected = Color(0xFF4F8F6E),
-    accentSoft = Color(0xFF2B2A31),
-    swOff = Color(0x00000000),
-    swOut = Color(0xFFAEAEB2),
-    swOnTrack = Color(0xFF5A5A5E),
-    swOnTh = Color(0xFFF2F2F7),
-    washPink = Color(0x12E85D9E),
-    washBlue = Color(0x104285F4),
-    washPurple = Color(0x127C6CF0),
+    accentSoft = Color(0xFF2B2A2F),
+    swOff = Color(0xFF39393D),
+    swOnTrack = Color(0xFF7868A4),
+    swOnTh = Color(0xFFFFFFFF),
+    wash = Color(0x12AEA4C8),
     shadowTint = CoolShadow,
 )
 
@@ -222,42 +211,105 @@ val PureBlackPalette = DarkPalette.copy(
 )
 
 /** Blend [over] onto [under] at [alpha]; returns an opaque colour. */
-internal fun blendColors(over: Color, under: Color, alpha: Float): Color = Color(
-    red = over.red * alpha + under.red * (1f - alpha),
-    green = over.green * alpha + under.green * (1f - alpha),
-    blue = over.blue * alpha + under.blue * (1f - alpha),
-    alpha = 1f,
-)
+internal fun blendColors(over: Color, under: Color, alpha: Float): Color {
+    // Pre-mixed tokens are pinned as 8-bit hex values (v3 T12 table). Blend in
+    // 8-bit channel space and round half-to-even so ties like 240.5 land on
+    // the pinned table value instead of drifting by one on float rounding.
+    fun blend(o: Float, u: Float): Float {
+        val oc = (o * 255f).roundToInt().coerceIn(0, 255)
+        val uc = (u * 255f).roundToInt().coerceIn(0, 255)
+        val mixed = Math.rint((oc * alpha + uc * (1f - alpha)).toDouble()).toInt().coerceIn(0, 255)
+        return mixed / 255f
+    }
+    return Color(
+        red = blend(over.red, under.red),
+        green = blend(over.green, under.green),
+        blue = blend(over.blue, under.blue),
+        alpha = 1f,
+    )
+}
 
-/** The five accent pairs, light and dark (§8.3). */
-fun ThemeColor.accentColor(dark: Boolean): Color = when (this) {
-    ThemeColor.INK_BLUE -> if (dark) Color(0xFF8FA3D9) else Color(0xFF4A5A8A)
-    ThemeColor.MIST_PURPLE -> if (dark) Color(0xFFB3A6D9) else Color(0xFF6B5B95)
-    ThemeColor.MOSS_GREEN -> if (dark) Color(0xFF9DB8A6) else Color(0xFF5A7263)
-    ThemeColor.CLAY -> if (dark) Color(0xFFD9A08F) else Color(0xFF9A5B4F)
-    ThemeColor.GRAPHITE -> if (dark) Color(0xFFAEAEB2) else Color(0xFF3A3A3C)
+/** The five accent pairs: light values and the white-mixed 40% dark tier. */
+fun ThemeColor.accentColor(dark: Boolean): Color {
+    val light = when (this) {
+        ThemeColor.INK_BLUE -> Color(0xFF4E6E94)
+        ThemeColor.MIST_PURPLE -> Color(0xFF7868A4)
+        ThemeColor.MOSS_GREEN -> Color(0xFF5F8158)
+        ThemeColor.CLAY -> Color(0xFFA16B4F)
+        ThemeColor.GRAPHITE -> Color(0xFF58585F)
+    }
+    if (!dark) return light
+    return light.toThemeRgb().let { darkTierColor(it).toColor() }
+}
+
+/** The pinned selInk tier for each preset (contrast on the 10% selBg over white). */
+fun ThemeColor.selInkColor(): Color = when (this) {
+    ThemeColor.INK_BLUE -> Color(0xFF4E6E94)
+    ThemeColor.MIST_PURPLE -> Color(0xFF74659F)
+    ThemeColor.MOSS_GREEN -> Color(0xFF567550)
+    ThemeColor.CLAY -> Color(0xFF946249)
+    ThemeColor.GRAPHITE -> Color(0xFF58585F)
 }
 
 /** Applies one theme preset to the mode table: only the accent roles move. */
 fun StarveilPalette.withTheme(theme: ThemeColor): StarveilPalette {
     val accent = theme.accentColor(dark)
-    // The solid fill is always the deep value of the theme hue: the ink that
-    // sits on it is white in the day and ink at night, and both clear 4.5:1.
+    // The solid fill is always the deep (light) value of the theme hue.
     val solid = theme.accentColor(dark = false)
-    val selected = blendColors(accent, card, 0.10f)
+    // selBg is an opaque pre-mix: theme 10% over white in the light table and
+    // dark tier 10% over the dark card (#1C1C1E) in both dark tables — the
+    // pure-black mode keeps #1C1C1E as the base, never its #0B0B0D card.
+    val selBase = if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val selected = blendColors(accent, selBase, 0.10f)
     val ringTint = accent.copy(alpha = if (dark) 0.08f else 0.06f)
     return copy(
         accent = accent,
         accentSolid = solid,
-        onAccent = if (dark) ink else Color.White,
+        onAccent = Color.White,
         selBg = selected,
-        selInk = accent,
-        accentSoft = blendColors(accent, card, 0.10f),
+        selInk = if (dark) accent else theme.selInkColor(),
+        accentSoft = selected,
         ringFaceTint = ringTint,
         ringFaceGlow = ringTint,
-        swOnTh = if (dark) ink else Color.White,
+        swOnTrack = solid,
+        swOnTh = Color.White,
+        wash = accent.copy(alpha = if (dark) 0.07f else 0.05f),
     )
 }
+
+/** Applies a custom corrected light colour to the mode table. */
+fun StarveilPalette.withCustomTheme(correctedLight: Color): StarveilPalette {
+    val lightRgb = correctThemeColor(correctedLight.toThemeRgb())
+    val darkRgb = darkTierColor(lightRgb)
+    val accent = if (dark) darkRgb.toColor() else lightRgb.toColor()
+    val solid = lightRgb.toColor()
+    val selBase = if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val selected = blendColors(accent, selBase, 0.10f)
+    val ringTint = accent.copy(alpha = if (dark) 0.08f else 0.06f)
+    val selBgLightRgb = mix(lightRgb, ThemeRgb(255, 255, 255), 0.10)
+    return copy(
+        accent = accent,
+        accentSolid = solid,
+        onAccent = Color.White,
+        selBg = selected,
+        selInk = if (dark) accent else selInkFor(lightRgb).toColor(),
+        accentSoft = selected,
+        ringFaceTint = ringTint,
+        ringFaceGlow = ringTint,
+        swOnTrack = solid,
+        swOnTh = Color.White,
+        wash = accent.copy(alpha = if (dark) 0.07f else 0.05f),
+    )
+}
+
+/** Converts between Compose colours and the pure RGB math used for correction. */
+fun Color.toThemeRgb(): ThemeRgb = ThemeRgb(
+    r = (red * 255f).roundToInt().coerceIn(0, 255),
+    g = (green * 255f).roundToInt().coerceIn(0, 255),
+    b = (blue * 255f).roundToInt().coerceIn(0, 255),
+)
+
+fun ThemeRgb.toColor(): Color = Color(r / 255f, g / 255f, b / 255f, 1f)
 
 /** The default palette. The theme always provides one explicitly. */
 val GlassPalette = LightPalette

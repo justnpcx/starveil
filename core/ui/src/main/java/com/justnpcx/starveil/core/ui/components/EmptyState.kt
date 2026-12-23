@@ -78,7 +78,7 @@ fun EmptyState(
                 Text(
                     text = example,
                     style = StarveilType.tech,
-                    color = StarveilColors.accent,
+                    color = StarveilColors.selInk,
                     textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 )
             }

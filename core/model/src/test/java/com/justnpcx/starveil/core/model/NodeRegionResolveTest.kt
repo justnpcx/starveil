@@ -35,11 +35,4 @@ class NodeRegionResolveTest {
             assertEquals(region, NodeRegions.fromCountry(region.iso))
         }
     }
-
-    @Test
-    fun `flags come from the code, not a table`() {
-        assertEquals("🇺🇸", NodeRegion.UNITED_STATES.flag)
-        assertEquals("🇭🇰", NodeRegion.HONG_KONG.flag)
-        assertEquals("🇬🇧", NodeRegion.UNITED_KINGDOM.flag)
-    }
 }

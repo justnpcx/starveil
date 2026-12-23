@@ -27,11 +27,11 @@ class HomeBentoTest {
     }
 
     @Test
-    fun `a repeated tail token is not kept`() {
+    fun `a repeated tail token is kept verbatim`() {
         val out = middleEllipsis("HY2+Reality-Fast-443HY2", 14)
         assertEquals(true, out.startsWith("HY2+Re"))
-        assertEquals(true, out.endsWith("443"))
-        assertEquals(false, out.substringAfter("…").contains("HY2", ignoreCase = true))
+        assertEquals(true, out.endsWith("443HY2"))
+        assertEquals(14, out.codePointCount(0, out.length))
     }
 
     @Test
@@ -98,7 +98,7 @@ class HomeBentoTest {
         assertEquals(1, spans.size)
         assertEquals("365", text.text.substring(spans[0].start, spans[0].end))
         assertEquals("tnum", spans[0].item.fontFeatureSettings)
-        assertEquals(com.justnpcx.starveil.core.ui.theme.MonoFamily, spans[0].item.fontFamily)
+        assertEquals(com.justnpcx.starveil.core.ui.theme.SansFamily, spans[0].item.fontFamily)
     }
 
     @Test

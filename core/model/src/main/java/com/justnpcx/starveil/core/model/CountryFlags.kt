@@ -1,64 +1,24 @@
 package com.justnpcx.starveil.core.model
 
-import java.util.Locale
-
 /**
- * Flags from ISO codes.
+ * ISO country-code helpers.
  *
- * A regional-indicator flag is just the two letters shifted into the emoji
- * block, so there is nothing to maintain: every code that renders has a flag,
- * and no table can drift from the codes it claims to cover. A device without
- * flag glyphs shows the two letters, which is still readable.
+ * The UI shows a neutral two-letter code badge, not a regional-indicator flag:
+ * flags are not rendered consistently across Android fonts and they were
+ * repeated in every label. Only the validated code survives here.
  */
 object CountryFlags {
 
-    fun flag(iso: String?): String? {
+    /** The trimmed uppercase ISO-3166 alpha-2 code, or null when not a valid code. */
+    fun code(iso: String?): String? {
         val code = iso?.trim()?.uppercase() ?: return null
         if (code.length != 2 || !code.all { it in 'A'..'Z' }) return null
-        // A code point, not a Char: the flags live above the BMP, so `Char`
-        // arithmetic would wrap into the private-use area and render as two
-        // boxes.
-        return buildString {
-            code.forEach { letter -> appendCodePoint(REGIONAL_INDICATOR_A + (letter - 'A')) }
-        }
+        return code
     }
-
-    /**
-     * A real country, as a label: `🇺🇸 United States`.
-     *
-     * Only an ISO code goes in. There is no locale fallback here on purpose:
-     * a fallback used as a *region name* labelled a US exit "China" on a
-     * Chinese phone. A caller with no code gets null and draws no region.
-     */
-    fun regionName(iso: String?): String? {
-        val code = iso?.trim()?.uppercase()
-            ?.takeIf { it.length == 2 && it.all { letter -> letter in 'A'..'Z' } }
-            ?: return null
-        val name = Locale("", code).getDisplayCountry(Locale.getDefault())
-        val mark = flag(code)
-        return when {
-            name.isBlank() -> mark
-            mark == null -> name
-            else -> "$mark $name"
-        }
-    }
-
-    private const val REGIONAL_INDICATOR_A = 0x1F1E6
-
 }
 
 /**
- * The name as the UI shows it: `🇺🇸 HY2+Reality`, or the bare name when the
- * country could not be resolved. The stored name never changes — the mark is a
- * rendering detail, so exports and backups stay exactly what the provider
- * wrote.
- *
- * No country means no mark. There is no placeholder flag: a row that has not
- * been placed starts with the name, and every row that does have a country
- * starts with it. The resolver's job is to place a node — the device's region
- * stands in when the database cannot — so a bare name is the rare case where
- * even that was unavailable, and a flag there would be a guess dressed up as
- * a fact.
+ * The name as the UI shows it. The stored name never changes, and no flag
+ * prefix is added: the country badge lives in its own slot on the row.
  */
-fun Profile.displayName(): String =
-    CountryFlags.flag(country)?.let { "$it $name" } ?: name
+fun Profile.displayName(): String = name

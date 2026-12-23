@@ -32,6 +32,15 @@ fun StarveilDialogActions(
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        StarveilTextButton(
+            onClick = onDismiss,
+            modifier = Modifier
+                .weight(1f)
+                .height(StarveilSpacing.buttonHeight),
+            shape = shape,
+        ) {
+            Text(dismissLabel)
+        }
         StarveilButton(
             text = confirmLabel,
             onClick = onConfirm,
@@ -42,14 +51,5 @@ fun StarveilDialogActions(
                 .weight(1f)
                 .height(StarveilSpacing.buttonHeight),
         )
-        StarveilTextButton(
-            onClick = onDismiss,
-            modifier = Modifier
-                .weight(1f)
-                .height(StarveilSpacing.buttonHeight),
-            shape = shape,
-        ) {
-            Text(dismissLabel)
-        }
     }
 }

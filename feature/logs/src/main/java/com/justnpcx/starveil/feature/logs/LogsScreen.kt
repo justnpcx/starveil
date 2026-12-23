@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -122,17 +121,29 @@ fun LogsScreen(
             ),
         )
 
-        StarveilChipRow {
+        // Five fixed chips, equal width, one row: 328dp available, 4dp gaps,
+        // 62.4dp each. The chip auto-shrinks to its 11sp floor at fontScale 1.3
+        // so DEBUG and ERROR stay whole.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+        ) {
             StarveilChip(
                 label = stringResource(R.string.logs_filter_all),
                 selected = state.levelFilter == null,
                 onClick = { state.levelFilter?.let(viewModel::toggleLevel) },
+                modifier = Modifier.weight(1f),
+                fillWidth = true,
             )
             AppLogLevel.entries.forEach { level ->
                 StarveilChip(
                     label = level.name,
                     selected = state.levelFilter == level,
                     onClick = { viewModel.toggleLevel(level) },
+                    modifier = Modifier.weight(1f),
+                    fillWidth = true,
                 )
             }
         }
@@ -211,7 +222,6 @@ private fun LogRow(line: AppLogLine) {
         Text(
             text = TIME_FORMAT.format(Instant.ofEpochMilli(line.timestampMs).atZone(ZoneId.systemDefault())),
             style = StarveilType.mono,
-            fontFamily = FontFamily.Monospace,
             color = StarveilColors.ink2,
             maxLines = 1,
             modifier = Modifier.width(64.dp),
@@ -221,7 +231,6 @@ private fun LogRow(line: AppLogLine) {
             // one-character label is a stripe of colour down the page.
             text = line.level.name.take(1),
             style = StarveilType.mono,
-            fontFamily = FontFamily.Monospace,
             color = line.level.colour(),
             maxLines = 1,
             textAlign = TextAlign.Center,

@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.ConnectionDetail
@@ -253,7 +254,7 @@ fun ConnectionsScreen(
                         row.destination,
                         stringResource(R.string.connections_unknown_destination),
                     ),
-                    style = StarveilType.pageTitle,
+                    style = StarveilType.dialogTitle,
                     color = StarveilColors.ink,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -269,19 +270,20 @@ fun ConnectionsScreen(
                 )
                 DetailLine(
                     stringResource(R.string.connections_detail_destination),
-                    row.destination,
+                    ConnectionsFormat.destinationText(row.destination),
                 )
                 DetailLine(
                     stringResource(R.string.connections_detail_rule),
                     row.rule.ifBlank { stringResource(R.string.connections_rule_none) },
                 )
+                val detailNode = (state.nodeNameByTag[row.outbound] ?: row.outbound).trim()
+                val detailOutcome = outcomeLabel(row)
                 DetailLine(
                     stringResource(R.string.connections_detail_route),
-                    if (row.outboundType.lowercase() in setOf("direct", "block")) {
-                        outcomeLabel(row)
-                    } else {
-                        outcomeLabel(row) + " · " + (state.nodeNameByTag[row.outbound] ?: row.outbound)
-                    },
+                    buildList {
+                        if (detailOutcome != null) add(detailOutcome)
+                        if (showNode(row) && detailNode.isNotEmpty()) add(detailNode)
+                    }.joinToString(" · "),
                 )
                 val unknown = stringResource(R.string.connections_unknown_value)
                 val durationText = ConnectionsFormat.duration(row.durationMs(state.nowMs))
@@ -326,7 +328,7 @@ fun ConnectionsScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.connections_close_all),
-                        color = StarveilColors.accent,
+                        color = StarveilColors.selInk,
                     )
                 }
             },
@@ -366,11 +368,11 @@ private fun ConnectionRow(
         row.appPackage,
         stringResource(R.string.connections_app_system),
     )
-    val showNode = row.outboundType.lowercase() !in setOf("direct", "block")
+    val showNode = showNode(row)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
                 start = StarveilSpacing.cardInset,
@@ -381,26 +383,12 @@ private fun ConnectionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MiddleEllipsisText(
-                    text = host,
-                    style = StarveilType.rowSub,
-                    color = StarveilColors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                Text(
-                    text = stringResource(
-                        if (row.open) R.string.connections_status_open
-                        else R.string.connections_status_closed,
-                    ),
-                    style = StarveilType.tech,
-                    color = if (row.open) StarveilColors.ok else StarveilColors.ink2,
-                    maxLines = 1,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.width(StarveilSpacing.statusColumn),
-                )
-            }
+            MiddleEllipsisText(
+                text = host,
+                style = StarveilType.rowSub,
+                color = StarveilColors.ink,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -411,25 +399,33 @@ private fun ConnectionRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Text(
-                    text = " · ",
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                )
-                Text(
-                    text = outcomeLabel(row),
-                    style = StarveilType.tech,
-                    color = outcomeColour(row),
-                    maxLines = 1,
-                )
-                if (showNode) {
+                val outcome = outcomeLabel(row)
+                if (outcome != null) {
                     Text(
-                        text = " · " + nodeLabel,
+                        text = " · ",
                         style = StarveilType.tech,
                         color = StarveilColors.ink2,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = outcome,
+                        style = StarveilType.tech,
+                        color = outcomeColour(row),
+                        maxLines = 1,
+                    )
+                }
+                val nodeText = if (showNode) nodeLabel.trim() else ""
+                if (nodeText.isNotEmpty()) {
+                    Text(
+                        text = " · ",
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                    )
+                    MiddleEllipsisText(
+                        text = nodeText,
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
                         modifier = Modifier.weight(1f),
                     )
                 } else {
@@ -438,7 +434,10 @@ private fun ConnectionRow(
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 Text(
                     text = formatBytes(row.totalBytes),
-                    style = StarveilType.tech.copy(fontFeatureSettings = "tnum"),
+                    style = StarveilType.tech.copy(
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = 0.sp,
+                    ),
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     textAlign = TextAlign.End,
@@ -460,10 +459,14 @@ private fun ConnectionRow(
         }
     }
 }
+private fun showNode(row: ConnectionDetail): Boolean =
+    row.outboundType.lowercase() !in setOf("direct", "block")
+
 @Composable
-private fun outcomeLabel(row: ConnectionDetail): String = when (row.outboundType.lowercase()) {
-    "direct" -> stringResource(R.string.connections_outcome_direct)
-    "block" -> stringResource(R.string.connections_outcome_block)
+private fun outcomeLabel(row: ConnectionDetail): String? = when {
+    row.outboundType.isBlank() -> null
+    row.outboundType.lowercase() == "direct" -> stringResource(R.string.connections_outcome_direct)
+    row.outboundType.lowercase() == "block" -> stringResource(R.string.connections_outcome_block)
     else -> stringResource(R.string.connections_outcome_proxy)
 }
 
@@ -472,7 +475,7 @@ private fun outcomeColour(row: ConnectionDetail): androidx.compose.ui.graphics.C
     when (row.outboundType.lowercase()) {
         "direct" -> StarveilColors.ok
         "block" -> StarveilColors.err
-        else -> StarveilColors.accent
+        else -> StarveilColors.selInk
     }
 
 /** One label/value pair on the detail sheet. The value may wrap. */

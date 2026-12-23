@@ -43,8 +43,8 @@ class Z13PaletteTest {
         assertEquals("FF121214", hex(d.bg))
         assertEquals("FF1C1C1E", hex(d.card))
         assertEquals("FF2C2C2E", hex(d.raised))
-        assertEquals("FFF2F2F7", hex(d.ink))
-        assertEquals("FFAEAEB2", hex(d.ink2))
+        assertEquals("FFFFFFFF", hex(d.ink))
+        assertEquals("FFA7A7AD", hex(d.ink2))
         assertEquals("FF8E8E93", hex(d.ink3))
         assertEquals("1AFFFFFF", hex(d.line))
 
@@ -56,17 +56,17 @@ class Z13PaletteTest {
     }
 
     @Test
-    fun `the five theme accents are the Z13 light and dark pairs`() {
-        assertEquals("FF4A5A8A", hex(ThemeColor.INK_BLUE.accentColor(false)))
-        assertEquals("FF8FA3D9", hex(ThemeColor.INK_BLUE.accentColor(true)))
-        assertEquals("FF6B5B95", hex(ThemeColor.MIST_PURPLE.accentColor(false)))
-        assertEquals("FFB3A6D9", hex(ThemeColor.MIST_PURPLE.accentColor(true)))
-        assertEquals("FF5A7263", hex(ThemeColor.MOSS_GREEN.accentColor(false)))
-        assertEquals("FF9DB8A6", hex(ThemeColor.MOSS_GREEN.accentColor(true)))
-        assertEquals("FF9A5B4F", hex(ThemeColor.CLAY.accentColor(false)))
-        assertEquals("FFD9A08F", hex(ThemeColor.CLAY.accentColor(true)))
-        assertEquals("FF3A3A3C", hex(ThemeColor.GRAPHITE.accentColor(false)))
-        assertEquals("FFAEAEB2", hex(ThemeColor.GRAPHITE.accentColor(true)))
+    fun `the five theme accents are the 1_0_10 light and white-mixed dark pairs`() {
+        assertEquals("FF4E6E94", hex(ThemeColor.INK_BLUE.accentColor(false)))
+        assertEquals("FF95A8BF", hex(ThemeColor.INK_BLUE.accentColor(true)))
+        assertEquals("FF7868A4", hex(ThemeColor.MIST_PURPLE.accentColor(false)))
+        assertEquals("FFAEA4C8", hex(ThemeColor.MIST_PURPLE.accentColor(true)))
+        assertEquals("FF5F8158", hex(ThemeColor.MOSS_GREEN.accentColor(false)))
+        assertEquals("FF9FB39B", hex(ThemeColor.MOSS_GREEN.accentColor(true)))
+        assertEquals("FFA16B4F", hex(ThemeColor.CLAY.accentColor(false)))
+        assertEquals("FFC7A695", hex(ThemeColor.CLAY.accentColor(true)))
+        assertEquals("FF58585F", hex(ThemeColor.GRAPHITE.accentColor(false)))
+        assertEquals("FF9B9B9F", hex(ThemeColor.GRAPHITE.accentColor(true)))
         assertEquals(ThemeColor.MIST_PURPLE, ThemeColor.DEFAULT)
         assertEquals(ThemeColor.MIST_PURPLE, ThemeColor.fromStorage(null))
         assertEquals(ThemeColor.MIST_PURPLE, ThemeColor.fromStorage("bogus"))
@@ -74,18 +74,59 @@ class Z13PaletteTest {
     }
 
     @Test
+    fun `selInk is pinned in the light table and the bright accent in the dark`() {
+        assertEquals("FF4E6E94", hex(ThemeColor.INK_BLUE.selInkColor()))
+        assertEquals("FF74659F", hex(ThemeColor.MIST_PURPLE.selInkColor()))
+        assertEquals("FF567550", hex(ThemeColor.MOSS_GREEN.selInkColor()))
+        assertEquals("FF946249", hex(ThemeColor.CLAY.selInkColor()))
+        assertEquals("FF58585F", hex(ThemeColor.GRAPHITE.selInkColor()))
+    }
+
+    @Test
     fun `selBg is a fixed 10 percent of the theme accent over the card in every mode`() {
         for ((modeName, base) in modes) {
             for (theme in ThemeColor.entries) {
                 val p = base.withTheme(theme)
-                val expected = blendColors(p.accent, p.card, 0.10f)
+                val expected = blendColors(
+                    p.accent,
+                    if (p.dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF),
+                    0.10f,
+                )
                 assertEquals(
                     "$modeName/$theme selBg must be accent 10% over card",
                     hex(expected),
                     hex(p.selBg),
                 )
-                assertEquals(p.accent, p.selInk)
+                val expectedSelInk = if (p.dark) p.accent else theme.selInkColor()
+                assertEquals(expectedSelInk, p.selInk)
                 assertEquals(hex(expected), hex(p.accentSoft))
+            }
+        }
+    }
+
+    @Test
+    fun `the v3 pinned selBg hex table holds in light, dark and pure black`() {
+        val lightExpected = mapOf(
+            ThemeColor.INK_BLUE to "FFEDF0F4",
+            ThemeColor.MIST_PURPLE to "FFF2F0F6",
+            ThemeColor.MOSS_GREEN to "FFEFF2EE",
+            ThemeColor.CLAY to "FFF6F0ED",
+            ThemeColor.GRAPHITE to "FFEEEEEF",
+        )
+        val darkExpected = mapOf(
+            ThemeColor.INK_BLUE to "FF282A2E",
+            ThemeColor.MIST_PURPLE to "FF2B2A2F",
+            ThemeColor.MOSS_GREEN to "FF292B2A",
+            ThemeColor.CLAY to "FF2D2A2A",
+            ThemeColor.GRAPHITE to "FF29292B",
+        )
+        for ((modeName, base) in modes) {
+            for (theme in ThemeColor.entries) {
+                val p = base.withTheme(theme)
+                val expected = if (modeName == "light") lightExpected.getValue(theme)
+                else darkExpected.getValue(theme)
+                assertEquals("$modeName/$theme selBg", expected, hex(p.selBg))
+                assertEquals("$modeName/$theme selBg alpha", 1f, p.selBg.alpha, 0.001f)
             }
         }
     }
@@ -105,16 +146,15 @@ class Z13PaletteTest {
     }
 
     @Test
-    fun `solid fills use white in light and ink in dark and pure black`() {
-        for (theme in ThemeColor.entries) {
-            val light = LightPalette.withTheme(theme)
-            assertEquals("FFFFFFFF", hex(light.onAccent))
-            assertEquals("FFFFFFFF", hex(light.swOnTh))
-
-            for (base in listOf(DarkPalette, PureBlackPalette)) {
+    fun `solid fills always use white ink and a white thumb`() {
+        for ((modeName, base) in modes) {
+            for (theme in ThemeColor.entries) {
                 val p = base.withTheme(theme)
-                assertEquals(hex(p.ink), hex(p.onAccent))
-                assertEquals(hex(p.ink), hex(p.swOnTh))
+                assertEquals("$modeName/$theme onAccent", "FFFFFFFF", hex(p.onAccent))
+                assertEquals("$modeName/$theme swOnTh", "FFFFFFFF", hex(p.swOnTh))
+                assertEquals("$modeName/$theme swOnTrack", hex(p.accentSolid), hex(p.swOnTrack))
+                assertEquals("$modeName/$theme wash alpha", if (p.dark) 0.07f else 0.05f, p.wash.alpha, 0.002f)
+                assertEquals(p.accent.red to (p.accent.green to p.accent.blue), p.wash.red to (p.wash.green to p.wash.blue))
             }
         }
     }
@@ -152,15 +192,18 @@ class Z13PaletteTest {
     }
 
     @Test
-    fun `status colours and switch track never follow the theme`() {
+    fun `status colours and the off switch never follow the theme`() {
         for ((modeName, base) in modes) {
             for (theme in ThemeColor.entries) {
                 val p = base.withTheme(theme)
                 assertEquals("$modeName/$theme err", hex(base.err), hex(p.err))
                 assertEquals("$modeName/$theme warn", hex(base.warn), hex(p.warn))
                 assertEquals("$modeName/$theme ok", hex(base.ok), hex(p.ok))
-                assertEquals("$modeName/$theme switch track", hex(base.swOnTrack), hex(p.swOnTrack))
-                assertEquals("$modeName/$theme switch outline", hex(base.swOut), hex(p.swOut))
+                assertEquals("$modeName/$theme switch off", hex(base.swOff), hex(p.swOff))
+                assertEquals(
+                    if (modeName == "light") "FFE9E9EA" else "FF39393D",
+                    hex(p.swOff),
+                )
                 assertEquals("$modeName/$theme bg", hex(base.bg), hex(p.bg))
                 assertEquals("$modeName/$theme card", hex(base.card), hex(p.card))
             }

@@ -70,6 +70,20 @@ class KernelConnectionLog(bridge: KernelBridge) : ConnectionLog {
             nowMs: Long,
         ): List<ConnectionDetail> {
             val previous = existing.firstOrNull { it.id == event.id }
+            // An update or close that carries neither a destination nor a
+            // domain is kernel bookkeeping for a connection we never saw —
+            // usually one the ring already evicted. Without an existing row
+            // there is nothing to attach it to, so it must not create a ghost
+            // row. An update/close that does carry a destination or domain is
+            // still shown as a new row: the kernel is the source of truth.
+            if (
+                previous == null &&
+                event.event != ConnectionEventKind.NEW &&
+                event.destination.isBlank() &&
+                event.domain.isBlank()
+            ) {
+                return existing
+            }
             val row = event.toDetail(previous)
             val next = existing.filterNot { it.id == event.id }
             return order(listOf(row) + next).take(RING_SIZE)

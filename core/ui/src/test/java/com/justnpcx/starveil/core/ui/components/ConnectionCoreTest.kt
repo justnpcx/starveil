@@ -59,9 +59,9 @@ class ConnectionCoreGeometryTest {
 
     @Test
     fun `the halo alphas and breathing swing are pinned`() {
-        assertEquals(0.28f, ConnectionCoreGeometry.glowAlphaBlue, 0.0001f)
-        assertEquals(0.24f, ConnectionCoreGeometry.glowAlphaViolet, 0.0001f)
-        assertEquals(0.16f, ConnectionCoreGeometry.glowAlphaPink, 0.0001f)
+        assertEquals(0.28f, ConnectionCoreGeometry.glowAlphaOuter, 0.0001f)
+        assertEquals(0.24f, ConnectionCoreGeometry.glowAlphaMiddle, 0.0001f)
+        assertEquals(0.16f, ConnectionCoreGeometry.glowAlphaInner, 0.0001f)
         assertTrue(ConnectionCoreGeometry.glowBreathSwing <= 0.08f)
         assertEquals(0.08f, ConnectionCoreGeometry.glowBreathSwing, 0.0001f)
     }

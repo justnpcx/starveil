@@ -49,6 +49,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
@@ -290,7 +291,7 @@ fun RuleEditorScreen(
 private fun SectionLabel(text: String) {
     Text(
         text = text,
-        style = StarveilType.rowSub.copy(fontWeight = FontWeight.SemiBold),
+        style = StarveilType.rowSub.withWeight(FontWeight(600)),
         color = StarveilColors.ink2,
         modifier = Modifier.padding(top = StarveilSpacing.md, bottom = StarveilSpacing.sm),
     )
@@ -343,8 +344,9 @@ private fun MatcherTile(
     ) {
         Text(
             text = label,
-            style = StarveilType.rowSub,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            style = StarveilType.rowSub.withWeight(
+                if (selected) FontWeight(600) else FontWeight(400),
+            ),
             color = if (selected) StarveilColors.selInk else StarveilColors.ink,
             textAlign = TextAlign.Center,
             maxLines = 1,

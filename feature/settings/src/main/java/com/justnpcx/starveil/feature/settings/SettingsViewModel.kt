@@ -44,6 +44,10 @@ data class SettingsUiState(
     val pureBlack: Boolean = false,
     /** The app-wide accent colour. */
     val themeColor: ThemeColor = ThemeColor.DEFAULT,
+    /** The stored theme selection: a preset name or CUSTOM. */
+    val themeSelection: String = ThemeColor.DEFAULT.name,
+    /** The corrected custom colour as #RRGGBB, or null when none was saved. */
+    val customThemeColor: String? = null,
     /**
      * The core's own version string, e.g. 1.14.4-e15eab12. Empty until the first
      * read lands. The About page shows it.
@@ -124,6 +128,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeColor(color: ThemeColor) {
         viewModelScope.launch { preferences.setThemeColor(color) }
+    }
+
+    /** Save a corrected custom colour and make it the active selection. */
+    fun selectCustomTheme(hex: String) {
+        viewModelScope.launch {
+            preferences.setCustomThemeColor(hex)
+            preferences.setThemeSelection(com.justnpcx.starveil.core.model.THEME_SELECTION_CUSTOM)
+        }
     }
 
     fun setDnsMetricsEnabled(enabled: Boolean) {
@@ -238,14 +250,31 @@ class SettingsViewModel @Inject constructor(
         val dns: Boolean,
         val black: Boolean,
         val color: ThemeColor,
+        val selection: String,
+        val custom: String?,
     )
 
     private val appearanceState = combine(
-        preferences.themeMode,
-        preferences.dnsMetricsEnabled,
-        preferences.pureBlack,
-        preferences.themeColor,
-    ) { theme, dns, black, color -> AppearanceState(theme, dns, black, color) }
+        combine(
+            preferences.themeMode,
+            preferences.dnsMetricsEnabled,
+            preferences.pureBlack,
+        ) { theme, dns, black -> Triple(theme, dns, black) },
+        combine(
+            preferences.themeColor,
+            preferences.themeSelection,
+            preferences.customThemeColor,
+        ) { color, selection, custom -> Triple(color, selection, custom) },
+    ) { first, second ->
+        AppearanceState(
+            theme = first.first,
+            dns = first.second,
+            black = first.third,
+            color = second.first,
+            selection = second.second,
+            custom = second.third,
+        )
+    }
 
     private val preferencesState = combine(
         preferences.killSwitchMode,
@@ -264,6 +293,8 @@ class SettingsViewModel @Inject constructor(
             dnsMetricsEnabled = appearance.dns,
             pureBlack = appearance.black,
             themeColor = appearance.color,
+            themeSelection = appearance.selection,
+            customThemeColor = appearance.custom,
             autoReconnect = reconnect.first,
             autoSwitchOnDrop = reconnect.second,
             interruptOnNodeSwitch = reconnect.third,

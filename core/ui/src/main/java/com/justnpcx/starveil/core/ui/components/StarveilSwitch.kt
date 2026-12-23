@@ -14,24 +14,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /**
- * Z13 §5 switch C: soft ink when on, hollow outline when off.
+ * The app's one switch: Apple geometry, theme-coloured on track.
  *
- * Geometry stays 52×32 (on thumb 24dp at the right, off thumb 16dp hollow at
- * the left). On is a soft-ink track (ink at 85% in the day, a deep neutral at
- * night) with the thumb in the mode's own ink — white in the day, ink at
- * night, both clearing 4.5:1 on the track; off is a neutral outline track
- * with a hollow ball. Never pure black, never brand blue, never the theme
- * accent. Every switch in the app uses this component.
+ * 52×32 with a Ø26 white ball and a soft shadow in both states. On: the track
+ * is always [StarveilColors.accentSolid] (the deep light value, including a
+ * custom corrected colour — never a bright dark variant) and the thumb is
+ * always white, in the dark too. Off: a solid grey track (light #E9E9EA, dark
+ * #39393D) with the same white ball; no hollow outline and no checkmark.
+ * Every switch in the app uses this component.
  */
 @Composable
 fun StarveilSwitch(
@@ -45,31 +46,17 @@ fun StarveilSwitch(
     val animations = LocalAnimationsEnabled.current
     val duration = if (animations) 180 else 0
     val track by animateColorAsState(
-        targetValue = if (checked) StarveilColors.swOnTrack else Color.Transparent,
+        targetValue = if (checked) StarveilColors.accentSolid else StarveilColors.swOff,
         animationSpec = tween(duration),
         label = "sw-track",
-    )
-    val outline by animateColorAsState(
-        targetValue = if (checked) Color.Transparent else StarveilColors.swOut,
-        animationSpec = tween(duration),
-        label = "sw-outline",
-    )
-    val thumbFill by animateColorAsState(
-        targetValue = if (checked) StarveilColors.swOnTh else Color.Transparent,
-        animationSpec = tween(duration),
-        label = "sw-thumb",
     )
     val centerX by animateDpAsState(
         targetValue = if (checked) 36.dp else 16.dp,
         animationSpec = tween(duration),
         label = "sw-x",
     )
-    val radius by animateDpAsState(
-        targetValue = if (checked) 12.dp else 8.dp,
-        animationSpec = tween(duration),
-        label = "sw-r",
-    )
     val alpha = if (enabled) 1f else 0.45f
+    val shadow = StarveilColors.shadowTint
 
     Box(
         modifier = modifier
@@ -106,30 +93,27 @@ fun StarveilSwitch(
                 color = track.copy(alpha = track.alpha * alpha),
                 cornerRadius = corner,
             )
-            if (outline.alpha > 0.01f) {
-                val stroke = 1.5.dp.toPx()
-                drawRoundRect(
-                    color = outline.copy(alpha = outline.alpha * alpha),
-                    cornerRadius = corner,
-                    style = Stroke(stroke),
-                )
-            }
             val thumbCenter = Offset(centerX.toPx(), size.height / 2f)
-            val thumbRadius = radius.toPx()
-            if (thumbFill.alpha > 0.01f) {
-                drawCircle(
-                    color = thumbFill.copy(alpha = thumbFill.alpha * alpha),
-                    radius = thumbRadius,
-                    center = thumbCenter,
-                )
-            } else if (outline.alpha > 0.01f) {
-                drawCircle(
-                    color = outline.copy(alpha = outline.alpha * alpha),
-                    radius = thumbRadius,
-                    center = thumbCenter,
-                    style = Stroke(1.5.dp.toPx()),
-                )
-            }
+            val thumbRadius = 13.dp.toPx()
+            // Soft shadow under the white ball, drawn before the ball itself.
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        shadow.copy(alpha = StarveilSpacing.switchShadowOuterAlpha * alpha),
+                        shadow.copy(alpha = StarveilSpacing.switchShadowInnerAlpha * alpha),
+                        Color.Transparent,
+                    ),
+                    center = Offset(thumbCenter.x, thumbCenter.y + 1.dp.toPx()),
+                    radius = thumbRadius + 2.5.dp.toPx(),
+                ),
+                radius = thumbRadius + 2.5.dp.toPx(),
+                center = Offset(thumbCenter.x, thumbCenter.y + 1.dp.toPx()),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = alpha),
+                radius = thumbRadius,
+                center = thumbCenter,
+            )
         }
     }
 }

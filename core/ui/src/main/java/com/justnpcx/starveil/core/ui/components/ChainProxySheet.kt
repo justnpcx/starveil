@@ -168,7 +168,7 @@ private fun ChainRow(
 ) {
     val tint = when {
         destructive -> StarveilColors.err
-        enabled -> StarveilColors.accent
+        enabled -> StarveilColors.selInk
         else -> StarveilColors.ink2
     }
     Column {

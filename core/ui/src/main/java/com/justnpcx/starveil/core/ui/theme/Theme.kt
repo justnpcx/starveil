@@ -11,9 +11,12 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.appcompat.app.AppCompatDelegate
 import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
@@ -101,14 +104,12 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.accentSoft
     val swOff: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOff
-    val swOut: Color
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOut
     val swOnTrack: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOnTrack
     val swOnTh: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.swOnTh
-    val washes: List<Color>
-        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.washes
+    val wash: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.wash
     val shadowTint: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.shadowTint
 
@@ -183,15 +184,17 @@ fun StarveilTheme(
     darkTheme: Boolean = false,
     pureBlack: Boolean = false,
     themeColor: ThemeColor = ThemeColor.DEFAULT,
+    /** A corrected custom light colour; non-null overrides [themeColor]. */
+    customThemeColor: Color? = null,
     content: @Composable () -> Unit,
 ) {
-    val palette = remember(darkTheme, pureBlack, themeColor) {
+    val palette = remember(darkTheme, pureBlack, themeColor, customThemeColor) {
         val base = when {
             !darkTheme -> LightPalette
             pureBlack -> PureBlackPalette
             else -> DarkPalette
         }
-        base.withTheme(themeColor)
+        if (customThemeColor != null) base.withCustomTheme(customThemeColor) else base.withTheme(themeColor)
     }
     val scheme = remember(palette, darkTheme) {
         when {
@@ -201,6 +204,15 @@ fun StarveilTheme(
     }
     val density = LocalDensity.current
     val animations = rememberAnimationsEnabled()
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val appLocales = AppCompatDelegate.getApplicationLocales()
+    val localeTag = (if (!appLocales.isEmpty) appLocales[0]?.toLanguageTag() else null)
+        ?: configuration.locales.takeIf { it.size() > 0 }?.get(0)?.toLanguageTag()
+    val fonts = remember(localeTag) {
+        StarveilFonts.activate(context, localeTag)
+        StarveilFonts.current
+    }
     CompositionLocalProvider(
         LocalAnimationsEnabled provides animations,
         LocalStarveilPalette provides palette,
@@ -211,7 +223,7 @@ fun StarveilTheme(
     ) {
         MaterialTheme(
             colorScheme = scheme,
-            typography = StarveilTypography,
+            typography = fonts.material,
             shapes = StarveilShapes.material,
             content = content,
         )

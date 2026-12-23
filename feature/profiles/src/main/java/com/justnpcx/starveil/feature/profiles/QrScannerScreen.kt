@@ -274,7 +274,7 @@ fun QrScannerScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.scan_open_settings),
-                            color = StarveilColors.accent,
+                            color = StarveilColors.selInk,
                         )
                     }
                 }

@@ -99,7 +99,7 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
         },
     )
     val strong = ColorProvider(if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1C1E))
-    val dim = ColorProvider(if (dark) Color(0xFFAEAEB2) else Color(0xFF636366))
+    val dim = ColorProvider(if (dark) Color(0xFFA7A7AD) else Color(0xFF636366))
 
     Column(
         modifier = GlanceModifier

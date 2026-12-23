@@ -420,4 +420,13 @@
     <string name="services_status_vpn">Detected as VPN</string>
     <string name="services_status_unavailable">Unavailable</string>
     <string name="services_checked_at">Checked at %1$s</string>
+    <string name="appearance_theme_custom">Custom</string>
+    <string name="appearance_theme_custom_title">Custom colour</string>
+    <string name="appearance_theme_hex_label">HEX</string>
+    <string name="appearance_theme_effective">Effective</string>
+    <string name="appearance_theme_hex_invalid">Enter a 6-digit hex colour, e.g. #CB30E0.</string>
+    <string name="appearance_theme_hue">Hue</string>
+    <string name="appearance_theme_saturation">Saturation</string>
+    <string name="appearance_theme_lightness">Lightness</string>
+    <string name="appearance_theme_apply">Apply</string>
 </resources>

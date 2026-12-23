@@ -26,6 +26,8 @@ import androidx.navigation.compose.rememberNavController
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
 import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.model.ThemeMode
+import com.justnpcx.starveil.core.model.THEME_SELECTION_CUSTOM
+import com.justnpcx.starveil.core.model.ThemeRgb
 import com.justnpcx.starveil.core.ui.components.LocalAppSnackbar
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import com.justnpcx.starveil.core.kernel.KernelDiagnostics
@@ -114,6 +116,10 @@ class MainActivity : AppCompatActivity() {
                 .collectAsStateWithLifecycle(initialValue = false)
             val themeColor by preferences.themeColor
                 .collectAsStateWithLifecycle(initialValue = ThemeColor.DEFAULT)
+            val themeSelection by preferences.themeSelection
+                .collectAsStateWithLifecycle(initialValue = ThemeColor.DEFAULT.name)
+            val customHex by preferences.customThemeColor
+                .collectAsStateWithLifecycle(initialValue = null)
             val welcomeSeen by preferences.welcomeSeen
                 .collectAsStateWithLifecycle(initialValue = false)
             val systemDark = isSystemInDarkTheme()
@@ -143,7 +149,19 @@ class MainActivity : AppCompatActivity() {
             val snackbarHostState = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
             val openDiagnostics by openDiagnosticsRequest.collectAsStateWithLifecycle()
-            StarveilTheme(darkTheme = dark, pureBlack = pureBlack, themeColor = themeColor) {
+            val customThemeColor = if (themeSelection == THEME_SELECTION_CUSTOM) {
+                ThemeRgb.parse(customHex)?.let {
+                    Color(it.r / 255f, it.g / 255f, it.b / 255f, 1f)
+                }
+            } else {
+                null
+            }
+            StarveilTheme(
+                darkTheme = dark,
+                pureBlack = pureBlack,
+                themeColor = themeColor,
+                customThemeColor = customThemeColor,
+            ) {
                 if (!welcomeSeen) {
                     WelcomeScreen(onStart = {
                         scope.launch { preferences.markWelcomeSeen() }

@@ -82,15 +82,6 @@ enum class NodeRegion(
     INDONESIA("印尼", "ID", listOf("印尼", "雅加达", "雅加達", "indonesia", "jakarta", "🇮🇩"), listOf("id")),
     EMIRATES("阿联酋", "AE", listOf("阿联酋", "阿聯酋", "迪拜", "杜拜", "emirates", "dubai", "🇦🇪"), listOf("ae")),
     INDIA("印度", "IN", listOf("印度", "孟买", "孟買", "india", "mumbai", "🇮🇳"), listOf("in"));
-
-    /**
-     * The flag is derived from the ISO code rather than stored: a regional
-     * indicator pair is just the letters shifted into the emoji block, and a
-     * hand-written table of flags is a table that can disagree with its own
-     * code.
-     */
-    val flag: String
-        get() = CountryFlags.flag(iso).orEmpty()
 }
 
 /** Which region a node's name points at, and the word that did it. */

@@ -22,7 +22,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 
 /**
  * A dialog/row text button on the app's ruler: 48dp of touch, label type,
- * accent content, and no Material button chrome.
+ * selInk content, and no Material button chrome.
  *
  * M3's [androidx.compose.material3.TextButton] brings a 40dp minimum and its
  * own labelLarge; the app's dialogs had 56 copies of it and none of them
@@ -38,7 +38,7 @@ fun StarveilTextButton(
 ) {
     ProvideTextStyle(StarveilType.rowSub) {
         CompositionLocalProvider(
-            LocalContentColor provides if (enabled) StarveilColors.accent else StarveilColors.ink2,
+            LocalContentColor provides if (enabled) StarveilColors.selInk else StarveilColors.ink2,
         ) {
             Row(
                 modifier = modifier

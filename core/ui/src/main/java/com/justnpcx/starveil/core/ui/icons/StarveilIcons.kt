@@ -638,28 +638,21 @@ object StarveilIcons {
         }
     }
 
-    /**
-     * Star, hollow: the favourite mark.
-     *
-     * Drawn as an outline on purpose. The filled star is the brand mark and
-     * means "this is the node in use"; a second filled star on the same row
-     * said the same thing twice in two different ways.
-     */
+    /** Star, hollow: the favourite mark when the node is not favourited. */
     val StarOutline: ImageVector by lazy {
         strokeIcon("Line.Star") {
-            iconPath {
-                moveTo(12f, 3.6f)
-                lineTo(14.6f, 9.1f)
-                lineTo(20.6f, 9.9f)
-                lineTo(16.3f, 14f)
-                lineTo(17.3f, 20f)
-                lineTo(12f, 17.2f)
-                lineTo(6.7f, 20f)
-                lineTo(7.7f, 14f)
-                lineTo(3.4f, 9.9f)
-                lineTo(9.4f, 9.1f)
-                close()
-            }
+            iconPath { starPath() }
+        }
+    }
+
+    /** Star, filled: the favourite mark when the node is favourited. */
+    val StarFilled: ImageVector by lazy {
+        strokeIcon("Line.StarFilled") {
+            path(
+                fill = SolidColor(Color.Black),
+                stroke = null,
+                pathBuilder = { starPath() },
+            )
         }
     }
 
@@ -828,6 +821,21 @@ private fun PathBuilder.dot(x: Float, y: Float) {
     curveTo(x + 0.5f, y - 0.9f, x + 0.9f, y - 0.5f, x + 0.9f, y)
     curveTo(x + 0.9f, y + 0.5f, x + 0.5f, y + 0.9f, x, y + 0.9f)
     curveTo(x - 0.5f, y + 0.9f, x - 0.9f, y + 0.5f, x - 0.9f, y)
+    close()
+}
+
+/** The unified five-point favourite star, shared by the outline and filled forms. */
+private fun PathBuilder.starPath() {
+    moveTo(12f, 3.6f)
+    lineTo(14.6f, 9.1f)
+    lineTo(20.6f, 9.9f)
+    lineTo(16.3f, 14f)
+    lineTo(17.3f, 20f)
+    lineTo(12f, 17.2f)
+    lineTo(6.7f, 20f)
+    lineTo(7.7f, 14f)
+    lineTo(3.4f, 9.9f)
+    lineTo(9.4f, 9.1f)
     close()
 }
 

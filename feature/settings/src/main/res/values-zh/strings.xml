@@ -408,4 +408,13 @@
     <string name="services_status_vpn">被识别为 VPN</string>
     <string name="services_status_unavailable">不可用</string>
     <string name="services_checked_at">检测于 %1$s</string>
+    <string name="appearance_theme_custom">自定义</string>
+    <string name="appearance_theme_custom_title">自定义颜色</string>
+    <string name="appearance_theme_hex_label">HEX</string>
+    <string name="appearance_theme_effective">生效值</string>
+    <string name="appearance_theme_hex_invalid">请输入 6 位十六进制颜色，例如 #CB30E0。</string>
+    <string name="appearance_theme_hue">色相</string>
+    <string name="appearance_theme_saturation">饱和度</string>
+    <string name="appearance_theme_lightness">明度</string>
+    <string name="appearance_theme_apply">应用</string>
 </resources>

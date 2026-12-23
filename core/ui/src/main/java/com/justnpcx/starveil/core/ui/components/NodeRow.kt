@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.CountryFlags
@@ -38,6 +40,7 @@ import com.justnpcx.starveil.core.ui.theme.HubTone
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.theme.withWeight
 
 /**
  * One node row, shared by the Nodes page and the switch sheet.
@@ -81,27 +84,24 @@ fun StarveilNodeRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(StarveilSpacing.nodeCardHeight)
-                .padding(start = StarveilSpacing.sm),
+                .padding(horizontal = StarveilSpacing.cardInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(if (leading != null) leadingSize else StarveilSpacing.nodeFlagSize),
+                modifier = if (leading != null) {
+                    Modifier.size(leadingSize)
+                } else {
+                    Modifier.size(StarveilSpacing.nodeBadgeWidth, StarveilSpacing.nodeBadgeHeight)
+                },
                 contentAlignment = Alignment.Center,
             ) {
                 if (leading != null) {
                     leading()
                 } else {
-                    CountryFlags.flag(profile.country)?.let { flag ->
-                        Text(
-                            text = flag,
-                            fontSize = 18.sp,
-                            lineHeight = 20.sp,
-                            maxLines = 1,
-                        )
-                    }
+                    CountryCodeBadge(profile.country)
                 }
             }
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+            Spacer(modifier = Modifier.width(StarveilSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 MiddleEllipsisText(
                     text = profile.name + nameSuffix.orEmpty(),
@@ -129,6 +129,7 @@ fun StarveilNodeRow(
             }
             // Z13 §7.2: one fixed 124dp cluster flush right — star, 56dp pill
             // and overflow — so the three columns line up on every row.
+            Spacer(modifier = Modifier.width(StarveilSpacing.md))
             Row(
                 modifier = Modifier.width(StarveilSpacing.nodeRowTrailingWidth),
                 verticalAlignment = Alignment.CenterVertically,
@@ -136,7 +137,7 @@ fun StarveilNodeRow(
             ) {
                 if (onFavorite != null) {
                     NodeRowAction(
-                        icon = if (favorite) StarveilIcons.Star else StarveilIcons.StarOutline,
+                        icon = if (favorite) StarveilIcons.StarFilled else StarveilIcons.StarOutline,
                         contentDescription = stringResource(
                             if (favorite) {
                                 R.string.core_node_favorite_remove
@@ -170,6 +171,32 @@ fun StarveilNodeRow(
                 }
             }
         }
+    }
+}
+
+/**
+ * The neutral country-code badge: 32×30, corner 8dp, two letters 11sp
+ * SemiBold ink2 centred on the grey block; unknown is `··`. Never themed.
+ */
+@Composable
+fun CountryCodeBadge(iso: String?, modifier: Modifier = Modifier) {
+    val code = CountryFlags.code(iso) ?: "··"
+    Box(
+        modifier = modifier
+            .size(StarveilSpacing.nodeBadgeWidth, StarveilSpacing.nodeBadgeHeight)
+            .clip(RoundedCornerShape(StarveilSpacing.nodeBadgeCorner))
+            .background(StarveilColors.swOff),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = code,
+            style = StarveilType.rowSub.withWeight(FontWeight(600)).copy(
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
+            ),
+            color = StarveilColors.ink2,
+            maxLines = 1,
+        )
     }
 }
 

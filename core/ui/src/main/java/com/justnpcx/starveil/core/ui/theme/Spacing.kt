@@ -39,6 +39,9 @@ object StarveilSpacing {
 
     /** 56dp — a secondary page's row height (Z13 §4.2). */
     val secondaryRowHeight = 56.dp
+    /** Switch thumb shadow: two soft layers under the white ball. */
+    val switchShadowOuterAlpha = 0.20f
+    val switchShadowInnerAlpha = 0.08f
 
     /** 48dp — the platform's minimum touch target and the height of a menu row. */
     val touchTarget = 48.dp
@@ -134,8 +137,13 @@ object StarveilSpacing {
     val nodeRowStarWidth = 34.dp
     val nodeRowMenuWidth = 34.dp
 
-    /** The flag slot at the start of a node row. */
+    /** The flag slot at the start of a node row (kept for leading-control sizing). */
     val nodeFlagSize = 24.dp
+
+    /** The country-code badge at the start of a node row: 32×30, corner 8dp. */
+    val nodeBadgeWidth = 32.dp
+    val nodeBadgeHeight = 30.dp
+    val nodeBadgeCorner = 8.dp
 
     /** The action slot (star / overflow) in the 124dp right cluster: 34dp. */
     val nodeRowActionSize = 34.dp
@@ -182,9 +190,36 @@ object StarveilSpacing {
     /** A chip's visual capsule is 36dp; its touch target stays 48dp. */
     val chipHeight = 36.dp
 
+    /** The one radio glyph: a 20dp ring with a 1.5dp stroke and a 10dp dot. */
+    val radioSize = 20.dp
+    val radioStroke = 1.5.dp
+    val radioDot = 10.dp
+
     /** The five-colour selector's swatch: 30dp disc in a 48dp touch target. */
     val themeSwatchSize = 30.dp
     val themeSwatchRing = 2.dp
+
+    /** Z15 §13 appearance previews: mini home, colour faces, custom slot. */
+    val themePreviewHeight = 72.dp
+    val themePreviewLargeHeight = 112.dp
+    val themeSwatchFace = 24.dp
+    val themeSwatchFaceSelected = 22.dp
+    val themeSwatchGap = 2.dp
+    val themeCheckSize = 12.dp
+    val themeDashLength = 4.dp
+    val themeDashGap = 3.dp
+    val themeDashStroke = 1.dp
+    val themePreviewDivider = 1.dp
+    val themePreviewSmallWidth = 44.dp
+    val themePreviewSmallHeight = 40.dp
+    val themeModeRing = 2.dp
+    val themeModeRingGap = 2.dp
+    val themeCheckBed = 18.dp
+    val themeHueBarHeight = 24.dp
+    val themeHueThumb = 20.dp
+    val themePadHeight = 120.dp
+    val themePadThumb = 16.dp
+    val themeSwatchSlot = 40.dp
 
     /** A reading pill's fixed width, on every page. */
     val pillWidth = 64.dp

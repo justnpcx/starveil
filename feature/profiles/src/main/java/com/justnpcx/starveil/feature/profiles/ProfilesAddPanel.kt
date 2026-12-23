@@ -104,7 +104,7 @@ internal fun ProfilesAddPanel(
         AddPage.CHANNELS -> Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.add_panel_title_node),
-                style = StarveilType.pageTitle,
+                style = StarveilType.dialogTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(bottom = StarveilSpacing.md),
             )
@@ -263,7 +263,7 @@ private fun SubscriptionForm(
             )
             Text(
                 text = stringResource(R.string.add_row_subscription),
-                style = StarveilType.pageTitle,
+                style = StarveilType.dialogTitle,
                 color = StarveilColors.ink,
                 modifier = Modifier.padding(start = StarveilSpacing.xs),
             )
@@ -358,7 +358,7 @@ private fun ClipboardImportDialog(
                     Text(
                         text = stringResource(R.string.add_detected, detected),
                         style = StarveilType.rowSub,
-                        color = StarveilColors.accent,
+                        color = StarveilColors.selInk,
                     )
                 }
             }

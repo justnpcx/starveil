@@ -14,6 +14,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -39,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,14 +58,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.justnpcx.starveil.core.ui.components.AddThemeColorDot
+import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
+import com.justnpcx.starveil.core.ui.components.ThemeColorDot
+import com.justnpcx.starveil.core.ui.components.ThemeDualMiniHome
+import com.justnpcx.starveil.core.ui.components.ThemeHueBar
+import com.justnpcx.starveil.core.ui.components.ThemeMiniHome
+import com.justnpcx.starveil.core.ui.components.ThemePreviewDivider
+import com.justnpcx.starveil.core.ui.components.ThemeSatLightPad
+import com.justnpcx.starveil.core.ui.components.appearancePalette
+import com.justnpcx.starveil.core.ui.components.greyedMiniPalette
+import com.justnpcx.starveil.core.ui.components.pureBlackMiniPalette
+import com.justnpcx.starveil.core.ui.components.standardDarkMiniPalette
 import com.justnpcx.starveil.core.model.KillSwitchMode
+import com.justnpcx.starveil.core.model.THEME_SELECTION_CUSTOM
 import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.model.ThemeMode
+import com.justnpcx.starveil.core.model.ThemeRgb
+import com.justnpcx.starveil.core.model.correctThemeColor
+import com.justnpcx.starveil.core.model.darkTierColor
+import com.justnpcx.starveil.core.model.hslToRgb
+import com.justnpcx.starveil.core.model.toHsl
 import com.justnpcx.starveil.core.model.LocalApi
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -74,11 +101,17 @@ import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
+import com.justnpcx.starveil.core.ui.theme.DarkPalette
+import com.justnpcx.starveil.core.ui.theme.LightPalette
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.accentColor
+import com.justnpcx.starveil.core.ui.theme.toColor
+import com.justnpcx.starveil.core.ui.theme.toThemeRgb
+import com.justnpcx.starveil.core.ui.theme.withCustomTheme
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
@@ -110,6 +143,7 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val backupMessage by viewModel.backupMessage.collectAsStateWithLifecycle()
     var tokenVisible by remember { mutableStateOf(false) }
+    var editingCustom by remember { mutableStateOf(false) }
 
     // The version a beta user should quote in a bug report. Read from the
     // installed package rather than duplicated in a string, which is the same
@@ -192,7 +226,8 @@ fun SettingsScreen(
             stringResource(R.string.appearance_pure_black),
             stringResource(R.string.appearance_pure_black_desc),
             stringResource(R.string.appearance_theme_color_title),
-            "appearance", "theme", "dark", "light", "black", "oled", "colour", "color", "主题色",
+            "appearance", "theme", "dark", "light", "black", "oled", "colour", "color",
+            "主题", "主题色", "颜色", "主題", "主題色", "顏色", "custom", "自定义", "自訂",
         ),
     )
     val showConnection = matches(
@@ -332,29 +367,57 @@ fun SettingsScreen(
             StarveilGroupHeader(stringResource(R.string.appearance_title))
             SettingsCard {
                 Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
-                    StarveilSegmented(
-                        options = listOf(
-                            stringResource(R.string.appearance_system),
-                            stringResource(R.string.appearance_light),
-                            stringResource(R.string.appearance_dark),
-                        ),
-                        selectedIndex = when (state.themeMode) {
-                            ThemeMode.SYSTEM -> 0
-                            ThemeMode.LIGHT -> 1
-                            ThemeMode.DARK -> 2
-                        },
-                        // Three words of very different length.
-                        proportional = true,
-                        onSelect = { index ->
-                            viewModel.setThemeMode(
-                                when (index) {
-                                    0 -> ThemeMode.SYSTEM
-                                    1 -> ThemeMode.LIGHT
-                                    else -> ThemeMode.DARK
-                                },
-                            )
-                        },
+                    val lightPalette = appearancePalette(
+                        dark = false,
+                        pureBlack = false,
+                        selection = state.themeSelection,
+                        customHex = state.customThemeColor,
                     )
+                    val darkPalette = appearancePalette(
+                        dark = true,
+                        pureBlack = state.pureBlack,
+                        selection = state.themeSelection,
+                        customHex = state.customThemeColor,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                    ) {
+                        ModePreviewOption(
+                            label = stringResource(R.string.appearance_system),
+                            selected = state.themeMode == ThemeMode.SYSTEM,
+                            onClick = { viewModel.setThemeMode(ThemeMode.SYSTEM) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            ThemeDualMiniHome(
+                                light = lightPalette,
+                                dark = darkPalette,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        ModePreviewOption(
+                            label = stringResource(R.string.appearance_light),
+                            selected = state.themeMode == ThemeMode.LIGHT,
+                            onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            ThemeMiniHome(
+                                palette = lightPalette,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        ModePreviewOption(
+                            label = stringResource(R.string.appearance_dark),
+                            selected = state.themeMode == ThemeMode.DARK,
+                            onClick = { viewModel.setThemeMode(ThemeMode.DARK) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            ThemeMiniHome(
+                                palette = darkPalette,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(StarveilSpacing.lg))
                     Text(
                         text = stringResource(R.string.appearance_theme_color_title),
@@ -362,32 +425,61 @@ fun SettingsScreen(
                         color = StarveilColors.ink2,
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
                         ThemeColor.entries.forEach { color ->
-                            ThemeColorSwatch(
-                                color = color,
-                                selected = color == state.themeColor,
-                                dark = effectiveDark,
+                            ThemeColorDot(
+                                face = color.accentColor(effectiveDark),
+                                selected = state.themeSelection == color.name,
+                                contentDescription = stringResource(color.labelRes()),
                                 onClick = { viewModel.setThemeColor(color) },
+                                modifier = Modifier.weight(1f),
                             )
                         }
+                        val customRgb = ThemeRgb.parse(state.customThemeColor)
+                        if (customRgb != null) {
+                            val corrected = correctThemeColor(customRgb)
+                            val face = if (effectiveDark) {
+                                darkTierColor(corrected).toColor()
+                            } else {
+                                corrected.toColor()
+                            }
+                            ThemeColorDot(
+                                face = face,
+                                selected = state.themeSelection == THEME_SELECTION_CUSTOM,
+                                contentDescription = stringResource(R.string.appearance_theme_custom),
+                                onClick = {
+                                    state.customThemeColor?.let { viewModel.selectCustomTheme(it) }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        AddThemeColorDot(
+                            contentDescription = stringResource(R.string.appearance_theme_custom),
+                            onClick = { editingCustom = true },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
                 StarveilDivider(startInset = StarveilSpacing.cardInset)
-                // One property of Night, not a fourth mode: the segmented
-                // control would otherwise have to mean two things at once.
-                SwitchRow(
+                PureBlackRow(
                     title = stringResource(R.string.appearance_pure_black),
                     checked = state.pureBlack,
                     enabled = effectiveDark,
+                    selection = state.themeSelection,
+                    customHex = state.customThemeColor,
                     onCheckedChange = viewModel::setPureBlack,
                 )
+                Text(
+                    text = stringResource(R.string.appearance_pure_black_desc),
+                    style = StarveilType.caption,
+                    color = StarveilColors.ink2,
+                    modifier = Modifier.padding(
+                        start = StarveilSpacing.cardInset,
+                        end = StarveilSpacing.cardInset,
+                        bottom = StarveilSpacing.md,
+                    ),
+                )
             }
-            GroupFootnote(stringResource(R.string.appearance_pure_black_desc))
-
         }
 
         // ---- General -------------------------------------------------------
@@ -414,11 +506,12 @@ fun SettingsScreen(
             CardHeader(title = stringResource(R.string.kill_switch_title))
             StarveilDivider(startInset = StarveilSpacing.cardInset)
             KillSwitchMode.entries.forEach { mode ->
-                RadioOption(
+                StarveilRadioRow(
                     label = stringResource(mode.labelRes()),
                     description = stringResource(mode.descriptionRes()),
                     selected = mode == state.killSwitchMode,
                     onSelect = { viewModel.setKillSwitchMode(mode) },
+                    labelStyle = StarveilType.rowTitle,
                 )
             }
             // Two locks, and they are not the same lock. The modes above are a
@@ -749,6 +842,14 @@ fun SettingsScreen(
                 },
             )
         }
+
+        if (editingCustom) {
+            CustomThemeSheet(
+                initialHex = customInitialHex(state),
+                onDismiss = { editingCustom = false },
+                onApply = { hex -> viewModel.selectCustomTheme(hex) },
+            )
+        }
     }
 
 /**
@@ -871,64 +972,6 @@ private fun ValueRow(title: String, value: String) {
     }
 }
 
-
-@Composable
-private fun RadioOption(
-    label: String,
-    description: String?,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(
-                start = StarveilSpacing.cardInset,
-                end = StarveilSpacing.cardInset,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The mark is an accent ring with an accent dot, or an empty ring: a Material
-        // radio button would bring its own tint and its own size.
-        Box(
-            modifier = Modifier.size(20.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .border(
-                        1.5.dp,
-                        if (selected) StarveilColors.accent else StarveilColors.ink2,
-                        CircleShape,
-                    ),
-            )
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(StarveilColors.accent),
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
-        Column {
-            Text(text = label, style = StarveilType.rowTitle, color = StarveilColors.ink)
-            if (description != null) {
-                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
-                Text(
-                    text = description,
-                    style = StarveilType.rowSub,
-                    color = StarveilColors.ink2,
-                )
-            }
-        }
-    }
-}
 
 /**
  * A group's one-line explanation, under its card.
@@ -1075,50 +1118,391 @@ internal fun settingsMatches(texts: List<String>, query: String): Boolean {
 }
 
 
+private fun ThemeColor.labelRes(): Int = when (this) {
+    ThemeColor.INK_BLUE -> R.string.theme_color_ink_blue
+    ThemeColor.MIST_PURPLE -> R.string.theme_color_mist_purple
+    ThemeColor.MOSS_GREEN -> R.string.theme_color_moss_green
+    ThemeColor.CLAY -> R.string.theme_color_clay
+    ThemeColor.GRAPHITE -> R.string.theme_color_graphite
+}
+
+/** The colour the custom sheet opens with: stored custom, else the active preset's light value. */
+private fun customInitialHex(state: SettingsUiState): String {
+    val stored = state.customThemeColor?.let { ThemeRgb.parse(it) }
+    if (stored != null) return stored.toHex()
+    return state.themeColor.accentColor(dark = false).toThemeRgb().toHex()
+}
+
 @Composable
-private fun ThemeColorSwatch(
-    color: ThemeColor,
+private fun ModePreviewOption(
+    label: String,
     selected: Boolean,
-    dark: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    preview: @Composable () -> Unit,
 ) {
-    val label = stringResource(
-        when (color) {
-            ThemeColor.INK_BLUE -> R.string.theme_color_ink_blue
-            ThemeColor.MIST_PURPLE -> R.string.theme_color_mist_purple
-            ThemeColor.MOSS_GREEN -> R.string.theme_color_moss_green
-            ThemeColor.CLAY -> R.string.theme_color_clay
-            ThemeColor.GRAPHITE -> R.string.theme_color_graphite
-        },
-    )
-    Box(
-        modifier = Modifier
-            .size(StarveilSpacing.touchTarget)
-            .clip(CircleShape)
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    val isSelected = selected
+    Column(
+        modifier = modifier
+            .clip(StarveilShapes.field)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                this.selected = isSelected
+            }
+            .padding(StarveilSpacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
-                .size(StarveilSpacing.themeSwatchSize)
-                .clip(CircleShape)
-                .background(color.accentColor(dark))
+                .fillMaxWidth()
+                .height(StarveilSpacing.themePreviewHeight)
+                .clip(StarveilShapes.field)
                 .then(
                     if (selected) {
                         Modifier.border(
-                            width = StarveilSpacing.themeSwatchRing,
-                            color = StarveilColors.ink,
-                            shape = CircleShape,
+                            StarveilSpacing.themeModeRing,
+                            StarveilColors.accent,
+                            StarveilShapes.field,
                         )
                     } else {
                         Modifier
                     },
                 ),
+        ) {
+            preview()
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(StarveilSpacing.xs)
+                        .size(StarveilSpacing.themeCheckBed)
+                        .clip(CircleShape)
+                        .background(StarveilColors.accentSolid),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = StarveilIcons.Check,
+                        contentDescription = null,
+                        tint = StarveilColors.onAccent,
+                        modifier = Modifier.size(StarveilSpacing.themeCheckSize),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+        Text(
+            text = label,
+            style = StarveilType.rowSub,
+            color = if (selected) StarveilColors.selInk else StarveilColors.ink2,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
         )
+    }
+}
+
+@Composable
+private fun PureBlackRow(
+    title: String,
+    checked: Boolean,
+    enabled: Boolean,
+    selection: String,
+    customHex: String?,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val standard = standardDarkMiniPalette(selection, customHex)
+    val black = pureBlackMiniPalette(selection, customHex)
+    val standardPreview = if (enabled) standard else greyedMiniPalette(standard)
+    val blackPreview = if (enabled) black else greyedMiniPalette(black)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .padding(
+                start = StarveilSpacing.cardInset,
+                end = StarveilSpacing.cardInset,
+                top = StarveilSpacing.sm,
+                bottom = StarveilSpacing.sm,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = StarveilType.rowTitle,
+            color = if (enabled) StarveilColors.ink else StarveilColors.ink3,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+        Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs)) {
+            PureBlackOptionPreview(standardPreview, selected = enabled && !checked)
+            PureBlackOptionPreview(blackPreview, selected = enabled && checked)
+        }
+    }
+}
+
+@Composable
+private fun PureBlackOptionPreview(
+    palette: com.justnpcx.starveil.core.ui.theme.StarveilPalette,
+    selected: Boolean,
+) {
+    Box(
+        modifier = Modifier
+            .size(StarveilSpacing.themePreviewSmallWidth, StarveilSpacing.themePreviewSmallHeight)
+            .clip(StarveilShapes.field)
+            .then(
+                if (selected) {
+                    Modifier.border(
+                        StarveilSpacing.themeModeRing,
+                        StarveilColors.accent,
+                        StarveilShapes.field,
+                    )
+                } else {
+                    Modifier.border(StarveilSpacing.hairline, StarveilColors.line, StarveilShapes.field)
+                },
+            ),
+    ) {
+        ThemeMiniHome(
+            palette = palette,
+            modifier = Modifier.fillMaxSize(),
+            height = StarveilSpacing.themePreviewSmallHeight,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CustomThemeSheet(
+    initialHex: String,
+    onDismiss: () -> Unit,
+    onApply: (String) -> Unit,
+) {
+    val initialRgb = ThemeRgb.parse(initialHex) ?: ThemeRgb(120, 104, 164)
+    val initialHsl = initialRgb.toHsl()
+    var rawHex by remember { mutableStateOf(initialRgb.toHex()) }
+    var hue by remember { mutableStateOf(initialHsl.h) }
+    var saturation by remember { mutableStateOf(initialHsl.s.coerceIn(0.0, 0.5)) }
+    var lightness by remember { mutableStateOf(initialHsl.l.coerceIn(0.0, 1.0)) }
+    var invalid by remember { mutableStateOf(false) }
+    // Preview only: dragging or typing never persists. The stored theme stays
+    // untouched until Apply, and closing/cancelling simply drops this state.
+    var previewRgb by remember { mutableStateOf(correctThemeColor(initialRgb)) }
+    val parsed = ThemeRgb.parse(rawHex)
+    val shownEffective = parsed?.let { correctThemeColor(it) } ?: previewRgb
+    val lightPalette = remember(shownEffective) {
+        LightPalette.withCustomTheme(shownEffective.toColor())
+    }
+    val darkPalette = remember(shownEffective) {
+        DarkPalette.withCustomTheme(shownEffective.toColor())
+    }
+    val applyHsl: (Double, Double, Double) -> Unit = { h, s, l ->
+        val rgb = hslToRgb(h, s.coerceIn(0.0, 0.5), l.coerceIn(0.0, 1.0))
+        rawHex = rgb.toHex()
+        invalid = false
+        previewRgb = correctThemeColor(rgb)
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = StarveilColors.card,
+        shape = StarveilShapes.sheet,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.94f)
+                .imePadding()
+                .navigationBarsPadding(),
+        ) {
+            Text(
+                text = stringResource(R.string.appearance_theme_custom_title),
+                style = StarveilType.dialogTitle,
+                color = StarveilColors.ink,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.xl,
+                    bottom = StarveilSpacing.md,
+                ),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = StarveilSpacing.pageMargin),
+            ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(StarveilSpacing.themePreviewLargeHeight),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ThemeMiniHome(
+                        palette = lightPalette,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = StarveilSpacing.sm),
+                        height = StarveilSpacing.themePreviewLargeHeight,
+                    )
+                }
+                ThemePreviewDivider(modifier = Modifier.fillMaxHeight())
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ThemeMiniHome(
+                        palette = darkPalette,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = StarveilSpacing.sm),
+                        height = StarveilSpacing.themePreviewLargeHeight,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.appearance_theme_hex_label),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(StarveilSpacing.touchTarget)
+                            .then(
+                                if (invalid) {
+                                    Modifier.border(
+                                        StarveilSpacing.hairline,
+                                        StarveilColors.err,
+                                        StarveilShapes.field,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(horizontal = StarveilSpacing.xs),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        BasicTextField(
+                            value = rawHex,
+                            onValueChange = { input ->
+                                rawHex = input
+                                val rgb = ThemeRgb.parse(input)
+                                if (rgb == null) {
+                                    invalid = true
+                                } else {
+                                    invalid = false
+                                    val corrected = correctThemeColor(rgb)
+                                    val hsl = rgb.toHsl()
+                                    hue = hsl.h
+                                    saturation = hsl.s.coerceIn(0.0, 0.5)
+                                    lightness = hsl.l.coerceIn(0.0, 1.0)
+                                    previewRgb = corrected
+                                }
+                            },
+                            singleLine = true,
+                            textStyle = StarveilType.mono.copy(color = StarveilColors.ink),
+                            cursorBrush = SolidColor(StarveilColors.accent),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(StarveilSpacing.hairline)
+                            .background(if (invalid) StarveilColors.err else StarveilColors.ink2),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.appearance_theme_effective),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(StarveilSpacing.touchTarget),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            text = shownEffective.toHex(),
+                            style = StarveilType.mono,
+                            color = StarveilColors.ink,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(StarveilSpacing.hairline)
+                            .background(StarveilColors.line),
+                    )
+                }
+            }
+            if (invalid) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.appearance_theme_hex_invalid),
+                    style = StarveilType.footnote,
+                    color = StarveilColors.err,
+                )
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+            ThemeHueBar(
+                hue = hue,
+                onHueChange = { h ->
+                    hue = h
+                    applyHsl(h, saturation, lightness)
+                },
+                contentDescription = stringResource(R.string.appearance_theme_hue),
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+            ThemeSatLightPad(
+                hue = hue,
+                saturation = saturation,
+                lightness = lightness,
+                onSaturationChange = { s ->
+                    saturation = s
+                    applyHsl(hue, s, lightness)
+                },
+                onLightnessChange = { l ->
+                    lightness = l
+                    applyHsl(hue, saturation, l)
+                },
+                saturationDescription = stringResource(R.string.appearance_theme_saturation),
+                lightnessDescription = stringResource(R.string.appearance_theme_lightness),
+            )
+            }
+            StarveilDialogActions(
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.lg,
+                ),
+                confirmLabel = stringResource(R.string.appearance_theme_apply),
+                onConfirm = {
+                    onApply(shownEffective.toHex())
+                    onDismiss()
+                },
+                confirmEnabled = !invalid,
+                dismissLabel = stringResource(R.string.settings_cancel),
+                onDismiss = onDismiss,
+            )
+        }
     }
 }
