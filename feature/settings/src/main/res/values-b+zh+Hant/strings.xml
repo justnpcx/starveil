@@ -56,6 +56,8 @@
     <string name="per_app_search">搜尋應用</string>
     <string name="per_app_node_search">搜尋節點</string>
     <string name="per_app_empty">沒有匹配的應用。</string>
+    <string name="per_app_empty_body">清除搜尋可看到全部應用。</string>
+    <string name="per_app_clear_search">清除搜尋</string>
     <string name="per_app_target_default">隧道預設</string>
     <string name="per_app_target_direct">直連</string>
     <string name="per_app_target_missing">已刪除的節點</string>
@@ -199,6 +201,8 @@
     <string name="rule_test_hint">埠和路徑會被忽略</string>
     <string name="rule_test_loading">正在載入規則集…</string>
     <string name="rule_test_failed">載入失敗：%1$s</string>
+    <string name="rule_test_recheck">重新檢查</string>
+    <string name="rule_test_error">無法載入規則集。</string>
     <string name="rule_test_sets">已載入：%1$s</string>
     <string name="rule_test_empty">輸入網域或位址</string>
     <string name="rule_test_rule">首條命中</string>
@@ -244,6 +248,9 @@
     <string name="connections_empty_body">連線後開啟一個網站，核心的第一條處理記錄就會出現在這裡。</string>
     <string name="connections_no_matches_title">沒有符合條件的連線</string>
     <string name="connections_no_matches_body">放寬或清除篩選再看看。</string>
+    <string name="connections_refresh">重新整理</string>
+    <string name="connections_clear_filter">清除篩選</string>
+    <string name="connections_error">無法讀取連線記錄。</string>
     <string name="connections_entry_title">連線明細</string>
     <string name="connections_entry_desc">誰連了哪裡、命中哪條規則、走的哪個節點</string>
     <string name="dns_log_scope">GeoIP 探針取樣，非隧道 DNS。</string>
@@ -276,6 +283,7 @@
     <string name="settings_dns_log_ok">p50 %1$d ms · 低於 30 ms 預算 · %2$d 次</string>
     <string name="settings_dns_log_slow">p50 %1$d ms · 高於 30 ms 預算 · %2$d 次</string>
 <string name="settings_search_hint">搜尋設定</string>
+    <string name="settings_search_clear">清除搜尋</string>
     <string name="settings_search_empty_title">沒有匹配的設定</string>
     <string name="settings_search_empty_body">沒有提到「%1$s」的設定。清空搜尋可看到全部分組。</string>
     <string name="chain_diagnostic_line">鏈路：%1$s %2$s · %3$s %4$s</string>

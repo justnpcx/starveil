@@ -369,4 +369,20 @@ object StarveilSpacing {
     val sheetDismissDrag = 64.dp
     /** Upward swipe distance on Home that opens the info sheet. */
     val homeSwipeUpThreshold = touchTarget
+
+    // ---- S1 states: empty icon, inline error, cached top progress. ----
+    /** The thin top progress line: always occupies this height, never jumps. */
+    val topProgressHeight = 2.dp
+    /** The empty-state thin neutral icon. */
+    val stateIconSize = 24.dp
+    /** The inline error bar's warning glyph. */
+    val inlineErrorIconSize = 18.dp
+    /** Log columns, shared by rows and their skeleton. */
+    val logTimeColumn = 64.dp
+    val logLevelColumn = 14.dp
+    /** A skeleton card's placeholder height, for list cards. */
+    val skeletonCardHeight = 72.dp
+    /** Skeleton line heights, shared by every static placeholder. */
+    val skeletonLineHeight = 10.dp
+    val skeletonTitleHeight = 14.dp
 }

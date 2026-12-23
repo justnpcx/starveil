@@ -71,6 +71,9 @@ import com.justnpcx.starveil.core.model.secretValues
 import com.justnpcx.starveil.core.model.ruleset.Srs
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
@@ -474,6 +477,16 @@ class RuleTestViewModel @Inject constructor(
         }
     }
 
+    /**
+     * S1: the diagnostics "re-check" action. Ignored while a load is already
+     * running, so a double tap cannot start two reads.
+     */
+    fun recheck() {
+        if (_state.value == RuleTestUiState.Loading) return
+        _state.value = RuleTestUiState.Loading
+        viewModelScope.launch { load() }
+    }
+
     /** Read the ring into the card; the page calls this on a slow tick. */
     fun refreshDnsStats() {
         dnsStats.value = metrics.snapshot()
@@ -687,6 +700,7 @@ fun RuleTestScreen(
             // left half a card of empty paper under a one-line result.
             ResultArea(
                 state = state,
+                onRecheck = viewModel::recheck,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(StarveilSpacing.cardInset),
@@ -1271,26 +1285,45 @@ internal fun windowLabel(atMs: Long): String =
 
 /** The verdict, or the sentence that says where it will appear. */
 @Composable
-private fun ResultArea(state: RuleTestUiState, modifier: Modifier = Modifier) {
+private fun ResultArea(
+    state: RuleTestUiState,
+    onRecheck: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     when (state) {
-        RuleTestUiState.Loading -> Placeholder(
-            text = stringResource(R.string.rule_test_loading),
-            modifier = modifier,
-        )
+        RuleTestUiState.Loading -> RuleTestLoadingSkeleton(modifier)
 
-        is RuleTestUiState.Failed -> Placeholder(
-            text = stringResource(R.string.rule_test_failed, state.message),
-            modifier = modifier,
-            error = true,
-        )
+        is RuleTestUiState.Failed -> Column(modifier = modifier) {
+            Text(
+                text = stringResource(R.string.rule_test_error),
+                style = StarveilType.rowSub,
+                color = StarveilColors.err,
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            StarveilButton(
+                text = stringResource(R.string.rule_test_recheck),
+                onClick = onRecheck,
+                confirm = true,
+            )
+        }
 
         is RuleTestUiState.Ready -> when {
             // No sets on this device: every answer would be "final", which
             // reads like "no rule matched" when the truth is "there are no
-            // rules to match". Say which it is.
-            state.tags.isEmpty() -> Placeholder(
-                text = stringResource(R.string.rule_test_no_sets),
+            // rules to match". Say which it is, with the one way forward.
+            state.tags.isEmpty() -> EmptyState(
+                title = stringResource(R.string.rule_test_no_sets_title),
+                body = stringResource(R.string.rule_test_no_sets),
+                icon = StarveilIcons.Wrench,
                 modifier = modifier,
+                centered = true,
+                action = {
+                    StarveilButton(
+                        text = stringResource(R.string.rule_test_recheck),
+                        onClick = onRecheck,
+                        confirm = true,
+                    )
+                },
             )
 
             state.result == null -> Placeholder(
@@ -1306,14 +1339,55 @@ private fun ResultArea(state: RuleTestUiState, modifier: Modifier = Modifier) {
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                 ResultLine(stringResource(R.string.rule_test_rule), state.result.rule)
-                StarveilDivider(startInset = 0.dp)
+                StarveilDivider(startInset = StarveilSpacing.none)
                 ResultLine(stringResource(R.string.rule_test_reason), reasonText(state.result.reason))
-                StarveilDivider(startInset = 0.dp)
+                StarveilDivider(startInset = StarveilSpacing.none)
                 ResultLine(
                     stringResource(R.string.rule_test_sets_label),
                     state.tags.joinToString(", "),
                 )
             }
+        }
+    }
+}
+
+/**
+ * The loading state: static blocks with the result's geometry (S1: no
+ * shimmer, same shape, zero jump when the verdict arrives).
+ */
+@Composable
+private fun RuleTestLoadingSkeleton(modifier: Modifier = Modifier) {
+    val alpha = rememberSkeletonAlpha()
+    Column(modifier = modifier) {
+        StarveilSkeletonBlock(
+            alpha = alpha,
+            modifier = Modifier
+                .fillMaxWidth(0.34f)
+                .height(StarveilSpacing.xl),
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        repeat(3) { index ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = StarveilSpacing.sm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier
+                        .width(StarveilSpacing.detailLabel)
+                        .height(StarveilSpacing.skeletonLineHeight),
+                )
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier
+                        .width(StarveilSpacing.detailLabel * (1.4f - index * 0.2f))
+                        .height(StarveilSpacing.skeletonLineHeight),
+                )
+            }
+            if (index < 2) StarveilDivider(startInset = StarveilSpacing.none)
         }
     }
 }
@@ -1355,7 +1429,17 @@ private fun ResultLine(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(text = label, style = StarveilType.rowSub, color = StarveilColors.ink2)
-        Text(text = value, style = StarveilType.rowSub, color = StarveilColors.ink)
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+        // The conclusion may wrap (S1 excludes it from single-line); giving
+        // the value the remaining width keeps the label and value from
+        // overlapping at fontScale 1.3.
+        Text(
+            text = value,
+            style = StarveilType.rowSub,
+            color = StarveilColors.ink,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

@@ -11,6 +11,12 @@
     -->
     <string name="core_health_collecting">Building the health curve…</string>
     <string name="core_search_clear">Clear search</string>
+    <string name="core_retry">Retry</string>
+    <string name="core_retrying">Retrying…</string>
+    <string name="core_search_no_match_body">Clear the search to see every node.</string>
+    <string name="core_no_nodes">No nodes yet</string>
+    <string name="core_no_nodes_body">Add one on the Nodes page.</string>
+    <string name="core_view_full_name">View full name</string>
     <string name="core_chain_title">Chain proxy</string>
     <string name="core_chain_exit">Exit node: %1$s</string>
     <string name="core_chain_direct">Direct: this node connects on its own</string>

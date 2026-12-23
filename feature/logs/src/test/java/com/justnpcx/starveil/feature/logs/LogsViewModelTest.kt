@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -79,6 +80,67 @@ class LogsViewModelTest {
         job.cancel()
     }
 
+    @Test
+    fun `initial state is loading and never a fake empty`() = runBlocking {
+        val viewModel = LogsViewModel(FakeLogStream(LINES))
+        assertTrue(viewModel.uiState.value.loading)
+        assertFalse(viewModel.uiState.value.isEmpty)
+        assertFalse(viewModel.uiState.value.hasNoMatches)
+    }
+
+    @Test
+    fun `a failing stream reports error and does not read as empty`() = runBlocking {
+        val failing = object : LogStream {
+            override val lines: Flow<List<AppLogLine>> = kotlinx.coroutines.flow.flow {
+                throw IllegalStateException("boom")
+            }
+        }
+        val viewModel = LogsViewModel(failing)
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+
+        assertFalse(viewModel.uiState.value.loading)
+        assertTrue(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isEmpty)
+        assertFalse(viewModel.uiState.value.hasNoMatches)
+        job.cancel()
+    }
+
+    @Test
+    fun `refresh re-reads the stream and keeps the cached lines`() = runBlocking {
+        val stream = CountingLogStream(LINES)
+        val viewModel = LogsViewModel(stream)
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+        assertEquals(1, stream.collects)
+        assertEquals(3, viewModel.uiState.value.totalLines)
+
+        viewModel.refresh()
+        yield()
+        assertEquals(2, stream.collects)
+        assertEquals(3, viewModel.uiState.value.totalLines)
+        assertFalse(viewModel.uiState.value.error)
+        job.cancel()
+    }
+
+    @Test
+    fun `clear filters resets both level and query`() = runBlocking {
+        val viewModel = viewModel()
+        val job = launch { viewModel.uiState.collect {} }
+        viewModel.toggleLevel(AppLogLevel.INFO)
+        viewModel.setQuery("timeout")
+        yield()
+        assertTrue(viewModel.uiState.value.hasNoMatches)
+
+        viewModel.clearFilters()
+        yield()
+        assertEquals(null, viewModel.uiState.value.levelFilter)
+        assertEquals("", viewModel.uiState.value.query)
+        assertEquals(3, viewModel.uiState.value.lines.size)
+        assertFalse(viewModel.uiState.value.hasNoMatches)
+        job.cancel()
+    }
+
     private fun viewModel() = LogsViewModel(FakeLogStream(LINES))
 
     private fun messages(viewModel: LogsViewModel) =
@@ -96,4 +158,11 @@ class LogsViewModelTest {
 private class FakeLogStream(initial: List<AppLogLine>) : LogStream {
     private val state = MutableStateFlow(initial)
     override val lines: Flow<List<AppLogLine>> = state
+}
+
+private class CountingLogStream(initial: List<AppLogLine>) : LogStream {
+    private val state = MutableStateFlow(initial)
+    var collects = 0
+        private set
+    override val lines: Flow<List<AppLogLine>> = state.onStart { collects++ }
 }

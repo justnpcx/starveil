@@ -79,7 +79,12 @@ import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RulePack
 import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+import com.justnpcx.starveil.core.ui.components.SegmentedSubline
+import com.justnpcx.starveil.core.ui.components.SublineSegment
+import com.justnpcx.starveil.core.ui.components.StarveilInlineError
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
@@ -252,6 +257,25 @@ fun RulesScreen(
                             EmptyState(
                                 title = stringResource(R.string.rules_empty_title),
                                 body = stringResource(R.string.rules_empty_body),
+                                icon = StarveilIcons.Shield,
+                                centered = true,
+                                action = {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                                    ) {
+                                        StarveilButton(
+                                            text = stringResource(R.string.add_row_new_rule),
+                                            confirm = true,
+                                            onClick = { onOpenRuleEditor(0L) },
+                                        )
+                                        StarveilButton(
+                                            text = stringResource(R.string.add_row_market),
+                                            secondary = true,
+                                            onClick = { showMarket = true },
+                                        )
+                                    }
+                                },
                             )
                         }
                     } else {
@@ -367,6 +391,7 @@ fun RulesScreen(
             subscribed = state.subscribedPacks,
             failure = state.rulePackFailure,
             onToggle = viewModel::setPackSubscribed,
+            onRetry = viewModel::retryPackFailure,
             onDismiss = { showMarket = false },
         )
     }
@@ -388,6 +413,7 @@ private fun RuleMarketDialog(
     subscribed: Set<String>,
     failure: RulePackFailure?,
     onToggle: (String, Boolean) -> Unit,
+    onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -425,13 +451,12 @@ private fun RuleMarketDialog(
                 ),
             )
             if (failure != null) {
-                Text(
-                    text = stringResource(
+                StarveilInlineError(
+                    message = stringResource(
                         R.string.rules_market_failed,
                         packTitle(LocalContext.current, failure.id),
                     ),
-                    style = StarveilType.rowSub,
-                    color = StarveilColors.err,
+                    onRetry = onRetry,
                     modifier = Modifier.padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
@@ -528,8 +553,13 @@ private fun RuleRow(
     highlighted: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var showFullName by remember { mutableStateOf(false) }
+    val fullTitle = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value
+    val subline = actionLabel(rule.action) + " " +
+        stringResource(R.string.rules_hits_suffix, hits)
+    Box(modifier = modifier) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.rowHeight)
             .background(if (highlighted) StarveilColors.selBg else Color.Transparent)
@@ -553,21 +583,29 @@ private fun RuleRow(
             modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value,
+            MiddleEllipsisText(
+                text = fullTitle,
                 style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
-            Text(
-                text = actionLabel(rule.action) + " " +
-                    stringResource(R.string.rules_hits_suffix, hits),
-                style = StarveilType.rowSub,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            SegmentedSubline(
+                segments = listOf(
+                    SublineSegment(
+                        text = actionLabel(rule.action),
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.ink2,
+                        primary = true,
+                    ),
+                    SublineSegment(
+                        text = stringResource(R.string.rules_hits_suffix, hits),
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.ink2,
+                    ),
+                ),
+                separator = " ",
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         // The menu anchors to the ⋮ box only, opening under it right-aligned.
@@ -587,6 +625,19 @@ private fun RuleRow(
                     onClick = {
                         menuOpen = false
                         onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                com.justnpcx.starveil.core.ui.R.string.core_view_full_name,
+                            ),
+                        )
+                    },
+                    onClick = {
+                        menuOpen = false
+                        showFullName = true
                     },
                 )
                 DropdownMenuItem(
@@ -620,6 +671,45 @@ private fun RuleRow(
             }
         }
         StarveilSwitch(checked = rule.enabled, onCheckedChange = onToggle)
+    }
+    if (showFullName) {
+        AlertDialog(
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.dialog,
+            onDismissRequest = { showFullName = false },
+            title = {
+                Text(
+                    stringResource(
+                        com.justnpcx.starveil.core.ui.R.string.core_view_full_name,
+                    ),
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = fullTitle,
+                        style = StarveilType.rowTitle,
+                        color = StarveilColors.ink,
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Text(
+                        text = subline,
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.ink2,
+                    )
+                }
+            },
+            confirmButton = {
+                StarveilTextButton(onClick = { showFullName = false }) {
+                    Text(
+                        stringResource(
+                            com.justnpcx.starveil.core.ui.R.string.core_message_dismiss,
+                        ),
+                    )
+                }
+            },
+        )
+    }
     }
 }
 

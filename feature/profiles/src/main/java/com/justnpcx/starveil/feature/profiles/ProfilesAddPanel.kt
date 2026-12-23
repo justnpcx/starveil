@@ -421,7 +421,7 @@ internal fun NodesEmptyState(onAdd: () -> Unit, onImport: () -> Unit) {
                 .fillMaxWidth()
                 .padding(horizontal = StarveilSpacing.pageMargin),
             centered = true,
-            leading = { StarveilStar(size = 56.dp) },
+            icon = StarveilIcons.Nodes,
             action = {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,

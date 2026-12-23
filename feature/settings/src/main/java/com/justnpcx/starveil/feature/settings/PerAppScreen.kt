@@ -14,12 +14,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.model.AppRoute
@@ -40,8 +41,11 @@ import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
@@ -90,18 +94,20 @@ fun PerAppScreen(
             )
 
             when {
-                state.loading -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
+                // Static skeleton with the same 56dp row geometry as AppRow.
+                state.loading -> PerAppLoadingState()
 
-                state.visible.isEmpty() -> Text(
-                    text = stringResource(R.string.per_app_empty),
-                    style = StarveilType.rowSub,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier.padding(StarveilSpacing.pageMargin),
+                state.visible.isEmpty() -> EmptyState(
+                    title = stringResource(R.string.per_app_empty),
+                    body = stringResource(R.string.per_app_empty_body),
+                    icon = StarveilIcons.Search,
+                    centered = true,
+                    modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+                    action = {
+                        StarveilTextButton(onClick = { viewModel.setQuery("") }) {
+                            Text(stringResource(R.string.per_app_clear_search))
+                        }
+                    },
                 )
 
                 else -> {
@@ -168,6 +174,60 @@ fun PerAppScreen(
             onSelect = { viewModel.setRoute(editing, it) },
             onDismiss = viewModel::dismiss,
         )
+    }
+}
+
+@Composable
+private fun PerAppLoadingState() {
+    val alpha = rememberSkeletonAlpha()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        repeat(3) { group ->
+            StarveilSkeletonBlock(
+                alpha = alpha,
+                modifier = Modifier
+                    .padding(
+                        start = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.groupGap,
+                        bottom = StarveilSpacing.groupTitleToCard,
+                    )
+                    .width(StarveilSpacing.detailLabel)
+                    .height(StarveilSpacing.skeletonLineHeight),
+            )
+            StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
+                repeat(if (group == 0) 2 else 4) { index ->
+                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+                            .padding(horizontal = StarveilSpacing.cardInset),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            StarveilSkeletonBlock(
+                                alpha = alpha,
+                                modifier = Modifier
+                                    .fillMaxWidth(if (index % 2 == 0) 0.42f else 0.30f)
+                                    .height(StarveilSpacing.skeletonTitleHeight),
+                            )
+                            Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+                            StarveilSkeletonBlock(
+                                alpha = alpha,
+                                modifier = Modifier
+                                    .fillMaxWidth(0.62f)
+                                    .height(StarveilSpacing.skeletonLineHeight),
+                            )
+                        }
+                        StarveilSkeletonBlock(
+                            alpha = alpha,
+                            modifier = Modifier
+                                .width(StarveilSpacing.pillWidth)
+                                .height(StarveilSpacing.skeletonLineHeight),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

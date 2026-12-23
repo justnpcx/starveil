@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -39,6 +42,8 @@ fun EmptyState(
     example: String? = null,
     /** Draw the block on a card of its own. */
     card: Boolean = false,
+    /** A thin neutral icon above the title (S1: same geometry, never taller). */
+    icon: ImageVector? = null,
     /** A mark above the title: a star, an icon. */
     leading: (@Composable () -> Unit)? = null,
     /** The way out: a button, or two. */
@@ -61,6 +66,14 @@ fun EmptyState(
         ) {
             if (leading != null) {
                 leading()
+            }
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = StarveilColors.ink2,
+                    modifier = Modifier.size(StarveilSpacing.stateIconSize),
+                )
             }
             Text(
                 text = title,

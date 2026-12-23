@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -86,7 +87,9 @@ fun StarveilNodeRow(
     StarveilCard(
         modifier = modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.nodeCardHeight),
+            // 72dp is the floor, not a cap: at fontScale 1.3 the row may grow
+            // taller while both lines stay single-line (S1/A1).
+            .heightIn(min = StarveilSpacing.nodeCardHeight),
         onClick = onClick,
         block = true,
         tone = if (selected || highlighted) CardTone.HIGHLIGHT else CardTone.BASE,
@@ -96,7 +99,7 @@ fun StarveilNodeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.nodeCardHeight)
+                .heightIn(min = StarveilSpacing.nodeCardHeight)
                 .padding(horizontal = StarveilSpacing.cardInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {

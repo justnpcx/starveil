@@ -46,6 +46,7 @@
     <string name="rules_flow_close">关闭</string>
     <string name="rules_flow_no_match_title">没有匹配的连接</string>
     <string name="rules_flow_no_match_body">试试更短的关键词。</string>
+    <string name="rules_flow_clear_search">清除搜索</string>
     <string name="rules_save">保存</string>
     <string name="rules_discard_title">放弃修改？</string>
     <string name="rules_discard_body">这条规则的修改尚未保存。</string>

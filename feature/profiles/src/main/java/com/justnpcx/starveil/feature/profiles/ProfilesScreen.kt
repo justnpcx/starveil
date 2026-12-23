@@ -36,6 +36,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.StarveilTopProgress
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilChip
@@ -529,6 +530,9 @@ fun ProfilesScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            // Always occupies its 2dp slot: showing or hiding the refresh
+            // line never moves the content below (S1).
+            StarveilTopProgress(visible = state.importing)
             if (!state.hasProfiles && state.loading) {
                 // The first read is not the same as an empty library. Showing
                 // "No nodes yet" while the database is still opening made a
@@ -609,11 +613,23 @@ fun ProfilesScreen(
                                 EmptyState(
                                     title = stringResource(R.string.profiles_no_search_title),
                                     body = stringResource(R.string.profiles_no_search_body, state.query),
+                                    icon = StarveilIcons.Search,
+                                    action = {
+                                        StarveilTextButton(onClick = viewModel::clearQuery) {
+                                            Text(stringResource(R.string.profiles_clear_search))
+                                        }
+                                    },
                                 )
                             } else {
                                 EmptyState(
                                     title = stringResource(R.string.profiles_no_matches_title),
                                     body = stringResource(R.string.profiles_no_matches_body),
+                                    icon = StarveilIcons.Filter,
+                                    action = {
+                                        StarveilTextButton(onClick = viewModel::clearFilter) {
+                                            Text(stringResource(R.string.profiles_clear_filter))
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -671,16 +687,10 @@ fun ProfilesScreen(
                                     },
                                     onRetest = { testNode(entry.profile.id) },
                                 )
-                                is NodeGridEntry.Empty -> Text(
-                                    text = stringResource(R.string.profiles_group_empty_body),
-                                    style = StarveilType.rowSub,
-                                    color = StarveilColors.ink2,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(
-                                            horizontal = StarveilSpacing.xs,
-                                            vertical = StarveilSpacing.md,
-                                        ),
+                                is NodeGridEntry.Empty -> EmptyState(
+                                    title = stringResource(R.string.profiles_no_matches_title),
+                                    body = stringResource(R.string.profiles_group_empty_body),
+                                    icon = StarveilIcons.Nodes,
                                 )
                                 NodeGridEntry.TimedOut -> Text(
                                     text = stringResource(

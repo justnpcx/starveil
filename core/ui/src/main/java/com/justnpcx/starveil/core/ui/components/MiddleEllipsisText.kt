@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,7 +74,11 @@ fun MiddleEllipsisText(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Clip,
-            modifier = Modifier.lineHeightBox(style),
+            // TalkBack reads the whole value even when the pixels are cut
+            // (S1: full name readable by screen reader).
+            modifier = Modifier
+                .lineHeightBox(style)
+                .semantics { contentDescription = text },
         )
     }
 }

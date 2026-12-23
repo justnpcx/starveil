@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.feature.logs
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,10 +38,16 @@ import com.justnpcx.starveil.core.model.AppLogLevel
 import com.justnpcx.starveil.core.model.AppLogLine
 import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilChipRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.StarveilInlineError
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.StarveilTopProgress
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
@@ -83,6 +90,8 @@ fun LogsScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        // Always occupies its slot; a refresh over cached lines runs here.
+        StarveilTopProgress(visible = state.refreshing)
         // The copy action belongs in the shell's bar, next to the title it
         // exports: a row of its own only pushed the list down.
         val topBar = LocalTopBarActions.current
@@ -148,10 +157,51 @@ fun LogsScreen(
             }
         }
 
+        if (state.error && state.totalLines > 0) {
+            StarveilInlineError(
+                message = stringResource(R.string.logs_error),
+                onRetry = viewModel::refresh,
+                retrying = state.refreshing,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    bottom = StarveilSpacing.sm,
+                ),
+            )
+        }
+
         when {
+            state.loading && state.totalLines == 0 -> LogsLoadingState()
+
+            // Failed with no cache: the sentence and its retry are the page,
+            // never a fake "no logs" empty state.
+            state.error && state.totalLines == 0 -> Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.sm,
+                    ),
+            ) {
+                StarveilInlineError(
+                    message = stringResource(R.string.logs_error),
+                    onRetry = viewModel::refresh,
+                    retrying = state.refreshing,
+                )
+            }
+
             state.isEmpty -> EmptyState(
                 title = stringResource(R.string.logs_empty_title),
                 body = stringResource(R.string.logs_empty_body),
+                icon = StarveilIcons.Terminal,
+                action = {
+                    StarveilButton(
+                        text = stringResource(R.string.logs_refresh),
+                        onClick = viewModel::refresh,
+                        secondary = true,
+                    )
+                },
             )
 
             // Lines exist but the filter hides them — say so, rather than
@@ -159,6 +209,12 @@ fun LogsScreen(
             state.hasNoMatches -> EmptyState(
                 title = stringResource(R.string.logs_no_matches_title),
                 body = stringResource(R.string.logs_no_matches_body),
+                icon = StarveilIcons.Search,
+                action = {
+                    StarveilTextButton(onClick = viewModel::clearFilters) {
+                        Text(stringResource(R.string.logs_clear_filter))
+                    }
+                },
             )
 
             else -> {
@@ -196,6 +252,53 @@ fun LogsScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The first read's placeholder: the same three columns as a log line, static
+ * (S1: one static skeleton everywhere, no shimmer).
+ */
+@Composable
+private fun LogsLoadingState() {
+    val alpha = rememberSkeletonAlpha()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = StarveilSpacing.pageMargin,
+                end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.sm,
+            ),
+    ) {
+        repeat(8) { index ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = StarveilSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier
+                        .width(StarveilSpacing.logTimeColumn)
+                        .height(StarveilSpacing.skeletonLineHeight),
+                )
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier
+                        .width(StarveilSpacing.logLevelColumn)
+                        .height(StarveilSpacing.skeletonLineHeight),
+                )
+                StarveilSkeletonBlock(
+                    alpha = alpha,
+                    modifier = Modifier
+                        .weight(if (index % 3 == 0) 0.62f else 1f)
+                        .height(StarveilSpacing.skeletonLineHeight),
+                )
             }
         }
     }

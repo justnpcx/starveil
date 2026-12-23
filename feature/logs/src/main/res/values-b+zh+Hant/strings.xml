@@ -7,6 +7,9 @@
 
     <string name="logs_search_hint">搜尋日誌</string>
     <string name="logs_search_clear">清除搜尋</string>
+    <string name="logs_refresh">重新整理</string>
+    <string name="logs_clear_filter">清除篩選</string>
+    <string name="logs_error">無法讀取日誌。</string>
     <string name="logs_no_matches_title">沒有匹配的日誌</string>
     <string name="logs_no_matches_body">目前搜尋或級別篩選沒有匹配項。</string>
 

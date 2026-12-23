@@ -56,6 +56,8 @@
     <string name="per_app_search">搜索应用</string>
     <string name="per_app_node_search">搜索节点</string>
     <string name="per_app_empty">没有匹配的应用。</string>
+    <string name="per_app_empty_body">清除搜索可看到全部应用。</string>
+    <string name="per_app_clear_search">清除搜索</string>
     <string name="per_app_target_default">隧道默认</string>
     <string name="per_app_target_direct">直连</string>
     <string name="per_app_target_missing">已删除的节点</string>
@@ -199,6 +201,8 @@
     <string name="rule_test_hint">端口和路径会被忽略</string>
     <string name="rule_test_loading">正在加载规则集…</string>
     <string name="rule_test_failed">加载失败：%1$s</string>
+    <string name="rule_test_recheck">重新检查</string>
+    <string name="rule_test_error">无法加载规则集。</string>
     <string name="rule_test_sets">已加载：%1$s</string>
     <string name="rule_test_empty">输入域名或地址</string>
     <string name="rule_test_rule">首条命中</string>
@@ -244,6 +248,9 @@
     <string name="connections_empty_body">连接后打开一个网站，内核的第一条处理记录就会出现在这里。</string>
     <string name="connections_no_matches_title">没有符合条件的连接</string>
     <string name="connections_no_matches_body">放宽或清除筛选再看看。</string>
+    <string name="connections_refresh">刷新</string>
+    <string name="connections_clear_filter">清除筛选</string>
+    <string name="connections_error">无法读取连接记录。</string>
     <string name="connections_entry_title">连接明细</string>
     <string name="connections_entry_desc">谁连了哪里、命中哪条规则、走的哪个节点</string>
     <string name="dns_log_scope">GeoIP 探针采样，非隧道 DNS。</string>
@@ -276,6 +283,7 @@
     <string name="settings_dns_log_ok">p50 %1$d ms · 低于 30 ms 预算 · %2$d 次</string>
     <string name="settings_dns_log_slow">p50 %1$d ms · 高于 30 ms 预算 · %2$d 次</string>
 <string name="settings_search_hint">搜索设置</string>
+    <string name="settings_search_clear">清除搜索</string>
     <string name="settings_search_empty_title">没有匹配的设置</string>
     <string name="settings_search_empty_body">没有提到「%1$s」的设置。清空搜索可看到全部分组。</string>
     <string name="chain_diagnostic_line">链路：%1$s %2$s · %3$s %4$s</string>
