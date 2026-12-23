@@ -1,35 +1,73 @@
+"""Render icon A' rasters and SVGs (solid mist-purple, white ring + star).
+
+Geometry (see make_vectors.py):
+- 108 canvas: ring outer 64 / stroke 10 / inner 44, star 38, cutout 16.3
+- 100 canvas: ring outer 59.3 / stroke 9.3 / inner 40.7, star 35.2, cutout 15.1
+- base #8674B8 solid, no gradient
+
+Paths are resolved relative to the repository so the script runs from anywhere.
+"""
+
 import os
+import re
+from pathlib import Path
+
 import numpy as np
 from PIL import Image, ImageDraw
 
 SS = 4  # supersample factor
 
-STOPS = [(0.0, (0x42,0x85,0xF4)), (0.55, (0x7C,0x6C,0xF0)), (1.0, (0xE8,0x5D,0x9E))]
+ROOT = Path(__file__).resolve().parent.parent
+ICONS = ROOT / "icon-final"
+BASE = (0x86, 0x74, 0xB8)
+BASE_HEX = "#8674B8"
+WHITE = (255, 255, 255)
 
-def lerp_stops(t):
-    for i in range(len(STOPS)-1):
-        t0, c0 = STOPS[i]; t1, c1 = STOPS[i+1]
-        if t <= t1 or i == len(STOPS)-2:
-            k = 0.0 if t1 == t0 else (t - t0) / (t1 - t0)
-            k = min(max(k, 0.0), 1.0)
-            return tuple(int(round(c0[j] + (c1[j]-c0[j])*k)) for j in range(3))
-    return STOPS[-1][1]
+MASTER_PATH = "M50 5 C59.5 35.5 64.5 40.5 95 50 C64.5 59.5 59.5 64.5 50 95 C40.5 64.5 35.5 59.5 5 50 C35.5 40.5 40.5 35.5 50 5 Z"
 
-def gradient(size):
-    w = h = size
-    xs = np.linspace(0, 1, w)
-    ys = np.linspace(0, 1, h)
-    t = (xs[None, :] + ys[:, None]) / 2.0
-    out = np.zeros((h, w, 3), dtype=np.uint8)
-    # Piecewise interpolation across the three stops.
-    for i in range(len(STOPS)-1):
-        t0, c0 = STOPS[i]; t1, c1 = STOPS[i+1]
-        mask = (t >= t0) & (t <= t1) if i < len(STOPS)-2 else (t >= t0)
-        k = np.clip((t - t0) / (t1 - t0), 0, 1)
-        for j in range(3):
-            seg = c0[j] + (c1[j] - c0[j]) * k
-            out[..., j] = np.where(mask, seg, out[..., j])
-    return Image.fromarray(out, "RGB")
+# 108 canvas (adaptive)
+C108, RING_OUTER_108, RING_INNER_108 = 54.0, 32.0, 22.0
+STAR_108, CUTOUT_108 = 38.0, 16.3
+
+# 100 canvas (legacy / composite / in-app mark)
+C100, RING_OUTER_100, RING_INNER_100 = 50.0, 59.3 / 2, 59.3 / 2 - 9.3
+STAR_100, CUTOUT_100 = 35.2, 15.1
+
+
+def transform(tx, ty, s):
+    nums = [float(n) for n in re.findall(r'-?\d+(?:\.\d+)?', MASTER_PATH)]
+    out = []
+    for k, n in enumerate(nums):
+        v = tx + s * n if k % 2 == 0 else ty + s * n
+        out.append(f"{round(v, 3):g}")
+    m = out[0:2]
+    cs = [out[2 + i * 6: 2 + (i + 1) * 6] for i in range(4)]
+    parts = [f"M{m[0]},{m[1]}"]
+    for c in cs:
+        parts.append("C" + ",".join(f"{c[j]},{c[j + 1]}" for j in range(0, 6, 2)))
+    return " ".join(parts) + " Z"
+
+
+def star_path(cx, cy, diameter):
+    s = diameter / 90.0
+    t = cx - 50.0 * s
+    return transform(t, t, s)
+
+
+def circle_path(cx, cy, r):
+    k = 0.5522847498 * r
+    return (
+        f"M{cx:g},{cy - r:g} "
+        f"C{cx + k:g},{cy - r:g} {cx + r:g},{cy - k:g} {cx + r:g},{cy:g} "
+        f"C{cx + r:g},{cy + k:g} {cx + k:g},{cy + r:g} {cx:g},{cy + r:g} "
+        f"C{cx - k:g},{cy + r:g} {cx - r:g},{cy + k:g} {cx - r:g},{cy:g} "
+        f"C{cx - r:g},{cy - k:g} {cx - k:g},{cy - r:g} {cx:g},{cy - r:g} Z"
+    )
+
+
+def ring_path(cx, cy, outer_r, inner_r):
+    return f"{circle_path(cx, cy, outer_r)} {circle_path(cx, cy, inner_r)}"
+
 
 def bez(p0, c1, c2, p3, n=80):
     pts = []
@@ -41,77 +79,156 @@ def bez(p0, c1, c2, p3, n=80):
         pts.append((x, y))
     return pts
 
-def star_points(tx, ty, s, scale):
-    """The master star path, transformed by (translate, scale) then canvas scale."""
+
+def star_points(cx, cy, diameter, scale):
+    s = diameter / 90.0
+    tx = cx - 50.0 * s
+    ty = cy - 50.0 * s
     segs = [
-        ((50,5),(59.5,35.5),(64.5,40.5),(95,50)),
-        ((95,50),(64.5,59.5),(59.5,64.5),(50,95)),
-        ((50,95),(40.5,64.5),(35.5,59.5),(5,50)),
-        ((5,50),(35.5,40.5),(40.5,35.5),(50,5)),
+        ((50, 5), (59.5, 35.5), (64.5, 40.5), (95, 50)),
+        ((95, 50), (64.5, 59.5), (59.5, 64.5), (50, 95)),
+        ((50, 95), (40.5, 64.5), (35.5, 59.5), (5, 50)),
+        ((5, 50), (35.5, 40.5), (40.5, 35.5), (50, 5)),
     ]
     pts = []
-    for p0,c1,c2,p3 in segs:
-        pts += bez(p0,c1,c2,p3)
-    return [((tx + s*x) * scale, (ty + s*y) * scale) for x, y in pts]
+    for p0, c1, c2, p3 in segs:
+        pts += bez(p0, c1, c2, p3)
+    return [((tx + s * x) * scale, (ty + s * y) * scale) for x, y in pts]
 
-def mask_from(outer, inner, size):
-    m = Image.new("L", (size, size), 0)
+
+def mask_from(cx, cy, ring_outer, ring_inner, star_d, cutout_d, unit, big):
+    scale = big / unit
+    m = Image.new("L", (big, big), 0)
     d = ImageDraw.Draw(m)
-    d.polygon(outer, fill=255)
-    if inner:
-        d.polygon(inner, fill=0)
+    # Ring annulus.
+    d.ellipse(
+        ((cx - ring_outer) * scale, (cy - ring_outer) * scale,
+         (cx + ring_outer) * scale, (cy + ring_outer) * scale),
+        fill=255,
+    )
+    d.ellipse(
+        ((cx - ring_inner) * scale, (cy - ring_inner) * scale,
+         (cx + ring_inner) * scale, (cy + ring_inner) * scale),
+        fill=0,
+    )
+    # Star minus its concentric cutout.
+    d.polygon(star_points(cx, cy, star_d, scale), fill=255)
+    d.polygon(star_points(cx, cy, cutout_d, scale), fill=0)
     return m
 
-def render_composite(size, tx, ty, s, itx, ity, is_, unit, circle=False):
+
+def render_composite(size, circle=False):
     big = size * SS
-    scale = big / unit
-    bg = gradient(big)
-    m = mask_from(star_points(tx, ty, s, scale), star_points(itx, ity, is_, scale), big)
-    white = Image.new("RGB", (big, big), (255,255,255))
-    img = Image.composite(white, bg, m)
+    m = mask_from(C100, C100, RING_OUTER_100, RING_INNER_100,
+                  STAR_100, CUTOUT_100, 100, big)
+    base = Image.new("RGB", (big, big), BASE)
+    white = Image.new("RGB", (big, big), WHITE)
+    img = Image.composite(white, base, m)
     if circle:
         cm = Image.new("L", (big, big), 0)
-        ImageDraw.Draw(cm).ellipse((0,0,big-1,big-1), fill=255)
-        img = Image.composite(img, Image.new("RGB", (big,big), (255,255,255)), cm)
+        ImageDraw.Draw(cm).ellipse((0, 0, big - 1, big - 1), fill=255)
+        out = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        out.paste(img, (0, 0), cm)
+        return out.resize((size, size), Image.LANCZOS)
     return img.resize((size, size), Image.LANCZOS)
 
-def render_layer(size, tx, ty, s, itx, ity, is_, unit):
+
+def render_layer(size):
     big = size * SS
-    scale = big / unit
-    m = mask_from(star_points(tx, ty, s, scale), star_points(itx, ity, is_, scale), big)
-    img = Image.new("RGBA", (big, big), (255,255,255,0))
+    m = mask_from(C108, C108, RING_OUTER_108, RING_INNER_108,
+                  STAR_108, CUTOUT_108, 108, big)
+    img = Image.new("RGBA", (big, big), (255, 255, 255, 0))
+    white = Image.new("RGB", (big, big), WHITE)
+    img.paste(white, (0, 0), m)
     img.putalpha(m)
-    white = Image.new("RGB", (big, big), (255,255,255))
-    img.paste(white, (0,0), m)
     return img.resize((size, size), Image.LANCZOS)
 
-def render_background(size, unit):
-    big = size * SS
-    return gradient(big).resize((size, size), Image.LANCZOS)
 
-root = "/root/starveil"
-icons = os.path.join(root, "icon-final")
+def render_background(size):
+    return Image.new("RGB", (size, size), BASE)
 
-# --- icon-final raster set (composite: 100-unit canvas, star 70% at 15, cutout 30% at 35)
+
+# --- icon-final raster set (100-unit composite square)
 for n in (512, 192, 144, 96, 72, 48):
-    render_composite(n, 15, 15, 0.70, 35, 35, 0.30, 100).save(f"{icons}/icon-composite-{n}.png")
+    render_composite(n).save(ICONS / f"icon-composite-{n}.png")
+
+# README / store icon mirrors the 512 composite.
+docs_icon = ROOT / "docs/icon"
+docs_icon.mkdir(parents=True, exist_ok=True)
+render_composite(512).save(docs_icon / "starveil-icon-512.png")
 
 # --- adaptive layers (108-unit canvas)
-# Star 0.60 at 24 (54% of the canvas), cutout 0.2728 at 40.36 — the master
-# ratio (0.4545) is preserved, the whole mark just sits smaller inside the
-# adaptive canvas so a launcher that enlarges it does not clip the corners.
-render_background(432, 108).save(f"{icons}/ic_launcher_background-432.png")
-render_layer(432, 24, 24, 0.60, 40.36, 40.36, 0.2728, 108).save(f"{icons}/starveil-icon-foreground-432.png")
-render_layer(432, 24, 24, 0.60, 40.36, 40.36, 0.2728, 108).save(f"{icons}/starveil-icon-monochrome-432.png")
+render_background(432).save(ICONS / "ic_launcher_background-432.png")
+render_layer(432).save(ICONS / "starveil-icon-foreground-432.png")
+render_layer(432).save(ICONS / "starveil-icon-monochrome-432.png")
 
-# --- Android resources
-res = os.path.join(root, "app/src/main/res")
+# --- Android legacy mipmaps
+res = ROOT / "app/src/main/res"
 buckets = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
 for name, f in buckets.items():
-    d = os.path.join(res, f"mipmap-{name}")
-    os.makedirs(d, exist_ok=True)
+    d = res / f"mipmap-{name}"
+    d.mkdir(parents=True, exist_ok=True)
     legacy = int(48 * f)
-    render_composite(legacy, 15, 15, 0.70, 35, 35, 0.30, 100).save(f"{d}/ic_launcher.png")
-    render_composite(legacy, 15, 15, 0.70, 35, 35, 0.30, 100, circle=True).save(f"{d}/ic_launcher_round.png")
+    render_composite(legacy).save(d / "ic_launcher.png")
+    render_composite(legacy, circle=True).save(d / "ic_launcher_round.png")
 
+# --- icon-final SVGs (same geometry as the Android vectors)
+(ICONS / "starveil-icon-background.svg").write_text(
+    f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Adaptive background, icon A': solid mist-purple {BASE_HEX}, full bleed. -->
+  <rect width="108" height="108" fill="{BASE_HEX}"/>
+</svg>
+'''
+)
+
+fg_shapes = (
+    f'  <path d="{ring_path(C108, C108, RING_OUTER_108, RING_INNER_108)}" fill="#FFFFFF" fill-rule="evenodd"/>\n'
+    f'  <path d="{star_path(C108, C108, STAR_108)} {star_path(C108, C108, CUTOUT_108)}" fill="#FFFFFF" fill-rule="evenodd"/>\n'
+)
+(ICONS / "starveil-icon-foreground.svg").write_text(
+    f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Adaptive foreground, icon A': white ring (outer 64, stroke 10) + star 38 with cutout 16.3. -->
+{fg_shapes}</svg>
+'''
+)
+mono_shapes = (
+    f'  <path d="{ring_path(C108, C108, RING_OUTER_108, RING_INNER_108)}" fill="#000000" fill-rule="evenodd"/>\n'
+    f'  <path d="{star_path(C108, C108, STAR_108)} {star_path(C108, C108, CUTOUT_108)}" fill="#000000" fill-rule="evenodd"/>\n'
+)
+(ICONS / "starveil-icon-monochrome.svg").write_text(
+    f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Monochrome (themed icon) layer, icon A': single-colour silhouette, cutout transparent. -->
+{mono_shapes}</svg>
+'''
+)
+(ICONS / "starveil-icon-composite.svg").write_text(
+    f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Starveil icon A' composite (store / legacy / About): solid {BASE_HEX}, white ring + star with cutout. -->
+  <rect width="100" height="100" fill="{BASE_HEX}"/>
+  <path d="{ring_path(C100, C100, RING_OUTER_100, RING_INNER_100)}" fill="#FFFFFF" fill-rule="evenodd"/>
+  <path d="{star_path(C100, C100, STAR_100)} {star_path(C100, C100, CUTOUT_100)}" fill="#FFFFFF" fill-rule="evenodd"/>
+</svg>
+'''
+)
+
+# --- pixel sampling assertions (composite square + layer corners)
+comp = Image.open(ICONS / "icon-composite-512.png").convert("RGB")
+w, h = comp.size
+corners = [comp.getpixel(p) for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
+center = comp.getpixel((w // 2, h // 2))
+ring_pt = comp.getpixel((int(w * 0.75), h // 2))  # x = 50 + 25 units on the 100 canvas
+assert all(c == BASE for c in corners), f"composite corners not base: {corners}"
+assert center == BASE, f"composite cutout centre not base: {center}"
+assert ring_pt == WHITE, f"composite ring point not white: {ring_pt}"
+fg = Image.open(ICONS / "starveil-icon-foreground-432.png").convert("RGBA")
+mono = Image.open(ICONS / "starveil-icon-monochrome-432.png").convert("RGBA")
+bg = Image.open(ICONS / "ic_launcher_background-432.png").convert("RGB")
+assert fg.getpixel((0, 0))[3] == 0 and mono.getpixel((0, 0))[3] == 0
+assert bg.getpixel((0, 0)) == BASE
+rnd = Image.open(res / "mipmap-xxxhdpi/ic_launcher_round.png").convert("RGBA")
+assert rnd.getpixel((0, 0))[3] == 0
 print("rendered")
+print("composite corners:", corners, "center:", center, "ring:", ring_pt)
+print("round corner alpha:", rnd.getpixel((0, 0))[3],
+      "fg/mono corner alpha:", fg.getpixel((0, 0))[3], mono.getpixel((0, 0))[3],
+      "bg corner:", bg.getpixel((0, 0)))
