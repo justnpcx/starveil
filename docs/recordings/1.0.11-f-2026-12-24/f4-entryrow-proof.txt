@@ -1,0 +1,36 @@
+# F4 evidence (2026-12-24)
+
+## grep ValueRow( (whole repo, excluding build)
+(zero matches)
+
+## grep SettingsScreen ValueRow definition
+(zero matches)
+
+## StarveilEntryRow signature (onClick mandatory, no default, no nullable)
+42:fun StarveilEntryRow(
+43-    title: String,
+44-    onClick: () -> Unit,
+45-    modifier: Modifier = Modifier,
+46-    value: String? = null,
+47-    subtitle: String? = null,
+48-    trailing: (@Composable () -> Unit)? = null,
+49-    /** 60dp on main pages, 56dp on secondary pages (Z13 §3.2 / §4.2). */
+50-    height: Dp = StarveilSpacing.rowHeight,
+51-) {
+52-    Row(
+53-        modifier = modifier
+54-            .fillMaxWidth()
+
+## StarveilEntryRow call sites (all navigational; all pass onClick)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:970:        StarveilEntryRow(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:1214:        StarveilEntryRow(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:1220:        StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1053:            StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1068:            StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:501:                StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:614:            StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:633:                StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:639:                StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:778:                StarveilEntryRow(
+
+## compile proof: :app:assembleDebug / :feature:rules:testDebugUnitTest BUILD SUCCESSFUL (2026-12-24)

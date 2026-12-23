@@ -33,7 +33,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Icon
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -64,9 +69,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
@@ -278,12 +289,8 @@ fun RulesScreen(
                         horizontalInset = StarveilSpacing.none,
                     )
                     MoreCard(
-                        presetRules = state.presetRules,
-                        userRuleCount = state.enabledUserRules,
-                        perAppRoutes = state.perAppRoutes,
+                        breakdown = state.breakdown(),
                         subscribedPacks = state.subscribedPacks,
-                        failedPacks = if (state.rulePackFailure != null) 1 else 0,
-                        siteLocks = siteLockUi.rows.size,
                         onOpenMarket = { showMarket = true },
                         onOpenPerApp = onOpenPerApp,
                     )
@@ -845,41 +852,105 @@ private fun RuleRow(
  */
 @Composable
 private fun FallbackRow(position: Int, action: RuleAction) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = StarveilSpacing.rowHeight)
-            .padding(
-                start = StarveilSpacing.cardInset,
-                end = StarveilSpacing.md,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "#$position",
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-            modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
-        )
-        // Title on the left, the fallback action on the right, on one line.
-        Text(
-            text = stringResource(R.string.rules_fallback_title),
-            style = StarveilType.rowTitle,
-            color = StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = actionLabel(action),
-            style = StarveilType.rowSub,
-            color = StarveilColors.ink2,
-            maxLines = 1,
-        )
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val motionScale = effectiveMotionScale()
+    val expandLabel = stringResource(R.string.rules_effective_expand)
+    val collapseLabel = stringResource(R.string.rules_effective_collapse)
+    val description = stringResource(
+        if (action == RuleAction.DIRECT) {
+            R.string.rules_fallback_direct_desc
+        } else {
+            R.string.rules_fallback_proxy_desc
+        },
+    )
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = Motion.enter(Motion.medium, motionScale),
+        label = "fallback-chevron",
+    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = StarveilSpacing.rowHeight)
+                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .semantics {
+                    stateDescription = if (expanded) collapseLabel else expandLabel
+                    if (expanded) {
+                        collapse(label = collapseLabel) {
+                            expanded = false
+                            true
+                        }
+                    } else {
+                        expand(label = expandLabel) {
+                            expanded = true
+                            true
+                        }
+                    }
+                }
+                .padding(
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.cardInset,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "#$position",
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
+                modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
+            )
+            // Title on the left, the fallback action on the right, on one line.
+            Text(
+                text = stringResource(R.string.rules_fallback_title),
+                style = StarveilType.rowTitle,
+                color = StarveilColors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            // The final destination is always visible, collapsed or not.
+            Text(
+                text = actionLabel(action),
+                style = StarveilType.rowSub,
+                color = StarveilColors.ink2,
+                maxLines = 1,
+            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            Icon(
+                imageVector = StarveilIcons.Chevron,
+                contentDescription = null,
+                tint = StarveilColors.ink2,
+                modifier = Modifier
+                    .size(StarveilSpacing.lg + StarveilSpacing.xxs)
+                    .graphicsLayer { rotationZ = chevronRotation },
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(
+                animationSpec = Motion.enter(Motion.medium, motionScale),
+                expandFrom = Alignment.Top,
+            ) + fadeIn(animationSpec = Motion.enter(Motion.medium, motionScale)),
+            exit = shrinkVertically(
+                animationSpec = Motion.exit(Motion.medium, motionScale),
+                shrinkTowards = Alignment.Top,
+            ) + fadeOut(animationSpec = Motion.exit(Motion.medium, motionScale)),
+        ) {
+            Text(
+                text = description,
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.cardInset,
+                    bottom = StarveilSpacing.md,
+                ),
+            )
+        }
     }
 }
-
-
 
 /**
  * Recent decisions, as one summary row.
@@ -1120,28 +1191,25 @@ private fun RuleSetsCard(
  */
 @Composable
 private fun MoreCard(
-    presetRules: List<PresetRule>,
-    userRuleCount: Int,
-    /** Apps routed individually: each one is a rule in the config too. */
-    perAppRoutes: Int,
+    breakdown: EffectiveBreakdown,
     subscribedPacks: Set<String>,
-    /** Subscribed packs whose file failed verification: not in the config. */
-    failedPacks: Int,
-    /** Site locks add one reject rule each. */
-    siteLocks: Int,
     onOpenMarket: () -> Unit,
     onOpenPerApp: () -> Unit,
 ) {
-    // What the kernel will actually be told: a preset that could not download
-    // its files degrades at connect time.
-    val systemRules = presetRules.size +
-        (subscribedPacks.size - failedPacks).coerceAtLeast(0) +
-        siteLocks
-    // Per-app routes are the user's rules too: the config emits one per app.
-    val userRules = userRuleCount + perAppRoutes
-    // One card, three 56dp entry rows. Three cards each with a paragraph under
-    // it were three screens of height for three numbers, and the configured
-    // count was printed twice (value and footnote).
+    val context = LocalContext.current
+    val motionScale = effectiveMotionScale()
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val expandLabel = stringResource(R.string.rules_effective_expand)
+    val collapseLabel = stringResource(R.string.rules_effective_collapse)
+    val notCounted = stringResource(R.string.rules_effective_not_counted)
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = Motion.enter(Motion.medium, motionScale),
+        label = "effective-chevron",
+    )
+    // One card, three 56dp entry rows. The last row expands into the five
+    // categories behind the count: every item is listed, and the items that
+    // are not in force are shown grey rather than hidden.
     StarveilCard {
         StarveilEntryRow(
             title = stringResource(R.string.rules_market_title),
@@ -1151,15 +1219,184 @@ private fun MoreCard(
         StarveilDivider(startInset = StarveilSpacing.cardInset)
         StarveilEntryRow(
             title = stringResource(R.string.rules_per_app_title),
-            value = perAppRoutes.toString(),
+            value = breakdown.perAppApps.size.toString(),
             onClick = onOpenPerApp,
         )
         StarveilDivider(startInset = StarveilSpacing.cardInset)
-        StarveilEntryRow(
-            title = stringResource(R.string.rules_effective_count_title),
-            value = (systemRules + userRules).toString(),
-        )
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = StarveilSpacing.rowHeight)
+                    .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .semantics {
+                        stateDescription = if (expanded) collapseLabel else expandLabel
+                        if (expanded) {
+                            collapse(label = collapseLabel) {
+                                expanded = false
+                                true
+                            }
+                        } else {
+                            expand(label = expandLabel) {
+                                expanded = true
+                                true
+                            }
+                        }
+                    }
+                    .padding(
+                        start = StarveilSpacing.cardInset,
+                        end = StarveilSpacing.cardInset,
+                        top = StarveilSpacing.xs,
+                        bottom = StarveilSpacing.xs,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.rules_effective_count_title),
+                        style = StarveilType.rowTitle,
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+                    Text(
+                        text = stringResource(
+                            R.string.rules_effective_count_breakdown,
+                            breakdown.systemCount,
+                            breakdown.userCount,
+                        ),
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.ink2,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                Icon(
+                    imageVector = StarveilIcons.Chevron,
+                    contentDescription = null,
+                    tint = StarveilColors.ink2,
+                    modifier = Modifier
+                        .size(StarveilSpacing.lg + StarveilSpacing.xxs)
+                        .graphicsLayer { rotationZ = chevronRotation },
+                )
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(
+                    animationSpec = Motion.enter(Motion.medium, motionScale),
+                    expandFrom = Alignment.Top,
+                ) + fadeIn(animationSpec = Motion.enter(Motion.medium, motionScale)),
+                exit = shrinkVertically(
+                    animationSpec = Motion.exit(Motion.medium, motionScale),
+                    shrinkTowards = Alignment.Top,
+                ) + fadeOut(animationSpec = Motion.exit(Motion.medium, motionScale)),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = StarveilSpacing.cardInset,
+                            end = StarveilSpacing.cardInset,
+                            bottom = StarveilSpacing.md,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xxs),
+                ) {
+                    // 1. Preset rules, one line each.
+                    BreakdownHeader(stringResource(R.string.rules_effective_group_preset))
+                    breakdown.presetRules.forEach { preset ->
+                        BreakdownLine(
+                            text = stringResource(
+                                when (preset) {
+                                    PresetRule.ADS -> R.string.rules_effective_ads
+                                    PresetRule.LAN_DIRECT -> R.string.rules_effective_lan
+                                    PresetRule.DOMESTIC_NAMES -> R.string.rules_effective_domestic_names
+                                    PresetRule.DOMESTIC_ADDRESSES -> R.string.rules_effective_domestic_addresses
+                                },
+                            ),
+                            counted = true,
+                            notCountedLabel = notCounted,
+                        )
+                    }
+                    // 2. Subscribed packs, one line each; a failed one is grey.
+                    BreakdownHeader(stringResource(R.string.rules_effective_group_pack))
+                    (breakdown.packsCounted.map { it to true } +
+                        breakdown.packsNotCounted.map { it to false }).forEach { (id, counted) ->
+                        val action = stringResource(
+                            if (RulePacks.byId(id)?.action == RulePackAction.REJECT) {
+                                R.string.rules_pack_action_reject
+                            } else {
+                                R.string.rules_pack_action_proxy
+                            },
+                        )
+                        BreakdownLine(
+                            text = stringResource(
+                                R.string.rules_effective_pack,
+                                packTitle(context, id),
+                                action,
+                            ),
+                            counted = counted,
+                            notCountedLabel = notCounted,
+                        )
+                    }
+                    // 3. Site locks, one line each.
+                    BreakdownHeader(stringResource(R.string.rules_effective_group_site_lock))
+                    breakdown.siteLocks.forEach { lock ->
+                        BreakdownLine(
+                            text = stringResource(
+                                R.string.rules_effective_pack,
+                                lock.domains.joinToString(", "),
+                                lock.nodeName,
+                            ),
+                            counted = true,
+                            notCountedLabel = notCounted,
+                        )
+                    }
+                    // 4. Self rules, one line each; a disabled one is grey.
+                    BreakdownHeader(stringResource(R.string.rules_effective_group_self))
+                    breakdown.rules.forEach { rule ->
+                        BreakdownLine(
+                            text = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value +
+                                " → " + actionLabel(rule.action),
+                            counted = rule.enabled,
+                            notCountedLabel = notCounted,
+                        )
+                    }
+                    // 5. Per-app routes, one line each.
+                    BreakdownHeader(stringResource(R.string.rules_effective_group_per_app))
+                    breakdown.perAppApps.forEach { app ->
+                        BreakdownLine(
+                            text = app,
+                            counted = true,
+                            notCountedLabel = notCounted,
+                        )
+                    }
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun BreakdownHeader(text: String) {
+    Text(
+        text = text,
+        style = StarveilType.rowSub,
+        color = StarveilColors.ink,
+        modifier = Modifier.padding(top = StarveilSpacing.xs),
+    )
+}
+
+@Composable
+private fun BreakdownLine(text: String, counted: Boolean, notCountedLabel: String) {
+    Text(
+        text = if (counted) text else text + " · " + notCountedLabel,
+        style = StarveilType.tech,
+        color = if (counted) StarveilColors.ink2 else StarveilColors.disabled,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /**
@@ -1406,54 +1643,82 @@ private fun SiteLockItem(
         it.name == lock.nodeName && it.server == lock.nodeServer && it.port == lock.nodePort
     } ?: profiles.firstOrNull { it.server == lock.nodeServer && it.port == lock.nodePort }
     val countryCode = CountryFlags.code(profile?.country)
+    val editLabel = stringResource(R.string.site_lock_edit)
+    val targetText = if (lock.domainSuffixes.isNotEmpty()) {
+        lock.domainSuffixes.joinToString(", ")
+    } else {
+        lock.addressRanges.joinToString(", ")
+    }
+    val nodeText = if (row.available) {
+        lock.nodeName
+    } else {
+        stringResource(R.string.site_lock_invalid, lock.nodeName)
+    }
+    val editDescription = stringResource(R.string.site_lock_edit_desc, targetText, nodeText)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                start = StarveilSpacing.cardInset,
-                end = StarveilSpacing.xs,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
-            ),
+            .padding(end = StarveilSpacing.xs),
         verticalAlignment = Alignment.Top,
     ) {
-        LockBadge()
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
-        Column(modifier = Modifier.weight(1f)) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-            ) {
-                val targets = if (lock.domainSuffixes.isNotEmpty()) {
-                    lock.domainSuffixes
-                } else {
-                    lock.addressRanges.take(1)
+        // F3: the body is the edit target, a sibling of the ⋮ button so the
+        // two hit zones never overlap. One merged edit action reads the
+        // domains and the node; the chips and pill inside are not separate
+        // focus stops.
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                .clickable(role = Role.Button, onClick = onEdit)
+                .clearAndSetSemantics {
+                    role = Role.Button
+                    contentDescription = editDescription
+                    onClick(label = editLabel) {
+                        onEdit()
+                        true
+                    }
                 }
-                targets.forEach { target -> DomainChip(target) }
-                if (lock.addressRanges.isNotEmpty() && lock.domainSuffixes.isNotEmpty()) {
-                    DomainChip(
-                        stringResource(R.string.site_lock_ranges, lock.addressRanges.size),
+                .padding(
+                    start = StarveilSpacing.cardInset,
+                    top = StarveilSpacing.sm,
+                    bottom = StarveilSpacing.sm,
+                ),
+            verticalAlignment = Alignment.Top,
+        ) {
+            LockBadge()
+            Spacer(modifier = Modifier.width(StarveilSpacing.md))
+            Column(modifier = Modifier.weight(1f)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+                ) {
+                    val targets = if (lock.domainSuffixes.isNotEmpty()) {
+                        lock.domainSuffixes
+                    } else {
+                        lock.addressRanges.take(1)
+                    }
+                    targets.forEach { target -> DomainChip(target) }
+                    if (lock.addressRanges.isNotEmpty() && lock.domainSuffixes.isNotEmpty()) {
+                        DomainChip(
+                            stringResource(R.string.site_lock_ranges, lock.addressRanges.size),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.site_lock_node),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    NodePill(
+                        flag = countryCode,
+                        text = nodeText,
+                        available = row.available,
                     )
                 }
-            }
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.site_lock_node),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                )
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                NodePill(
-                    flag = countryCode,
-                    text = if (row.available) {
-                        lock.nodeName
-                    } else {
-                        stringResource(R.string.site_lock_invalid, lock.nodeName)
-                    },
-                    available = row.available,
-                )
             }
         }
         Box(
@@ -1490,6 +1755,7 @@ private fun SiteLockItem(
         }
     }
 }
+
 @Composable
 private fun DomainChip(text: String) {
     Surface(shape = CircleShape, color = StarveilColors.segBg) {
