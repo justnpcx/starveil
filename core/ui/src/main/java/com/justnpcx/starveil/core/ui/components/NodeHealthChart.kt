@@ -5,14 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -173,39 +167,13 @@ private fun DrawScope.drawLatencyFill(values: List<Long?>, color: Color, alpha: 
  */
 @Composable
 private fun CollectingState(modifier: Modifier, height: Dp?) {
-    // A skeleton in the card's own material: the glass face with a highlight
-    // that sweeps across it, so the slot reads as "not yet" rather than as a
-    // hole punched in the card.
+    // S1: the collecting slot is a static skeleton in the card's own
+    // material — no sweeping highlight, so the reduced-motion path is the
+    // same still block.
     val base = StarveilColors.card
-    val highlight = StarveilColors.ink.copy(alpha = 0.05f)
-    val animations = com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
-    // The shimmer is decoration: with motion off the slot keeps its material
-    // and simply does not sweep.
-    val shift: Float = if (animations) {
-        val transition = rememberInfiniteTransition(label = "health-shimmer")
-        val animated by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing)),
-            label = "health-shimmer-shift",
-        )
-        animated
-    } else {
-        0f
-    }
     Box(
         modifier = (if (height != null) modifier.height(height) else modifier)
-            .drawBehind {
-                val band = size.width
-                val start = shift * (size.width + band) - band
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(base, highlight, base),
-                        start = Offset(start, 0f),
-                        end = Offset(start + band, 0f),
-                    ),
-                )
-            },
+            .drawBehind { drawRect(color = base) },
         contentAlignment = Alignment.Center,
     ) {
         Text(

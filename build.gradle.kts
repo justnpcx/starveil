@@ -328,3 +328,139 @@ tasks.register("uiTokenCheck") {
         println("uiTokenCheck: ${seen.size} files with existing dp debt, all within baseline; no literal colours")
     }
 }
+
+/**
+ * M1: one motion ruler.
+ *
+ * Every animation outside Motion.kt must reference the Motion object: no bare
+ * `tween(`, `spring(`, `durationMillis`, easing literals, animation-use
+ * `delay(`, and no `animate*AsState` / `AnimatedVisibility` / `Crossfade` /
+ * `animateItem` call without an explicit animationSpec. M3 component internals
+ * are not in this source tree.
+ */
+tasks.register("motionTokenCheck") {
+    group = "verification"
+    description = "Fails when an animation outside Motion.kt bypasses the Motion ruler."
+
+    val rootPath = rootDir.absolutePath
+    val motionFile = "core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Motion.kt"
+    val roots = listOf("app/src/main", "feature", "core/ui/src/main")
+    val sourceFiles = roots.flatMap { root ->
+        fileTree(root) {
+            include("**/src/main/**/*.kt")
+            exclude("**/build/**")
+        }.files
+    }.map { it.absolutePath }.sorted()
+    inputs.files(sourceFiles)
+
+    doLast {
+        val root = java.io.File(rootPath)
+        val banned = linkedMapOf(
+            "durationMillis" to Regex("""\bdurationMillis\b"""),
+            "tween(" to Regex("""\btween\s*\("""),
+            "spring(" to Regex("""\bspring\s*\("""),
+            "easing literal" to Regex(
+                """\b(?:CubicBezierEasing|LinearEasing|FastOutSlowInEasing|LinearOutSlowInEasing|EaseInOut|EaseIn|EaseOut|Ease)\b""",
+            ),
+        )
+        val problems = mutableListOf<String>()
+
+        fun lineOf(source: String, index: Int): Int =
+            source.substring(0, index).count { it == '\n' } + 1
+
+        fun matchingParen(source: String, open: Int): Int {
+            var depth = 0
+            var i = open
+            while (i < source.length) {
+                when (source[i]) {
+                    '(' -> depth++
+                    ')' -> {
+                        depth--
+                        if (depth == 0) return i
+                    }
+                }
+                i++
+            }
+            return source.length - 1
+        }
+
+        fun checkCall(
+            source: String,
+            path: String,
+            regex: Regex,
+            label: String,
+            accepts: (String) -> Boolean,
+        ) {
+            regex.findAll(source).forEach { match ->
+                val open = source.indexOf('(', match.range.first)
+                if (open < 0) return@forEach
+                val close = matchingParen(source, open)
+                val body = source.substring(open, close + 1)
+                if (!accepts(body)) {
+                    problems += "$path:${lineOf(source, match.range.first)}: $label without explicit animationSpec"
+                }
+            }
+        }
+
+        sourceFiles.forEach { absolute ->
+            val file = java.io.File(absolute)
+            val path = file.relativeTo(root).invariantSeparatorsPath
+            if (path == motionFile) return@forEach
+            val source = file.readText()
+
+            banned.forEach { (name, regex) ->
+                regex.findAll(source).forEach { match ->
+                    problems += "$path:${lineOf(source, match.range.first)}: $name (use Motion)"
+                }
+            }
+            checkCall(
+                source,
+                path,
+                Regex("""\banimate\w*AsState\s*\("""),
+                "animate*AsState",
+            ) { it.contains("animationSpec") }
+            checkCall(
+                source,
+                path,
+                Regex("""\bAnimatedVisibility\s*\("""),
+                "AnimatedVisibility",
+            ) { body ->
+                body.contains("animationSpec") ||
+                    body.contains("EnterTransition.None") ||
+                    body.contains("ExitTransition.None")
+            }
+            checkCall(
+                source,
+                path,
+                Regex("""\bCrossfade\s*\("""),
+                "Crossfade",
+            ) { it.contains("animationSpec") }
+            checkCall(
+                source,
+                path,
+                Regex("""\banimateItem\s*\("""),
+                "animateItem",
+            ) { it.contains("placementSpec") }
+            if (source.contains("androidx.compose.animation") || source.contains("Motion.")) {
+                checkCall(
+                    source,
+                    path,
+                    Regex("""\bdelay\s*\("""),
+                    "delay",
+                ) { body ->
+                    body.contains("Motion.") ||
+                        body.contains("HIGHLIGHT_MS") ||
+                        body.contains("MESSAGE_VISIBLE_MS") ||
+                        body.contains("STATUS_WORD_MIN_DWELL_MS")
+                }
+            }
+        }
+
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                "Motion token check failed:\n" + problems.joinToString("\n") { "  - $it" },
+            )
+        }
+        println("motionTokenCheck: ${sourceFiles.size} files, all animations use Motion")
+    }
+}

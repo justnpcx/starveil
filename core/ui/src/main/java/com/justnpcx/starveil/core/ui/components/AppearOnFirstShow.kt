@@ -2,7 +2,9 @@ package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,27 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
-import com.justnpcx.starveil.core.ui.theme.StarveilMotion
+import com.justnpcx.starveil.core.ui.theme.Motion
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import kotlinx.coroutines.delay
 
 /** §5.2: how far an appearing row travels. */
-private val APPEAR_TRAVEL = 20.dp
-
-/** §5.2: the gap between one row's entrance and the next. */
-private const val APPEAR_STAGGER_MS = 30L
-
-/**
- * How many steps of stagger are honoured.
- *
- * The spec asks for 30ms per item, which assumes the whole list appears at
- * once. It does not: a LazyColumn composes rows as they are needed, so with an
- * uncapped delay, scrolling down to node 50 would sit on a blank row for
- * 1.5 seconds before its entrance even started. Capping keeps the top-down
- * settle the spec is after without punishing deep rows.
- */
-private const val APPEAR_MAX_STAGGER_STEPS = 6
+private val APPEAR_TRAVEL = StarveilSpacing.sm
 
 /**
  * Remembers which rows have already made their entrance.
@@ -49,8 +38,8 @@ fun rememberAppearance(): MutableSet<Any> = remember { mutableSetOf() }
  * after another rather than all at once.
  *
  * [key] identifies the row; [seen] is the hoisted set from [rememberAppearance].
- * [index] is its position, which sets the stagger — see
- * [APPEAR_MAX_STAGGER_STEPS] for why it is capped.
+ * [index] is its position; the stagger is [Motion.staggerDelay] (capped at
+ * 100ms so deep rows never wait).
  */
 @Composable
 fun AppearOnFirstShow(
@@ -66,10 +55,13 @@ fun AppearOnFirstShow(
     var shown by remember(key) { mutableStateOf(!isNew) }
 
     val animations = LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
     LaunchedEffect(key, animations) {
         if (isNew) {
             if (animations) {
-                delay(index.coerceAtMost(APPEAR_MAX_STAGGER_STEPS) * APPEAR_STAGGER_MS)
+                // M1: stagger = min(index × 25, 100) ms, scaled by the system
+                // motion scale; reduced motion lands on the same frame.
+                delay(Motion.duration(Motion.staggerDelay(index), motionScale).toLong())
             }
             shown = true
         }
@@ -80,13 +72,18 @@ fun AppearOnFirstShow(
     AnimatedVisibility(
         visible = shown,
         enter = if (animations) {
-            fadeIn(animationSpec = StarveilMotion.stateTransition()) +
+            fadeIn(animationSpec = Motion.enter(Motion.short, motionScale)) +
                 slideInVertically(
-                    animationSpec = StarveilMotion.stateTransition(),
+                    animationSpec = Motion.enter(Motion.short, motionScale),
                     initialOffsetY = { travelPx },
                 )
         } else {
             EnterTransition.None
+        },
+        exit = if (animations) {
+            fadeOut(animationSpec = Motion.exit(Motion.short, motionScale))
+        } else {
+            ExitTransition.None
         },
         modifier = modifier,
     ) {

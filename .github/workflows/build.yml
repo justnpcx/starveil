@@ -51,6 +51,10 @@ jobs:
       # scan with a baseline — rather than a second Gradle plugin.
       - name: Design tokens
         run: ./gradlew uiTokenCheck --no-daemon
+      # M1: one motion ruler. Every animation outside Motion.kt must use the
+      # Motion object; no bare tween/spring/duration/easing/delay literals.
+      - name: Motion tokens
+        run: ./gradlew motionTokenCheck --no-daemon
       # No signing, no secrets, no keystore: CI only proves the skeleton compiles.
       # Use the wrapper so CI and local builds share the pinned Gradle 8.13.
       - name: Assemble debug

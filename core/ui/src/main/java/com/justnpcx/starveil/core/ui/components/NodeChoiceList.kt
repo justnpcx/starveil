@@ -13,6 +13,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,13 +25,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.Profile
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 
 /** Below this many rows the list is short enough to read without a filter. */
 private const val SEARCH_THRESHOLD = 8
@@ -75,6 +79,7 @@ fun NodeChoiceList(
     val itemHeightPx = with(LocalDensity.current) {
         StarveilSpacing.nodeCardHeight.roundToPx()
     }
+    val motionScale = effectiveMotionScale()
     val searching = query.isNotBlank()
     val matches = remember(profiles, query) {
         if (!searching) {
@@ -118,25 +123,28 @@ fun NodeChoiceList(
                 if (header != null) add("header")
                 if (!searching) {
                     if (auto != null) add("auto")
+                    val recentIds = recent.map { it.id }.toSet()
                     if (recent.isNotEmpty() && recentLabel != null) {
                         add("recent-cap")
-                        recent.forEach { add("r-${it.id}") }
+                        recent.forEach { add(it.id.toString()) }
                     }
                     val shown = mutableSetOf<Long>()
                     sections.forEach { section ->
-                        val members = section.profiles.filter { shown.add(it.id) }
+                        val members = section.profiles.filter {
+                            it.id !in recentIds && shown.add(it.id)
+                        }
                         if (members.isNotEmpty()) {
                             add("s-${section.title}")
-                            members.forEach { add("m-${it.id}") }
+                            members.forEach { add(it.id.toString()) }
                         }
                     }
-                    val recentIds = recent.map { it.id }.toSet()
-                    matches.filter { it.id !in recentIds && shown.add(it.id) }.forEach { add("u-${it.id}") }
+                    matches.filter { it.id !in recentIds && shown.add(it.id) }
+                        .forEach { add(it.id.toString()) }
                 } else {
-                    matches.forEach { add("${it.id}") }
+                    matches.forEach { add(it.id.toString()) }
                 }
             }
-            val index = candidates.indexOfFirst { it == id.toString() || it.endsWith("-$id") }
+            val index = candidates.indexOfFirst { it == id.toString() }
             if (index < 0) return@LaunchedEffect
             listState.animateToNearestFullyVisible(index, itemHeightPx)
         }
@@ -159,8 +167,17 @@ fun NodeChoiceList(
                         )
                     }
                 } else {
-                    items(matches, key = { it.id }) { profile ->
-                        Box(Modifier.animateItem()) {
+                    itemsIndexed(matches, key = { _, it -> it.id }) { index, profile ->
+                        val fadeAlpha = rememberDisplacementAlpha(profile.id, index)
+                        Box(
+                            Modifier
+                                .graphicsLayer { alpha = fadeAlpha }
+                                .animateItem(
+                                    placementSpec = Motion.standard(Motion.medium, motionScale),
+                                    fadeInSpec = Motion.enter(Motion.short, motionScale),
+                                    fadeOutSpec = Motion.exit(Motion.short, motionScale),
+                                ),
+                        ) {
                             NodeChoiceRow(
                                 profile, isSelected(profile), onSelect, leading, trailing, favorite,
                                 onFavorite = onFavorite?.let { cb ->
@@ -180,8 +197,17 @@ fun NodeChoiceList(
             if (auto != null) item(key = "auto") { auto() }
             if (recent.isNotEmpty() && recentLabel != null) {
                 item(key = "recent-cap") { SectionLabel(recentLabel, recent.size) }
-                items(recent, key = { "r-" + it.id }) { profile ->
-                    Box(Modifier.animateItem()) {
+                itemsIndexed(recent, key = { _, it -> it.id }) { index, profile ->
+                    val fadeAlpha = rememberDisplacementAlpha(profile.id, index)
+                    Box(
+                        Modifier
+                            .graphicsLayer { alpha = fadeAlpha }
+                            .animateItem(
+                                placementSpec = Motion.standard(Motion.medium, motionScale),
+                                fadeInSpec = Motion.enter(Motion.short, motionScale),
+                                fadeOutSpec = Motion.exit(Motion.short, motionScale),
+                            ),
+                    ) {
                         NodeChoiceRow(
                             profile, isSelected(profile), onSelect, leading, trailing, favorite,
                             onFavorite = onFavorite?.let { cb ->
@@ -197,12 +223,22 @@ fun NodeChoiceList(
                 }
             }
             val shown = mutableSetOf<Long>()
+            val recentIds = recent.map { it.id }.toSet()
             sections.forEach { section ->
-                val members = section.profiles.filter { shown.add(it.id) }
+                val members = section.profiles.filter { it.id !in recentIds && shown.add(it.id) }
                 if (members.isNotEmpty()) {
                     item(key = "s-" + section.title) { SectionLabel(section.title, members.size) }
-                    items(members, key = { "m-" + it.id }) { profile ->
-                        Box(Modifier.animateItem()) {
+                    itemsIndexed(members, key = { _, it -> it.id }) { index, profile ->
+                        val fadeAlpha = rememberDisplacementAlpha(profile.id, index)
+                        Box(
+                            Modifier
+                                .graphicsLayer { alpha = fadeAlpha }
+                                .animateItem(
+                                    placementSpec = Motion.standard(Motion.medium, motionScale),
+                                    fadeInSpec = Motion.enter(Motion.short, motionScale),
+                                    fadeOutSpec = Motion.exit(Motion.short, motionScale),
+                                ),
+                        ) {
                             NodeChoiceRow(
                                 profile, isSelected(profile), onSelect, leading, trailing, favorite,
                                 onFavorite = onFavorite?.let { cb ->
@@ -220,11 +256,19 @@ fun NodeChoiceList(
             }
             // Recent nodes were already listed above; the remainder must not
             // repeat them under a second heading.
-            val recentIds = recent.map { it.id }.toSet()
             val rest = matches.filter { it.id !in recentIds && shown.add(it.id) }
             if (rest.isNotEmpty()) {
-                items(rest, key = { "u-" + it.id }) { profile ->
-                    Box(Modifier.animateItem()) {
+                itemsIndexed(rest, key = { _, it -> it.id }) { index, profile ->
+                    val fadeAlpha = rememberDisplacementAlpha(profile.id, index)
+                    Box(
+                        Modifier
+                            .graphicsLayer { alpha = fadeAlpha }
+                            .animateItem(
+                                placementSpec = Motion.standard(Motion.medium, motionScale),
+                                fadeInSpec = Motion.enter(Motion.short, motionScale),
+                                fadeOutSpec = Motion.exit(Motion.short, motionScale),
+                            ),
+                    ) {
                         NodeChoiceRow(
                             profile, isSelected(profile), onSelect, leading, trailing, favorite,
                             onFavorite = onFavorite?.let { cb ->

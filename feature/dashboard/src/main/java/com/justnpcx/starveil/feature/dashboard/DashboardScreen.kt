@@ -4,7 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.VpnService
+import android.os.SystemClock
 import android.provider.Settings
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -30,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,17 +75,23 @@ import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.RateParts
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.util.rememberNetworkAvailable
 import com.justnpcx.starveil.feature.dashboard.power.PowerAction
 import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
 import com.justnpcx.starveil.feature.dashboard.power.PowerState
 import com.justnpcx.starveil.feature.dashboard.power.resolvePowerFace
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** M2-5: the status word stays at least this long after connecting starts. */
+internal const val STATUS_WORD_MIN_DWELL_MS = 400L
 
 /**
  * Dashboard — Z12.1 minimal home: one ring, a node-name row, a handle and the
@@ -239,11 +248,52 @@ fun DashboardScreen(
     val nowMs = rememberOneSecondNow(state.sessionStartedAt ?: 0L, connected)
     val stateWord = stringResource(face.state.wordRes())
     val actionDesc = stringResource(face.primary.actionDescRes())
+    val motionScale = effectiveMotionScale()
+    // M2-5: the status word has a 400ms minimum dwell, but cancel and failure
+    // pre-empt it (the effect restarts and lands on the new word immediately);
+    // the arc and halo follow the real state without waiting.
+    var shownWord by remember { mutableStateOf(stateWord) }
+    var shownState by remember { mutableStateOf(face.state) }
+    var connectingSinceMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(face.state, stateWord, motionScale) {
+        val target = face.state
+        val targetConnecting = target == PowerState.STARTING || target == PowerState.VERIFYING
+        if (targetConnecting) {
+            if (shownState != PowerState.STARTING && shownState != PowerState.VERIFYING) {
+                connectingSinceMs = SystemClock.elapsedRealtime()
+            }
+            shownWord = stateWord
+            shownState = target
+        } else {
+            val wasConnecting =
+                shownState == PowerState.STARTING || shownState == PowerState.VERIFYING
+            if (wasConnecting && target == PowerState.ON && motionScale > 0f) {
+                val elapsed = SystemClock.elapsedRealtime() - connectingSinceMs
+                delay((STATUS_WORD_MIN_DWELL_MS - elapsed).coerceAtLeast(0L))
+            }
+            shownWord = stateWord
+            shownState = target
+        }
+    }
+    // M2-5: a failed attempt is announced once to TalkBack; the home page
+    // itself stays clean (no warning, no toast).
+    val view = LocalView.current
+    val connectFailedText = stringResource(R.string.dashboard_connect_failed)
+    var previousCoreState by remember { mutableStateOf(state.coreState) }
+    LaunchedEffect(state.coreState) {
+        val previous = previousCoreState
+        previousCoreState = state.coreState
+        if (previous == ConnectionState.CONNECTING &&
+            state.coreState == ConnectionState.DISCONNECTED
+        ) {
+            view.announceForAccessibility(connectFailedText)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         HomeContent(
             state = state,
-            stateWord = stateWord,
+            stateWord = shownWord,
             actionDesc = actionDesc,
             primaryAction = face.primary,
             onRingClick = { runAction(face.primary) },
@@ -431,11 +481,30 @@ private fun HomeNodeNameRow(
     onOpenInfo: () -> Unit,
 ) {
     val openInfoDesc = stringResource(R.string.dashboard_open_info)
+    val motionScale = effectiveMotionScale()
+    val nameAlpha = remember { Animatable(1f) }
+    val selectedName = state.selectedNodeName
+    LaunchedEffect(selectedName, motionScale) {
+        if (motionScale > 0f && selectedName != null) {
+            nameAlpha.snapTo(0f)
+            nameAlpha.animateTo(
+                targetValue = 1f,
+                animationSpec = Motion.enter<Float>(
+                    Motion.short,
+                    motionScale,
+                    delayMs = Motion.duration(Motion.nameDelay, motionScale),
+                ),
+            )
+        } else {
+            nameAlpha.snapTo(1f)
+        }
+    }
     Box(
         modifier = Modifier
             .widthIn(max = StarveilSpacing.homeNodeNameMaxWidth)
             .fillMaxWidth()
             .height(StarveilSpacing.homeNodeNameRowHeight)
+            .graphicsLayer { alpha = nameAlpha.value }
             .clickable(role = Role.Button, onClick = onOpenInfo)
             .semantics { contentDescription = openInfoDesc }
             .testTag("home-node-row"),

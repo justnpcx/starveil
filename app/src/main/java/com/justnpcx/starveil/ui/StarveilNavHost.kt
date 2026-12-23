@@ -7,12 +7,13 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -26,6 +27,8 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -37,7 +40,9 @@ import com.justnpcx.starveil.BuildConfig
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.kernel.vpn.starveilVpnConsent
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.theme.Motion
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.launch
 import com.justnpcx.starveil.feature.dashboard.DashboardScreen
@@ -228,17 +233,13 @@ fun StarveilNavHost(
         }
     }
 
-    // Z13 §1.1: tab-to-tab switches are an instant cut (both sides are
-    // top-level tabs); secondary pushes and pops keep a short 150ms fade.
-    // With motion off everything is a cut.
-    //
-    // The set holds both spellings of a tab: the leaf route the page lives
-    // on ("dashboard", "profiles", "rules") and the graph route the dock
-    // actually navigates to ("home", "nodes", "rules_tab"). The outgoing
-    // entry of a tab switch is the graph, so a leaf-only set left every tab
-    // switch on the 150ms fade — the old page stayed on screen for the whole
-    // fade and the two pages overlapped.
-    val animations = LocalAnimationsEnabled.current
+    // M2-3: secondary push slides in from the right (24dp → 0) and fades on
+    // medium+enter; the lower page fades out on short+exit without moving.
+    // Pop reverses it: popExit slides back on exit(medium), popEnter fades on
+    // short+enter. Tab switches and reduced motion are cuts.
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
+    val pushOffsetPx = with(LocalDensity.current) { StarveilSpacing.xl.toPx().toInt() }
     // One state for every tab page: the route the shell is on right now.
     // It lives above the NavHost so it is already up to date on the frame
     // the switch happens, and the incoming page reads the new route in the
@@ -249,7 +250,11 @@ fun StarveilNavHost(
         if (!animations || (initial.isTab() && target.isTab())) {
             EnterTransition.None
         } else {
-            fadeIn(tween(150))
+            fadeIn(animationSpec = Motion.enter(Motion.medium, motionScale)) +
+                slideInHorizontally(
+                    animationSpec = Motion.enter(Motion.medium, motionScale),
+                    initialOffsetX = { pushOffsetPx },
+                )
         }
     fun exitFor(initial: androidx.navigation.NavBackStackEntry?, target: androidx.navigation.NavBackStackEntry?): ExitTransition =
         if (!animations) {
@@ -259,7 +264,23 @@ fun StarveilNavHost(
             // the same frame the incoming one arrives, with no held exit.
             ExitTransition.None
         } else {
-            fadeOut(tween(150))
+            fadeOut(animationSpec = Motion.exit(Motion.short, motionScale))
+        }
+    fun popEnterFor(initial: androidx.navigation.NavBackStackEntry?, target: androidx.navigation.NavBackStackEntry?): EnterTransition =
+        if (!animations) {
+            EnterTransition.None
+        } else {
+            fadeIn(animationSpec = Motion.enter(Motion.short, motionScale))
+        }
+    fun popExitFor(initial: androidx.navigation.NavBackStackEntry?, target: androidx.navigation.NavBackStackEntry?): ExitTransition =
+        if (!animations) {
+            ExitTransition.None
+        } else {
+            fadeOut(animationSpec = Motion.exit(Motion.medium, motionScale)) +
+                slideOutHorizontally(
+                    animationSpec = Motion.exit(Motion.medium, motionScale),
+                    targetOffsetX = { pushOffsetPx },
+                )
         }
     NavHost(
         navController = navController,
@@ -267,8 +288,8 @@ fun StarveilNavHost(
         modifier = modifier,
         enterTransition = { enterFor(initialState, targetState) },
         exitTransition = { exitFor(initialState, targetState) },
-        popEnterTransition = { enterFor(initialState, targetState) },
-        popExitTransition = { exitFor(initialState, targetState) },
+        popEnterTransition = { popEnterFor(initialState, targetState) },
+        popExitTransition = { popExitFor(initialState, targetState) },
         // Z13 §1.1: the size change snaps. The default is a spring, and a
         // spring keeps the outgoing page composed for its whole run — with the
         // pages transparent over the shared background, the old page showed

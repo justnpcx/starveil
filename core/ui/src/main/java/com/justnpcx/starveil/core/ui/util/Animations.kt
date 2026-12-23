@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import com.justnpcx.starveil.core.ui.theme.Motion
 
 /**
  * Whether the app may animate, for every component that would.
@@ -20,7 +21,24 @@ import androidx.compose.ui.platform.LocalContext
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 
 /**
- * Whether the platform asks for motion.
+ * The system motion scale (A1), provided once by the theme.
+ *
+ * 0 = reduced motion (every token duration is zero), 0..1 = scaled down,
+ * 1..2 = scaled up and capped at 2. Components pass this to [Motion]'s helpers.
+ */
+val LocalMotionScale = staticCompositionLocalOf { 1f }
+
+/**
+ * The motion scale a component should use: the system scale, unless the
+ * composition explicitly turned animations off (tests and previews provide
+ * [LocalAnimationsEnabled] = false and expect the final frame).
+ */
+@Composable
+fun effectiveMotionScale(): Float =
+    if (LocalAnimationsEnabled.current) LocalMotionScale.current else 0f
+
+/**
+ * The platform's motion scale.
  *
  * Read from the system's animation scales, which is what the accessibility
  * "remove animations" switch and the developer option both write: either one
@@ -30,9 +48,9 @@ val LocalAnimationsEnabled = staticCompositionLocalOf { true }
  * keep animating after the user turned it off.
  */
 @Composable
-fun rememberAnimationsEnabled(): Boolean {
+fun rememberMotionScale(): Float {
     val resolver = LocalContext.current.contentResolver
-    return produceState(initialValue = animationsEnabled(resolver), resolver) {
+    return produceState(initialValue = motionScale(resolver), resolver) {
         val uris = listOf(
             Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
             Settings.Global.getUriFor(Settings.Global.TRANSITION_ANIMATION_SCALE),
@@ -40,7 +58,7 @@ fun rememberAnimationsEnabled(): Boolean {
         )
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
-                value = animationsEnabled(resolver)
+                value = motionScale(resolver)
             }
         }
         uris.forEach { resolver.registerContentObserver(it, false, observer) }
@@ -48,7 +66,11 @@ fun rememberAnimationsEnabled(): Boolean {
     }.value
 }
 
-private fun animationsEnabled(resolver: ContentResolver): Boolean {
+/** Whether the platform asks for motion (any of the three scales at zero = off). */
+@Composable
+fun rememberAnimationsEnabled(): Boolean = rememberMotionScale() > 0f
+
+private fun motionScale(resolver: ContentResolver): Float {
     val animator = Settings.Global.getFloat(
         resolver,
         Settings.Global.ANIMATOR_DURATION_SCALE,
@@ -67,5 +89,6 @@ private fun animationsEnabled(resolver: ContentResolver): Boolean {
     // Any of the three at zero means the user asked the system for no motion;
     // the window scale covers the app-switch and dialog animations, and a
     // phone set to "remove animations" zeroes all three.
-    return animator != 0f && transition != 0f && window != 0f
+    if (animator == 0f || transition == 0f || window == 0f) return 0f
+    return Motion.durationScale(animator)
 }

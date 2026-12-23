@@ -1,7 +1,12 @@
 package com.justnpcx.starveil.core.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,10 +23,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -37,10 +48,12 @@ import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.ui.R
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.HubTone
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 
 /**
  * One node row, shared by the Nodes page and the switch sheet.
@@ -149,6 +162,7 @@ fun StarveilNodeRow(
                         onClick = onFavorite,
                         size = StarveilSpacing.nodeRowStarWidth,
                         touchAlign = Alignment.Start,
+                        fillState = favorite,
                     )
                 }
                 if (trailing != null) {
@@ -214,21 +228,71 @@ private fun NodeRowAction(
      * 76..124 of the 124dp cluster), so the boundary is deterministic.
      */
     touchAlign: Alignment.Horizontal = Alignment.Start,
+    /** For the favourite star: its filled state drives the FLIP fill spring. */
+    fillState: Boolean? = null,
 ) {
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (animations && pressed && fillState != null) {
+            if (fillState) Motion.scaleUnstar else Motion.scaleStar
+        } else {
+            1f
+        },
+        animationSpec = Motion.enter(Motion.press, motionScale),
+        label = "row-action-press",
+    )
+    val fillScale = remember { Animatable(1f) }
+    var lastFill by remember { mutableStateOf(fillState) }
+    LaunchedEffect(fillState, motionScale) {
+        val previous = lastFill
+        lastFill = fillState
+        if (fillState == null || previous == null) return@LaunchedEffect
+        when {
+            fillState && !previous -> {
+                if (motionScale > 0f) {
+                    fillScale.snapTo(1.15f)
+                    fillScale.animateTo(1f, Motion.springOrSnap(Motion.springStar, motionScale))
+                } else {
+                    fillScale.snapTo(1f)
+                }
+            }
+            !fillState && previous -> {
+                if (motionScale > 0f) {
+                    fillScale.snapTo(Motion.scaleUnstar)
+                    fillScale.animateTo(1f, Motion.exit(Motion.short, motionScale))
+                } else {
+                    fillScale.snapTo(1f)
+                }
+            }
+        }
+    }
     val shift = (StarveilSpacing.touchTarget - size) / 2
     Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier
+                .size(16.dp)
+                .graphicsLayer {
+                    scaleX = pressScale * fillScale.value
+                    scaleY = pressScale * fillScale.value
+                },
         )
         Box(
             modifier = Modifier
                 .requiredSize(StarveilSpacing.touchTarget)
                 .offset(x = if (touchAlign == Alignment.Start) shift else -shift)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
                 .semantics { this.contentDescription = contentDescription },
         )
     }

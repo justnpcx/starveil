@@ -1,10 +1,5 @@
 package com.justnpcx.starveil.core.ui.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,33 +22,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
 
 /**
- * The shimmer's current alpha.
+ * The skeleton's alpha: one static value on every page.
  *
- * One pulse per screen, read once and handed to every placeholder: five blocks
- * each starting their own infinite transition is five clocks for one rhythm,
- * and they drift apart.
+ * S1: the loading state is a static skeleton, no shimmer. A still block also
+ * keeps the reduced-motion path identical to the normal one.
  */
 @Composable
-fun rememberSkeletonAlpha(): Float {
-    val animations = LocalAnimationsEnabled.current
-    if (!animations) return 0.6f
-    val transition = rememberInfiniteTransition(label = "skeleton")
-    val value by transition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "skeleton-alpha",
-    )
-    return value
-}
+fun rememberSkeletonAlpha(): Float = Motion.fadeDim
 
 /** A single placeholder block: a pill, a line, or a whole card's worth. */
 @Composable
@@ -92,22 +71,7 @@ fun StarveilSkeletonRow(
 ) {
     val line = StarveilColors.line
     val block = StarveilColors.segBg
-    val animations = LocalAnimationsEnabled.current
-    val alpha = if (animations) {
-        val transition = rememberInfiniteTransition(label = "skeleton")
-        val value by transition.animateFloat(
-            initialValue = 0.45f,
-            targetValue = 0.85f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "skeleton-alpha",
-        )
-        value
-    } else {
-        0.6f
-    }
+    val alpha = Motion.fadeDim
     Row(
         modifier = modifier
             .fillMaxWidth()

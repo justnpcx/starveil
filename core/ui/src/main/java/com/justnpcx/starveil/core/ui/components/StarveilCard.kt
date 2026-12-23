@@ -34,8 +34,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
-import com.justnpcx.starveil.core.ui.theme.StarveilMotion
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.theme.Motion
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
@@ -91,14 +91,15 @@ fun StarveilCard(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val touch = LocalConfiguration.current.touchscreen == Configuration.TOUCHSCREEN_FINGER
-    val animations = LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
     val scale by animateFloatAsState(
         targetValue = if (animations && onClick != null && pressed && touch) {
-            StarveilMotion.PRESSED_SCALE
+            Motion.scaleLongPressRow
         } else {
             1f
         },
-        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
+        animationSpec = Motion.standard(Motion.micro, motionScale),
         label = "card-press",
     )
     Column(

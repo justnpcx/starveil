@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.core.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,9 +33,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 
 /** The "in use" marker on a chip. */
 private val IN_USE_DOT = 6.dp
@@ -85,21 +89,37 @@ fun StarveilChip(
     val isSelected = selected
     val description = stateDescription
 
-    val fill: Color = when {
+    val motionScale = effectiveMotionScale()
+    val fillTarget: Color = when {
         !enabled -> StarveilColors.card
         selected -> StarveilColors.selBg
         else -> StarveilColors.card
     }
-    val edge: Color = when {
+    val edgeTarget: Color = when {
         !enabled -> StarveilColors.line
         selected -> StarveilColors.selBg
         else -> StarveilColors.chipB
     }
-    val content: Color = when {
+    val contentTarget: Color = when {
         !enabled -> StarveilColors.ink2
         selected -> StarveilColors.selInk
         else -> StarveilColors.ink2
     }
+    val fill by animateColorAsState(
+        targetValue = fillTarget,
+        animationSpec = Motion.standard(Motion.micro, motionScale),
+        label = "chip-fill",
+    )
+    val edge by animateColorAsState(
+        targetValue = edgeTarget,
+        animationSpec = Motion.standard(Motion.micro, motionScale),
+        label = "chip-edge",
+    )
+    val content by animateColorAsState(
+        targetValue = contentTarget,
+        animationSpec = Motion.standard(Motion.micro, motionScale),
+        label = "chip-content",
+    )
 
     // The touch target and the chip are two sizes on purpose: the capsule is
     // 36dp (the ruler every chip on every page follows), and the target is the
