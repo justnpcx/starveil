@@ -8,6 +8,80 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.11] — 2026-12-24
+
+### Added
+
+- **Design-ruler cleanup (A).** Solid keys now follow one clickability ruler:
+  confirm buttons use `accentStrong` with white text, destructive actions use
+  `err` solid, secondary actions use `segBg`; dialog actions are equal-split
+  solid keys with a single-exit close button; three-action groups (delete)
+  keep their own layout. Chips, GroupTabs, MatcherTiles and protocol cells use
+  the solid selected state with white ink; Segmented pills gained a card/raised
+  surface with a 1dp stroke and light shadow plus an RTL offset helper.
+  `accentStrong` is a palette token (the `selInk` tier in every mode, with the
+  custom-theme correction) and `ContrastTest` asserts white on `accentStrong`
+  ≥4.5, destructive ≥4.5 and disabled on `segBg` ≥3.0. Standalone text actions
+  use `StarveilPillAction` (36dp capsule, 48dp touch); row-inline and header
+  secondary actions remain text with a judgement table. The disabled token
+  deepened to `#7A7A80`.
+- **Tail-favoured middle ellipsis (B).** Long names keep the tail instead of
+  the head: `MiddleEllipsisText` balances the visible characters toward the
+  end, so same-prefix node names stay distinguishable. Width tests pin the
+  keep counts and home/info-sheet node-name ellipsis is declared unchanged.
+- **Short delete labels and labelled pure-black previews (C).** Row menus and
+  delete confirmations use the short label “Delete node” / “Delete”; the
+  pure-black appearance previews carry their mode label in every theme.
+- **App icon A' (D).** The launcher icon is now a solid mist-purple field with
+  a white ring and star; adaptive foreground, monochrome and all mipmap sizes
+  were regenerated from the same vectors.
+- **P1 accessibility and interaction pass (E).** Thirteen groups:
+  - Subscription nodes cannot be swiped or TalkBack-deleted (menu delete stays;
+    manual nodes keep the custom TalkBack action).
+  - First-show stagger is gated at list first composition (skeleton-first paths
+    and scrolling/filtering/refresh/back never replay it); zero-height
+    expansions fade/translate without a height jump.
+  - Swipe-delete keeps the row collapsed, plays a 300ms ghost collapse, counts
+    the undo Snackbar from the hard-delete entry, and clears ghosts on page
+    switch/recycle; a second delete replaces the first ghost.
+  - Kernel real failures are announced once; user cancellation suppresses
+    announcements for that cycle.
+  - Eleven bottom sheets recorded open/drag/close; long-text and loading/cold
+    start evidence captured.
+  - Switch/select semantics: `toggleable` with checked state, labelled rule
+    switches, `MatcherTile` selectable groups.
+  - D-pad focus is always visible (accent ring arc along the outer edge, radius
+    +4dp, stroke 2dp, busy ring focusable, disabled not); focus-ring ordering
+    before focusable modifiers fixed across every component and list row.
+  - RTL mirroring for segmented pills, node-row star/⋮ hit zones and NavHost
+    push offset.
+  - Large type: EntryRow/latency pill/segmented/switch rows grow from minimum
+    heights; twelve surfaces verified at 1.0/1.3/2.0 with no clipping or
+    overlap (latency pill number may ellipsize at 1.3/2.0, declared).
+  - 48dp touch targets: latency pill keeps retest click with star/⋮ priority
+    and a 28×48 middle effective target; Snackbar undo ≥48dp; home node-name
+    row visual height 44dp with a 48dp transparent overlay.
+  - Contrast: group-tab counts use pure white on `accentStrong`, disabled
+    titles use the disabled token, and `ContrastTest` covers the table.
+  - Landscape home: ring diameter shrinks to `min(220dp, height × 0.52)` with
+    the centre at 42% of the height; portrait geometry unchanged; footprints
+    parameterised.
+  - Reduced-motion spinner: a static 270° arc with the gap on top at animator
+    scale 0, loading semantics kept; the four spinner sites share
+    `StarveilSpinner`.
+- **Bare-row cleanup (F).** The “Rules configured” row now expands into the
+  five counted categories (preset rules, rule packs, site locks, enabled self
+  rules, per-app routes), listing failed packs and disabled rules in grey as
+  “Not counted”; counted items equal the “N system · M of yours” subline and
+  `RulesViewModel.effectiveRuleCount` uses the same formula. The “Everything
+  else” fallback row expands into a mode-aware sentence (proxy/direct) while
+  keeping its final destination always visible and staying undeletable.
+  Site-lock rows edit on the body tap as a single merged TalkBack action
+  (domains + node), with the ⋮ button an independent 48dp sibling. The dead
+  `ValueRow` was removed, `StarveilEntryRow.onClick` is now mandatory (no
+  readout rows can be built from it), and the auto-fastest card keeps its
+  whole-card click without an arrow.
+
 ## [1.0.10] — 2026-12-23
 
 ### Added
