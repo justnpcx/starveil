@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
@@ -23,15 +24,14 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
 /**
- * A button: a glass capsule with an ink label.
+ * A button: a capsule with an ink label.
  *
- * The accent never fills a button. It is spent on the ring and on one marker
- * per screen, and a filled button would spend the whole budget on the thing
- * that is easiest to draw.
- *
- * [secondary] is the same capsule with no fill, for the action beside a primary
- * one. [confirm] is a form's save: the selected fill (selBg) with selInk on it —
- * the language this design already uses for "the chosen one".
+ * [secondary] is the quiet key: a solid segBg fill with ink, for the cancel
+ * beside a primary one. [confirm] is a form's save: a solid accentStrong fill
+ * with white text (deep theme hue, never brightened). [destructive] is a
+ * dangerous confirm: the err fill with white text in the light table and card
+ * ink in the dark tables. Disabled keys keep their segBg container and drop the
+ * label to the disabled token (never ink3, never bare ink).
  *
  * The label is centred in both directions. Surface lays its content out from the
  * top-left, so a button stretched by a weight had its text pinned to the corner:
@@ -44,9 +44,11 @@ fun StarveilButton(
     modifier: Modifier = Modifier,
     secondary: Boolean = false,
     enabled: Boolean = true,
-    /** A form's confirm action: selBg fill, selInk label. */
+    /** A form's confirm action: accentStrong fill, white label. */
     confirm: Boolean = false,
-    /** A half-card button: 15dp corners rather than a capsule. */
+    /** A dangerous confirm: err fill, white (light) / card (dark) label. */
+    destructive: Boolean = false,
+    /** A half-card button: 14dp corners rather than a capsule. */
     wide: Boolean = false,
     /** Explicit shape override (e.g. the editor's 14dp quick-fill/save controls). */
     shape: Shape? = null,
@@ -58,20 +60,22 @@ fun StarveilButton(
         shape = shape ?: if (wide) StarveilShapes.menu else CircleShape,
         color = when {
             !enabled -> StarveilColors.segBg
-            confirm -> StarveilColors.selBg
-            secondary -> Color.Transparent
+            destructive -> StarveilColors.err
+            confirm -> StarveilColors.accentStrong
+            secondary -> StarveilColors.segBg
             else -> StarveilColors.card
         },
         contentColor = when {
-            !enabled -> StarveilColors.ink2
-            confirm -> StarveilColors.selInk
+            !enabled -> StarveilColors.disabled
+            destructive -> if (StarveilColors.isDark) StarveilColors.card else StarveilColors.onAccent
+            confirm -> StarveilColors.onAccent
             else -> StarveilColors.ink
         },
         border = BorderStroke(
             1.dp,
             when {
                 !enabled -> StarveilColors.line
-                confirm -> Color.Transparent
+                confirm || destructive || secondary -> Color.Transparent
                 else -> StarveilColors.line
             },
         ),
@@ -84,7 +88,10 @@ fun StarveilButton(
         ) {
             Text(
                 text = text,
-                style = if (confirm) StarveilType.button else StarveilType.rowSub,
+                style = if (confirm || destructive) StarveilType.button else StarveilType.rowSub,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -111,7 +118,7 @@ fun StarveilButton(
         modifier = modifier.heightIn(min = StarveilSpacing.buttonHeight),
         shape = CircleShape,
         color = if (enabled) StarveilColors.card else StarveilColors.segBg,
-        contentColor = if (enabled) StarveilColors.ink else StarveilColors.ink2,
+        contentColor = if (enabled) StarveilColors.ink else StarveilColors.disabled,
         border = BorderStroke(
             1.dp,
             if (enabled) StarveilColors.line else StarveilColors.line,

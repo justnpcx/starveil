@@ -50,7 +50,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 
 /**
  * Creating or editing one rule, as a page.
@@ -268,19 +268,16 @@ fun RuleEditorScreen(
             title = { Text(stringResource(R.string.rules_discard_title)) },
             text = { Text(stringResource(R.string.rules_discard_body)) },
             confirmButton = {
-                StarveilTextButton(
-                    onClick = {
+                StarveilDialogActions(
+                    confirmLabel = stringResource(R.string.rules_discard_action),
+                    onConfirm = {
                         confirmDiscard = false
                         onDone()
                     },
-                ) {
-                    Text(stringResource(R.string.rules_discard_action))
-                }
-            },
-            dismissButton = {
-                StarveilTextButton(onClick = { confirmDiscard = false }) {
-                    Text(stringResource(R.string.rules_discard_keep))
-                }
+                    dismissLabel = stringResource(R.string.rules_discard_keep),
+                    onDismiss = { confirmDiscard = false },
+                    destructive = true,
+                )
             },
         )
     }
@@ -333,10 +330,10 @@ private fun MatcherTile(
         modifier = modifier
             .height(48.dp)
             .clip(StarveilShapes.menu)
-            .background(if (selected) StarveilColors.selBg else StarveilColors.card)
+            .background(if (selected) StarveilColors.accentStrong else StarveilColors.card)
             .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) StarveilColors.accent else StarveilColors.line,
+                width = 1.dp,
+                color = if (selected) StarveilColors.accentStrong else StarveilColors.line,
                 shape = StarveilShapes.menu,
             )
             .clickable(role = Role.RadioButton, onClick = onClick),
@@ -347,7 +344,7 @@ private fun MatcherTile(
             style = StarveilType.rowSub.withWeight(
                 if (selected) FontWeight(600) else FontWeight(400),
             ),
-            color = if (selected) StarveilColors.selInk else StarveilColors.ink,
+            color = if (selected) StarveilColors.onAccent else StarveilColors.ink,
             textAlign = TextAlign.Center,
             maxLines = 1,
         )

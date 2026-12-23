@@ -45,6 +45,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilInlineError
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTopProgress
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -56,7 +57,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -102,19 +102,16 @@ fun LogsScreen(
         // frame's empty list and stayed disabled after lines arrived.
         SideEffect {
             topBar?.content = {
-                StarveilTextButton(
-                    enabled = state.lines.isNotEmpty(),
+                StarveilPillAction(
+                    text = stringResource(
+                        if (showCopied) R.string.logs_copied else R.string.logs_copy,
+                    ),
                     onClick = {
                         writeClipboard(context, exportText(state.lines), "Starveil logs")
                         copySignal++
                     },
-                ) {
-                    Text(
-                        stringResource(
-                            if (showCopied) R.string.logs_copied else R.string.logs_copy,
-                        ),
-                    )
-                }
+                    enabled = state.lines.isNotEmpty(),
+                )
             }
         }
 
@@ -211,9 +208,10 @@ fun LogsScreen(
                 body = stringResource(R.string.logs_no_matches_body),
                 icon = StarveilIcons.Search,
                 action = {
-                    StarveilTextButton(onClick = viewModel::clearFilters) {
-                        Text(stringResource(R.string.logs_clear_filter))
-                    }
+                    StarveilPillAction(
+                        text = stringResource(R.string.logs_clear_filter),
+                        onClick = viewModel::clearFilters,
+                    )
                 },
             )
 

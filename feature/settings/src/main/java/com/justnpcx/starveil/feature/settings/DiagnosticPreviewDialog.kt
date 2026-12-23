@@ -1,26 +1,21 @@
 package com.justnpcx.starveil.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.justnpcx.starveil.core.ui.components.StarveilButton
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -73,23 +68,14 @@ fun DiagnosticPreviewDialog(
                 ) {
                     Text(text = text, style = StarveilType.mono, color = StarveilColors.ink2)
                 }
-                // Buttons sit 16dp under the body.
+                // Buttons sit 16dp under the body: equal split via DialogActions.
                 Spacer(modifier = Modifier.height(StarveilSpacing.lg))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StarveilTextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.diagnostics_preview_cancel))
-                    }
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    StarveilButton(
-                        text = stringResource(R.string.diagnostics_preview_copy),
-                        onClick = onCopy,
-                        confirm = true,
-                    )
-                }
+                StarveilDialogActions(
+                    confirmLabel = stringResource(R.string.diagnostics_preview_copy),
+                    onConfirm = onCopy,
+                    dismissLabel = stringResource(R.string.diagnostics_preview_cancel),
+                    onDismiss = onDismiss,
+                )
             }
         }
     }

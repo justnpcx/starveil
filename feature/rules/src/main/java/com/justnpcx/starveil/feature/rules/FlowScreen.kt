@@ -29,9 +29,9 @@ import com.justnpcx.starveil.core.model.FlowOutcome
 import com.justnpcx.starveil.core.model.FlowRecord
 import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -106,9 +106,10 @@ fun FlowScreen(
                 },
                 action = if (noMatch) {
                     {
-                        StarveilTextButton(onClick = { query = "" }) {
-                            Text(stringResource(R.string.rules_flow_clear_search))
-                        }
+                        StarveilPillAction(
+                            text = stringResource(R.string.rules_flow_clear_search),
+                            onClick = { query = "" },
+                        )
                     }
                 } else {
                     null

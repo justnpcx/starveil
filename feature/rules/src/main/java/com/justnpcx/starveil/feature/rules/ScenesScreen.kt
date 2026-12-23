@@ -105,7 +105,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 
 /**
  * Scenes: the network decides which policy is in force.
@@ -222,7 +222,8 @@ fun ScenesScreen(
                             color = StarveilColors.ink2,
                             modifier = Modifier.padding(top = StarveilSpacing.xs),
                         )
-                        StarveilTextButton(
+                        StarveilPillAction(
+                            text = stringResource(R.string.scenes_permission_grant),
                             onClick = {
                                 requestLocation.launch(
                                     arrayOf(
@@ -231,9 +232,7 @@ fun ScenesScreen(
                                     ),
                                 )
                             },
-                        ) {
-                            Text(stringResource(R.string.scenes_permission_grant))
-                        }
+                        )
                     }
                 }
             }
@@ -331,17 +330,16 @@ fun ScenesScreen(
             title = { Text(stringResource(R.string.scenes_delete_title)) },
             text = { Text(stringResource(R.string.scenes_delete_body, scene.name)) },
             confirmButton = {
-                StarveilTextButton(
-                    onClick = {
+                StarveilDialogActions(
+                    confirmLabel = stringResource(R.string.scenes_delete),
+                    onConfirm = {
                         deleteScene(scene)
                         pendingDelete = null
                     },
-                ) { Text(stringResource(R.string.scenes_delete)) }
-            },
-            dismissButton = {
-                StarveilTextButton(onClick = { pendingDelete = null }) {
-                    Text(stringResource(R.string.scenes_cancel))
-                }
+                    dismissLabel = stringResource(R.string.scenes_cancel),
+                    onDismiss = { pendingDelete = null },
+                    destructive = true,
+                )
             },
         )
     }

@@ -350,9 +350,10 @@ private fun ChoiceEmpty(
         centered = true,
         action = onClear?.let { clear ->
             {
-                StarveilTextButton(onClick = clear) {
-                    Text(stringResource(R.string.core_search_clear))
-                }
+                StarveilPillAction(
+                    text = stringResource(R.string.core_search_clear),
+                    onClick = clear,
+                )
             }
         },
     )

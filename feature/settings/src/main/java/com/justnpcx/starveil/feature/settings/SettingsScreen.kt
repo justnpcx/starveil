@@ -95,7 +95,6 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
-import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.components.StarveilSegmented
 import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
@@ -112,7 +111,8 @@ import com.justnpcx.starveil.core.ui.theme.toColor
 import com.justnpcx.starveil.core.ui.theme.toThemeRgb
 import com.justnpcx.starveil.core.ui.theme.withCustomTheme
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 
 /**
  * Settings — theme, the Kill Switch three-way choice, and the leak self-check.
@@ -361,9 +361,10 @@ fun SettingsScreen(
                 body = stringResource(R.string.settings_search_empty_body, q),
                 icon = StarveilIcons.Search,
                 action = {
-                    StarveilTextButton(onClick = { query = "" }) {
-                        Text(stringResource(R.string.settings_search_clear))
-                    }
+                    StarveilPillAction(
+                        text = stringResource(R.string.settings_search_clear),
+                        onClick = { query = "" },
+                    )
                 },
             )
         }
@@ -543,7 +544,7 @@ fun SettingsScreen(
                     color = StarveilColors.ink2,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-                LinkText(
+                StarveilPillAction(
                     text = stringResource(R.string.kill_switch_system_link),
                     onClick = { openSystemVpnSettings(context) },
                 )
@@ -720,14 +721,14 @@ fun SettingsScreen(
                         ),
                         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.lg),
                     ) {
-                        LinkText(
+                        StarveilPillAction(
                             text = stringResource(
                                 if (tokenVisible) R.string.settings_local_api_hide
                                 else R.string.settings_local_api_show,
                             ),
                             onClick = { tokenVisible = !tokenVisible },
                         )
-                        LinkText(
+                        StarveilPillAction(
                             text = stringResource(R.string.settings_local_api_copy),
                             enabled = state.apiToken.isNotEmpty(),
                             onClick = {
@@ -738,7 +739,7 @@ fun SettingsScreen(
                                 )
                             },
                         )
-                        LinkText(
+                        StarveilPillAction(
                             text = stringResource(R.string.settings_local_api_reset),
                             enabled = state.apiToken.isNotEmpty(),
                             onClick = { confirmingTokenReset = true },
@@ -817,9 +818,10 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.backup_result_title)) },
                 text = { Text(message.text()) },
                 confirmButton = {
-                    StarveilTextButton(onClick = viewModel::clearBackupMessage) {
-                        Text(stringResource(R.string.per_app_close))
-                    }
+                    StarveilDialogCloseButton(
+                        label = stringResource(R.string.per_app_close),
+                        onClick = viewModel::clearBackupMessage,
+                    )
                 },
             )
         }
@@ -832,19 +834,16 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings_local_api_reset_title)) },
                 text = { Text(stringResource(R.string.settings_local_api_reset_body)) },
                 confirmButton = {
-                    StarveilTextButton(
-                        onClick = {
+                    StarveilDialogActions(
+                        confirmLabel = stringResource(R.string.settings_local_api_reset),
+                        onConfirm = {
                             viewModel.resetApiToken()
                             confirmingTokenReset = false
                         },
-                    ) {
-                        Text(stringResource(R.string.settings_local_api_reset))
-                    }
-                },
-                dismissButton = {
-                    StarveilTextButton(onClick = { confirmingTokenReset = false }) {
-                        Text(stringResource(R.string.settings_cancel))
-                    }
+                        dismissLabel = stringResource(R.string.settings_cancel),
+                        onDismiss = { confirmingTokenReset = false },
+                        destructive = true,
+                    )
                 },
             )
         }
@@ -895,17 +894,13 @@ private fun PassphraseDialog(
             }
         },
         confirmButton = {
-            StarveilTextButton(
-                enabled = value.length >= MIN_PASSPHRASE,
-                onClick = { onConfirm(value.toCharArray()) },
-            ) {
-                Text(stringResource(R.string.backup_continue))
-            }
-        },
-        dismissButton = {
-            StarveilTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.per_app_close))
-            }
+            StarveilDialogActions(
+                confirmLabel = stringResource(R.string.backup_continue),
+                onConfirm = { onConfirm(value.toCharArray()) },
+                confirmEnabled = value.length >= MIN_PASSPHRASE,
+                dismissLabel = stringResource(R.string.per_app_close),
+                onDismiss = onDismiss,
+            )
         },
     )
 }
@@ -936,18 +931,6 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
         modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
         content = content,
     )
-}
-
-/**
- * A text action: accent, on the baseline of the thing it acts on.
- */
-@Composable
-private fun LinkText(
-    text: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    StarveilTextAction(text = text, onClick = onClick, enabled = enabled)
 }
 
 /** A read-only value: a version, a build, a count. */

@@ -58,7 +58,7 @@ import com.justnpcx.starveil.core.data.update.UpdateInstaller
 import com.justnpcx.starveil.feature.settings.R as SettingsR
 import com.justnpcx.starveil.feature.settings.SettingsViewModel
 import com.justnpcx.starveil.feature.settings.UpdateUiState
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
 import com.justnpcx.starveil.core.ui.components.LocalAppSnackbar
 import kotlinx.coroutines.launch
 
@@ -388,9 +388,10 @@ private fun TextDialog(title: String, body: String, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            StarveilTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.about_close))
-            }
+            StarveilDialogCloseButton(
+                label = stringResource(R.string.about_close),
+                onClick = onDismiss,
+            )
         },
     )
 }

@@ -173,6 +173,7 @@ fun pureBlackMiniPalette(selection: String, customHex: String?): StarveilPalette
 fun greyedMiniPalette(palette: StarveilPalette): StarveilPalette = palette.copy(
     accent = palette.ink3,
     accentSolid = palette.ink3,
+    accentStrong = palette.ink3,
     ink2 = palette.ink3,
     ok = palette.ink3,
     ringFaceMid = palette.bg,

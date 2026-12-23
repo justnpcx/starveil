@@ -170,7 +170,7 @@
     <string name="profiles_group_empty_body">這個分組還沒有節點。用分組選單來管理。</string>
     <string name="profiles_group_delete_keep">只刪分組</string>
     <string name="profiles_group_delete_with_nodes">連同 %1$d 個節點刪除</string>
-    <string name="profiles_group_delete_body_count">共 %1$d 個節點</string>
+    <string name="profiles_group_delete_body_count">這個分組裡有 %1$d 個節點。只刪分組會把節點保留在清單裡；也可以連同節點一起刪除。</string>
     <string name="profiles_group_delete_empty_body">這個分組裡沒有節點。</string>
     <string name="profiles_group_delete_region_body">地區分組是依名稱歸類的檢視，刪除分組不會帶走任何節點。</string>
     <string name="profiles_group_unsubscribe_title">取消訂閱並刪除「%1$s」？</string>

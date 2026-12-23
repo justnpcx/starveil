@@ -45,10 +45,10 @@ import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
  * Choose where each app's traffic goes.
@@ -104,9 +104,10 @@ fun PerAppScreen(
                     centered = true,
                     modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
                     action = {
-                        StarveilTextButton(onClick = { viewModel.setQuery("") }) {
-                            Text(stringResource(R.string.per_app_clear_search))
-                        }
+                        StarveilPillAction(
+                            text = stringResource(R.string.per_app_clear_search),
+                            onClick = { viewModel.setQuery("") },
+                        )
                     },
                 )
 

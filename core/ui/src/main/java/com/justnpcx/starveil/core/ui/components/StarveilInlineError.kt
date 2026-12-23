@@ -59,15 +59,12 @@ fun StarveilInlineError(
                 .weight(1f)
                 .padding(start = StarveilSpacing.sm),
         )
-        StarveilTextButton(
+        StarveilPillAction(
+            text = stringResource(
+                if (retrying) R.string.core_retrying else R.string.core_retry,
+            ),
             onClick = onRetry,
             enabled = !retrying,
-        ) {
-            Text(
-                stringResource(
-                    if (retrying) R.string.core_retrying else R.string.core_retry,
-                ),
-            )
-        }
+        )
     }
 }

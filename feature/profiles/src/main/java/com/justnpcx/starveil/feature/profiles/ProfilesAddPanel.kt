@@ -42,6 +42,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.readClipboardText
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 
 /**
@@ -364,17 +365,13 @@ private fun ClipboardImportDialog(
             }
         },
         confirmButton = {
-            StarveilTextButton(
-                enabled = text.isNotBlank(),
-                onClick = { onImport(text) },
-            ) {
-                Text(stringResource(R.string.add_action_import))
-            }
-        },
-        dismissButton = {
-            StarveilTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.add_cancel))
-            }
+            StarveilDialogActions(
+                confirmLabel = stringResource(R.string.add_action_import),
+                onConfirm = { onImport(text) },
+                confirmEnabled = text.isNotBlank(),
+                dismissLabel = stringResource(R.string.add_cancel),
+                onDismiss = onDismiss,
+            )
         },
     )
 }

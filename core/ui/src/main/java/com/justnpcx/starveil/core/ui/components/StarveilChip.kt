@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -64,10 +66,9 @@ private val CHIP_HEIGHT = StarveilSpacing.chipHeight
 enum class ChipSurface { Page, Dialog }
 
 /**
- * A filter chip: a capsule, its edge and label blue when selected.
- *
- * Selection is the edge, not a fill — except on a dialog, where the fill is
- * what separates a selected chip from the surface behind it.
+ * A filter chip: a capsule, solid accentStrong with white label when selected,
+ * card with chipB edge and ink2 label when not. Selection is the strongest
+ * container on the row — never a bare label.
  *
  * [stateDescription] is passed in because the meaning of "selected" belongs to
  * the screen: a filtered group and a group the tunnel runs through look alike
@@ -87,6 +88,8 @@ fun StarveilChip(
     surface: ChipSurface = ChipSurface.Page,
     /** Fill the offered width (three equal chips on one row). */
     fillWidth: Boolean = false,
+    /** Optional trailing glyph (e.g. a dropdown chevron); never announced. */
+    trailingIcon: ImageVector? = null,
 ) {
     // Named apart from the semantics property it feeds: inside the `semantics`
     // block an unqualified name would resolve to the receiver's, not the
@@ -99,17 +102,17 @@ fun StarveilChip(
     val focused by interaction.collectIsFocusedAsState()
     val fillTarget: Color = when {
         !enabled -> StarveilColors.card
-        selected -> StarveilColors.selBg
+        selected -> StarveilColors.accentStrong
         else -> StarveilColors.card
     }
     val edgeTarget: Color = when {
         !enabled -> StarveilColors.line
-        selected -> StarveilColors.selBg
+        selected -> StarveilColors.accentStrong
         else -> StarveilColors.chipB
     }
     val contentTarget: Color = when {
-        !enabled -> StarveilColors.ink2
-        selected -> StarveilColors.selInk
+        !enabled -> StarveilColors.disabled
+        selected -> StarveilColors.onAccent
         else -> StarveilColors.ink2
     }
     val fill by animateColorAsState(
@@ -182,7 +185,7 @@ fun StarveilChip(
                         modifier = Modifier
                             .size(IN_USE_DOT)
                             .clip(CircleShape)
-                            .background(StarveilColors.ok),
+                            .background(if (isSelected) StarveilColors.onAccent else StarveilColors.ok),
                     )
                     Spacer(modifier = Modifier.width(StarveilSpacing.xs))
                 }
@@ -201,6 +204,15 @@ fun StarveilChip(
                     ),
                     modifier = if (fillWidth) Modifier.weight(1f) else Modifier,
                 )
+                if (trailingIcon != null) {
+                    Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                    Icon(
+                        imageVector = trailingIcon,
+                        contentDescription = null,
+                        tint = content,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
             }
         }
     }

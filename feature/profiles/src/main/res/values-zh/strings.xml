@@ -170,7 +170,7 @@
     <string name="profiles_group_empty_body">这个分组还没有节点。用分组菜单来管理。</string>
     <string name="profiles_group_delete_keep">只删分组</string>
     <string name="profiles_group_delete_with_nodes">连同 %1$d 个节点删除</string>
-    <string name="profiles_group_delete_body_count">共 %1$d 个节点</string>
+    <string name="profiles_group_delete_body_count">这个分组里有 %1$d 个节点。只删分组会把节点保留在列表里；也可以连同节点一起删除。</string>
     <string name="profiles_group_delete_empty_body">这个分组里没有节点。</string>
     <string name="profiles_group_delete_region_body">地区分组是按名称归类的视图，删除分组不会带走任何节点。</string>
     <string name="profiles_group_unsubscribe_title">取消订阅并删除「%1$s」？</string>

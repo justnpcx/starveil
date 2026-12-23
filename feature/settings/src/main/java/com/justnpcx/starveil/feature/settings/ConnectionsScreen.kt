@@ -64,7 +64,8 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.util.Locale
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
+import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 
 /**
  * The live connection table.
@@ -95,9 +96,10 @@ fun ConnectionsScreen(
     SideEffect {
         topBar?.content = if (state.rows.any { it.open }) {
             {
-                StarveilTextButton(onClick = { confirmCloseAll = true }) {
-                    Text(stringResource(R.string.connections_close_all))
-                }
+                StarveilPillAction(
+                    text = stringResource(R.string.connections_close_all),
+                    onClick = { confirmCloseAll = true },
+                )
             }
         } else {
             null
@@ -226,9 +228,10 @@ fun ConnectionsScreen(
                     body = stringResource(R.string.connections_no_matches_body),
                     icon = StarveilIcons.Filter,
                     action = {
-                        StarveilTextButton(onClick = viewModel::clearFilters) {
-                            Text(stringResource(R.string.connections_clear_filter))
-                        }
+                        StarveilPillAction(
+                            text = stringResource(R.string.connections_clear_filter),
+                            onClick = viewModel::clearFilters,
+                        )
                     },
                 )
 
@@ -366,22 +369,16 @@ fun ConnectionsScreen(
             title = { Text(stringResource(R.string.connections_close_all_confirm_title)) },
             text = { Text(stringResource(R.string.connections_close_all_confirm_body)) },
             confirmButton = {
-                StarveilTextButton(
-                    onClick = {
+                StarveilDialogActions(
+                    confirmLabel = stringResource(R.string.connections_close_all),
+                    onConfirm = {
                         confirmCloseAll = false
                         viewModel.closeAll()
                     },
-                ) {
-                    Text(
-                        text = stringResource(R.string.connections_close_all),
-                        color = StarveilColors.selInk,
-                    )
-                }
-            },
-            dismissButton = {
-                StarveilTextButton(onClick = { confirmCloseAll = false }) {
-                    Text(text = stringResource(R.string.settings_cancel))
-                }
+                    dismissLabel = stringResource(R.string.settings_cancel),
+                    onDismiss = { confirmCloseAll = false },
+                    destructive = true,
+                )
             },
         )
     }
@@ -554,6 +551,7 @@ private fun FilterMenu(
             selected = value != null,
             onClick = { open = true },
             fillWidth = true,
+            trailingIcon = com.justnpcx.starveil.core.ui.icons.StarveilIcons.ChevronDown,
         )
         com.justnpcx.starveil.core.ui.components.StarveilMoreMenu(
             expanded = open,

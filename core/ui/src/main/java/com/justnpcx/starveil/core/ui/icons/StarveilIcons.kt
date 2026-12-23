@@ -495,6 +495,17 @@ object StarveilIcons {
         }
     }
 
+    /** Chevron down: the trailing marker on a filter chip that opens a menu. */
+    val ChevronDown: ImageVector by lazy {
+        strokeIcon("Line.ChevronDown") {
+            iconPath {
+                moveTo(5f, 9f)
+                lineTo(12f, 16f)
+                lineTo(19f, 9f)
+            }
+        }
+    }
+
     /**
      * Home: a house.
      *
