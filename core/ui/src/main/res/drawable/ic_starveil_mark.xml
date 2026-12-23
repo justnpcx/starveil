@@ -1,31 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The final in-app mark: the composite (gradient bed, white star, concentric
-    cutout), used by the hub's about row and the about page. Same geometry as
-    the launcher's layers, on the 100-unit canvas the mark has always had.
+    The in-app mark, icon A': solid mist-purple #8674B8 bed, white ring and
+    white four-point star with concentric cutout. Used by the hub's about row
+    and the about page. Same geometry as the launcher layers on the 100-unit
+    canvas (ring outer 59.3, stroke 9.3, inner 40.7, star 35.2, cutout 15.1).
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="100dp"
     android:height="100dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <path android:pathData="M0,0 H100 V100 H0 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="0"
-                android:startY="0"
-                android:endX="100"
-                android:endY="100">
-                <item android:offset="0" android:color="#FF4285F4" />
-                <item android:offset="0.55" android:color="#FF7C6CF0" />
-                <item android:offset="1" android:color="#FFE85D9E" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <path
+        android:fillColor="#FF8674B8"
+        android:pathData="M0,0 H100 V100 H0 Z" />
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M50,18.5 C56.65,39.85,60.15,43.35,81.5,50 C60.15,56.65,56.65,60.15,50,81.5 C43.35,60.15,39.85,56.65,18.5,50 C39.85,43.35,43.35,39.85,50,18.5 Z M50,36.5 C52.85,45.65,54.35,47.15,63.5,50 C54.35,52.85,52.85,54.35,50,63.5 C47.15,54.35,45.65,52.85,36.5,50 C45.65,47.15,47.15,45.65,50,36.5 Z" />
+        android:pathData="M50,20.35 C66.3752,20.35 79.65,33.6248 79.65,50 C79.65,66.3752 66.3752,79.65 50,79.65 C33.6248,79.65 20.35,66.3752 20.35,50 C20.35,33.6248 33.6248,20.35 50,20.35 Z M50,29.65 C61.239,29.65 70.35,38.761 70.35,50 C70.35,61.239 61.239,70.35 50,70.35 C38.761,70.35 29.65,61.239 29.65,50 C29.65,38.761 38.761,29.65 50,29.65 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M50,32.4 C53.716,44.329,55.671,46.284,67.6,50 C55.671,53.716,53.716,55.671,50,67.6 C46.284,55.671,44.329,53.716,32.4,50 C44.329,46.284,46.284,44.329,50,32.4 Z M50,42.45 C51.594,47.567,52.433,48.406,57.55,50 C52.433,51.594,51.594,52.433,50,57.55 C48.406,52.433,47.567,51.594,42.45,50 C47.567,48.406,48.406,47.567,50,42.45 Z" />
 </vector>

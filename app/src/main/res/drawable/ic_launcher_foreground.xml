@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Adaptive foreground: the final white star with its concentric cutout, on
-    the 108 canvas. Geometry is the delivered master (translate 18.36, scale
-    .7128; cutout translate 37.8, scale .324), emitted as one path with
-    fillType evenOdd so the cutout shows the background layer through.
+    Adaptive foreground, icon A' (108 canvas): white ring (outer 64, stroke 10,
+    inner 44) plus the white four-point star (bounding diameter 38) with its
+    concentric cutout (bounding diameter 16.3). The cutout shows the solid
+    #8674B8 background through. Corners stay transparent.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -13,5 +13,9 @@
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M54.0,27.0 C59.7,45.3,62.7,48.3,81.0,54.0 C62.7,59.7,59.7,62.7,54.0,81.0 C48.3,62.7,45.3,59.7,27.0,54.0 C45.3,48.3,48.3,45.3,54.0,27.0 Z M54.0,41.72 C56.59,50.04,57.96,51.41,66.28,54.0 C57.96,56.59,56.59,57.96,54.0,66.28 C51.41,57.96,50.04,56.59,41.72,54.0 C50.04,51.41,51.41,50.04,54.0,41.72 Z" />
+        android:pathData="M54,22 C71.6731,22 86,36.3269 86,54 C86,71.6731 71.6731,86 54,86 C36.3269,86 22,71.6731 22,54 C22,36.3269 36.3269,22 54,22 Z M54,32 C66.1503,32 76,41.8497 76,54 C76,66.1503 66.1503,76 54,76 C41.8497,76 32,66.1503 32,54 C32,41.8497 41.8497,32 54,32 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,35 C58.011,47.878,60.122,49.989,73,54 C60.122,58.011,58.011,60.122,54,73 C49.989,60.122,47.878,58.011,35,54 C47.878,49.989,49.989,47.878,54,35 Z M54,45.85 C55.721,51.374,56.626,52.279,62.15,54 C56.626,55.721,55.721,56.626,54,62.15 C52.279,56.626,51.374,55.721,45.85,54 C51.374,52.279,52.279,51.374,54,45.85 Z" />
 </vector>
