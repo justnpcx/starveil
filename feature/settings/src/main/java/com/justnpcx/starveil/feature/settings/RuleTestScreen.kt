@@ -86,6 +86,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilCompactField
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.formatBytes
 import com.justnpcx.starveil.core.ui.util.readClipboardText
@@ -884,7 +885,8 @@ fun RuleTestScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.secondaryRowHeight)
+                        .heightIn(min = StarveilSpacing.secondaryRowHeight)
+                        .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
                         .clickable(role = Role.Button) { normalExpanded = !normalExpanded }
                         .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
@@ -945,7 +947,7 @@ fun RuleTestScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.secondaryRowHeight)
+                    .heightIn(min = StarveilSpacing.secondaryRowHeight)
                     .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -975,7 +977,7 @@ fun RuleTestScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.secondaryRowHeight)
+                        .heightIn(min = StarveilSpacing.secondaryRowHeight)
                         .padding(horizontal = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1152,7 +1154,7 @@ private fun DoctorStatusRow(text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1171,7 +1173,7 @@ private fun DoctorCleanRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {

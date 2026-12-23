@@ -7,9 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -17,10 +17,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -34,6 +39,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * A two-or-more segment control: a trough, and one selected pill.
@@ -79,7 +85,9 @@ fun StarveilSegmented(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            // E-A4: 48dp is the floor, not a cap — at large font scales the
+            // trough grows with its labels instead of clipping them.
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(StarveilColors.segBg)
             .padding(4.dp),
@@ -90,17 +98,23 @@ fun StarveilSegmented(
         val pillWidth = maxWidth * (weights.getOrElse(index) { 1f } / total)
         val pillStart = maxWidth * (weights.take(index).sum() / total)
         val pillX = segmentedPillOffset(maxWidth, pillStart, pillWidth, isRtl)
+        var rowHeightPx by remember { mutableStateOf(0) }
+        val density = LocalDensity.current
         Box(
             modifier = Modifier
                 .offset(x = pillX)
                 .width(pillWidth)
-                .fillMaxHeight()
+                .height(with(density) { rowHeightPx.toDp() })
                 .then(pillShadow)
                 .clip(CircleShape)
                 .background(pillColor)
                 .border(1.dp, StarveilColors.line, CircleShape),
         )
-        Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onSizeChanged { rowHeightPx = it.height },
+        ) {
             options.forEachIndexed { i, label ->
                 val selected = i == index
                 val tint by animateColorAsState(
@@ -111,8 +125,9 @@ fun StarveilSegmented(
                 Box(
                     modifier = Modifier
                         .weight(weights[i])
-                        .fillMaxHeight()
+                        .heightIn(min = 40.dp)
                         .clip(CircleShape)
+                        .focusRing(24.dp, StarveilColors.accent)
                         .clickable(role = Role.Tab) { onSelect(i) }
                         .semantics { this.selected = selected },
                     contentAlignment = Alignment.Center,

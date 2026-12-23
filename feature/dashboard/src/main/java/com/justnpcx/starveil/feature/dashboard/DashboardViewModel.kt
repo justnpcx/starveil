@@ -364,6 +364,13 @@ class DashboardViewModel @Inject constructor(
     // Structured concurrency: one SupervisorJob per ViewModel, cancelled in
     // onCleared(). No GlobalScope anywhere in this project.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /**
+     * E-G4: set when the user stopped the tunnel while this connection cycle
+     * was in flight. Failure outcomes from that cycle must not increment the
+     * TalkBack announcement counter; the next connect clears it.
+     */
+    private var cancelledByUser = false
+
     private var statsJob: Job? = null
 
     /**
@@ -1101,7 +1108,13 @@ class DashboardViewModel @Inject constructor(
             DropRecovery.Decision.Ignore -> Unit
 
             is DropRecovery.Decision.GiveUp -> _uiState.update {
-                it.copy(connectionState = ConnectionState.BLOCKED, notice = decision.notice)
+                it.copy(
+                    connectionState = ConnectionState.BLOCKED,
+                    notice = decision.notice,
+                    // E-G4: a real kernel failure path announces once through
+                    // the same counter as connect failures.
+                    connectFailureCount = failureCount(it),
+                )
             }
 
             is DropRecovery.Decision.Reconnect -> {
@@ -1289,10 +1302,14 @@ class DashboardViewModel @Inject constructor(
      *   reason it is retrying, because that is the whole message — setting it
      *   beforehand and then calling this would wipe it on the next line.
      */
+    private fun failureCount(state: DashboardUiState): Int =
+        if (cancelledByUser) state.connectFailureCount else state.connectFailureCount + 1
+
     private suspend fun connect(
         userInitiated: Boolean = false,
         notice: DashboardNotice? = null,
     ) {
+        cancelledByUser = false
         if (userInitiated) recovery.rearm()
         _uiState.update {
             it.copy(
@@ -1321,7 +1338,7 @@ class DashboardViewModel @Inject constructor(
                             isBusy = false,
                             connectionState = ConnectionState.DISCONNECTED,
                             notice = DashboardNotice.NoTarget,
-                            connectFailureCount = it.connectFailureCount + 1,
+                            connectFailureCount = failureCount(it),
                         )
                     }
                     return
@@ -1396,7 +1413,7 @@ class DashboardViewModel @Inject constructor(
                         connectFailureCount = if (blocked) {
                             it.connectFailureCount
                         } else {
-                            it.connectFailureCount + 1
+                            failureCount(it)
                         },
                     )
                 }
@@ -1407,7 +1424,7 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.NoTarget,
-                    connectFailureCount = it.connectFailureCount + 1,
+                    connectFailureCount = failureCount(it),
                 )
             }
 
@@ -1419,7 +1436,7 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.ConfigUnbuildable,
-                    connectFailureCount = it.connectFailureCount + 1,
+                    connectFailureCount = failureCount(it),
                 )
             }
 
@@ -1428,7 +1445,7 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.WireGuardDnsMissing,
-                    connectFailureCount = it.connectFailureCount + 1,
+                    connectFailureCount = failureCount(it),
                 )
             }
 
@@ -1437,7 +1454,7 @@ class DashboardViewModel @Inject constructor(
                     isBusy = false,
                     connectionState = ConnectionState.DISCONNECTED,
                     notice = DashboardNotice.KernelRefused(outcome.reason),
-                    connectFailureCount = it.connectFailureCount + 1,
+                    connectFailureCount = failureCount(it),
                 )
             }
 
@@ -1448,6 +1465,9 @@ class DashboardViewModel @Inject constructor(
     }
 
     private suspend fun disconnect() {
+        if (_uiState.value.connectionState == ConnectionState.CONNECTING) {
+            cancelledByUser = true
+        }
         _uiState.update { it.copy(isBusy = true) }
         statsJob?.cancel()
         trafficWatchJob?.cancel()
@@ -1611,6 +1631,11 @@ class DashboardViewModel @Inject constructor(
      * recomputing it from the same policy is a no-op rather than a race.
      */
     private suspend fun onStoppedElsewhere() {
+        // E-G4: a stop from the tile/notification while CONNECTING is a user
+        // cancel — this cycle's later failure must stay silent.
+        if (_uiState.value.connectionState == ConnectionState.CONNECTING) {
+            cancelledByUser = true
+        }
         // A stopped kernel is not a block. The blackhole keeps the tunnel and
         // sets `blocking`; a stop without it leaves traffic free. Reading the
         // policy instead is how a fresh launch under "always block" claimed

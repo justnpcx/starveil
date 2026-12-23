@@ -6,23 +6,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -31,15 +32,18 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.util.focusRing
 
-private val PILL_HEIGHT = 20.dp
+private val PILL_MIN_HEIGHT = 20.dp
+private val PILL_MAX_HEIGHT = 24.dp
 
 /**
  * The one latency reading pill.
  *
- * Fixed width (64dp on the home tile, 56dp in a node row) and 20dp tall: a
- * number, the measuring state and "retest" all occupy the same box, so a
- * reading arriving never nudges the row beside it. The bed and the ink always
+ * Fixed width (64dp on the home tile, 56dp in a node row). E-A4: the height is
+ * a floor of 20dp and may grow to 24dp at large font scales; the label floor is
+ * 11sp and may ellipsize inside the 56dp node-row column (the full reading is
+ * still in the accessibility label and detail). The bed and the ink always
  * carry the latency verdict — green, amber, red or neutral — in every theme
  * and in both selection states. A selected list row is the solid semantic
  * capsule; an ordinary reading is a tinted capsule; a list row that is not
@@ -69,11 +73,17 @@ fun StarveilLatencyPill(
     unknown: Boolean = false,
     /** Tap to retest. Null while measuring or when the pill is read-only. */
     onClick: (() -> Unit)? = null,
+    /**
+     * E-A5: minimum height of the clickable touch box. The node row passes 48dp
+     * so the pill's effective hit zone is the middle 28×48dp left between the
+     * star and overflow targets; other surfaces keep the visual height.
+     */
+    hitHeight: Dp = PILL_MIN_HEIGHT,
 ) {
     // A selected row is a solid capsule of the reading's own semantic tone,
     // never the theme accent. Its ink is the mode's high-contrast surface:
     // white in the light table (deep semantic tones clear 4.5:1) and the dark
-    // card in the dark table (the pastel tones clear 4.5:1 against it).
+    // card (the pastel tones clear 4.5:1 against it).
     val selectedInk = if (StarveilColors.isDark) StarveilColors.card else StarveilColors.onAccent
     val background = when {
         selected -> tone
@@ -95,56 +105,76 @@ fun StarveilLatencyPill(
         unknown -> StarveilColors.ink2
         else -> tone
     }
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    // Keep the line box near 16dp at every font scale: the glyph itself is
+    // allowed to grow to the 24dp cap, but a scaled line height would clip it.
+    val lineHeight = (16f / fontScale).sp
+    val tightVertical = fontScale > 1.5f
+    val clickable = onClick != null && !measuring
     Box(
         modifier = modifier
             .width(width)
-            .height(PILL_HEIGHT)
-            .clip(CircleShape)
-            .background(background)
-            .border(width = if (border == Color.Transparent) 0.dp else 1.dp, color = border, shape = CircleShape)
+            .heightIn(min = hitHeight)
             .then(
-                if (onClick != null && !measuring) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                if (clickable) {
+                    Modifier
+                        .focusRing(12.dp, StarveilColors.accent)
+                        .clickable(role = Role.Button, onClick = onClick!!)
                 } else {
                     Modifier
                 },
-            )
-            .padding(
-                horizontal = if (width < StarveilSpacing.pillWidth) 4.dp else 9.dp,
-                vertical = 2.dp,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        ) {
-            if (measuring) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(9.dp),
-                    color = textColor,
-                    strokeWidth = 1.5.dp,
+        Box(
+            modifier = Modifier
+                .width(width)
+                .heightIn(min = PILL_MIN_HEIGHT, max = PILL_MAX_HEIGHT)
+                .clip(CircleShape)
+                .background(background)
+                .border(
+                    width = if (border == Color.Transparent) 0.dp else 1.dp,
+                    color = border,
+                    shape = CircleShape,
                 )
-                Spacer(modifier = Modifier.width(2.dp))
+                .padding(
+                    horizontal = if (width < StarveilSpacing.pillWidth) 4.dp else 9.dp,
+                    vertical = if (tightVertical) 0.dp else 2.dp,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            ) {
+                if (measuring) {
+                    StarveilSpinner(
+                        modifier = Modifier.size(9.dp),
+                        color = textColor,
+                        strokeWidth = 1.5.dp,
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                }
+                Text(
+                    text = label,
+                    style = StarveilType.rowSub.withWeight(FontWeight(600)).copy(
+                        fontSize = fontSize,
+                        lineHeight = lineHeight,
+                        letterSpacing = 0.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = textColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 11.sp,
+                        maxFontSize = fontSize,
+                    ),
+                )
             }
-            Text(
-                text = label,
-                style = StarveilType.rowSub.withWeight(FontWeight(600)).copy(
-                    fontSize = fontSize,
-                    lineHeight = 16.sp,
-                    letterSpacing = 0.sp,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = textColor,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 7.sp,
-                    maxFontSize = fontSize,
-                ),
-            )
         }
     }
 }

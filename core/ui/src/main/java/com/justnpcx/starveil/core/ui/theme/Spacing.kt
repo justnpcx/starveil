@@ -34,6 +34,17 @@ object StarveilSpacing {
     /** A1: the 2dp focus ring drawn inside a focused control on D-pad/keyboard. */
     val focusRingStroke = 2.dp
 
+    /** E-A2: focus-ring corner radii matched to the component's own shape. */
+    val focusRingRadiusSm = 8.dp
+    val focusRingRadius = 12.dp
+    val focusRingRadiusTile = 14.dp
+    val focusRingRadiusLg = 16.dp
+    val focusRingRadiusPill = 24.dp
+
+    /** E-A8: the shared spinner's drawn box and stroke. */
+    val spinnerSize = 18.dp
+    val spinnerStroke = 2.dp
+
     /** 2dp — the hairline gap inside a compact measurement (unit baseline). */
     val xxs = 2.dp
 

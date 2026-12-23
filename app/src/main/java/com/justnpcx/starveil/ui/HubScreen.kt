@@ -51,6 +51,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.util.writeClipboard
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.feature.settings.DiagnosticExportViewModel
 import com.justnpcx.starveil.feature.settings.DiagnosticPreviewDialog
 
@@ -196,6 +197,7 @@ private fun HubRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.rowHeight)
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .clickable(
                 interactionSource = interaction,
                 indication = ripple(color = StarveilColors.selBg),
@@ -276,6 +278,7 @@ private fun HubAboutRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .clickable(
                 interactionSource = interaction,
                 indication = ripple(color = StarveilColors.selBg),

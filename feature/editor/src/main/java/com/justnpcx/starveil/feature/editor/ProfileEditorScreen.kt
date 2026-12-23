@@ -84,6 +84,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * The node editor, shared by all seven protocols.
@@ -205,6 +206,7 @@ internal fun ProfileEditorScreenContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
                                 .clickable(role = Role.Button) { showChainEditor = true }
                                 .padding(vertical = StarveilSpacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
@@ -948,6 +950,7 @@ private fun AdvancedHeader(open: Boolean, onToggle: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onToggle)
             .padding(vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -1063,6 +1066,7 @@ private fun Toggle(label: Int, checked: Boolean, onCheckedChange: (Boolean) -> U
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {

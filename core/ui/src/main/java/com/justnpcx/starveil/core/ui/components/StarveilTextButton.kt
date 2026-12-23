@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * A dialog/row text button on the app's ruler: 48dp of touch, label type,
@@ -44,6 +45,7 @@ fun StarveilTextButton(
                 modifier = modifier
                     .heightIn(min = 48.dp)
                     .clip(shape)
+                    .focusRing(14.dp, StarveilColors.accent)
                     .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                     .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.sm),
                 horizontalArrangement = Arrangement.Center,

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -142,6 +143,7 @@ class HomeZ12Test {
     private fun state(
         connection: ConnectionState = ConnectionState.CONNECTED,
         initialLoading: Boolean = false,
+        isBusy: Boolean = false,
         selectedNodeName: String? = "🇺🇸 Tokyo-01",
         selectedNodeId: Long? = 1L,
         health: NodeHealth? = health317,
@@ -161,6 +163,7 @@ class HomeZ12Test {
     ) = DashboardUiState(
         connectionState = connection,
         initialLoading = initialLoading,
+        isBusy = isBusy,
         selectedNodeName = selectedNodeName,
         selectedNodeId = selectedNodeId,
         health = health,
@@ -293,10 +296,37 @@ class HomeZ12Test {
         if (abs(rootHeight - 800f) < 1f) {
             assertEquals(336f, ringCentre, 1f)
         }
-        val nodeRow = rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot()
+        val nodeRow = rule.onNodeWithTag("home-node-row-visual", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(32f, nodeRow.top.value - face.bottom.value, 1f)
         assertEquals(328f, (nodeRow.right - nodeRow.left).value, 1f)
         assertEquals(44f, (nodeRow.bottom - nodeRow.top).value, 0.5f)
+        // E-A5: the transparent hit box is 48dp tall and centred on the 44dp
+        // visual row (2dp above/below), without moving the content.
+        val hitRow = rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot()
+        assertEquals(48f, (hitRow.bottom - hitRow.top).value, 0.5f)
+        assertEquals(nodeRow.top.value - 2f, hitRow.top.value, 0.5f)
+        assertEquals(nodeRow.bottom.value + 2f, hitRow.bottom.value, 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w800dp-h360dp-xxhdpi")
+    fun `landscape shrinks the ring to 52 percent of the window height`() {
+        rule.setContent { Host(state()) }
+        rule.waitForIdle()
+        val root = rule.onNodeWithTag("root").getUnclippedBoundsInRoot()
+        val rootHeight = (root.bottom - root.top).value
+        assertTrue("expected a short landscape window, got $rootHeight", rootHeight < 500f)
+        val expectedDiameter = minOf(220f, rootHeight * 0.52f)
+        assertTrue("expected the ring to shrink below 220", expectedDiameter < 219f)
+        val face = rule.onNodeWithTag("core-face", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(expectedDiameter, (face.right - face.left).value, 1.5f)
+        assertEquals(expectedDiameter, (face.bottom - face.top).value, 1.5f)
+        val ringCentre = (face.top.value + face.bottom.value) / 2f
+        assertEquals(0.42f, ringCentre / rootHeight, 0.01f)
+        val visual = rule.onNodeWithTag("home-node-row-visual", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(32f, visual.top.value - face.bottom.value, 1f)
+        assertEquals(44f, (visual.bottom - visual.top).value, 0.5f)
     }
 
     @Test
@@ -470,14 +500,26 @@ class HomeZ12Test {
             .getUnclippedBoundsInRoot()
         assertEquals(120f, (skeleton.right - skeleton.left).value, 1f)
         assertEquals(14f, (skeleton.bottom - skeleton.top).value, 1f)
-        assertEquals(44f, (
-            rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot().bottom -
-                rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot().top
-            ).value, 0.5f)
+        val skeletonRow = rule.onNodeWithTag("home-node-row-visual", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(44f, (skeletonRow.bottom - skeletonRow.top).value, 0.5f)
+        val skeletonHit = rule.onNodeWithTag("home-node-row").getUnclippedBoundsInRoot()
+        assertEquals(48f, (skeletonHit.bottom - skeletonHit.top).value, 0.5f)
         rule.onNodeWithTag("home-ring").assertIsNotEnabled()
         rule.onNodeWithTag("home-ring").performClick()
         rule.waitForIdle()
         assertEquals(0, clicks)
+    }
+
+    @Test
+    fun `busy ring stays enabled for focus while disabled stays disabled`() {
+        var st by mutableStateOf(state(connection = ConnectionState.CONNECTING, isBusy = true))
+        rule.setContent { Host(st, stateWord = "连接中", primaryAction = PowerAction.WAIT) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("home-ring").assertIsEnabled()
+
+        st = state(connection = ConnectionState.DISCONNECTED, isBusy = false)
+        rule.waitForIdle()
+        rule.onNodeWithTag("home-ring").assertIsNotEnabled()
     }
 
     @Test

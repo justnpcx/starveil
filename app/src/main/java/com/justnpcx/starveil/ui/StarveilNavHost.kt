@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -239,7 +241,13 @@ fun StarveilNavHost(
     // short+enter. Tab switches and reduced motion are cuts.
     val motionScale = effectiveMotionScale()
     val animations = motionScale > 0f
-    val pushOffsetPx = with(LocalDensity.current) { StarveilSpacing.xl.toPx().toInt() }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // E-A3: a secondary push slides in from the layout's end edge; RTL mirrors
+    // the +24dp physical offset to −24dp.
+    val pushOffsetPx = navPushOffsetPx(
+        with(LocalDensity.current) { StarveilSpacing.xl.toPx().toInt() },
+        isRtl,
+    )
     // One state for every tab page: the route the shell is on right now.
     // It lives above the NavHost so it is already up to date on the frame
     // the switch happens, and the incoming page reads the new route in the
@@ -477,3 +485,6 @@ fun StarveilNavHost(
         }
     }
 }
+
+/** E-A3: secondary push slide offset; RTL mirrors the physical +24dp to −24dp. */
+internal fun navPushOffsetPx(basePx: Int, isRtl: Boolean): Int = if (isRtl) -basePx else basePx

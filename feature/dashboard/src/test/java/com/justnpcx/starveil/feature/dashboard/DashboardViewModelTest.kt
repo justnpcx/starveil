@@ -330,6 +330,61 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `a failure after the user cancelled that attempt is not announced`() = runBlocking {
+        // E-G4: cancel sets cancelledByUser; the kernel's refusal of the same
+        // attempt must stay silent. The next connect clears the flag.
+        val kernel = RecordingKernel().apply {
+            gate = CompletableDeferred()
+            refuseOnStart = true
+        }
+        val viewModel = viewModel(
+            FakePreferences(ONE, KillSwitchMode.OFF, autoReconnect = false),
+            kernel,
+        )
+
+        viewModel.onCoreClick()
+        assertEquals(ConnectionState.CONNECTING, viewModel.uiState.value.connectionState)
+        kernel.stopExternally()
+        yield()
+        assertEquals(ConnectionState.DISCONNECTED, viewModel.uiState.value.connectionState)
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+
+        // The in-flight attempt now returns a real refusal: same cycle, silent.
+        kernel.gate!!.complete(Unit)
+        yield()
+        assertTrue(viewModel.uiState.value.notice is DashboardNotice.KernelRefused)
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+
+        // A fresh connect starts a new cycle: its failure is announced once.
+        viewModel.onCoreClick()
+        yield()
+        assertTrue(viewModel.uiState.value.notice is DashboardNotice.KernelRefused)
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+    }
+
+    @Test
+    fun `a kernel drop while the user cancelled is not announced either`() = runBlocking {
+        // E-G4 race: cancel and kernel error interleave. The cancel wins the
+        // cycle, so neither the stop nor the failure increments the counter.
+        val kernel = RecordingKernel().apply {
+            gate = CompletableDeferred()
+            crashOnStart = true
+        }
+        val viewModel = viewModel(
+            FakePreferences(ONE, KillSwitchMode.OFF, autoReconnect = false),
+            kernel,
+        )
+
+        viewModel.onCoreClick()
+        kernel.stopExternally()
+        yield()
+        kernel.gate!!.complete(Unit)
+        yield()
+        assertEquals(ConnectionState.DISCONNECTED, viewModel.uiState.value.connectionState)
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+    }
+
+    @Test
     fun `block on disconnect swaps in a kernel that forwards nothing`() = runBlocking {
         val kernel = RecordingKernel()
         val viewModel = viewModel(FakePreferences(ONE, KillSwitchMode.BLOCK_ON_DISCONNECT), kernel)
@@ -522,6 +577,8 @@ class DashboardViewModelTest {
 
         assertEquals(2, kernel.starts)
         assertEquals(ConnectionState.BLOCKED, viewModel.uiState.value.connectionState)
+        // E-G4: GiveUp is a real kernel failure and is announced once.
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
     }
 
     @Test

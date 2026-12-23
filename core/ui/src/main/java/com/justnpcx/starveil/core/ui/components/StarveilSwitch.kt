@@ -23,6 +23,7 @@ import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * The app's one switch: Apple geometry, theme-coloured on track.
@@ -64,6 +65,7 @@ fun StarveilSwitch(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .size(52.dp, 32.dp)
+            .focusRing(16.dp, StarveilColors.accent)
             .then(
                 if (onCheckedChange != null) {
                     Modifier.toggleable(
@@ -86,7 +88,7 @@ fun StarveilSwitch(
                 } else {
                     Modifier
                 },
-            ),
+            )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val trackHeight = size.height

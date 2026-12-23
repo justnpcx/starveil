@@ -124,7 +124,7 @@ fun RuleHitsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.secondaryRowHeight)
+                        .heightIn(min = StarveilSpacing.secondaryRowHeight)
                         .padding(horizontal = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

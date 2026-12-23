@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -36,12 +37,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
@@ -285,6 +288,10 @@ private fun NodeRowAction(
         }
     }
     val shift = (StarveilSpacing.touchTarget - size) / 2
+    // E-A3: the 48dp target extends inward toward the pill. In RTL the cluster
+    // is mirrored, so "inward" is the opposite physical x direction.
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shiftX = if (isRtl) -shift else shift
     // A1: star/overflow win the overlap over the pill's edges (zIndex puts
     // their 48dp targets above the pill in hit testing).
     Box(modifier = Modifier.size(size).zIndex(1f), contentAlignment = Alignment.Center) {
@@ -302,7 +309,8 @@ private fun NodeRowAction(
         Box(
             modifier = Modifier
                 .requiredSize(StarveilSpacing.touchTarget)
-                .offset(x = if (touchAlign == Alignment.Start) shift else -shift)
+                // Physical offset: the RTL mirror is applied explicitly above.
+                .absoluteOffset(x = if (touchAlign == Alignment.Start) shiftX else -shiftX)
                 .clip(CircleShape)
                 .clickable(
                     interactionSource = interaction,

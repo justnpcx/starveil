@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -62,10 +61,12 @@ import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.util.Locale
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
 
 /**
  * The live connection table.
@@ -416,6 +417,7 @@ private fun ConnectionRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
                 start = StarveilSpacing.cardInset,
@@ -560,7 +562,7 @@ private fun FilterMenu(
             // default start alignment is right for a wide anchor.
             anchorWidth = com.justnpcx.starveil.core.ui.theme.StarveilSpacing.menuWidth,
         ) {
-            DropdownMenuItem(
+            StarveilDropdownMenuItem(
                 text = { Text(stringResource(R.string.connections_filter_any)) },
                 onClick = {
                     open = false
@@ -568,7 +570,7 @@ private fun FilterMenu(
                 },
             )
             options.forEach { option ->
-                DropdownMenuItem(
+                StarveilDropdownMenuItem(
                     text = { Text(display(option), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = {
                         open = false

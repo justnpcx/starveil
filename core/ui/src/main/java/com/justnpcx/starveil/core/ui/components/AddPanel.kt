@@ -40,6 +40,7 @@ import com.justnpcx.starveil.core.ui.theme.CoolShadow
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * The one "create" control, and the one panel it opens.
@@ -143,6 +144,7 @@ fun AddTile(
             .clip(StarveilShapes.card)
             .background(StarveilColors.card)
             .border(1.dp, StarveilColors.line, StarveilShapes.card)
+            .focusRing(20.dp, StarveilColors.accent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -195,6 +197,7 @@ fun AddActionRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
+                .focusRing(16.dp, StarveilColors.accent)
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = StarveilSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,

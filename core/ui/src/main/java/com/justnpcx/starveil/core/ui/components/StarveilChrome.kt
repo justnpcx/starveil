@@ -196,7 +196,9 @@ fun StarveilSearchField(
                 onClick = { onValueChange("") },
                 // 48dp of touch around a 16dp glyph: the field is 48 tall, so
                 // this costs no height and the clear is no longer a miss.
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier
+                    .size(48.dp)
+                    .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
             ) {
                 Icon(
                     imageVector = StarveilIcons.Close,

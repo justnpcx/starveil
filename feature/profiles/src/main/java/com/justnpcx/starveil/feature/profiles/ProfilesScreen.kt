@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
+import com.justnpcx.starveil.core.ui.components.StarveilSpinner
 import com.justnpcx.starveil.core.ui.components.StarveilAddSheet
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.subscription.DocumentFormat
@@ -54,7 +55,9 @@ import com.justnpcx.starveil.core.ui.components.StarveilChipRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
+import com.justnpcx.starveil.core.ui.components.SwipeDeleteGhostHost
 import com.justnpcx.starveil.core.ui.components.SwipeDeleteRow
+import com.justnpcx.starveil.core.ui.components.rememberSwipeDeleteGhost
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import androidx.compose.foundation.Image
@@ -81,12 +84,14 @@ import androidx.compose.foundation.layout.size
 import com.justnpcx.starveil.core.model.GroupMode
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -103,13 +108,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
@@ -165,6 +168,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
 
 /** How long a transient message stays on screen. */
 private const val MESSAGE_VISIBLE_MS = 2_500L
@@ -230,6 +234,7 @@ fun ProfilesScreen(
     var pendingFocus by remember { mutableStateOf<Long?>(null) }
     val listState = rememberLazyListState()
     val appearance = rememberAppearance()
+    val swipeGhost = rememberSwipeDeleteGhost()
     var sawSkeleton by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.loading, state.hasProfiles) {
         if (!state.hasProfiles && state.loading) sawSkeleton = true
@@ -564,7 +569,7 @@ fun ProfilesScreen(
                     // The one door to the add panel. The panel it opens is
                     // unchanged — scan, clipboard, manual, share link and
                     // subscription are still the five ways in.
-                    DropdownMenuItem(
+                    StarveilDropdownMenuItem(
                         text = { Text(stringResource(R.string.profiles_group_new)) },
                         onClick = {
                             showGroupMenu = false
@@ -766,10 +771,7 @@ fun ProfilesScreen(
                                 )
                                 is NodeGridEntry.Card -> {
                                     val profile = entry.profile
-                                    val subscriptionNode = state.groups.any { group ->
-                                        group.id == profile.groupId &&
-                                            (group.subscriptionUrl != null || group.region != null)
-                                    }
+                                    val subscriptionNode = isSubscriptionNode(profile, state.groups)
                                     val rowFocus = remember(profile.id) { FocusRequester() }
                                     DisposableEffect(profile.id) {
                                         focusRequesters[profile.id] = rowFocus
@@ -782,9 +784,11 @@ fun ProfilesScreen(
                                         },
                                         enabled = !subscriptionNode,
                                         deleteLabel = stringResource(com.justnpcx.starveil.core.ui.R.string.core_delete),
+                                        ghost = swipeGhost,
                                     ) {
                                         NodeCard(
                                             modifier = Modifier.focusRequester(rowFocus),
+                                            a11yDeletable = !subscriptionNode,
                                             profile = profile,
                                             nameSuffix = disambiguators[profile.id],
                                             health = state.health[profile.id],
@@ -824,6 +828,7 @@ fun ProfilesScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(StarveilSpacing.xs))
+                                        .focusRing(StarveilSpacing.focusRingRadiusSm, StarveilColors.accent)
                                         .clickable(
                                             role = Role.Button,
                                             onClick = { showTimedOut = !showTimedOut },
@@ -847,6 +852,13 @@ fun ProfilesScreen(
         // in the shell (same component, same state class) works. Hosting it
         // here instead of in the slot is the difference that makes the message
         // visible, and it keeps one owner: this page's state, this page's host.
+        // E-G3: the node list's ghost landing — a full-page overlay inside
+        // the root Box, positioned from the row's root coordinates.
+        SwipeDeleteGhostHost(
+            state = swipeGhost,
+            modifier = Modifier.fillMaxSize(),
+        )
+
         StarveilSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -1672,7 +1684,8 @@ private fun GroupTab(
     val shape = CircleShape
     Row(
         modifier = Modifier
-            .height(48.dp)
+            .heightIn(min = StarveilSpacing.touchTarget)
+            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(vertical = 7.dp)
             .clip(shape)
@@ -1856,10 +1869,39 @@ private fun GroupSectionHeader(
  * "long-press a node" hint: edit, share, move and delete all live behind a
  * control the reader can see.
  */
+/**
+ * E-G1: a node owned by a subscription (or a derived region group) is managed
+ * by its source, so it cannot be swipe-deleted or deleted via TalkBack.
+ */
+internal fun isSubscriptionNode(profile: Profile, groups: List<ProxyGroup>): Boolean =
+    groups.any { group ->
+        group.id == profile.groupId && (group.subscriptionUrl != null || group.region != null)
+    }
+
+/** E-G1: the TalkBack custom delete action only exists for manual nodes. */
+internal fun Modifier.nodeDeleteAction(
+    a11yDeletable: Boolean,
+    label: String,
+    onDelete: () -> Unit,
+): Modifier = if (a11yDeletable) {
+    semantics {
+        customActions = listOf(
+            CustomAccessibilityAction(label) {
+                onDelete()
+                true
+            },
+        )
+    }
+} else {
+    this
+}
+
 @Composable
 private fun NodeCard(
     modifier: Modifier = Modifier,
     profile: Profile,
+    /** E-G1: subscription nodes keep menu delete but lose the TalkBack action. */
+    a11yDeletable: Boolean = true,
     /** ":443", "VLESS" or "#2" when another row would read the same. */
     nameSuffix: String? = null,
     health: NodeHealth?,
@@ -1886,14 +1928,7 @@ private fun NodeCard(
             highlighted = highlighted,
             onClick = onSelect,
             onLongClick = { longMenu = true },
-            modifier = Modifier.semantics {
-                customActions = listOf(
-                    CustomAccessibilityAction(a11yLabel) {
-                        onDeleteNow()
-                        true
-                    },
-                )
-            },
+            modifier = Modifier.nodeDeleteAction(a11yDeletable, a11yLabel, onDeleteNow),
             favorite = profile.favorite,
             onFavorite = onFavorite,
             onMenu = onMenu,
@@ -1912,14 +1947,14 @@ private fun NodeCard(
                 .width(StarveilSpacing.touchTarget),
         ) {
             StarveilMoreMenu(expanded = longMenu, onDismissRequest = { longMenu = false }) {
-                DropdownMenuItem(
+                StarveilDropdownMenuItem(
                     text = { Text(stringResource(R.string.profiles_row_edit)) },
                     onClick = {
                         longMenu = false
                         onEdit()
                     },
                 )
-                DropdownMenuItem(
+                StarveilDropdownMenuItem(
                     text = {
                         Text(
                             text = menuLabel,
@@ -1974,6 +2009,9 @@ internal fun LatencyPill(
         width = StarveilSpacing.nodePillWidth,
         measuring = testing,
         onClick = if (testing) null else onRetest,
+        // E-A5: 48dp tall; the star and overflow 48dp targets own the edges,
+        // leaving the pill's effective hit zone at the middle 28×48dp.
+        hitHeight = StarveilSpacing.touchTarget,
     )
 }
 
@@ -1992,12 +2030,13 @@ internal fun SmallAction(
     val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(StarveilSpacing.touchTarget)
             .clip(CircleShape)
             .background(
                 if (pressed) StarveilColors.accentSoft else androidx.compose.ui.graphics.Color.Transparent,
                 CircleShape,
             )
+            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .clickable(
                 interactionSource = interaction,
                 indication = androidx.compose.material3.ripple(color = StarveilColors.accentSoft),
@@ -2267,7 +2306,12 @@ private fun SearchFilterBar(
         placeholder = stringResource(R.string.profiles_search_hint),
         trailing = {
             Box {
-                IconButton(onClick = onOpenFilter, modifier = Modifier.size(48.dp)) {
+                IconButton(
+                    onClick = onOpenFilter,
+                    modifier = Modifier
+                        .size(StarveilSpacing.touchTarget)
+                        .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
+                ) {
                     Icon(
                         imageVector = StarveilIcons.Filter,
                         contentDescription = stringResource(
@@ -2359,9 +2403,12 @@ private fun FilterSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = StarveilSpacing.secondaryRowHeight)
-                    .clickable(role = Role.Switch) {
-                        onFavorites(filter !is NodeFilter.Favorites)
-                    }
+                    .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                    .toggleable(
+                        value = filter is NodeFilter.Favorites,
+                        role = Role.Switch,
+                        onValueChange = { next -> onFavorites(next) },
+                    )
                     .padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.md,
@@ -2528,7 +2575,8 @@ private fun StarveilSheetRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.menuRowHeight)
+                .heightIn(min = StarveilSpacing.menuRowHeight)
+                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = StarveilSpacing.pageMargin),
             verticalAlignment = Alignment.CenterVertically,
@@ -2643,7 +2691,7 @@ private fun StagedProbeDialog(state: StagedProbeUiState, onDismiss: () -> Unit) 
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        StarveilSpinner(modifier = Modifier.size(StarveilSpacing.spinnerSize), strokeWidth = StarveilSpacing.spinnerStroke)
                         Text(stringResource(R.string.profiles_probe_running))
                     }
 

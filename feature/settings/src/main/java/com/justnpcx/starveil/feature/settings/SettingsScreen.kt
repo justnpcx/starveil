@@ -115,6 +115,7 @@ import com.justnpcx.starveil.core.ui.theme.withCustomTheme
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * Settings — theme, the Kill Switch three-way choice, and the leak self-check.
@@ -994,7 +995,8 @@ private fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.secondaryRowHeight)
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -1013,7 +1015,7 @@ private fun SwitchRow(
             Text(
                 text = title,
                 style = StarveilType.rowTitle,
-                color = if (enabled) StarveilColors.ink else StarveilColors.ink2,
+                color = if (enabled) StarveilColors.ink else StarveilColors.disabled,
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
@@ -1136,6 +1138,7 @@ private fun ModePreviewOption(
     Column(
         modifier = modifier
             .clip(StarveilShapes.field)
+            .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics {
                 contentDescription = label
@@ -1261,6 +1264,7 @@ private fun PureBlackOptionPreview(
             modifier = Modifier
                 .size(StarveilSpacing.themePreviewSmallWidth, StarveilSpacing.themePreviewSmallHeight)
                 .clip(StarveilShapes.field)
+                .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
                 .selectable(
                     selected = selected,
                     enabled = enabled,

@@ -83,6 +83,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.RateParts
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.util.rememberNetworkAvailable
 import com.justnpcx.starveil.feature.dashboard.power.PowerAction
 import com.justnpcx.starveil.feature.dashboard.power.PowerInputs
@@ -439,9 +440,14 @@ internal fun HomeContent(
         if (measuredTop != null) {
             val contentTop = with(density) { measuredTop.toDp() }
             val centerY = windowHeight * StarveilSpacing.homeRingCenterFraction - contentTop
-            val ringTop = centerY - ConnectionCoreGeometry.footprintHeightDp.dp / 2
+            // E-A7: in a short (landscape) window the ring shrinks to 52% of
+            // the window height; its halo footprint shrinks with it, and the
+            // node-name row follows the same diameter formula below the ring.
+            val diameterDp = ConnectionCoreGeometry.diameterFor(windowHeight.value)
+            val footprintHeight = ConnectionCoreGeometry.footprintHeightFor(diameterDp).dp
+            val ringTop = centerY - footprintHeight / 2
             val nodeRowTop = centerY +
-                ConnectionCoreGeometry.diameterDp.dp / 2 +
+                diameterDp.dp / 2 +
                 StarveilSpacing.homeNodeNameGap
             val nodeDesc = when {
                 state.initialLoading -> stringResource(R.string.dashboard_latency_unknown)
@@ -452,7 +458,7 @@ internal fun HomeContent(
             ConnectionCore(
                 state = state.coreState,
                 busy = state.isBusy,
-                diameter = ConnectionCoreGeometry.diameterDp.dp,
+                diameter = diameterDp.dp,
                 label = stateWord,
                 contentDescription = stringResource(
                     R.string.dashboard_core_desc,
@@ -462,7 +468,9 @@ internal fun HomeContent(
                 ),
                 onClick = onRingClick,
                 onLongClick = onRingLongClick,
-                enabled = primaryAction != PowerAction.WAIT,
+                // E-A2: busy stays focusable (D-pad can land on the ring and
+                // see its focus arc) while a disabled/WAIT face is not.
+                enabled = primaryAction != PowerAction.WAIT || state.isBusy,
                 downlinkBytesPerSec = state.stats.downlinkRate,
                 uplinkBytesPerSec = state.stats.uplinkRate,
                 modifier = Modifier
@@ -474,7 +482,10 @@ internal fun HomeContent(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .offset(y = nodeRowTop)
+                    // E-A5: the 48dp hit box is centred on the 44dp visual row,
+                    // so its top sits 2dp higher; the content itself does not
+                    // move (the 44dp inner box starts at the old nodeRowTop).
+                    .offset(y = nodeRowTop - StarveilSpacing.xxs)
                     .fillMaxWidth()
                     .padding(horizontal = StarveilSpacing.pageMargin),
                 contentAlignment = Alignment.Center,
@@ -521,58 +532,68 @@ private fun HomeNodeNameRow(
         modifier = Modifier
             .widthIn(max = StarveilSpacing.homeNodeNameMaxWidth)
             .fillMaxWidth()
-            .height(StarveilSpacing.homeNodeNameRowHeight)
+            // E-A5: 48dp transparent hit box; the visible row inside stays 44dp.
+            .height(StarveilSpacing.touchTarget)
             .graphicsLayer { alpha = nameAlpha.value }
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onOpenInfo)
             .semantics { contentDescription = openInfoDesc }
             .testTag("home-node-row"),
         contentAlignment = Alignment.Center,
     ) {
-        if (state.initialLoading) {
-            StarveilSkeletonBlock(
-                alpha = rememberSkeletonAlpha(),
-                color = StarveilColors.line,
-                modifier = Modifier
-                    .size(
-                        StarveilSpacing.homeNodeSkeletonWidth,
-                        StarveilSpacing.homeNodeSkeletonHeight,
-                    )
-                    .testTag("home-node-skeleton"),
-                corner = StarveilSpacing.xs,
-            )
-            return@Box
-        }
-        val nodeName = state.selectedNodeName
-        val disconnected = state.connectionState == ConnectionState.DISCONNECTED
-        when {
-            nodeName == null -> NodeNameDecorRow(
-                name = stringResource(R.string.dashboard_no_node),
-                latency = null,
-                latencyTone = StarveilColors.ink2,
-            )
-            else -> {
-                // Z13 §9.1: the node name is always the protagonist; the
-                // state word lives in the ring only. Disconnected shows the
-                // name without a latency line (no stale reading).
-                val ms = state.health?.emaMs
-                val reliable = state.health?.isReliable() ?: true
-                val tone = if (ms == null) {
-                    StarveilColors.ink2
-                } else {
-                    latencyColor(latencyGrade(ms, reliable))
-                }
-                NodeNameDecorRow(
-                    // The flag emoji is a colour; the home row is neutral ink
-                    // plus one graded latency, so only the plain name shows.
-                    name = splitNodeFlag(nodeName).second,
-                    latency = if (disconnected) {
-                        null
-                    } else {
-                        ms?.let { stringResource(R.string.dashboard_recent_health, it) }
-                            ?: stringResource(R.string.dashboard_latency_unknown)
-                    },
-                    latencyTone = tone,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(StarveilSpacing.homeNodeNameRowHeight)
+                .testTag("home-node-row-visual"),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (state.initialLoading) {
+                StarveilSkeletonBlock(
+                    alpha = rememberSkeletonAlpha(),
+                    color = StarveilColors.line,
+                    modifier = Modifier
+                        .size(
+                            StarveilSpacing.homeNodeSkeletonWidth,
+                            StarveilSpacing.homeNodeSkeletonHeight,
+                        )
+                        .testTag("home-node-skeleton"),
+                    corner = StarveilSpacing.xs,
                 )
+            } else {
+            val nodeName = state.selectedNodeName
+            val disconnected = state.connectionState == ConnectionState.DISCONNECTED
+            when {
+                nodeName == null -> NodeNameDecorRow(
+                    name = stringResource(R.string.dashboard_no_node),
+                    latency = null,
+                    latencyTone = StarveilColors.ink2,
+                )
+                else -> {
+                    // Z13 §9.1: the node name is always the protagonist; the
+                    // state word lives in the ring only. Disconnected shows the
+                    // name without a latency line (no stale reading).
+                    val ms = state.health?.emaMs
+                    val reliable = state.health?.isReliable() ?: true
+                    val tone = if (ms == null) {
+                        StarveilColors.ink2
+                    } else {
+                        latencyColor(latencyGrade(ms, reliable))
+                    }
+                    NodeNameDecorRow(
+                        // The flag emoji is a colour; the home row is neutral ink
+                        // plus one graded latency, so only the plain name shows.
+                        name = splitNodeFlag(nodeName).second,
+                        latency = if (disconnected) {
+                            null
+                        } else {
+                            ms?.let { stringResource(R.string.dashboard_recent_health, it) }
+                                ?: stringResource(R.string.dashboard_latency_unknown)
+                        },
+                        latencyTone = tone,
+                    )
+                }
+            }
             }
         }
     }
@@ -706,6 +727,7 @@ private fun HomeHandle(
             .padding(bottom = StarveilSpacing.homeHandleBottomInset)
             .width(StarveilSpacing.touchTarget)
             .height(StarveilSpacing.homeHandleTouchHeight)
+            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onOpenInfo)
             .semantics { contentDescription = openInfoDesc }
             .testTag("home-handle"),
