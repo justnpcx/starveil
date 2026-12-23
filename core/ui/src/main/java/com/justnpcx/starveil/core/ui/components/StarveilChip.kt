@@ -2,9 +2,12 @@ package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +42,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /** The "in use" marker on a chip. */
 private val IN_USE_DOT = 6.dp
@@ -90,6 +95,8 @@ fun StarveilChip(
     val description = stateDescription
 
     val motionScale = effectiveMotionScale()
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
     val fillTarget: Color = when {
         !enabled -> StarveilColors.card
         selected -> StarveilColors.selBg
@@ -136,11 +143,14 @@ fun StarveilChip(
             // chip.
             .clip(CircleShape)
             .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
                 enabled = enabled,
                 onClick = onClick,
                 onLongClick = onLongClick,
                 role = Role.Button,
             )
+            .focusRing(focused, 24.dp, StarveilColors.accent)
             .semantics {
                 this.selected = isSelected
                 if (description != null) this.stateDescription = description

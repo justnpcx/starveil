@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
@@ -172,6 +173,9 @@ fun StarveilNodeRow(
                         size = StarveilSpacing.nodeRowStarWidth,
                         touchAlign = Alignment.Start,
                         fillState = favorite,
+                        stateDescription = stringResource(
+                            if (favorite) R.string.core_node_favorite_on else R.string.core_node_favorite_off,
+                        ),
                     )
                 }
                 if (trailing != null) {
@@ -239,6 +243,7 @@ private fun NodeRowAction(
     touchAlign: Alignment.Horizontal = Alignment.Start,
     /** For the favourite star: its filled state drives the FLIP fill spring. */
     fillState: Boolean? = null,
+    stateDescription: String? = null,
 ) {
     val motionScale = effectiveMotionScale()
     val animations = motionScale > 0f
@@ -306,7 +311,10 @@ private fun NodeRowAction(
                     onClick = onClick,
                 )
                 .focusRing(focused, 24.dp, StarveilColors.accent)
-                .semantics { this.contentDescription = contentDescription },
+                .semantics {
+                    this.contentDescription = contentDescription
+                    if (stateDescription != null) this.stateDescription = stateDescription
+                },
         )
     }
 }

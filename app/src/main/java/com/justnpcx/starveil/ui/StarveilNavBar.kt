@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -39,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.components.LocalOverlayState
@@ -48,6 +51,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * The four places the bar can reach.
@@ -90,9 +94,15 @@ fun StarveilNavBar(
             .height(StarveilSpacing.dockHeight),
     ) {
         val slotWidth = maxWidth / sections.size
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val indicatorLtr = slotWidth * selectedIndex +
+            (slotWidth - StarveilSpacing.dockIndicatorWidth) / 2
         val indicatorX by animateDpAsState(
-            targetValue = slotWidth * selectedIndex +
-                (slotWidth - StarveilSpacing.dockIndicatorWidth) / 2,
+            targetValue = if (isRtl) {
+                maxWidth - indicatorLtr - StarveilSpacing.dockIndicatorWidth
+            } else {
+                indicatorLtr
+            },
             animationSpec = Motion.standard(Motion.short, motionScale),
             label = "dock-indicator",
         )
@@ -164,6 +174,7 @@ private fun RowScope.NavItem(
     )
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (animations && pressed) Motion.scaleTab else 1f,
         animationSpec = Motion.standard(Motion.micro, motionScale),
@@ -183,6 +194,7 @@ private fun RowScope.NavItem(
                 role = Role.Tab,
                 onClick = onClick,
             )
+            .focusRing(focused, StarveilSpacing.md, StarveilColors.accent)
             .semantics {
                 stateDescription = state
                 this.selected = selected

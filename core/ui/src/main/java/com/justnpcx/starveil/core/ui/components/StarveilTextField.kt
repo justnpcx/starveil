@@ -82,6 +82,15 @@ fun StarveilTextField(
             focusedLabelColor = StarveilColors.accent,
             unfocusedLabelColor = StarveilColors.ink2,
             cursorColor = StarveilColors.accent,
+            focusedPlaceholderColor = StarveilColors.ink2,
+            unfocusedPlaceholderColor = StarveilColors.ink2,
+            disabledTextColor = StarveilColors.disabled,
+            disabledBorderColor = StarveilColors.disabled,
+            disabledLabelColor = StarveilColors.disabled,
+            disabledPlaceholderColor = StarveilColors.disabled,
+            disabledSupportingTextColor = StarveilColors.disabled,
+            disabledLeadingIconColor = StarveilColors.disabled,
+            disabledTrailingIconColor = StarveilColors.disabled,
         ),
     )
 }

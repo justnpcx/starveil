@@ -151,14 +151,14 @@ fun AddTile(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) StarveilColors.selInk else StarveilColors.ink2.copy(alpha = 0.45f),
+            tint = if (enabled) StarveilColors.selInk else StarveilColors.disabled,
             modifier = Modifier.size(28.dp),
         )
         Spacer(modifier = Modifier.size(StarveilSpacing.xs))
         Text(
             text = title,
             style = StarveilType.rowTitle,
-            color = if (enabled) StarveilColors.ink else StarveilColors.ink2.copy(alpha = 0.55f),
+            color = if (enabled) StarveilColors.ink else StarveilColors.disabled,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -166,7 +166,7 @@ fun AddTile(
         Text(
             text = subtitle,
             style = StarveilType.rowSub,
-            color = StarveilColors.ink2.copy(alpha = if (enabled) 1f else 0.55f),
+            color = if (enabled) StarveilColors.ink2 else StarveilColors.disabled,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

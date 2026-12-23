@@ -43,9 +43,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,7 +140,7 @@ fun ConnectionCore(
     val motionScale = effectiveMotionScale()
     val animations = motionScale > 0f
     val live = resumed && animations
-    val spinning = live && (state == ConnectionState.CONNECTING || busy)
+    val spinning = live && animations && (state == ConnectionState.CONNECTING || busy)
     val pulsing = live && (state == ConnectionState.CONNECTING || busy)
     val glowing = state == ConnectionState.CONNECTED ||
         state == ConnectionState.WARNING ||
@@ -181,7 +179,7 @@ fun ConnectionCore(
     } else {
         0f
     }
-    val pulse = (0.5f - 0.5f * cos(2.0 * PI * pulsePhase)).toFloat()
+    val pulse = if (animations) (0.5f - 0.5f * cos(2.0 * PI * pulsePhase)).toFloat() else 1f
 
     // Connected: the halo settles once on long+enter and then stays still;
     // WARNING/BLOCKED settle the same way in their own semantic colour.
@@ -301,7 +299,6 @@ fun ConnectionCore(
             .height(footprintHeight - bottomTrim)
             .semantics {
                 this.contentDescription = contentDescription
-                liveRegion = LiveRegionMode.Polite
             }
             .combinedClickable(
                 enabled = enabled && !busy,

@@ -482,6 +482,7 @@ private fun SceneCard(
                     Icon(
                         Icons.Filled.Delete,
                         contentDescription = deleteLabel,
+                        tint = StarveilColors.ink2,
                     )
                 }
             }

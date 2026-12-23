@@ -103,6 +103,11 @@ data class StarveilPalette(
     val wash: Color,
     /** The tint every shadow is drawn in. */
     val shadowTint: Color,
+    /**
+     * A1 disabled ink/graphic: still visible (>=3:1 on page and card) but
+     * clearly quieter than ink2. Declared as the disabled role in ContrastTest.
+     */
+    val disabled: Color,
 ) {
     /** A hairline is one pixel at every density. */
     val hairlineWidth = 1f
@@ -155,6 +160,7 @@ val LightPalette = StarveilPalette(
     swOnTh = Color(0xFFFFFFFF),
     wash = Color(0x0D7868A4),
     shadowTint = CoolShadow,
+    disabled = Color(0xFF86868B),
 )
 
 /** Dark table (§8.2): page #121214, card #1C1C1E, raised #2C2C2E. */
@@ -193,6 +199,7 @@ val DarkPalette = StarveilPalette(
     swOnTh = Color(0xFFFFFFFF),
     wash = Color(0x12AEA4C8),
     shadowTint = CoolShadow,
+    disabled = Color(0xFF8E8E93),
 )
 
 /** Pure black, for an OLED panel (§8.2). */
