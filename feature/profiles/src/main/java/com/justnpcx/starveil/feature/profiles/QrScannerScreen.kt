@@ -17,7 +17,6 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +68,7 @@ import com.justnpcx.starveil.core.subscription.looksImportableText
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -139,19 +139,19 @@ fun QrScannerScreen(
         }
     }
 
-    // The border flashes for 200ms on a hit: the confirmation is where the eye
-    // already is, not in a toast at the bottom of the screen.
+    // The border flashes for short (200ms) on a hit: the confirmation is where
+    // the eye already is, not in a toast at the bottom of the screen.
+    val motionScale =
+        com.justnpcx.starveil.core.ui.util.effectiveMotionScale()
     LaunchedEffect(flash) {
         if (flash) {
-            kotlinx.coroutines.delay(200)
+            kotlinx.coroutines.delay(Motion.duration(Motion.short, motionScale).toLong())
             flash = false
         }
     }
-    val animationsEnabled =
-        com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
     val frameAlpha by animateFloatAsState(
         targetValue = if (flash) 1f else 0.85f,
-        animationSpec = tween(durationMillis = if (animationsEnabled) 200 else 0),
+        animationSpec = Motion.standard(Motion.short, motionScale),
         label = "scan-frame",
     )
 

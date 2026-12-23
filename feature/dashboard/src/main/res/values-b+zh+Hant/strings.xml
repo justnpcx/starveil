@@ -25,6 +25,7 @@
     <string name="dashboard_state_expired">已過期</string>
     <string name="dashboard_state_quota_exhausted">配額用盡</string>
     <string name="dashboard_core_desc">連線狀態：%1$s。節點：%2$s。%3$s</string>
+    <string name="dashboard_connect_failed">連線失敗</string>
     <string name="dashboard_action_desc_connect">點按連線。</string>
     <string name="dashboard_action_desc_disconnect">點按中斷。</string>
     <string name="dashboard_action_desc_retry">點按重試。</string>

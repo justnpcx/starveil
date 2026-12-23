@@ -1,8 +1,8 @@
 package com.justnpcx.starveil.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,12 +42,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.components.LocalOverlayState
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
-import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 
 /**
  * The four places the bar can reach.
@@ -80,7 +80,7 @@ fun StarveilNavBar(
 ) {
     val section = navSectionFor(currentRoute)
     val overlayOpen = LocalOverlayState.current.open
-    val animations = LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
     val sections = NavSection.entries
     val selectedIndex = sections.indexOf(section).coerceAtLeast(0)
     BoxWithConstraints(
@@ -93,7 +93,7 @@ fun StarveilNavBar(
         val indicatorX by animateDpAsState(
             targetValue = slotWidth * selectedIndex +
                 (slotWidth - StarveilSpacing.dockIndicatorWidth) / 2,
-            animationSpec = if (animations) tween(150) else tween(0),
+            animationSpec = Motion.standard(Motion.short, motionScale),
             label = "dock-indicator",
         )
         Row(modifier = Modifier.fillMaxSize()) {
@@ -153,17 +153,20 @@ private fun RowScope.NavItem(
     val state = stringResource(
         if (selected) R.string.nav_item_selected else R.string.nav_item_unselected,
     )
-    // Z13 §1.2: the selected word changes with the page, in the frame the page
-    // changes. A colour tween here would leave both words mid-grey for a
-    // quarter of a second after the new page is already on screen, and the
-    // dock would read as not yet switched. Only the short line slides (§2.2).
-    val tint = if (selected) StarveilColors.ink else StarveilColors.ink2
-    val animations = LocalAnimationsEnabled.current
+    // M2-1: the word's colour and weight sync over colorSync while the page
+    // itself cuts; the short line slides on short+standard.
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
+    val tint by animateColorAsState(
+        targetValue = if (selected) StarveilColors.ink else StarveilColors.ink2,
+        animationSpec = Motion.standard(Motion.colorSync, motionScale),
+        label = "dock-tint",
+    )
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (animations && pressed) StarveilMotion.PRESSED_SCALE else 1f,
-        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
+        targetValue = if (animations && pressed) Motion.scaleTab else 1f,
+        animationSpec = Motion.standard(Motion.micro, motionScale),
         label = "dock-press",
     )
     Column(

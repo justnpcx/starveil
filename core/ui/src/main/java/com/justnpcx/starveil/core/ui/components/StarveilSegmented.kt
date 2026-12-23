@@ -23,10 +23,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
-import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 
 /**
  * A two-or-more segment control: a trough, and one selected pill.
@@ -51,6 +51,7 @@ fun StarveilSegmented(
     // width follows the words, so "Follow system" keeps its second word while
     // "Day" gives up room it never needed.
     val weights = options.map { if (proportional) (it.length + 4).toFloat() else 1f }
+    val motionScale = effectiveMotionScale()
     val total = weights.sum().coerceAtLeast(1f)
     val index = selectedIndex.coerceIn(0, options.lastIndex.coerceAtLeast(0))
 
@@ -80,7 +81,7 @@ fun StarveilSegmented(
                 val selected = i == index
                 val tint by animateColorAsState(
                     targetValue = if (selected) StarveilColors.selInk else StarveilColors.ink2,
-                    animationSpec = StarveilMotion.stateTransition(LocalAnimationsEnabled.current),
+                    animationSpec = Motion.standard(Motion.colorSync, motionScale),
                     label = "segment-tint",
                 )
                 Box(

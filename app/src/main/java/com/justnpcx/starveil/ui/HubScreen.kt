@@ -1,7 +1,6 @@
 package com.justnpcx.starveil.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,10 +46,10 @@ import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
-import com.justnpcx.starveil.core.ui.theme.StarveilMotion
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.util.writeClipboard
 import com.justnpcx.starveil.feature.settings.DiagnosticExportViewModel
 import com.justnpcx.starveil.feature.settings.DiagnosticPreviewDialog
@@ -186,10 +185,11 @@ private fun HubRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val animations = LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
     val bedScale by animateFloatAsState(
-        targetValue = if (animations && pressed) StarveilMotion.PRESSED_SCALE else 1f,
-        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
+        targetValue = if (animations && pressed) Motion.scaleLongPressRow else 1f,
+        animationSpec = Motion.standard(Motion.micro, motionScale),
         label = "hub-bed",
     )
     Row(
@@ -265,10 +265,11 @@ private fun HubAboutRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val animations = LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
     val bedScale by animateFloatAsState(
-        targetValue = if (animations && pressed) StarveilMotion.PRESSED_SCALE else 1f,
-        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
+        targetValue = if (animations && pressed) Motion.scaleLongPressRow else 1f,
+        animationSpec = Motion.standard(Motion.micro, motionScale),
         label = "hub-about-bed",
     )
     Row(

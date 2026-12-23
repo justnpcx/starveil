@@ -3,7 +3,6 @@ package com.justnpcx.starveil.feature.dashboard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
@@ -73,11 +72,12 @@ import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.util.formatBytes
 import com.justnpcx.starveil.core.ui.util.formatRateParts
 import com.justnpcx.starveil.core.ui.util.RateParts
@@ -176,7 +176,8 @@ internal fun HomeInfoSheet(
     // stop drawing while the layer is up. The bar keeps its height.
     LocalOverlayState.current.markOpenWhile(visible)
     if (!visible) return
-    val animations = LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -196,7 +197,8 @@ internal fun HomeInfoSheet(
         AnimatedVisibility(
             visible = entered,
             enter = if (animations) {
-                slideInVertically(tween(220)) { it } + fadeIn(tween(180))
+                slideInVertically(Motion.enter(Motion.medium, motionScale)) { it } +
+                    fadeIn(Motion.enter(Motion.short, motionScale))
             } else {
                 EnterTransition.None
             },

@@ -19,7 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.appcompat.app.AppCompatDelegate
 import com.justnpcx.starveil.core.model.ThemeColor
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
-import com.justnpcx.starveil.core.ui.util.rememberAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.LocalMotionScale
+import com.justnpcx.starveil.core.ui.util.rememberMotionScale
 
 /** The palette in force, as a CompositionLocal. */
 val LocalStarveilPalette = staticCompositionLocalOf { LightPalette }
@@ -203,7 +204,7 @@ fun StarveilTheme(
         }
     }
     val density = LocalDensity.current
-    val animations = rememberAnimationsEnabled()
+    val motionScale = rememberMotionScale()
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val appLocales = AppCompatDelegate.getApplicationLocales()
@@ -214,7 +215,8 @@ fun StarveilTheme(
         StarveilFonts.current
     }
     CompositionLocalProvider(
-        LocalAnimationsEnabled provides animations,
+        LocalAnimationsEnabled provides (motionScale > 0f),
+        LocalMotionScale provides motionScale,
         LocalStarveilPalette provides palette,
         LocalDensity provides Density(
             density = density.density,

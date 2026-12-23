@@ -2,8 +2,8 @@ package com.justnpcx.starveil.feature.profiles
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import com.justnpcx.starveil.core.ui.theme.StarveilMotion
+import com.justnpcx.starveil.core.ui.theme.Motion
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -78,6 +78,7 @@ import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -213,6 +214,7 @@ fun ProfilesScreen(
     val itemHeightPx = with(LocalDensity.current) {
         StarveilSpacing.nodeCardHeight.roundToPx()
     }
+    val motionScale = effectiveMotionScale()
     val context = LocalContext.current
     // A share link handed to the app. Keyed on the link so a second one while
     // this screen is open is imported too, and reported through the same
@@ -456,11 +458,9 @@ fun ProfilesScreen(
     // about this list, and a row of two icons under the title was a second
     // header with nothing in it but the same two buttons.
     var spin by remember { mutableIntStateOf(0) }
-    val animationsEnabled =
-        com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
     val spinAngle by animateFloatAsState(
         targetValue = spin * 360f,
-        animationSpec = if (animationsEnabled) tween(REFRESH_SPIN_MS) else tween(0),
+        animationSpec = Motion.linear(Motion.long, motionScale),
         label = "refresh-spin",
     )
     // The bar's content is installed once per top bar, so the ids it sweeps have
@@ -618,9 +618,9 @@ fun ProfilesScreen(
                             }
                         }
                     }
-                    items(
+                    itemsIndexed(
                         items = gridEntries,
-                        key = { entry ->
+                        key = { _, entry ->
                             when (entry) {
                                 is NodeGridEntry.Header ->
                                     "h-" + (entry.section.group?.id ?: 0L)
@@ -630,8 +630,26 @@ fun ProfilesScreen(
                                 NodeGridEntry.TimedOut -> "timed-out"
                             }
                         },
-                    ) { entry ->
-                        Box(modifier = Modifier.animateItem()) {
+                    ) { index, entry ->
+                        val fadeAlpha = com.justnpcx.starveil.core.ui.components
+                            .rememberDisplacementAlpha(
+                                key = when (entry) {
+                                    is NodeGridEntry.Header -> "h-" + (entry.section.group?.id ?: 0L)
+                                    is NodeGridEntry.Card -> "n-" + entry.profile.id
+                                    is NodeGridEntry.Empty -> "e-" + (entry.section.group?.id ?: 0L)
+                                    NodeGridEntry.TimedOut -> "timed-out"
+                                },
+                                index = index,
+                            )
+                        Box(
+                            modifier = Modifier
+                                .graphicsLayer { alpha = fadeAlpha }
+                                .animateItem(
+                                    placementSpec = Motion.standard(Motion.medium, motionScale),
+                                    fadeInSpec = Motion.enter(Motion.short, motionScale),
+                                    fadeOutSpec = Motion.exit(Motion.short, motionScale),
+                                ),
+                        ) {
                             when (entry) {
                                 is NodeGridEntry.Header -> GroupSectionHeader(
                                     section = entry.section,
@@ -2025,11 +2043,10 @@ private fun StatusDot(status: NodeStatus, modifier: Modifier = Modifier) {
         )
         return
     }
-    val animationsEnabled =
-        com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
     val face by animateColorAsState(
         targetValue = if (status == NodeStatus.UP) StarveilColors.ok else StarveilColors.err,
-        animationSpec = StarveilMotion.stateTransition(animationsEnabled),
+        animationSpec = Motion.standard(Motion.colorSync, motionScale),
         label = "status-dot",
     )
     // A 3dp halo around the dot, at the dot's own colour: it makes a healthy
@@ -2624,7 +2641,6 @@ private fun noteLabel(note: StageNote): String = stringResource(
 private const val HIGHLIGHT_MS = 1200L
 
 /** How long the refresh glyph takes to come round once. */
-private const val REFRESH_SPIN_MS = 650
 
 /**
  * A suffix for every node whose title would read the same as another's.

@@ -2,7 +2,6 @@ package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,9 +19,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 
 /**
  * The app's one switch: Apple geometry, theme-coloured on track.
@@ -43,16 +43,16 @@ fun StarveilSwitch(
     enabled: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
-    val animations = LocalAnimationsEnabled.current
-    val duration = if (animations) 180 else 0
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
     val track by animateColorAsState(
         targetValue = if (checked) StarveilColors.accentSolid else StarveilColors.swOff,
-        animationSpec = tween(duration),
+        animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-track",
     )
     val centerX by animateDpAsState(
         targetValue = if (checked) 36.dp else 16.dp,
-        animationSpec = tween(duration),
+        animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-x",
     )
     val alpha = if (enabled) 1f else 0.45f

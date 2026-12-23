@@ -1,14 +1,13 @@
 package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,11 +55,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
-import com.justnpcx.starveil.core.ui.theme.StarveilMotion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.log10
 
 /** Connection states. The core's visuals are a pure function of this state. */
@@ -138,7 +139,8 @@ fun ConnectionCore(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val animations = LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
+    val animations = motionScale > 0f
     val live = resumed && animations
     val spinning = live && (state == ConnectionState.CONNECTING || busy)
     val pulsing = live && (state == ConnectionState.CONNECTING || busy)
@@ -156,59 +158,61 @@ fun ConnectionCore(
         spin.animateTo(
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = StarveilMotion.SPIN_PERIOD_MS, easing = LinearEasing),
+                animation = Motion.linear(Motion.loop, motionScale),
                 repeatMode = RepeatMode.Restart,
             ),
         )
     }
 
-    // Connecting: the power glyph pulses gently with the arc.
-    val pulseTransition = rememberInfiniteTransition(label = "core-pulse")
-    val pulse by pulseTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "core-pulse-value",
-    )
+    // Connecting: the power glyph pulses on the same 1200ms period as the arc:
+    // alpha 0.6↔1.0, a sine (M2-5). Reduced motion never starts the loop.
+    val pulsePhase: Float = if (animations) {
+        val pulseTransition = rememberInfiniteTransition(label = "core-pulse")
+        val phase by pulseTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = Motion.linear(Motion.loop, motionScale),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "core-pulse-value",
+        )
+        phase
+    } else {
+        0f
+    }
+    val pulse = (0.5f - 0.5f * cos(2.0 * PI * pulsePhase)).toFloat()
 
-    // Connected: the theme halo breathes over 3.6s (scale .965–1, opacity
-    // .8–1); no state change, no size change.
-    val breathTransition = rememberInfiniteTransition(label = "core-breath")
-    val breath by breathTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3600, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "core-breath-value",
-    )
-    // Reduced motion freezes the halo at the middle of its breath.
-    val breathValue = if (live) breath else 0.5f
-    // Z12 breathing amplitude is capped at 0.08 of the final alpha (base
-    // alpha times this swing stays within the cap; see GLOW_BREATH_SWING).
-    val glowOpacity = 1f - GLOW_BREATH_SWING + GLOW_BREATH_SWING * breathValue
+    // Connected: the halo settles once on long+enter and then stays still;
+    // WARNING/BLOCKED settle the same way in their own semantic colour.
+    // Disconnect fades it on exit(long) = 315ms.
+    val glowSettle = remember { Animatable(if (glowing) 1f else 0f) }
+    LaunchedEffect(glowing, motionScale) {
+        if (!animations) {
+            glowSettle.snapTo(if (glowing) 1f else 0f)
+            return@LaunchedEffect
+        }
+        if (glowing) {
+            glowSettle.animateTo(1f, Motion.enter(Motion.long, motionScale))
+        } else {
+            glowSettle.animateTo(0f, Motion.exit(Motion.long, motionScale))
+        }
+    }
+    val glowOpacity = glowSettle.value
     // Connecting: the halo fades in while the arc rotates.
     val connectFade by animateFloatAsState(
         targetValue = if (state == ConnectionState.CONNECTING || busy) 1f else 0f,
-        animationSpec = tween(durationMillis = if (live) 420 else 0, easing = LinearEasing),
+        animationSpec = Motion.standard(if (live) Motion.medium else 0, motionScale),
         label = "core-connect-glow",
     )
-    // Rate arcs: tween is pinned to the stats polling interval (1000ms), which
-    // is longer than the 600ms floor; reduced motion jumps without a tween.
+    // Rate arcs: tween on the medium token; reduced motion jumps without a tween.
     val downSweep by animateFloatAsState(
         targetValue = if (state == ConnectionState.CONNECTED) {
             rateArcSweepDegrees(downlinkBytesPerSec)
         } else {
             0f
         },
-        animationSpec = tween(
-            durationMillis = if (live) RATE_ARC_TWEEN_MS else 0,
-            easing = LinearEasing,
-        ),
+        animationSpec = Motion.standard(if (live) RATE_ARC_TWEEN_MS else 0, motionScale),
         label = "core-rate-down",
     )
     val upSweep by animateFloatAsState(
@@ -217,10 +221,7 @@ fun ConnectionCore(
         } else {
             0f
         },
-        animationSpec = tween(
-            durationMillis = if (live) RATE_ARC_TWEEN_MS else 0,
-            easing = LinearEasing,
-        ),
+        animationSpec = Motion.standard(if (live) RATE_ARC_TWEEN_MS else 0, motionScale),
         label = "core-rate-up",
     )
 
@@ -259,10 +260,35 @@ fun ConnectionCore(
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    LaunchedEffect(pressed) {
+        if (pressed && enabled && !busy && animations) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        }
+    }
     val pressScale by animateFloatAsState(
-        targetValue = if (animations && pressed && !busy) 0.97f else 1f,
-        animationSpec = if (animations) StarveilMotion.springSnappy else tween(0),
+        targetValue = if (animations && pressed && !busy) Motion.scaleRing else 1f,
+        animationSpec = Motion.enter(Motion.accept, motionScale),
         label = "core-press",
+    )
+    // Disconnect returns the word and glyph to ink2 on short+standard.
+    val wordColor by animateColorAsState(
+        targetValue = when (state) {
+            ConnectionState.BLOCKED -> errColor
+            ConnectionState.DISCONNECTED -> StarveilColors.ink2
+            else -> StarveilColors.ink
+        },
+        animationSpec = Motion.standard(if (live) Motion.short else 0, motionScale),
+        label = "core-word-color",
+    )
+    val glyphColor by animateColorAsState(
+        targetValue = when (state) {
+            ConnectionState.DISCONNECTED -> powerColor
+            ConnectionState.WARNING -> warnColor
+            ConnectionState.BLOCKED -> errColor
+            else -> accent
+        },
+        animationSpec = Motion.standard(if (live) Motion.short else 0, motionScale),
+        label = "core-glyph-color",
     )
     val iconCanvasSize = diameter * ConnectionCoreGeometry.iconCanvasRatio
     val footprintWidth = ConnectionCoreGeometry.footprintWidthDp.dp
@@ -317,13 +343,13 @@ fun ConnectionCore(
                     .coerceAtMost(maxRadius)
                 val colors = when (state) {
                     ConnectionState.WARNING -> listOf(
-                        warnColor.copy(alpha = 0.28f),
-                        warnColor.copy(alpha = 0.10f),
+                        warnColor.copy(alpha = 0.28f * glowOpacity),
+                        warnColor.copy(alpha = 0.10f * glowOpacity),
                         Color.Transparent,
                     )
                     ConnectionState.BLOCKED -> listOf(
-                        errColor.copy(alpha = 0.20f),
-                        errColor.copy(alpha = 0.08f),
+                        errColor.copy(alpha = 0.20f * glowOpacity),
+                        errColor.copy(alpha = 0.08f * glowOpacity),
                         Color.Transparent,
                     )
                     // Z13 amendment 6: the halo is a single-colour gradient
@@ -360,13 +386,13 @@ fun ConnectionCore(
                         brush = Brush.radialGradient(
                             colors = listOf(
                                 accent.copy(
-                                    alpha = ConnectionCoreGeometry.glowAlphaOuter * connectFade * glowOpacity,
+                                    alpha = ConnectionCoreGeometry.glowAlphaOuter * connectFade,
                                 ),
                                 accent.copy(
-                                    alpha = ConnectionCoreGeometry.glowAlphaMiddle * connectFade * glowOpacity,
+                                    alpha = ConnectionCoreGeometry.glowAlphaMiddle * connectFade,
                                 ),
                                 accent.copy(
-                                    alpha = ConnectionCoreGeometry.glowAlphaInner * connectFade * glowOpacity,
+                                    alpha = ConnectionCoreGeometry.glowAlphaInner * connectFade,
                                 ),
                                 Color.Transparent,
                             ),
@@ -508,21 +534,18 @@ fun ConnectionCore(
                     pulse = pulse,
                     iconSize = iconCanvasSize,
                     powerColor = powerColor,
+                    glyphColor = glyphColor,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Crossfade(
                     targetState = label,
-                    animationSpec = tween(durationMillis = if (live) 200 else 0),
+                    animationSpec = Motion.standard(if (live) Motion.micro else 0, motionScale),
                     label = "core-label",
                 ) { word ->
                     Text(
                         text = word,
                         style = StarveilType.ringStateWord,
-                        color = when (state) {
-                            ConnectionState.BLOCKED -> StarveilColors.err
-                            ConnectionState.DISCONNECTED -> StarveilColors.ink2
-                            else -> StarveilColors.ink
-                        },
+                        color = wordColor,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -545,12 +568,14 @@ private fun CoreStateIcon(
     pulse: Float,
     iconSize: Dp,
     powerColor: Color,
+    glyphColor: Color,
 ) {
     val accent = StarveilColors.accent
     val err = StarveilColors.err
     val warn = StarveilColors.warn
     val pulseScale = if (pulsing) 0.94f + 0.06f * pulse else 1f
-    val pulseAlpha = if (pulsing) 0.72f + 0.28f * pulse else 1f
+    // M2-5: power pulse alpha 0.6↔1.0 on the arc's 1200ms period.
+    val pulseAlpha = if (pulsing) 0.6f + 0.4f * pulse else 1f
     Canvas(
         modifier = Modifier
             .size(iconSize)
@@ -563,13 +588,13 @@ private fun CoreStateIcon(
         val stroke = 5.dp.toPx()
         when (state) {
             ConnectionState.CONNECTED -> drawPowerGlyph(
-                color = accent,
+                color = glyphColor,
                 brush = null,
                 stroke = stroke,
             )
 
             ConnectionState.CONNECTING -> drawPowerGlyph(
-                color = accent,
+                color = glyphColor,
                 brush = null,
                 stroke = stroke,
             )
@@ -659,9 +684,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
 /** The button's diameter. Fixed: the page is measured from this box. */
 private val CORE_SIZE = 220.dp
 
-/** Z12 halo breathing: the final alpha swing is capped at 0.08. */
-private const val GLOW_BREATH_SWING = 0.08f
-
 /** Rate arc dead zone: under 1 KB/s the direction draws no arc. */
 const val RATE_ARC_DEAD_ZONE_BYTES_PER_SEC = 1024L
 
@@ -676,11 +698,10 @@ const val RATE_ARC_DOWN_DIRECTION = 1f
 const val RATE_ARC_UP_DIRECTION = -1f
 
 /**
- * Rate arc tween duration. The task's floor is 600ms, but it must not be
- * shorter than the stats polling interval; the dashboard polls every 1000ms
- * (DashboardViewModel.startStatsLoop), so the tween is pinned to 1000ms.
+ * Rate arc tween duration. M1: no bare duration outside the Motion ruler, so
+ * the arc uses the medium token (300ms) with the standard curve.
  */
-const val RATE_ARC_TWEEN_MS = 1000
+const val RATE_ARC_TWEEN_MS = Motion.medium
 
 /**
  * The rate arc fraction for one direction, a pure function.

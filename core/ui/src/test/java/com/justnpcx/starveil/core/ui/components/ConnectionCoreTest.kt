@@ -104,8 +104,8 @@ class ConnectionCoreGeometryTest {
         assertEquals(-1f, RATE_ARC_UP_DIRECTION)
         assertEquals(180f, RATE_ARC_MAX_SWEEP_DEGREES)
         assertEquals(-90f, RATE_ARC_START_ANGLE)
-        // tween is fixed at >= 600ms and >= the 1000ms stats poll interval.
-        assertEquals(1000, RATE_ARC_TWEEN_MS)
+        // M1: the arc uses the Motion medium token (300ms).
+        assertEquals(300, RATE_ARC_TWEEN_MS)
         assertEquals(1024L, RATE_ARC_DEAD_ZONE_BYTES_PER_SEC)
     }
 

@@ -1,6 +1,12 @@
 package com.justnpcx.starveil.feature.editor
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,6 +75,7 @@ import com.justnpcx.starveil.core.model.TransportType
 import com.justnpcx.starveil.core.model.TuicCongestionControl
 import com.justnpcx.starveil.core.model.TuicUdpRelayMode
 import com.justnpcx.starveil.core.model.XhttpMode
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -230,21 +237,28 @@ internal fun ProfileEditorScreenContent(
                             open = advancedOpen,
                             onToggle = { advancedOpen = !advancedOpen },
                         )
-                        val animationsEnabled =
-                            com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled.current
+                        val motionScale =
+                            com.justnpcx.starveil.core.ui.util.effectiveMotionScale()
+                        val animationsEnabled = motionScale > 0f
                         AnimatedVisibility(
                             visible = advancedOpen,
                             enter = if (animationsEnabled) {
-                                androidx.compose.animation.expandVertically() +
-                                    androidx.compose.animation.fadeIn()
+                                expandVertically(
+                                    animationSpec = Motion.enter(Motion.medium, motionScale),
+                                ) + fadeIn(
+                                    animationSpec = Motion.enter(Motion.medium, motionScale),
+                                )
                             } else {
-                                androidx.compose.animation.EnterTransition.None
+                                EnterTransition.None
                             },
                             exit = if (animationsEnabled) {
-                                androidx.compose.animation.shrinkVertically() +
-                                    androidx.compose.animation.fadeOut()
+                                shrinkVertically(
+                                    animationSpec = Motion.exit(Motion.medium, motionScale),
+                                ) + fadeOut(
+                                    animationSpec = Motion.exit(Motion.medium, motionScale),
+                                )
                             } else {
-                                androidx.compose.animation.ExitTransition.None
+                                ExitTransition.None
                             },
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {

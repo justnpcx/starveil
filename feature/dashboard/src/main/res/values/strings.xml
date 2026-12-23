@@ -31,6 +31,7 @@
     <string name="dashboard_state_expired">Expired</string>
     <string name="dashboard_state_quota_exhausted">Quota spent</string>
     <string name="dashboard_core_desc">Connection state: %1$s. Node: %2$s. %3$s</string>
+    <string name="dashboard_connect_failed">Connection failed</string>
     <string name="dashboard_action_desc_connect">Tap to connect.</string>
     <string name="dashboard_action_desc_disconnect">Tap to disconnect.</string>
     <string name="dashboard_action_desc_retry">Tap to retry.</string>

@@ -1,7 +1,6 @@
 package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -26,10 +25,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 
 /**
  * The app's one radio mark: a 20dp ring with a 1.5dp stroke and a 10dp accent
@@ -41,10 +41,10 @@ fun StarveilRadio(
     selected: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val animations = LocalAnimationsEnabled.current
+    val motionScale = effectiveMotionScale()
     val dotScale by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = if (animations) tween(120) else tween(0),
+        animationSpec = Motion.standard(Motion.micro, motionScale),
         label = "radio-dot",
     )
     Box(

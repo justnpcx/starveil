@@ -1,64 +1,119 @@
 package com.justnpcx.starveil.core.ui.theme
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import kotlin.math.roundToInt
 
 /**
- * Motion spec — one source of truth for animation feel.
+ * The one motion ruler (M1).
  *
- * The app has two kinds of motion and they are allowed different weights:
- *
- * - **State**: colour, alpha and the hero's own drawing move in 240–320ms,
- *   ease-out. A control that changes state must not move the layout under the
- *   reader's finger.
- * - **Selection and press**: the dock's pill, a segment's fill and a card's
- *   press may settle on a soft spring. These are small, local movements on
- *   shapes that do not own the page's geometry.
- *
- * The one decorative loop is the connection hero's halo, and it stops when the
- * system asks for reduced motion (see `rememberAnimationsEnabled`).
+ * Every animation in the app names a token here: durations, the three easing
+ * curves, the two springs, the single loop period, the list stagger and the
+ * press scales. Nothing outside this file writes a duration, an easing or a
+ * spring. Reduced motion is applied here too: a system scale of zero turns
+ * every token into a cut, a scale below one multiplies the duration and a
+ * scale above one is capped at two.
  */
-object StarveilMotion {
+object Motion {
+    /** 80ms — star press. */
+    const val press = 80
 
-    /** 260ms, ease-out: decisive without a snap. */
-    private val STATE_EASING = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+    /** 100ms — ring accept scale. */
+    const val accept = 100
+
+    /** 120ms — press feedback, chip select, status word change ceiling. */
+    const val micro = 120
+
+    /** 150ms — tab weight/colour sync. */
+    const val colorSync = 150
+
+    /** 200ms — tab indicator, switch, menu/toast in, node name fade. */
+    const val short = 200
+
+    /** 300ms — secondary push, list placement, linked expansion, swipe collapse. */
+    const val medium = 300
+
+    /** 450ms — ring halo settle (the only use). */
+    const val long = 450
+
+    /** 1200ms — the one loop: connecting arc and power pulse. */
+    const val loop = 1200
+
+    /** Stagger: min(index × 25, 100) ms. */
+    const val staggerStep = 25
+    const val staggerCap = 100
+
+    /** 100ms — the connected node name row's fade delay. */
+    const val nameDelay = 100
+
+    /** Scrim and fade-dim alpha tokens. */
+    const val scrim = 0.32f
+    const val fadeDim = 0.6f
+
+    /** Press scales: tab, star, cancel star, ring, long-press row. */
+    const val scaleTab = 0.92f
+    const val scaleStar = 0.85f
+    const val scaleUnstar = 0.9f
+    const val scaleRing = 0.97f
+    const val scaleLongPressRow = 0.98f
+
+    /** The three curves. */
+    val enterCurve = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    val exitCurve = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+    val standardCurve = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+    /** Springs: star overshoot (~9.5%), swipe/back return. */
+    val springStar: SpringSpec<Float> = spring(dampingRatio = 0.6f, stiffness = 500f)
+    val springReturn: SpringSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 450f)
+
+    /** Exit duration is always enter × 0.7. */
+    fun exitMs(enterMs: Int): Int = (enterMs * 0.7f).roundToInt()
+
+    /** List stagger delay in milliseconds. */
+    fun staggerDelay(index: Int): Int = minOf(index.coerceAtLeast(0) * staggerStep, staggerCap)
 
     /**
-     * A state transition, for whatever is being animated.
+     * The effective duration scale from the system animator scale.
      *
-     * [enabled] is the system's answer, not the component's: when the user has
-     * asked for no motion, the duration is zero and the change lands as a cut.
+     * Zero means no motion; a fraction scales the token; above one is capped
+     * at two. Negative/NaN input is treated as no motion.
      */
-    fun <T> stateTransition(enabled: Boolean = true): TweenSpec<T> =
-        if (enabled) tween(durationMillis = 260, easing = STATE_EASING) else tween(0)
+    fun durationScale(raw: Float): Float = when {
+        raw.isNaN() || raw <= 0f -> 0f
+        raw < 1f -> raw
+        raw > 1f -> raw.coerceAtMost(2f)
+        else -> 1f
+    }
 
-    /** Press feedback: fast, and no spring. */
-    fun <T> press(enabled: Boolean = true): TweenSpec<T> =
-        if (enabled) tween(durationMillis = 120, easing = STATE_EASING) else tween(0)
+    /** A token duration under the system scale. */
+    fun duration(ms: Int, scale: Float = 1f): Int {
+        val effective = durationScale(scale)
+        if (effective <= 0f) return 0
+        return (ms * effective).roundToInt()
+    }
 
-    /**
-     * A small, local settle: the dock's selection pill, a segment, a badge.
-     *
-     * Slightly under-damped so it lands with a touch of give. It is never used
-     * on a size that carries layout.
-     */
-    val springSoft: SpringSpec<Float> = spring(
-        dampingRatio = 0.78f,
-        stiffness = 320f,
-    )
+    /** Enter curve. */
+    fun <T> enter(ms: Int, scale: Float = 1f, delayMs: Int = 0): TweenSpec<T> =
+        tween(durationMillis = duration(ms, scale), delayMillis = delayMs, easing = enterCurve)
 
-    /** Quicker and a little livelier: press scale, icon pop, check marks. */
-    val springSnappy: SpringSpec<Float> = spring(
-        dampingRatio = 0.68f,
-        stiffness = 560f,
-    )
+    /** Exit curve; the duration is the matching enter duration × 0.7. */
+    fun <T> exit(enterMs: Int, scale: Float = 1f, delayMs: Int = 0): TweenSpec<T> =
+        tween(durationMillis = duration(exitMs(enterMs), scale), delayMillis = delayMs, easing = exitCurve)
 
-    /** Connecting rotation period (ms). */
-    const val SPIN_PERIOD_MS = 1400
+    /** Standard curve. */
+    fun <T> standard(ms: Int, scale: Float = 1f, delayMs: Int = 0): TweenSpec<T> =
+        tween(durationMillis = duration(ms, scale), delayMillis = delayMs, easing = standardCurve)
 
-    /** The one pressed scale: cards, hub beds and the hero all give 3%. */
-    const val PRESSED_SCALE = 0.97f
+    /** The one linear curve, for the connecting loop. */
+    fun <T> linear(ms: Int, scale: Float = 1f, delayMs: Int = 0): TweenSpec<T> =
+        tween(durationMillis = duration(ms, scale), delayMillis = delayMs, easing = LinearEasing)
+
+    /** A spring, or a cut when motion is off. */
+    fun <T> springOrSnap(spec: SpringSpec<T>, scale: Float = 1f): AnimationSpec<T> =
+        if (durationScale(scale) <= 0f) tween(0) else spec
 }
