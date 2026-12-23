@@ -2787,7 +2787,7 @@ private const val NAME_PREFIX_CHARS = 12
 /** How much of a host survives before the middle of it is elided. */
 private const val HOST_CHARS = 20
 
-/** "a-very-long-subdomain.example.com" -> "a-very-lon…ample.com". */
+/** "a-very-long-subdomain.example.com" -> "a-very-long-s…le.com". */
 /** Long enough to recognise a node, short enough to leave room for "via". */
 private const val FRONT_NAME_MAX = 14
 
