@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
 import com.justnpcx.starveil.core.data.repository.RuleRepository
+import com.justnpcx.starveil.core.data.repository.SiteLockRepository
 import com.justnpcx.starveil.core.data.ruleset.MainlandRuleSetStore
 import com.justnpcx.starveil.core.data.ruleset.RulePackFailure
 import com.justnpcx.starveil.core.data.ruleset.RulePackStore
@@ -19,6 +20,7 @@ import com.justnpcx.starveil.core.model.Rule
 import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RuleMatcher
 import com.justnpcx.starveil.core.model.RulePack
+import com.justnpcx.starveil.core.model.SiteLock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.justnpcx.starveil.core.data.ruleset.RuleSetUpdates
 import com.justnpcx.starveil.core.data.ruleset.RuleSetUpdater
@@ -76,6 +78,10 @@ data class RulesUiState(
      * disagree with the config it described.
      */
     val perAppRoutes: Int = 0,
+    /** The packages behind [perAppRoutes], in stable order, for the breakdown. */
+    val perAppRouteApps: List<String> = emptyList(),
+    /** Site locks: each one emits a reject rule, so each one is counted. */
+    val siteLocks: List<SiteLock> = emptyList(),
     /**
      * Counts from the kernel's connection stream, keyed by (rule text,
      * outbound). Empty until the first flush, which is honest: nothing has been
@@ -124,9 +130,66 @@ data class RulesUiState(
 
     val enabledUserRules: Int get() = rules.count { it.enabled }
 
+    /**
+     * System rules: the preset, the subscribed packs that verified, and the
+     * site locks. A failed pack is still subscribed but is not in the config,
+     * so it is not counted.
+     */
+    val systemRuleCount: Int
+        get() = presetRules.size +
+            (subscribedPacks.size - failedPackCount).coerceAtLeast(0) +
+            siteLocks.size
+
+    /** Self-made rules: enabled user rules plus one rule per per-app route. */
+    val userRuleCount: Int get() = enabledUserRules + perAppRoutes
+
+    /** Failed packs are not in force; the failure carries the one pack. */
+    val failedPackCount: Int
+        get() = if (rulePackFailure != null && rulePackFailure.id in subscribedPacks) 1 else 0
+
     /** What the page claims is in force, across the preset, packs and rules. */
     val effectiveRuleCount: Int
-        get() = presetRules.size + subscribedPacks.size + enabledUserRules + perAppRoutes
+        get() = systemRuleCount + userRuleCount
+
+    /**
+     * The five categories behind [effectiveRuleCount], item by item.
+     *
+     * The subline and the expanded list read the same numbers: counted items
+     * add up to [systemRuleCount] + [userRuleCount], and failed packs and
+     * disabled self rules are listed but marked as not counted.
+     */
+    fun breakdown(): EffectiveBreakdown = EffectiveBreakdown(
+        presetRules = presetRules,
+        packsCounted = subscribedPacks.filter { it != rulePackFailure?.id }.sortedWith(PACK_ORDER),
+        packsNotCounted = listOfNotNull(rulePackFailure?.id).filter { it in subscribedPacks },
+        siteLocks = siteLocks,
+        rules = rules,
+        perAppApps = perAppRouteApps,
+    )
+
+    private companion object {
+        /** Packs in the market's order; unknown ids (newer build) sort after. */
+        val PACK_ORDER = compareBy<String>(
+            { id -> RulePacks.ALL.indexOfFirst { it.id == id }.let { if (it < 0) Int.MAX_VALUE else it } },
+            { it },
+        )
+    }
+}
+
+/** The expandable breakdown: five categories, counted and not counted. */
+data class EffectiveBreakdown(
+    val presetRules: List<PresetRule>,
+    val packsCounted: List<String>,
+    val packsNotCounted: List<String>,
+    val siteLocks: List<SiteLock>,
+    val rules: List<Rule>,
+    val perAppApps: List<String>,
+) {
+    val enabledRules: List<Rule> get() = rules.filter { it.enabled }
+    val disabledRules: List<Rule> get() = rules.filterNot { it.enabled }
+    val systemCount: Int get() = presetRules.size + packsCounted.size + siteLocks.size
+    val userCount: Int get() = enabledRules.size + perAppApps.size
+    val totalCount: Int get() = systemCount + userCount
 }
 
 /** One rule the preset emits, for the transparency list. */
@@ -161,6 +224,7 @@ class RulesViewModel @Inject constructor(
     private val ruleSetUpdates: RuleSetUpdates,
     private val ruleHits: com.justnpcx.starveil.core.data.repository.RuleHitRepository,
     private val undo: UndoBus,
+    private val siteLockRepository: SiteLockRepository,
 ) : ViewModel() {
 
     /** A1: the rule an undo just restored, for focus return. */
@@ -235,7 +299,12 @@ class RulesViewModel @Inject constructor(
                 beginnerMode = beginner,
             )
         }.combine(preferences.perAppRoutes) { state, routes ->
-            state.copy(perAppRoutes = routes.size)
+            state.copy(
+                perAppRoutes = routes.size,
+                perAppRouteApps = routes.keys.sorted(),
+            )
+        }.combine(siteLockRepository.observeAll()) { state, locks ->
+            state.copy(siteLocks = locks)
         }.combine(ruleHits.observeAll()) { state, hits ->
             // Keyed here rather than in the screen: the screen shows one
             // number per row and must not be the place where a rule is joined

@@ -67,6 +67,8 @@
     <string name="rules_beginner_ads">广告与追踪已拦截</string>
     <string name="rules_beginner_customize">自定义</string>
     <string name="rules_fallback_title">其余流量</string>
+    <string name="rules_fallback_proxy_desc">未命中流量走代理</string>
+    <string name="rules_fallback_direct_desc">未命中流量直连</string>
     <string name="rules_actions">规则操作</string>
     <string name="rules_edit">编辑</string>
     <string name="rules_switch_a11y">%1$s，启用</string>
@@ -120,6 +122,12 @@
     <string name="rules_pack_developer">开发者</string>
     <string name="rules_pack_ai">AI 服务</string>
     <string name="rules_effective_pack">%1$s → %2$s</string>
+    <string name="rules_effective_group_preset">预设规则</string>
+    <string name="rules_effective_group_pack">规则包</string>
+    <string name="rules_effective_group_site_lock">站点锁定</string>
+    <string name="rules_effective_group_self">自建规则</string>
+    <string name="rules_effective_group_per_app">分应用路由</string>
+    <string name="rules_effective_not_counted">未计入</string>
     <string name="rules_per_app_title">分应用路由</string>
     <string name="rules_per_app_desc">让单个应用直连，或走指定节点。</string>
 
@@ -194,6 +202,7 @@
     <string name="site_lock_actions">锁定操作</string>
     <string name="site_lock_delete">删除</string>
     <string name="site_lock_edit">编辑</string>
+    <string name="site_lock_edit_desc">编辑锁定：%1$s → %2$s</string>
     <string name="site_lock_invalid">%1$s 已不存在——这些站点被阻断</string>
     <string name="site_lock_applying">正在把锁定应用到当前隧道…</string>
     <string name="site_lock_presets">预设</string>

@@ -936,35 +936,6 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
     )
 }
 
-/** A read-only value: a version, a build, a count. */
-@Composable
-private fun ValueRow(title: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = StarveilSpacing.cardInset,
-                end = StarveilSpacing.cardInset,
-                top = StarveilSpacing.md,
-                bottom = StarveilSpacing.md,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = StarveilType.rowTitle,
-            color = StarveilColors.ink,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = value,
-            style = StarveilType.mono,
-            color = StarveilColors.ink2,
-        )
-    }
-}
-
-
 /**
  * A group's one-line explanation, under its card.
  *

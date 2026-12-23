@@ -1,0 +1,2 @@
+text='' desc='Edit lock: example.com → Z8-Alpha' bounds=[44,1987][893,2216] clickable=true
+text='' desc='Lock actions' bounds=[926,2020][992,2086] clickable=false

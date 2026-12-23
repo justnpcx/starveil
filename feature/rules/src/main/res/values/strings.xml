@@ -70,6 +70,8 @@
     <string name="rules_beginner_ads">Ads and trackers are blocked</string>
     <string name="rules_beginner_customize">Customize</string>
     <string name="rules_fallback_title">Everything else</string>
+    <string name="rules_fallback_proxy_desc">Unmatched traffic goes through the proxy</string>
+    <string name="rules_fallback_direct_desc">Unmatched traffic goes direct</string>
     <string name="rules_actions">Rule actions</string>
     <string name="rules_edit">Edit</string>
     <string name="rules_switch_a11y">%1$s, enabled</string>
@@ -126,6 +128,12 @@
     <string name="rules_pack_developer">Developer</string>
     <string name="rules_pack_ai">AI services</string>
     <string name="rules_effective_pack">%1$s → %2$s</string>
+    <string name="rules_effective_group_preset">Preset rules</string>
+    <string name="rules_effective_group_pack">Rule packs</string>
+    <string name="rules_effective_group_site_lock">Site locks</string>
+    <string name="rules_effective_group_self">Your rules</string>
+    <string name="rules_effective_group_per_app">Per-app routing</string>
+    <string name="rules_effective_not_counted">Not counted</string>
     <string name="rules_per_app_title">Per-app routing</string>
     <string name="rules_per_app_desc">Send individual apps direct, or through a specific node.</string>
 
@@ -200,6 +208,7 @@
     <string name="site_lock_actions">Lock actions</string>
     <string name="site_lock_delete">Delete</string>
     <string name="site_lock_edit">Edit</string>
+    <string name="site_lock_edit_desc">Edit lock: %1$s → %2$s</string>
     <string name="site_lock_invalid">%1$s is gone — these sites are blocked</string>
     <string name="site_lock_applying">Applying the lock to the running tunnel…</string>
     <string name="site_lock_presets">Presets</string>

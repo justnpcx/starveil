@@ -41,10 +41,10 @@ import com.justnpcx.starveil.core.ui.util.focusRing
 @Composable
 fun StarveilEntryRow(
     title: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     value: String? = null,
     subtitle: String? = null,
-    onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     /** 60dp on main pages, 56dp on secondary pages (Z13 §3.2 / §4.2). */
     height: Dp = StarveilSpacing.rowHeight,
@@ -53,15 +53,8 @@ fun StarveilEntryRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = height)
-            .then(
-                if (onClick != null) {
-                    Modifier
-                        .focusRing(16.dp, StarveilColors.accent)
-                        .clickable(role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
+            .focusRing(16.dp, StarveilColors.accent)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(
                 start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.cardInset,
@@ -101,7 +94,7 @@ fun StarveilEntryRow(
         if (trailing != null) {
             Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             trailing()
-        } else if (onClick != null) {
+        } else {
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Icon(
                 imageVector = StarveilIcons.Chevron,
@@ -109,11 +102,6 @@ fun StarveilEntryRow(
                 tint = StarveilColors.ink2,
                 modifier = Modifier.size(18.dp),
             )
-        } else if (value != null) {
-            // Keep the value's right edge on the same column as a row that
-            // has a chevron: the chevron slot is left empty rather than
-            // letting this value drift to the card edge.
-            Spacer(modifier = Modifier.width(26.dp))
         }
     }
 }

@@ -1,6 +1,10 @@
 package com.justnpcx.starveil.feature.rules
 
 import com.justnpcx.starveil.core.data.repository.RuleRepository
+import com.justnpcx.starveil.core.data.repository.SiteLockRepository
+import com.justnpcx.starveil.core.data.dao.SiteLockDao
+import com.justnpcx.starveil.core.data.entity.SiteLockEntity
+import com.justnpcx.starveil.core.model.SiteLock
 import com.justnpcx.starveil.core.kernel.FlowLog
 import com.justnpcx.starveil.core.model.AppRoute
 import com.justnpcx.starveil.core.model.FlowRecord
@@ -60,7 +64,7 @@ class RulesViewModelTest {
     @Test
     fun `add appends after the last rule`() = runBlocking {
         val repository = FakeRules()
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(NoSiteLocks))
         val job = launch { viewModel.uiState.collect {} }
 
         viewModel.add(MatcherKind.DOMAIN_SUFFIX, "example.com", RuleAction.DIRECT)
@@ -80,7 +84,7 @@ class RulesViewModelTest {
     @Test
     fun `subscribing to a pack is a preference change and shows in force`() = runBlocking {
         val preferences = FakePreferences()
-        val viewModel = RulesViewModel(FakeRules(), FakeFlowLog(), preferences, NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
+        val viewModel = RulesViewModel(FakeRules(), FakeFlowLog(), preferences, NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(NoSiteLocks))
         val job = launch { viewModel.uiState.collect {} }
 
         viewModel.setPackSubscribed("ads-enhanced", subscribed = true)
@@ -107,7 +111,7 @@ class RulesViewModelTest {
         )
         val viewModel = RulesViewModel(
             FakeRules(), FakeFlowLog(), preferences, NoRuleSets, NoRulePacks,
-            NoRuleSetUpdates, NoRuleHits, RecordingUndo(),
+            NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(NoSiteLocks),
         )
         val job = launch { viewModel.uiState.collect {} }
         yield()
@@ -122,13 +126,82 @@ class RulesViewModelTest {
     }
 
     @Test
+    fun `breakdown lists five categories and counted items match the subline`() {
+        val state = RulesUiState(
+            preset = RoutePreset.BYPASS_MAINLAND,
+            blockAds = true,
+            subscribedPacks = setOf("ads-enhanced", "streaming", "unknown-pack"),
+            rulePackFailure = RulePackFailure("ads-enhanced", RuleSetFailure.Reason.HASH_MISMATCH),
+            siteLocks = listOf(
+                SiteLock(id = 1L, domains = listOf("example.com"), nodeName = "HK", nodeServer = "a", nodePort = 443),
+            ),
+            rules = listOf(
+                Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "on.example"), action = RuleAction.DIRECT, order = 0, enabled = true),
+                Rule(id = 2L, matcher = RuleMatcher(MatcherKind.DOMAIN, "off.example"), action = RuleAction.PROXY, order = 1, enabled = false),
+            ),
+            perAppRoutes = 2,
+            perAppRouteApps = listOf("com.a", "com.b"),
+        )
+        val breakdown = state.breakdown()
+        // Five categories: presets, counted packs, site locks, enabled rules, per-app.
+        assertEquals(listOf(PresetRule.ADS, PresetRule.LAN_DIRECT, PresetRule.DOMESTIC_NAMES, PresetRule.DOMESTIC_ADDRESSES), breakdown.presetRules)
+        assertEquals(listOf("streaming", "unknown-pack"), breakdown.packsCounted)
+        assertEquals(listOf("ads-enhanced"), breakdown.packsNotCounted)
+        assertEquals(1, breakdown.siteLocks.size)
+        assertEquals(listOf("on.example"), breakdown.enabledRules.map { it.matcher.value })
+        assertEquals(listOf("off.example"), breakdown.disabledRules.map { it.matcher.value })
+        assertEquals(listOf("com.a", "com.b"), breakdown.perAppApps)
+        // Counted items add up to the subline numbers, and to effectiveRuleCount.
+        val countedLines = breakdown.presetRules.size + breakdown.packsCounted.size +
+            breakdown.siteLocks.size + breakdown.enabledRules.size + breakdown.perAppApps.size
+        assertEquals(breakdown.systemCount, 4 + 2 + 1)
+        assertEquals(breakdown.userCount, 1 + 2)
+        assertEquals(breakdown.totalCount, countedLines)
+        assertEquals(state.effectiveRuleCount, breakdown.totalCount)
+    }
+
+    @Test
+    fun `site locks and failed packs feed effectiveRuleCount from the same state`() = runBlocking {
+        val locks = FakeSiteLocks().apply {
+            rows.value = listOf(
+                SiteLockEntity(id = 1L, domains = "example.com", nodeName = "HK", nodeServer = "a", nodePort = 443),
+            )
+        }
+        val packs = FakeRulePacks()
+        val preferences = FakePreferences(perApp = mapOf("com.a" to AppRoute.Direct))
+        val viewModel = RulesViewModel(
+            FakeRules(), FakeFlowLog(), preferences, NoRuleSets, packs,
+            NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(locks),
+        )
+        val job = launch { viewModel.uiState.collect {} }
+        viewModel.setPackSubscribed("ads-enhanced", subscribed = true)
+        viewModel.setPackSubscribed("streaming", subscribed = true)
+        yield()
+        packs.failureState.value = RulePackFailure("ads-enhanced", RuleSetFailure.Reason.DOWNLOAD_FAILED)
+        yield()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.siteLocks.size)
+        val breakdown = state.breakdown()
+        assertEquals(1, breakdown.siteLocks.size)
+        assertEquals(listOf("streaming"), breakdown.packsCounted)
+        assertEquals(listOf("ads-enhanced"), breakdown.packsNotCounted)
+        assertEquals(state.effectiveRuleCount, breakdown.totalCount)
+        assertEquals(
+            state.presetRules.size + 1 + 1 + 1,
+            state.effectiveRuleCount,
+        )
+        job.cancel()
+    }
+
+    @Test
     fun `move to top and bottom are one action and renumber`() = runBlocking {
         val repository = FakeRules().apply {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY, order = 0))
             seed(Rule(id = 2L, matcher = RuleMatcher(MatcherKind.DOMAIN, "b"), action = RuleAction.PROXY, order = 1))
             seed(Rule(id = 3L, matcher = RuleMatcher(MatcherKind.DOMAIN, "c"), action = RuleAction.PROXY, order = 2))
         }
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(NoSiteLocks))
         val job = launch { viewModel.uiState.collect {} }
         yield()
 
@@ -149,7 +222,7 @@ class RulesViewModelTest {
     @Test
     fun `a blank value is not stored`() = runBlocking {
         val repository = FakeRules()
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(NoSiteLocks))
         val job = launch { viewModel.uiState.collect {} }
 
         viewModel.add(MatcherKind.DOMAIN, "   ", RuleAction.PROXY)
@@ -167,7 +240,7 @@ class RulesViewModelTest {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY, order = 0))
             seed(Rule(id = 2L, matcher = RuleMatcher(MatcherKind.DOMAIN, "b"), action = RuleAction.PROXY, order = 0))
         }
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(NoSiteLocks))
         val job = launch { viewModel.uiState.collect {} }
         yield()
 
@@ -184,7 +257,7 @@ class RulesViewModelTest {
         val repository = FakeRules().apply {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY))
         }
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(NoSiteLocks))
         val job = launch { viewModel.uiState.collect {} }
         yield()
 
@@ -200,7 +273,7 @@ class RulesViewModelTest {
         val repository = FakeRules().apply {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY))
         }
-        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo())
+        val viewModel = RulesViewModel(repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks, NoRuleSetUpdates, NoRuleHits, RecordingUndo(), SiteLockRepository(NoSiteLocks))
         val job = launch { viewModel.uiState.collect {} }
         yield()
 
@@ -221,7 +294,7 @@ class RulesViewModelTest {
         val undo = RecordingUndo()
         val viewModel = RulesViewModel(
             repository, FakeFlowLog(), FakePreferences(), NoRuleSets, NoRulePacks,
-            NoRuleSetUpdates, NoRuleHits, undo,
+            NoRuleSetUpdates, NoRuleHits, undo, SiteLockRepository(NoSiteLocks),
         )
         val job = launch { viewModel.uiState.collect {} }
         yield()
@@ -392,4 +465,48 @@ private object NoRuleHits : com.justnpcx.starveil.core.data.repository.RuleHitRe
     override suspend fun record(deltas: List<com.justnpcx.starveil.core.model.RuleHitDelta>, atMs: Long) = Unit
     override suspend fun reset(atMs: Long) = Unit
     override suspend fun ensureWindow(atMs: Long) = Unit
+}
+
+
+/** Site locks with a mutable backing flow, so the ViewModel sees writes. */
+private class FakeSiteLocks : SiteLockDao {
+    val rows = MutableStateFlow<List<SiteLockEntity>>(emptyList())
+
+    override fun observeAll(): Flow<List<SiteLockEntity>> = rows
+
+    override suspend fun all(): List<SiteLockEntity> = rows.value
+
+    override suspend fun insert(lock: SiteLockEntity): Long {
+        rows.value = rows.value + lock
+        return lock.id
+    }
+
+    override suspend fun delete(id: Long) {
+        rows.value = rows.value.filterNot { it.id == id }
+    }
+
+    override suspend fun update(id: Long, domains: String, name: String, server: String, port: Int) {
+        rows.value = rows.value.map {
+            if (it.id == id) it.copy(domains = domains, nodeName = name, nodeServer = server, nodePort = port) else it
+        }
+    }
+}
+
+private object NoSiteLocks : SiteLockDao {
+    override fun observeAll(): Flow<List<SiteLockEntity>> = flowOf(emptyList())
+
+    override suspend fun all(): List<SiteLockEntity> = emptyList()
+
+    override suspend fun insert(lock: SiteLockEntity): Long = 0L
+
+    override suspend fun delete(id: Long) = Unit
+
+    override suspend fun update(id: Long, domains: String, name: String, server: String, port: Int) = Unit
+}
+
+/** Packs with a failure the test can flip, so the count reacts to it. */
+private class FakeRulePacks : RulePackStore {
+    val failureState = MutableStateFlow<RulePackFailure?>(null)
+    override suspend fun ensure(ids: Set<String>) = emptyList<InstalledRulePack>()
+    override val failure: StateFlow<RulePackFailure?> get() = failureState
 }
