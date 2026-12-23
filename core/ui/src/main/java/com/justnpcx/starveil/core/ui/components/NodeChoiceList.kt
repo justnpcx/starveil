@@ -27,9 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.Profile
+import com.justnpcx.starveil.core.ui.R
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -61,6 +64,10 @@ fun NodeChoiceList(
     searchLabel: String,
     emptyText: String,
     modifier: Modifier = Modifier,
+    /** Replaces the list when there are no nodes at all (picker: add + close). */
+    emptyContent: (@Composable () -> Unit)? = null,
+    /** The reason line under a search with no match; defaults to a clear hint. */
+    noMatchBody: String? = null,
     header: (@Composable () -> Unit)? = null,
     auto: (@Composable () -> Unit)? = null,
     recent: List<Profile> = emptyList(),
@@ -106,12 +113,24 @@ fun NodeChoiceList(
             )
         }
         if (searching && matches.isEmpty() && header == null) {
-            Text(
-                text = emptyText,
-                style = StarveilType.rowSub,
-                color = StarveilColors.ink2,
-                modifier = Modifier.padding(vertical = StarveilSpacing.sm),
+            ChoiceEmpty(
+                icon = StarveilIcons.Search,
+                title = emptyText,
+                body = noMatchBody ?: stringResource(R.string.core_search_no_match_body),
+                onClear = { query = "" },
             )
+            return@Column
+        }
+        if (profiles.isEmpty() && !searching && header == null) {
+            if (emptyContent != null) {
+                emptyContent()
+            } else {
+                ChoiceEmpty(
+                    icon = StarveilIcons.Nodes,
+                    title = stringResource(R.string.core_no_nodes),
+                    body = stringResource(R.string.core_no_nodes_body),
+                )
+            }
             return@Column
         }
         // A favourite tap re-sorts the list; the row the finger touched is
@@ -159,11 +178,12 @@ fun NodeChoiceList(
             if (searching) {
                 if (matches.isEmpty()) {
                     item(key = "empty") {
-                        Text(
-                            text = emptyText,
-                            style = StarveilType.rowSub,
-                            color = StarveilColors.ink2,
-                            modifier = Modifier.padding(vertical = StarveilSpacing.sm),
+                        ChoiceEmpty(
+                            icon = StarveilIcons.Search,
+                            title = emptyText,
+                            body = noMatchBody
+                                ?: stringResource(R.string.core_search_no_match_body),
+                            onClear = { query = "" },
                         )
                     }
                 } else {
@@ -285,6 +305,28 @@ fun NodeChoiceList(
             }
         }
     }
+}
+
+@Composable
+private fun ChoiceEmpty(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    body: String,
+    onClear: (() -> Unit)? = null,
+) {
+    EmptyState(
+        title = title,
+        body = body,
+        icon = icon,
+        centered = true,
+        action = onClear?.let { clear ->
+            {
+                StarveilTextButton(onClick = clear) {
+                    Text(stringResource(R.string.core_search_clear))
+                }
+            }
+        },
+    )
 }
 
 @Composable

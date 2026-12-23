@@ -57,6 +57,8 @@
     <string name="per_app_search">Search apps</string>
     <string name="per_app_node_search">Search nodes</string>
     <string name="per_app_empty">No apps match.</string>
+    <string name="per_app_empty_body">Clear the search to see every app.</string>
+    <string name="per_app_clear_search">Clear search</string>
     <string name="per_app_target_default">Tunnel default</string>
     <string name="per_app_target_direct">Direct</string>
     <string name="per_app_target_missing">Deleted node</string>
@@ -211,6 +213,8 @@
     <string name="rule_test_hint">Port and path are ignored</string>
     <string name="rule_test_loading">Loading rule sets…</string>
     <string name="rule_test_failed">Could not load: %1$s</string>
+    <string name="rule_test_recheck">Re-check</string>
+    <string name="rule_test_error">Couldn\'t load the rule sets.</string>
     <string name="rule_test_sets">Sets: %1$s</string>
     <string name="rule_test_empty">Type a domain or an address</string>
     <string name="rule_test_rule">First match</string>
@@ -256,6 +260,9 @@
     <string name="connections_empty_body">Connect, then open a site — the kernel\'s first decision appears here.</string>
     <string name="connections_no_matches_title">No connection matches</string>
     <string name="connections_no_matches_body">Widen or clear a filter.</string>
+    <string name="connections_refresh">Refresh</string>
+    <string name="connections_clear_filter">Clear filters</string>
+    <string name="connections_error">Couldn\'t read the connections.</string>
     <string name="connections_entry_title">Connection details</string>
     <string name="connections_entry_desc">Who connected where, which rule and which node</string>
     <string name="dns_log_scope">GeoIP probe sampling — not tunnel DNS.</string>
@@ -288,6 +295,7 @@
     <string name="settings_dns_log_ok">p50 %1$d ms · within the 30 ms budget · %2$d samples</string>
     <string name="settings_dns_log_slow">p50 %1$d ms · above the 30 ms budget · %2$d samples</string>
 <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_empty_title">No setting matches</string>
     <string name="settings_search_empty_body">Nothing here mentions "%1$s". Clear the search to see every group.</string>
     <string name="chain_diagnostic_line">Chain: %1$s %2$s · %3$s %4$s</string>

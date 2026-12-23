@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.core.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,11 +19,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.ChainFrontExclusion
 import com.justnpcx.starveil.core.model.Profile
@@ -35,7 +39,14 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
-/** The single chain editor used by both the node menu and the node editor. */
+/**
+ * The single chain editor used by both the node menu and the node editor.
+ *
+ * S1: there is no empty, loading or error state here — the sheet always has
+ * "No front node" and the direct line, and it reads profiles the page already
+ * loaded. Rows are single-line with middle ellipses; a long press expands the
+ * row in place so the full name and subline are readable without TalkBack.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChainProxySheet(
@@ -63,20 +74,20 @@ fun ChainProxySheet(
                     top = StarveilSpacing.sm,
                 ),
             )
-            Text(
+            MiddleEllipsisText(
                 text = stringResource(R.string.core_chain_exit, exit.name),
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.xs,
-                    bottom = StarveilSpacing.sm,
-                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.xs,
+                        bottom = StarveilSpacing.sm,
+                    ),
             )
-            Text(
+            MiddleEllipsisText(
                 text = if (current == null) {
                     stringResource(R.string.core_chain_direct)
                 } else {
@@ -84,13 +95,13 @@ fun ChainProxySheet(
                 },
                 style = StarveilType.tech,
                 color = StarveilColors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    bottom = StarveilSpacing.sm,
-                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        bottom = StarveilSpacing.sm,
+                    ),
             )
 
             ChainRow(
@@ -115,7 +126,7 @@ fun ChainProxySheet(
                 items(candidates) { candidate ->
                     ChainRow(
                         title = candidate.name,
-                        subtitle = chainCandidateDetail(candidate, groupNames),
+                        subtitle = chainCandidateSegments(candidate, groupNames),
                         selected = candidate.nodeKey == exit.frontNodeKey,
                         onClick = { onPick(candidate) },
                     )
@@ -128,7 +139,13 @@ fun ChainProxySheet(
                     }
                     ChainRow(
                         title = candidate.name,
-                        subtitle = chainCandidateDetail(candidate, groupNames) + " · " + stringResource(reason),
+                        subtitle = chainCandidateSegments(candidate, groupNames) +
+                            SublineSegment(
+                                text = stringResource(reason),
+                                style = StarveilType.rowSub,
+                                color = StarveilColors.ink2,
+                                primary = true,
+                            ),
                         enabled = false,
                         onClick = {},
                     )
@@ -147,20 +164,27 @@ fun ChainProxySheet(
 }
 
 @Composable
-private fun chainCandidateDetail(candidate: Profile, groupNames: Map<Long, String>): String {
+private fun chainCandidateSegments(
+    candidate: Profile,
+    groupNames: Map<Long, String>,
+): List<SublineSegment> {
     val group = groupNames[candidate.groupId] ?: stringResource(R.string.core_chain_ungrouped)
     val latency = if (candidate.latencyMs >= 0) {
         stringResource(R.string.core_chain_latency, candidate.latencyMs)
     } else {
         stringResource(R.string.core_chain_latency_untested)
     }
-    return "$group · $latency"
+    return listOf(
+        SublineSegment(group, StarveilType.rowSub, StarveilColors.ink2),
+        SublineSegment(latency, StarveilType.rowSub, StarveilColors.ink2, primary = true),
+    )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChainRow(
     title: String,
-    subtitle: String? = null,
+    subtitle: List<SublineSegment> = emptyList(),
     selected: Boolean = false,
     enabled: Boolean = true,
     destructive: Boolean = false,
@@ -171,13 +195,19 @@ private fun ChainRow(
         enabled -> StarveilColors.selInk
         else -> StarveilColors.ink2
     }
+    var expanded by remember { mutableStateOf(false) }
     Column {
         StarveilDivider(startInset = StarveilSpacing.pageMargin, endInset = StarveilSpacing.pageMargin)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .combinedClickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                    onLongClick = { expanded = !expanded },
+                )
                 .padding(horizontal = StarveilSpacing.pageMargin),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -191,21 +221,34 @@ private fun ChainRow(
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = StarveilType.rowSub,
-                    color = if (enabled) StarveilColors.ink else StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle != null) {
+                if (expanded) {
                     Text(
-                        text = subtitle,
+                        text = title,
                         style = StarveilType.rowSub,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = if (enabled) StarveilColors.ink else StarveilColors.ink2,
                     )
+                    if (subtitle.isNotEmpty()) {
+                        Text(
+                            text = subtitle.joinToString(" · ") { it.text },
+                            style = StarveilType.rowSub,
+                            color = StarveilColors.ink2,
+                            modifier = Modifier.padding(top = StarveilSpacing.xxs),
+                        )
+                    }
+                } else {
+                    MiddleEllipsisText(
+                        text = title,
+                        style = StarveilType.rowSub,
+                        color = if (enabled) StarveilColors.ink else StarveilColors.ink2,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (subtitle.isNotEmpty()) {
+                        SegmentedSubline(
+                            segments = subtitle,
+                            separator = " · ",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }

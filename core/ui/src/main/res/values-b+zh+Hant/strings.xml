@@ -4,6 +4,12 @@
     <string name="core_undo">復原</string>
     <string name="core_health_collecting">正在生成健康曲線…</string>
     <string name="core_search_clear">清除搜尋</string>
+    <string name="core_retry">重試</string>
+    <string name="core_retrying">重試中…</string>
+    <string name="core_search_no_match_body">清除搜尋可看到全部節點。</string>
+    <string name="core_no_nodes">還沒有節點</string>
+    <string name="core_no_nodes_body">在節點頁新增一個。</string>
+    <string name="core_view_full_name">查看全名</string>
     <string name="core_chain_title">鏈式代理</string>
     <string name="core_chain_exit">出口節點：%1$s</string>
     <string name="core_chain_direct">直連：該節點自己撥號</string>

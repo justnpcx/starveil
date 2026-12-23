@@ -78,6 +78,11 @@ import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+import com.justnpcx.starveil.core.ui.components.SegmentedSubline
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.SublineSegment
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -188,12 +193,15 @@ fun ScenesScreen(
                 onAction = openNewScene,
             )
 
-            if (state.isEmpty) {
-                // A definition is not an example. The card shows the shape of
-                // a scene with a real preset; the Add door is on the caption
-                // above, so the card does not grow a second one.
-                SceneEmptyState()
-            } else {
+            when {
+                state.loading -> ScenesLoadingState()
+                state.isEmpty -> {
+                    // A definition is not an example. The card shows the shape
+                    // of a scene with a real preset; S1 pins the one action:
+                    // create the first scene.
+                    SceneEmptyState(onCreate = openNewScene)
+                }
+                else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     // No disc on this page: the list only has to clear the bar.
@@ -223,6 +231,7 @@ fun ScenesScreen(
                             onDelete = { pendingDelete = scene },
                         )
                     }
+                }
                 }
             }
         }
@@ -275,6 +284,50 @@ fun ScenesScreen(
 }
 
 @Composable
+private fun ScenesLoadingState() {
+    val alpha = rememberSkeletonAlpha()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = StarveilSpacing.pageMargin),
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.cardGap),
+    ) {
+        repeat(3) { index ->
+            StarveilCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(StarveilSpacing.cardInset),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        StarveilSkeletonBlock(
+                            alpha = alpha,
+                            modifier = Modifier
+                                .fillMaxWidth(if (index % 2 == 0) 0.44f else 0.32f)
+                                .height(StarveilSpacing.skeletonTitleHeight),
+                        )
+                        Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+                        StarveilSkeletonBlock(
+                            alpha = alpha,
+                            modifier = Modifier
+                                .fillMaxWidth(0.78f)
+                                .height(StarveilSpacing.skeletonLineHeight),
+                        )
+                    }
+                    StarveilSkeletonBlock(
+                        alpha = alpha,
+                        modifier = Modifier
+                            .size(StarveilSpacing.touchTarget)
+                            .padding(StarveilSpacing.md),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SceneCard(
     scene: Scene,
     profiles: List<Profile>,
@@ -291,9 +344,13 @@ private fun SceneCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = scene.name, style = StarveilType.rowTitle, color = StarveilColors.ink)
+                MiddleEllipsisText(
+                    text = scene.name,
+                    style = StarveilType.rowTitle,
+                    color = StarveilColors.ink,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (active) {
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                     val time = if (appliedAtMs > 0L) {
                         android.text.format.DateFormat.getTimeFormat(LocalContext.current)
                             .format(java.util.Date(appliedAtMs))
@@ -308,15 +365,15 @@ private fun SceneCard(
                         },
                         style = StarveilType.tech,
                         color = StarveilColors.ok,
+                        modifier = Modifier.padding(top = StarveilSpacing.xxs),
                     )
                 }
-                Text(
-                    text = sceneSummary(scene, profiles, groups),
-                    style = StarveilType.rowSub,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = StarveilSpacing.xs),
+                SegmentedSubline(
+                    segments = sceneSummarySegments(scene, profiles, groups),
+                    separator = " → ",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = StarveilSpacing.xs),
                 )
             }
             IconButton(onClick = onDelete) {
@@ -330,11 +387,11 @@ private fun SceneCard(
 }
 
 @Composable
-private fun sceneSummary(
+private fun sceneSummarySegments(
     scene: Scene,
     profiles: List<Profile>,
     groups: List<ProxyGroup>,
-): String {
+): List<SublineSegment> {
     val trigger = when (val t = scene.trigger) {
         SceneTrigger.Mobile -> stringResource(R.string.scenes_trigger_mobile)
         is SceneTrigger.Wifi -> when {
@@ -348,7 +405,13 @@ private fun sceneSummary(
         is SceneTarget.Node -> profiles.firstOrNull { it.id == t.profileId }?.displayName()
         is SceneTarget.Group -> groups.firstOrNull { it.id == t.groupId }?.name
     }
-    return if (target == null) "$trigger → $preset" else "$trigger → $preset · $target"
+    return buildList {
+        add(SublineSegment(trigger, StarveilType.rowSub, StarveilColors.ink2))
+        add(SublineSegment(preset, StarveilType.rowSub, StarveilColors.ink2, primary = true))
+        if (target != null) {
+            add(SublineSegment(target, StarveilType.rowSub, StarveilColors.ink2))
+        }
+    }
 }
 
 private fun RoutePreset.labelRes(): Int = when (this) {
@@ -366,7 +429,7 @@ private fun RoutePreset.labelRes(): Int = when (this) {
  * scene will do.
  */
 @Composable
-private fun ColumnScope.SceneEmptyState() {
+private fun ColumnScope.SceneEmptyState(onCreate: () -> Unit) {
     // Content height, not the rest of the page: a card that fills the screen
     // leaves its lower half empty and reads as a loading placeholder.
     EmptyState(
@@ -381,6 +444,14 @@ private fun ColumnScope.SceneEmptyState() {
         centered = true,
         example = stringResource(R.string.scenes_empty_example),
         card = true,
+        icon = StarveilIcons.Scenes,
+        action = {
+            StarveilButton(
+                text = stringResource(R.string.scenes_empty_action),
+                onClick = onCreate,
+                confirm = true,
+            )
+        },
     )
 }
 

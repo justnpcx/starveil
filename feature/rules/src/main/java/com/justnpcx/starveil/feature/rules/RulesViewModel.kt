@@ -270,6 +270,15 @@ class RulesViewModel @Inject constructor(
     }
 
     /**
+     * S1: retry a failed pack verification. The store clears its failure as
+     * soon as a new attempt starts, so the inline bar goes away while it runs.
+     */
+    fun retryPackFailure() {
+        val subscribed = uiState.value.subscribedPacks
+        viewModelScope.launch { packStore.ensure(subscribed) }
+    }
+
+    /**
      * The row to flash after a create.
      *
      * A rule added from the panel is appended to a list that may be long, so

@@ -9,13 +9,16 @@ import com.justnpcx.starveil.core.model.ConnectionDetail
 import com.justnpcx.starveil.core.model.displayName
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -47,6 +50,19 @@ data class ConnectionsUiState(
     val nowMs: Long = 0L,
     /** Human name for a tag, when one can be resolved with certainty. */
     val nodeNameByTag: Map<String, String> = emptyMap(),
+    /** The first read has not answered yet: show the static skeleton. */
+    val loading: Boolean = true,
+    /** The last read failed: show the inline bar; cached rows stay. */
+    val error: Boolean = false,
+    /** A re-read is in flight over an existing cache: show the top line. */
+    val refreshing: Boolean = false,
+)
+
+/** What the last read of the connection log produced, kept for refreshes. */
+private data class SourceState(
+    val rows: List<ConnectionDetail>? = null,
+    val loading: Boolean = true,
+    val error: Boolean = false,
 )
 
 /**
@@ -78,8 +94,31 @@ class ConnectionsViewModel @Inject constructor(
     private val filters = MutableStateFlow(ConnectionsFilters())
     private val now = MutableStateFlow(System.currentTimeMillis())
     private val nodeNameByTag = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val source = MutableStateFlow(SourceState())
+    private val refreshing = MutableStateFlow(false)
+    private val reload = MutableStateFlow(0)
 
     init {
+        // The source read, with its cache: the first read shows the skeleton;
+        // a refresh keeps the rows and runs the thin top line (S1).
+        viewModelScope.launch {
+            reload.collectLatest {
+                val cached = source.value.rows
+                refreshing.value = cached != null
+                source.update { it.copy(loading = cached == null, error = false) }
+                try {
+                    log.connections.collect { rows ->
+                        source.value = SourceState(rows = rows, loading = false, error = false)
+                        refreshing.value = false
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    source.update { it.copy(loading = false, error = true) }
+                    refreshing.value = false
+                }
+            }
+        }
         // One tick a second, only while the screen is in front of someone: the
         // duration of an open row is the only thing that needs a clock, and a
         // kernel that reports no update for an idle keep-alive would otherwise
@@ -107,13 +146,15 @@ class ConnectionsViewModel @Inject constructor(
 
     val uiState: StateFlow<ConnectionsUiState> =
         combine(
-            log.connections,
+            source,
             filters,
             now,
             nodeNameByTag,
-        ) { realRows, currentFilters, clock, names ->
+            refreshing,
+        ) { src, currentFilters, clock, names, busy ->
             // A debug build adds the two rows a device will not produce on
             // demand; the release build's DebugConnections returns nothing.
+            val realRows = src.rows.orEmpty()
             val rows = realRows + DebugConnections.extraRows(clock)
             ConnectionsUiState(
                 rows = filterRows(rows, currentFilters),
@@ -124,12 +165,20 @@ class ConnectionsViewModel @Inject constructor(
                 rules = rows.map { it.rule }.distinct().sorted(),
                 nowMs = clock,
                 nodeNameByTag = names,
+                loading = src.loading,
+                error = src.error,
+                refreshing = busy && src.rows != null,
             )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ConnectionsUiState(),
         )
+
+    /** Re-read the log; with a cache the table stays and the top line runs. */
+    fun refresh() {
+        reload.update { it + 1 }
+    }
 
     /**
      * Ends one connection.
@@ -166,6 +215,11 @@ class ConnectionsViewModel @Inject constructor(
 
     fun setRule(rule: String?) {
         filters.value = filters.value.copy(rule = rule)
+    }
+
+    /** The no-match action: every filter off, history included. */
+    fun clearFilters() {
+        filters.value = ConnectionsFilters(onlyActive = false)
     }
 
     internal companion object {

@@ -7,6 +7,9 @@
 
     <string name="logs_search_hint">Search lines</string>
     <string name="logs_search_clear">Clear search</string>
+    <string name="logs_refresh">Refresh</string>
+    <string name="logs_clear_filter">Clear filters</string>
+    <string name="logs_error">Couldn\'t read the logs.</string>
     <string name="logs_no_matches_title">No matching lines</string>
     <string name="logs_no_matches_body">Nothing matches the current search or level filter.</string>
 

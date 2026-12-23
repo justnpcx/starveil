@@ -63,6 +63,10 @@
     <string name="dashboard_picker_manual">手动选择</string>
     <string name="dashboard_picker_recent">最近</string>
     <string name="dashboard_picker_manage">管理节点</string>
+    <string name="dashboard_picker_empty_title">还没有节点</string>
+    <string name="dashboard_picker_empty_body">添加节点后就能在这里选择。</string>
+    <string name="dashboard_picker_add_node">添加节点</string>
+    <string name="dashboard_picker_close">关闭</string>
     <string name="dashboard_picker_no_match">没有匹配「%1$s」的节点</string>
     <string name="dashboard_picker_no_match_plain">没有匹配的节点</string>
     <string name="dashboard_picker_group_none">未分组</string>

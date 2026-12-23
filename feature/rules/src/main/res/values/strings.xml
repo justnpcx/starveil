@@ -49,6 +49,7 @@
     <string name="rules_flow_close">Close</string>
     <string name="rules_flow_no_match_title">No matching connections</string>
     <string name="rules_flow_no_match_body">Try a shorter search.</string>
+    <string name="rules_flow_clear_search">Clear search</string>
     <string name="rules_save">Save</string>
     <string name="rules_discard_title">Discard changes?</string>
     <string name="rules_discard_body">The edits to this rule are not saved.</string>

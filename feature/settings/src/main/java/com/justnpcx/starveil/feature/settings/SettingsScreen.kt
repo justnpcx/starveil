@@ -359,6 +359,12 @@ fun SettingsScreen(
             EmptyState(
                 title = stringResource(R.string.settings_search_empty_title),
                 body = stringResource(R.string.settings_search_empty_body, q),
+                icon = StarveilIcons.Search,
+                action = {
+                    StarveilTextButton(onClick = { query = "" }) {
+                        Text(stringResource(R.string.settings_search_clear))
+                    }
+                },
             )
         }
 

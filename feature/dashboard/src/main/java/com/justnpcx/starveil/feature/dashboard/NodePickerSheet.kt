@@ -53,9 +53,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.displayName
+import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.NodeChoiceSection
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
+import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
@@ -125,6 +127,7 @@ fun NodePickerSheet(
                     onSelect = onSelect,
                     onAuto = onAuto,
                     onManage = onManage,
+                    onDismiss = onDismiss,
                     testingNodeIds = testingNodeIds,
                     onRetest = onRetest,
                     onFavorite = onFavorite,
@@ -156,6 +159,7 @@ fun NodePickerSheet(
             onSelect = onSelect,
             onAuto = onAuto,
             onManage = onManage,
+            onDismiss = onDismiss,
             testingNodeIds = testingNodeIds,
             onRetest = onRetest,
             onFavorite = onFavorite,
@@ -179,6 +183,7 @@ internal fun PickerContent(
     onSelect: (Long) -> Unit,
     onAuto: () -> Unit,
     onManage: () -> Unit,
+    onDismiss: () -> Unit = {},
     testingNodeIds: Set<Long> = emptySet(),
     onRetest: (Long) -> Unit = {},
     onFavorite: (Long) -> Unit = {},
@@ -206,6 +211,9 @@ internal fun PickerContent(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .padding(horizontal = StarveilSpacing.pageMargin),
+            emptyContent = {
+                PickerEmptyState(onAdd = onManage, onClose = onDismiss)
+            },
             auto = {
                 AutoRow(
                     auto = auto,
@@ -244,23 +252,25 @@ internal fun PickerContent(
 
         // What the number is: a direct TCP handshake, not a tunnel round
         // trip. One line, under the list, where it explains every pill.
-        Text(
-            text = stringResource(R.string.dashboard_latency_note),
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-            modifier = Modifier.padding(
-                start = StarveilSpacing.pageMargin,
-                end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.xs,
-            ),
-        )
-        StarveilDivider(
-            startInset = StarveilSpacing.pageMargin,
-            modifier = Modifier.padding(top = StarveilSpacing.xs),
-        )
+        if (nodes.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.dashboard_latency_note),
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.xs,
+                ),
+            )
+            StarveilDivider(
+                startInset = StarveilSpacing.pageMargin,
+                modifier = Modifier.padding(top = StarveilSpacing.xs),
+            )
+        }
         var manageFocused by remember { mutableStateOf(false) }
         val manageInteraction = remember { MutableInteractionSource() }
-        Row(
+        if (nodes.isNotEmpty()) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = StarveilSpacing.pageMargin)
@@ -293,6 +303,35 @@ internal fun PickerContent(
             )
         }
     }
+}
+
+/** Picker with no nodes: say why, then the two ways out (add one, or close). */
+@Composable
+private fun PickerEmptyState(onAdd: () -> Unit, onClose: () -> Unit) {
+    EmptyState(
+        title = stringResource(R.string.dashboard_picker_empty_title),
+        body = stringResource(R.string.dashboard_picker_empty_body),
+        icon = StarveilIcons.Nodes,
+        centered = true,
+        action = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                StarveilButton(
+                    text = stringResource(R.string.dashboard_picker_add_node),
+                    onClick = onAdd,
+                    confirm = true,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                StarveilButton(
+                    text = stringResource(R.string.dashboard_picker_close),
+                    onClick = onClose,
+                    secondary = true,
+                )
+            }
+        },
+    )
 }
 
 /** Automatic selection, pinned above the list so it is never a one-way door. */

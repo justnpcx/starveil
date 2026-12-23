@@ -28,8 +28,10 @@ data class ScenesUiState(
      * time only when there is one.
      */
     val activeAppliedAtMs: Long = 0L,
+    /** The first read has not answered yet: show the static skeleton. */
+    val loading: Boolean = true,
 ) {
-    val isEmpty: Boolean get() = scenes.isEmpty()
+    val isEmpty: Boolean get() = !loading && scenes.isEmpty()
 }
 
 /**
@@ -72,6 +74,7 @@ class ScenesViewModel @Inject constructor(
             groups = groups,
             activeSceneId = active.sceneId,
             activeAppliedAtMs = active.atMs,
+            loading = false,
         )
     }.stateIn(
         scope = viewModelScope,

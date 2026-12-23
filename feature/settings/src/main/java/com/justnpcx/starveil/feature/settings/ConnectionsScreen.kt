@@ -44,10 +44,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.ConnectionDetail
 import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.SegmentedSubline
+import com.justnpcx.starveil.core.ui.components.SublineSegment
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
+import com.justnpcx.starveil.core.ui.components.StarveilInlineError
 import com.justnpcx.starveil.core.ui.components.StarveilSegmented
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.StarveilTopProgress
+import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
@@ -124,6 +130,8 @@ fun ConnectionsScreen(
         snackbarHost = { StarveilSnackbarHost(snackbar) },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            // Always occupies its 2dp slot (S1: no jump when a refresh runs).
+            StarveilTopProgress(visible = state.refreshing)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -175,15 +183,52 @@ fun ConnectionsScreen(
 
             Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
+            if (state.error && state.total > 0) {
+                StarveilInlineError(
+                    message = stringResource(R.string.connections_error),
+                    onRetry = viewModel::refresh,
+                    retrying = state.refreshing,
+                    modifier = Modifier.padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        bottom = StarveilSpacing.sm,
+                    ),
+                )
+            }
+
             when {
+                state.loading && state.total == 0 -> ConnectionsLoadingState()
+
+                // Failed with no cache: the sentence and its retry are the
+                // content, never a fake "no connections" empty state.
+                state.error && state.total == 0 -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = StarveilSpacing.pageMargin),
+                ) {
+                    StarveilInlineError(
+                        message = stringResource(R.string.connections_error),
+                        onRetry = viewModel::refresh,
+                        retrying = state.refreshing,
+                    )
+                }
+
+                // One sentence, no second action (S1: 连接=一句说明无按钮).
                 state.total == 0 -> Empty(
                     title = stringResource(R.string.connections_empty_title),
                     body = stringResource(R.string.connections_empty_body),
+                    icon = StarveilIcons.Activity,
                 )
 
                 state.rows.isEmpty() -> Empty(
                     title = stringResource(R.string.connections_no_matches_title),
                     body = stringResource(R.string.connections_no_matches_body),
+                    icon = StarveilIcons.Filter,
+                    action = {
+                        StarveilTextButton(onClick = viewModel::clearFilters) {
+                            Text(stringResource(R.string.connections_clear_filter))
+                        }
+                    },
                 )
 
                 else -> StarveilCard(
@@ -391,46 +436,29 @@ private fun ConnectionRow(
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = app,
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
                 val outcome = outcomeLabel(row)
-                if (outcome != null) {
-                    Text(
-                        text = " · ",
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = outcome,
-                        style = StarveilType.tech,
-                        color = outcomeColour(row),
-                        maxLines = 1,
-                    )
-                }
                 val nodeText = if (showNode) nodeLabel.trim() else ""
-                if (nodeText.isNotEmpty()) {
-                    Text(
-                        text = " · ",
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                    )
-                    MiddleEllipsisText(
-                        text = nodeText,
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink2,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+                // Structured subline: the status word stays whole, app and node
+                // give up width first (S1).
+                SegmentedSubline(
+                    segments = buildList {
+                        add(SublineSegment(app, StarveilType.tech, StarveilColors.ink2))
+                        if (outcome != null) {
+                            add(
+                                SublineSegment(
+                                    text = outcome,
+                                    style = StarveilType.tech,
+                                    color = outcomeColour(row),
+                                    primary = true,
+                                ),
+                            )
+                        }
+                        if (nodeText.isNotEmpty()) {
+                            add(SublineSegment(nodeText, StarveilType.tech, StarveilColors.ink2))
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 Text(
                     text = formatBytes(row.totalBytes),
@@ -551,11 +579,64 @@ private fun FilterMenu(
 }
 
 @Composable
-private fun Empty(title: String, body: String) {
+private fun ConnectionsLoadingState() {
+    val alpha = rememberSkeletonAlpha()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = StarveilSpacing.pageMargin),
+    ) {
+        StarveilCard {
+            repeat(6) { index ->
+                if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = StarveilSpacing.secondaryRowHeight)
+                        .padding(horizontal = StarveilSpacing.cardInset),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        StarveilSkeletonBlock(
+                            alpha = alpha,
+                            modifier = Modifier
+                                .fillMaxWidth(if (index % 2 == 0) 0.52f else 0.38f)
+                                .height(StarveilSpacing.skeletonTitleHeight),
+                        )
+                        Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+                        StarveilSkeletonBlock(
+                            alpha = alpha,
+                            modifier = Modifier
+                                .fillMaxWidth(0.78f)
+                                .height(StarveilSpacing.skeletonLineHeight),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    StarveilSkeletonBlock(
+                        alpha = alpha,
+                        modifier = Modifier
+                            .width(StarveilSpacing.pillWidth)
+                            .height(StarveilSpacing.skeletonLineHeight),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Empty(
+    title: String,
+    body: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
     EmptyState(
         title = title,
         body = body,
+        icon = icon,
         centered = true,
+        action = action,
     )
 }
 

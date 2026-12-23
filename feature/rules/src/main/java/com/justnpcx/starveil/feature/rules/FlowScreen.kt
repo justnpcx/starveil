@@ -31,6 +31,8 @@ import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
+import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
@@ -81,21 +83,36 @@ fun FlowScreen(
         )
 
         if (records.isEmpty()) {
+            val noMatch = state.recentFlow.isNotEmpty()
             EmptyState(
                 title = stringResource(
-                    if (state.recentFlow.isEmpty()) {
+                    if (!noMatch) {
                         R.string.rules_flow_empty_title
                     } else {
                         R.string.rules_flow_no_match_title
                     },
                 ),
                 body = stringResource(
-                    if (state.recentFlow.isEmpty()) {
+                    if (!noMatch) {
                         R.string.rules_flow_empty
                     } else {
                         R.string.rules_flow_no_match_body
                     },
                 ),
+                icon = if (noMatch) {
+                    StarveilIcons.Search
+                } else {
+                    StarveilIcons.Activity
+                },
+                action = if (noMatch) {
+                    {
+                        StarveilTextButton(onClick = { query = "" }) {
+                            Text(stringResource(R.string.rules_flow_clear_search))
+                        }
+                    }
+                } else {
+                    null
+                },
             )
         } else {
             StarveilCard(
