@@ -31,8 +31,8 @@ class PureBlackRowTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun standardLabel() = rule.activity.getString(R.string.font_standard)
-    private fun blackLabel() = rule.activity.getString(R.string.appearance_pure_black)
+    private fun standardLabel() = rule.activity.getString(R.string.appearance_mode_standard_dark)
+    private fun blackLabel() = rule.activity.getString(R.string.appearance_mode_pure_black)
 
     @Test
     fun `each preview selects its own mode and repeating a selected box does not toggle`() {

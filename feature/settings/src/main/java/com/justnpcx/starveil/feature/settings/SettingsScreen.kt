@@ -23,6 +23,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1225,16 +1227,16 @@ internal fun PureBlackRow(
         Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs)) {
             PureBlackOptionPreview(
                 palette = standardPreview,
+                label = stringResource(R.string.appearance_mode_standard_dark),
                 selected = enabled && !checked,
                 enabled = enabled,
-                contentDescription = stringResource(R.string.font_standard),
                 onClick = { onCheckedChange(false) },
             )
             PureBlackOptionPreview(
                 palette = blackPreview,
+                label = stringResource(R.string.appearance_mode_pure_black),
                 selected = enabled && checked,
                 enabled = enabled,
-                contentDescription = stringResource(R.string.appearance_pure_black),
                 onClick = { onCheckedChange(true) },
             )
         }
@@ -1244,43 +1246,79 @@ internal fun PureBlackRow(
 @Composable
 private fun PureBlackOptionPreview(
     palette: com.justnpcx.starveil.core.ui.theme.StarveilPalette,
+    label: String,
     selected: Boolean,
     enabled: Boolean,
-    contentDescription: String,
     onClick: () -> Unit,
 ) {
-    val description = contentDescription
+    val description = label
     val isSelected = selected
-    Box(
-        modifier = Modifier
-            .size(StarveilSpacing.themePreviewSmallWidth, StarveilSpacing.themePreviewSmallHeight)
-            .clip(StarveilShapes.field)
-            .selectable(
-                selected = selected,
-                enabled = enabled,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .semantics {
-                this.contentDescription = description
-                this.selected = isSelected
-            }
-            .then(
-                if (selected) {
-                    Modifier.border(
-                        StarveilSpacing.themeModeRing,
-                        StarveilColors.accent,
-                        StarveilShapes.field,
-                    )
-                } else {
-                    Modifier.border(StarveilSpacing.hairline, StarveilColors.line, StarveilShapes.field)
-                },
-            ),
+    Column(
+        modifier = Modifier.width(StarveilSpacing.themePreviewSmallWidth),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ThemeMiniHome(
-            palette = palette,
-            modifier = Modifier.fillMaxSize(),
-            height = StarveilSpacing.themePreviewSmallHeight,
+        Box(
+            modifier = Modifier
+                .size(StarveilSpacing.themePreviewSmallWidth, StarveilSpacing.themePreviewSmallHeight)
+                .clip(StarveilShapes.field)
+                .selectable(
+                    selected = selected,
+                    enabled = enabled,
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                )
+                .semantics {
+                    this.contentDescription = description
+                    this.selected = isSelected
+                }
+                .then(
+                    if (selected) {
+                        Modifier.border(
+                            StarveilSpacing.themeModeRing,
+                            StarveilColors.accent,
+                            StarveilShapes.field,
+                        )
+                    } else {
+                        Modifier.border(StarveilSpacing.hairline, StarveilColors.line, StarveilShapes.field)
+                    },
+                ),
+        ) {
+            ThemeMiniHome(
+                palette = palette,
+                modifier = Modifier.fillMaxSize(),
+                height = StarveilSpacing.themePreviewSmallHeight,
+            )
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(StarveilSpacing.xxs)
+                        .size(StarveilSpacing.themeModeBadge)
+                        .clip(CircleShape)
+                        .background(StarveilColors.accentSolid),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = StarveilIcons.Check,
+                        contentDescription = null,
+                        tint = StarveilColors.onAccent,
+                        modifier = Modifier.size(StarveilSpacing.themeCheckSize),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+        Text(
+            text = label,
+            style = StarveilType.tech,
+            color = if (enabled) StarveilColors.ink2 else StarveilColors.ink3,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .width(StarveilSpacing.themePreviewSmallWidth)
+                .height(StarveilSpacing.themeModeLabelHeight)
+                .clearAndSetSemantics {},
         )
     }
 }

@@ -15,6 +15,8 @@
     <string name="font_largest">最大</string>
     <string name="appearance_pure_black">純黑（OLED）</string>
     <string name="appearance_pure_black_desc">僅在夜間模式下生效。</string>
+    <string name="appearance_mode_standard_dark">標準深色</string>
+    <string name="appearance_mode_pure_black">純黑</string>
     <string name="appearance_system">跟隨系統</string>
     <string name="appearance_light">白天</string>
     <string name="appearance_dark">黑夜</string>

@@ -220,6 +220,9 @@ object StarveilSpacing {
     val themeModeRing = 2.dp
     val themeModeRingGap = 2.dp
     val themeCheckBed = 18.dp
+    /** Pure-black dual previews: a 16dp check badge and a 16dp label row. */
+    val themeModeBadge = 16.dp
+    val themeModeLabelHeight = 16.dp
     val themeHueBarHeight = 24.dp
     val themeHueThumb = 20.dp
     val themePadHeight = 120.dp
