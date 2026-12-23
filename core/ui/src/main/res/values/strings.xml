@@ -33,4 +33,7 @@
     <string name="core_node_favorite_add">Pin to top</string>
     <string name="core_node_favorite_remove">Unpin</string>
     <string name="core_node_actions">Node actions</string>
+    <string name="core_deleted">Deleted %1$s</string>
+    <string name="core_delete">Delete</string>
+    <string name="core_undo_restored">References restored to the snapshot</string>
 </resources>

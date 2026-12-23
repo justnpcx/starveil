@@ -28,4 +28,10 @@ class AppUndoBus @Inject constructor() : UndoBus, UndoRequests {
     override fun show(messageRes: Int, args: List<Any>, onUndo: () -> Unit) {
         _requests.tryEmit(UndoRequest(messageRes = messageRes, args = args, onUndo = onUndo))
     }
+
+    override fun showInfo(messageRes: Int, args: List<Any>) {
+        _requests.tryEmit(
+            UndoRequest(messageRes = messageRes, args = args, hasAction = false),
+        )
+    }
 }

@@ -203,4 +203,7 @@
     <string name="site_lock_applying">Applying the lock to the running tunnel…</string>
     <string name="site_lock_presets">Presets</string>
     <string name="site_lock_ranges">+%1$d ranges</string>
+    <string name="rules_deleted">%1$s deleted</string>
+    <string name="scenes_deleted">%1$s deleted</string>
+    <string name="scenes_error">Couldn\'t update your scenes. Try again.</string>
 </resources>

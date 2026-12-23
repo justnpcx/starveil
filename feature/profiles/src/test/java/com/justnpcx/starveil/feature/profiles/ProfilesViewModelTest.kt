@@ -11,6 +11,8 @@ import com.justnpcx.starveil.core.model.AppRoute
 import com.justnpcx.starveil.core.model.KillSwitchMode
 import com.justnpcx.starveil.core.model.RoutePreset
 import com.justnpcx.starveil.core.model.Scene
+import com.justnpcx.starveil.core.model.SceneTarget
+import com.justnpcx.starveil.core.model.SceneTrigger
 import com.justnpcx.starveil.core.model.LeakCheckRecord
 import com.justnpcx.starveil.core.model.GroupMode
 import com.justnpcx.starveil.core.model.LatencySample
@@ -713,6 +715,39 @@ class ProfilesViewModelTest {
         assertEquals(0, profiles.replaceCalls)
         assertEquals(listOf(ONE), profiles.remainingIds())
         assertEquals(ProfilesMessage.RefreshFailed(SubscriptionFailure.Http(500)), awaitMessage(viewModel))
+        assertEquals(
+            ProfilesMessage.RefreshFailed(SubscriptionFailure.Http(500)),
+            viewModel.lastError.value,
+        )
+        job.cancel()
+    }
+
+    @Test
+    fun `a failed refresh retries from the inline error`() = runBlocking {
+        val profiles = FakeProfiles(mutableListOf(profile(ONE, "old").copy(groupId = SUB)))
+        val fetcher = FakeFetcher(error = HttpStatusException(500))
+        val viewModel = viewModel(
+            profiles,
+            FakePreferences(0L),
+            FakeGroups(listOf(subGroupWithUrl())),
+            FakeRefreshScheduler(),
+            fetcher,
+        )
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+
+        viewModel.refreshSubscription(subGroupWithUrl())
+        yield()
+        assertTrue(viewModel.lastError.value is ProfilesMessage.RefreshFailed)
+
+        // The network recovers; the inline bar's Retry runs the same refresh.
+        fetcher.error = null
+        fetcher.body = base64Links("vless://u1@h1:443#node1")
+        viewModel.retryFailed()
+        yield()
+
+        assertNull(viewModel.lastError.value)
+        assertEquals(1, profiles.replacedCount)
         job.cancel()
     }
 
@@ -823,6 +858,47 @@ class ProfilesViewModelTest {
 
         // Back exactly as it was: same id, so the row is the same row.
         assertNotNull(profiles.getById(ONE))
+    }
+
+    @Test
+    fun `undo restores the snapshot references and selection, and notes when it overwrote`() = runBlocking {
+        val original = profile(ONE, "one").copy(favorite = true, groupId = 7L)
+        val profiles = FakeProfiles(mutableListOf(original))
+        val scene = Scene(
+            id = 5L,
+            name = "home",
+            trigger = SceneTrigger.Wifi(),
+            preset = RoutePreset.BYPASS_MAINLAND,
+            target = SceneTarget.Node(ONE),
+        )
+        val preferences = FakePreferences(
+            initialId = ONE,
+            initialRoutes = mapOf("com.a" to AppRoute.Node(ONE)),
+            initialScenes = listOf(scene),
+        )
+        val undo = RecordingUndo()
+        val viewModel = viewModel(profiles, preferences, undo = undo)
+
+        viewModel.deleteWithUndo(original)
+        yield()
+        assertNull(profiles.getById(ONE))
+        assertEquals(0L, preferences.selectedProfileId.first())
+
+        // The world moves while the undo window is open: route edited, scene
+        // target removed, selection changed.
+        preferences.setPerAppRoutes(mapOf("com.a" to AppRoute.Direct))
+        preferences.setScenes(listOf(scene.copy(target = null)))
+        preferences.setSelectedProfileId(99L)
+        yield()
+
+        undo.request!!.onUndo()
+        yield()
+
+        assertEquals(original, profiles.getById(ONE))
+        assertEquals(AppRoute.Node(ONE), preferences.perAppRoutes.first()["com.a"])
+        assertEquals(SceneTarget.Node(ONE), preferences.scenes.first().first { it.id == 5L }.target)
+        assertEquals(ONE, preferences.selectedProfileId.first())
+        assertEquals(com.justnpcx.starveil.core.ui.R.string.core_undo_restored, undo.infoRequest?.messageRes)
     }
 
     private fun base64Links(vararg links: String): String =
@@ -1069,11 +1145,17 @@ private class FakeProfiles(private val all: MutableList<Profile>) : ProfileRepos
     fun remainingIds(): List<Long> = all.map { it.id }
 }
 
-private class FakePreferences(initialId: Long) : PreferencesRepository {
+private class FakePreferences(
+    initialId: Long,
+    initialRoutes: Map<String, AppRoute> = emptyMap(),
+    initialScenes: List<Scene> = emptyList(),
+) : PreferencesRepository {
 
     private val target = MutableStateFlow<ConnectionTarget>(
         if (initialId != 0L) ConnectionTarget.Node(initialId) else ConnectionTarget.None,
     )
+    private val routes = MutableStateFlow(initialRoutes)
+    private val sceneList = MutableStateFlow(initialScenes)
 
     override val selectedProfileId: Flow<Long> =
         target.map { (it as? ConnectionTarget.Node)?.id ?: 0L }
@@ -1110,8 +1192,8 @@ private class FakePreferences(initialId: Long) : PreferencesRepository {
     override val dnsMetricsEnabled: Flow<Boolean> = flowOf(true)
     override val killSwitchMode: Flow<KillSwitchMode> get() = notUsed()
     override val lastLeakCheck: Flow<LeakCheckRecord> get() = notUsed()
-    override val scenes: Flow<List<Scene>> = flowOf(emptyList())
-    override suspend fun setScenes(scenes: List<Scene>) { notUsed() }
+    override val scenes: Flow<List<Scene>> = sceneList
+    override suspend fun setScenes(scenes: List<Scene>) { sceneList.value = scenes }
     override val manualPresetAt: Flow<Long> = flowOf(0L)
     override suspend fun recordManualPresetChange(atEpochMs: Long) { notUsed() }
     override val lastHealthProbeAt: Flow<Long> get() = flowOf(0L)
@@ -1119,7 +1201,7 @@ private class FakePreferences(initialId: Long) : PreferencesRepository {
     override val subscriptionLastSuccessAt: Flow<Long> get() = notUsed()
     override val subscriptionLastFailureAt: Flow<Long> get() = notUsed()
     override val subscriptionLastError: Flow<String?> get() = notUsed()
-    override val perAppRoutes: Flow<Map<String, AppRoute>> get() = notUsed()
+    override val perAppRoutes: Flow<Map<String, AppRoute>> = routes
     override suspend fun setBypassMainland(enabled: Boolean) { notUsed() }
     override suspend fun setRoutePreset(preset: RoutePreset) { notUsed() }
     override suspend fun setBlockAds(enabled: Boolean) { notUsed() }
@@ -1136,7 +1218,7 @@ private class FakePreferences(initialId: Long) : PreferencesRepository {
     override suspend fun recordLeakCheck(record: LeakCheckRecord) { notUsed() }
     override suspend fun recordSubscriptionSuccess(atEpochMs: Long) { notUsed() }
     override suspend fun recordSubscriptionFailure(atEpochMs: Long, reason: String) { notUsed() }
-    override suspend fun setPerAppRoutes(routes: Map<String, AppRoute>) { notUsed() }
+    override suspend fun setPerAppRoutes(routes: Map<String, AppRoute>) { this.routes.value = routes }
 }
 
 private class FakeGroups(
@@ -1198,8 +1280,8 @@ private class FakeHealth : SubscriptionHealthSink {
 }
 
 private class FakeFetcher(
-    private val body: String? = null,
-    private val error: Exception? = null,
+    var body: String? = null,
+    var error: Exception? = null,
 ) : SubscriptionFetcher {
     var lastUrl: String? = null
         private set
@@ -1236,9 +1318,15 @@ private fun notUsed(): Nothing = throw NotImplementedError("not used by this tes
 private class RecordingUndo : UndoBus {
     var request: UndoRequest? = null
         private set
+    var infoRequest: UndoRequest? = null
+        private set
 
     override fun show(messageRes: Int, args: List<Any>, onUndo: () -> Unit) {
         request = UndoRequest(messageRes = messageRes, args = args, onUndo = onUndo)
+    }
+
+    override fun showInfo(messageRes: Int, args: List<Any>) {
+        infoRequest = UndoRequest(messageRes = messageRes, args = args, hasAction = false)
     }
 }
 

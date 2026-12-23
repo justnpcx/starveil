@@ -10,6 +10,8 @@ import com.justnpcx.starveil.core.data.ruleset.RulePackStore
 import com.justnpcx.starveil.core.data.ruleset.RulePacks
 import com.justnpcx.starveil.core.data.ruleset.RuleSetFailure
 import com.justnpcx.starveil.core.kernel.FlowLog
+import com.justnpcx.starveil.core.ui.snackbar.UndoBus
+import com.justnpcx.starveil.core.ui.util.RestoreEvent
 import com.justnpcx.starveil.core.model.FlowRecord
 import com.justnpcx.starveil.core.model.MatcherKind
 import com.justnpcx.starveil.core.model.RoutePreset
@@ -158,7 +160,14 @@ class RulesViewModel @Inject constructor(
     private val packStore: RulePackStore,
     private val ruleSetUpdates: RuleSetUpdates,
     private val ruleHits: com.justnpcx.starveil.core.data.repository.RuleHitRepository,
+    private val undo: UndoBus,
 ) : ViewModel() {
+
+    /** A1: the rule an undo just restored, for focus return. */
+    private val _restoredEvent = MutableStateFlow<RestoreEvent?>(null)
+    val restoredEvent: StateFlow<RestoreEvent?> = _restoredEvent.asStateFlow()
+    private var restoreSeq = 0
+
 
     /**
      * What the rule sets page says about freshness.
@@ -319,6 +328,29 @@ class RulesViewModel @Inject constructor(
 
     fun delete(rule: Rule) {
         viewModelScope.launch { repository.deleteById(rule.id) }
+    }
+
+    /**
+     * G1: hard delete + snapshot, with the Snackbar offering the way back.
+     *
+     * The rule's id and order are the whole entity; restoring the snapshot with
+     * `upsert` puts it back at the same position. If the rule was edited while
+     * the undo window was open, the snapshot wins and the bar says so.
+     */
+    fun deleteWithUndo(rule: Rule) {
+        viewModelScope.launch {
+            val snapshot = repository.getById(rule.id) ?: rule
+            repository.deleteById(rule.id)
+            undo.show(R.string.rules_deleted, listOf(snapshot.matcher.value)) {
+                viewModelScope.launch {
+                    val current = repository.getById(snapshot.id)
+                    val changed = current != null && current != snapshot
+                    repository.upsert(snapshot)
+                    if (changed) undo.showInfo(com.justnpcx.starveil.core.ui.R.string.core_undo_restored)
+                    _restoredEvent.value = RestoreEvent(snapshot.id, ++restoreSeq)
+                }
+            }
+        }
     }
 
     /**

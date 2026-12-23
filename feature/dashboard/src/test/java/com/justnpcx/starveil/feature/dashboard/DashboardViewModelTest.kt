@@ -288,6 +288,48 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `a real connect failure increments the announcement counter once`() = runBlocking {
+        val kernel = RecordingKernel().apply { refuseOnStart = true }
+        val viewModel = viewModel(
+            FakePreferences(ONE, KillSwitchMode.OFF, autoReconnect = false),
+            kernel,
+        )
+
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+        viewModel.onCoreClick()
+        yield()
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+
+        // Re-reading the same state must not count as another failure.
+        yield()
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+    }
+
+    @Test
+    fun `cancelling a connect from outside does not count as a failure`() = runBlocking {
+        val kernel = RecordingKernel().apply { gate = CompletableDeferred() }
+        val viewModel = viewModel(
+            FakePreferences(ONE, KillSwitchMode.OFF, autoReconnect = false),
+            kernel,
+        )
+
+        viewModel.onCoreClick()
+        assertEquals(ConnectionState.CONNECTING, viewModel.uiState.value.connectionState)
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+
+        // The user stopped the tunnel from the tile/notification while the
+        // attempt was still in flight: CONNECTING → DISCONNECTED with no notice.
+        kernel.stopExternally()
+        yield()
+        assertEquals(ConnectionState.DISCONNECTED, viewModel.uiState.value.connectionState)
+        assertNull(viewModel.uiState.value.notice)
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+
+        kernel.gate!!.complete(Unit)
+        yield()
+    }
+
+    @Test
     fun `block on disconnect swaps in a kernel that forwards nothing`() = runBlocking {
         val kernel = RecordingKernel()
         val viewModel = viewModel(FakePreferences(ONE, KillSwitchMode.BLOCK_ON_DISCONNECT), kernel)
@@ -1648,6 +1690,12 @@ private class RecordingKernel : KernelBridge {
     override val blocking: StateFlow<Boolean> = _blocking
     override val logs: SharedFlow<KernelLogLine> = MutableSharedFlow()
     override val connections: SharedFlow<KernelConnection> = MutableSharedFlow()
+
+    /** Stopped from outside (tile/notification), not by this view model. */
+    fun stopExternally() {
+        _state.value = KernelState.Running
+        _state.value = KernelState.Stopped
+    }
 
     /** The kernel died under us, the way the real bridge reports a crash. */
     fun crash() {

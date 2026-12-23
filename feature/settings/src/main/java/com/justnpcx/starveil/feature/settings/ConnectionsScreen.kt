@@ -108,6 +108,7 @@ fun ConnectionsScreen(
     // indistinguishable from a frozen screen.
     LaunchedEffect(Unit) {
         viewModel.closeFailed.collect {
+            snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(context.getString(R.string.connections_close_failed))
         }
     }
@@ -557,6 +558,9 @@ private fun FilterMenu(
         com.justnpcx.starveil.core.ui.components.StarveilMoreMenu(
             expanded = open,
             onDismissRequest = { open = false },
+            // The anchor is the full-width chip, not a 48dp icon: Material's
+            // default start alignment is right for a wide anchor.
+            anchorWidth = com.justnpcx.starveil.core.ui.theme.StarveilSpacing.menuWidth,
         ) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.connections_filter_any)) },

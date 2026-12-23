@@ -6,8 +6,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -28,7 +31,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
@@ -36,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
@@ -55,6 +61,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 /** The three faces a card may wear. A tinted card is still a card, not a new colour. */
 enum class CardTone { BASE, SELECTED, HIGHLIGHT, ACCENT }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StarveilCard(
     modifier: Modifier = Modifier,
@@ -65,6 +72,8 @@ fun StarveilCard(
      * bounding rectangle and the corners leak.
      */
     onClick: (() -> Unit)? = null,
+    /** G1: long-press opens the row's menu; system timeout, one haptic tier. */
+    onLongClick: (() -> Unit)? = null,
     /** Which of the three named faces this card wears. */
     tone: CardTone = CardTone.BASE,
     /** The tighter 20dp corner: a card that sits inside a page block. */
@@ -89,7 +98,9 @@ fun StarveilCard(
         else -> StarveilShapes.card
     }
     val interaction = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
     val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
     val touch = LocalConfiguration.current.touchscreen == Configuration.TOUCHSCREEN_FINGER
     val motionScale = effectiveMotionScale()
     val animations = motionScale > 0f
@@ -113,15 +124,35 @@ fun StarveilCard(
             .background(face)
             .border(borderWidth, border, shape)
             .then(
-                if (onClick == null) {
-                    Modifier
-                } else {
-                    Modifier.clickable(
+                when {
+                    onClick == null -> Modifier
+                    onLongClick != null -> Modifier.combinedClickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        role = Role.Button,
+                        onClick = onClick,
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onLongClick()
+                        },
+                    )
+                    else -> Modifier.clickable(
                         interactionSource = interaction,
                         indication = LocalIndication.current,
                         role = Role.Button,
                         onClick = onClick,
                     )
+                },
+            )
+            .then(
+                if (onClick != null) {
+                    Modifier.focusRing(
+                        focused = focused,
+                        radius = if (block || tile) 20.dp else 28.dp,
+                        color = StarveilColors.accent,
+                    )
+                } else {
+                    Modifier
                 },
             ),
         content = content,

@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -238,6 +239,7 @@ fun DashboardScreen(
         context.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText("Starveil", ip))
         scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(
                 context.getString(R.string.dashboard_ip_copied),
                 duration = SnackbarDuration.Short,
@@ -275,18 +277,34 @@ fun DashboardScreen(
             shownState = target
         }
     }
-    // M2-5: a failed attempt is announced once to TalkBack; the home page
-    // itself stays clean (no warning, no toast).
+    // M2-5/P1: announce a real failure once to TalkBack. The failure counter
+    // is written only by failed connect outcomes — a user cancel (stopping the
+    // tunnel from the tile/notification while connecting) is a plain
+    // CONNECTING→DISCONNECTED with the counter untouched, so it stays silent.
     val view = LocalView.current
     val connectFailedText = stringResource(R.string.dashboard_connect_failed)
-    var previousCoreState by remember { mutableStateOf(state.coreState) }
-    LaunchedEffect(state.coreState) {
-        val previous = previousCoreState
-        previousCoreState = state.coreState
-        if (previous == ConnectionState.CONNECTING &&
-            state.coreState == ConnectionState.DISCONNECTED
-        ) {
-            view.announceForAccessibility(connectFailedText)
+    val connectedText = stringResource(R.string.dashboard_state_connected)
+    val disconnectedText = stringResource(R.string.dashboard_state_disconnected)
+    var lastConnection by remember { mutableStateOf(state.connectionState) }
+    var lastFailures by remember { mutableIntStateOf(state.connectFailureCount) }
+    LaunchedEffect(state.connectionState, state.connectFailureCount) {
+        val previous = lastConnection
+        val now = state.connectionState
+        val failureNew = state.connectFailureCount > lastFailures
+        lastConnection = now
+        lastFailures = state.connectFailureCount
+        val isConnected = now == ConnectionState.CONNECTED || now == ConnectionState.WARNING
+        val wasConnected =
+            previous == ConnectionState.CONNECTED || previous == ConnectionState.WARNING
+        val wasConnecting =
+            previous == ConnectionState.CONNECTING || previous == ConnectionState.BLOCKED
+        when {
+            // A real failure announces once; a user cancel is a plain
+            // CONNECTING -> DISCONNECTED with the failure counter untouched.
+            failureNew -> view.announceForAccessibility(connectFailedText)
+            isConnected && !wasConnected -> view.announceForAccessibility(connectedText)
+            now == ConnectionState.DISCONNECTED && (wasConnected || wasConnecting) ->
+                view.announceForAccessibility(disconnectedText)
         }
     }
 

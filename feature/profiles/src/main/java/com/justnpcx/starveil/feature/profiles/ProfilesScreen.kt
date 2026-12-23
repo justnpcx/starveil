@@ -1,5 +1,9 @@
 package com.justnpcx.starveil.feature.profiles
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.focusable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import com.justnpcx.starveil.core.ui.theme.Motion
@@ -9,7 +13,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -32,11 +38,15 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.StarveilNodeRow
 import com.justnpcx.starveil.core.ui.components.animateToNearestFullyVisible
+import com.justnpcx.starveil.core.ui.components.animateToItem
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.StarveilTopProgress
+import com.justnpcx.starveil.core.ui.components.StarveilInlineError
+import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
+import com.justnpcx.starveil.core.ui.components.rememberAppearance
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.ChipSurface
 import com.justnpcx.starveil.core.ui.components.StarveilChip
@@ -44,6 +54,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilChipRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
+import com.justnpcx.starveil.core.ui.components.SwipeDeleteRow
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import androidx.compose.foundation.Image
@@ -95,9 +106,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
@@ -123,6 +131,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -208,8 +217,19 @@ fun ProfilesScreen(
     val probeState by probeViewModel.state.collectAsStateWithLifecycle()
     val subscriptionImport by viewModel.lastSubscriptionImport.collectAsStateWithLifecycle()
     val linkImport by viewModel.lastLinkImport.collectAsStateWithLifecycle()
+    val lastError by viewModel.lastError.collectAsStateWithLifecycle()
     val highlightedNode by viewModel.highlightedNode.collectAsStateWithLifecycle()
+    val restoredEvent by viewModel.restoredEvent.collectAsStateWithLifecycle()
+    val view = LocalView.current
+    val focusRequesters = remember { mutableStateMapOf<Long, FocusRequester>() }
+    val emptyFocus = remember { FocusRequester() }
+    var pendingFocus by remember { mutableStateOf<Long?>(null) }
     val listState = rememberLazyListState()
+    val appearance = rememberAppearance()
+    var sawSkeleton by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.loading, state.hasProfiles) {
+        if (!state.hasProfiles && state.loading) sawSkeleton = true
+    }
     var favoriteFollowId by remember { mutableStateOf<Long?>(null) }
     var favoriteFollowToken by remember { mutableIntStateOf(0) }
     val itemHeightPx = with(LocalDensity.current) {
@@ -398,6 +418,33 @@ fun ProfilesScreen(
         }
     }
 
+    LaunchedEffect(restoredEvent) {
+        restoredEvent?.let { pendingFocus = it.id }
+    }
+    LaunchedEffect(pendingFocus, gridEntries, focusRequesters.size, state.hasProfiles, sections.isEmpty()) {
+        val id = pendingFocus ?: return@LaunchedEffect
+        if (id == -1L) {
+            if (!state.hasProfiles || sections.isEmpty()) {
+                emptyFocus.requestFocus()
+                pendingFocus = null
+            }
+        } else {
+            val requester = focusRequesters[id] ?: return@LaunchedEffect
+            requester.requestFocus()
+            pendingFocus = null
+        }
+    }
+    fun deleteNode(profile: Profile) {
+        val ids = gridEntries.mapNotNull { (it as? NodeGridEntry.Card)?.profile?.id }
+        val index = ids.indexOf(profile.id)
+        val next = ids.getOrNull(index + 1) ?: ids.getOrNull(index - 1)
+        view.announceForAccessibility(
+            context.getString(com.justnpcx.starveil.core.ui.R.string.core_deleted, profile.name),
+        )
+        pendingFocus = next ?: -1L
+        viewModel.deleteWithUndo(profile)
+    }
+
     // The countries the list actually holds, so the sheet never offers a choice
     // that would empty it.
     val countries = remember(state.allProfiles) {
@@ -412,7 +459,7 @@ fun ProfilesScreen(
         val index = gridEntries.indexOfFirst {
             it is NodeGridEntry.Card && it.profile.id == id
         }
-        if (index >= 0) listState.animateScrollToItem(index)
+        if (index >= 0) listState.animateToItem(index, itemHeightPx, motionScale)
         delay(HIGHLIGHT_MS)
         viewModel.clearHighlight()
     }
@@ -426,7 +473,7 @@ fun ProfilesScreen(
             it is NodeGridEntry.Card && it.profile.id == id
         }
         if (index < 0) return@LaunchedEffect
-        listState.animateToNearestFullyVisible(index, itemHeightPx)
+        listState.animateToNearestFullyVisible(index, itemHeightPx, motionScale)
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -434,10 +481,15 @@ fun ProfilesScreen(
     // whole list down every time a message appeared, which is a layout shift in
     // exchange for information that is transient anyway.
     val transientMessage = state.message
-        ?.takeIf { it !is ProfilesMessage.NoRegionsFound }
+        ?.takeIf {
+            it !is ProfilesMessage.NoRegionsFound &&
+                it !is ProfilesMessage.ImportFailed &&
+                it !is ProfilesMessage.RefreshFailed
+        }
         ?.text()
     LaunchedEffect(transientMessage) {
         if (transientMessage != null) {
+            snackbarHostState.currentSnackbarData?.dismiss()
             // Short and self-dismissing. A reading like "延迟：210 ms" is not an
             // event to acknowledge, and the host's own timer left it sitting
             // over the add control long after it stopped being news. The
@@ -461,7 +513,7 @@ fun ProfilesScreen(
     var spin by remember { mutableIntStateOf(0) }
     val spinAngle by animateFloatAsState(
         targetValue = spin * 360f,
-        animationSpec = Motion.linear(Motion.long, motionScale),
+        animationSpec = Motion.standard(Motion.medium, motionScale),
         label = "refresh-spin",
     )
     // The bar's content is installed once per top bar, so the ids it sweeps have
@@ -533,6 +585,17 @@ fun ProfilesScreen(
             // Always occupies its 2dp slot: showing or hiding the refresh
             // line never moves the content below (S1).
             StarveilTopProgress(visible = state.importing)
+            lastError?.let { failure ->
+                StarveilInlineError(
+                    message = failure.text(),
+                    onRetry = viewModel::retryFailed,
+                    retrying = state.importing,
+                    modifier = Modifier.padding(
+                        horizontal = StarveilSpacing.pageMargin,
+                        vertical = StarveilSpacing.sm,
+                    ),
+                )
+            }
             if (!state.hasProfiles && state.loading) {
                 // The first read is not the same as an empty library. Showing
                 // "No nodes yet" while the database is still opening made a
@@ -541,10 +604,16 @@ fun ProfilesScreen(
             } else if (!state.hasProfiles) {
                 // A list with nothing in it says what it is and offers the two
                 // ways in, in the middle of the page.
-                NodesEmptyState(
-                    onAdd = { openAddPanel(startsWithSubscription = false) },
-                    onImport = { openAddPanel(startsWithSubscription = true) },
-                )
+                Box(
+                    modifier = Modifier
+                        .focusRequester(emptyFocus)
+                        .focusable(),
+                ) {
+                    NodesEmptyState(
+                        onAdd = { openAddPanel(startsWithSubscription = false) },
+                        onImport = { openAddPanel(startsWithSubscription = true) },
+                    )
+                }
             } else {
                 // The page has one fixed header: search, groups, Auto. The grid
                 // below scrolls; the header does not. The Auto row and the
@@ -613,6 +682,9 @@ fun ProfilesScreen(
                                 EmptyState(
                                     title = stringResource(R.string.profiles_no_search_title),
                                     body = stringResource(R.string.profiles_no_search_body, state.query),
+                                    modifier = Modifier
+                                        .focusRequester(emptyFocus)
+                                        .focusable(),
                                     icon = StarveilIcons.Search,
                                     action = {
                                         StarveilTextButton(onClick = viewModel::clearQuery) {
@@ -624,6 +696,9 @@ fun ProfilesScreen(
                                 EmptyState(
                                     title = stringResource(R.string.profiles_no_matches_title),
                                     body = stringResource(R.string.profiles_no_matches_body),
+                                    modifier = Modifier
+                                        .focusRequester(emptyFocus)
+                                        .focusable(),
                                     icon = StarveilIcons.Filter,
                                     action = {
                                         StarveilTextButton(onClick = viewModel::clearFilter) {
@@ -657,6 +732,12 @@ fun ProfilesScreen(
                                 },
                                 index = index,
                             )
+                        val entryKey = when (entry) {
+                            is NodeGridEntry.Header -> "h-" + (entry.section.group?.id ?: 0L)
+                            is NodeGridEntry.Card -> "n-" + entry.profile.id
+                            is NodeGridEntry.Empty -> "e-" + (entry.section.group?.id ?: 0L)
+                            NodeGridEntry.TimedOut -> "timed-out"
+                        }
                         Box(
                             modifier = Modifier
                                 .graphicsLayer { alpha = fadeAlpha }
@@ -666,27 +747,58 @@ fun ProfilesScreen(
                                     fadeOutSpec = Motion.exit(Motion.short, motionScale),
                                 ),
                         ) {
+                            AppearOnFirstShow(
+                                key = entryKey,
+                                index = index,
+                                seen = appearance,
+                                play = !sawSkeleton,
+                            ) {
                             when (entry) {
                                 is NodeGridEntry.Header -> GroupSectionHeader(
                                     section = entry.section,
                                     onMenu = { group -> groupMenu = group },
                                 )
-                                is NodeGridEntry.Card -> NodeCard(
-                                    profile = entry.profile,
-                                    nameSuffix = disambiguators[entry.profile.id],
-                                    health = state.health[entry.profile.id],
-                                    selected = entry.profile.id == state.selectedId,
-                                    highlighted = entry.profile.id == highlightedNode,
-                                    testing = testingIds[entry.profile.id] == true,
-                                    onSelect = { viewModel.select(entry.profile.id) },
-                                    onMenu = { rowMenu = entry.profile },
-                                    onFavorite = {
-                                        viewModel.toggleFavorite(entry.profile)
-                                        favoriteFollowId = entry.profile.id
-                                        favoriteFollowToken++
-                                    },
-                                    onRetest = { testNode(entry.profile.id) },
-                                )
+                                is NodeGridEntry.Card -> {
+                                    val profile = entry.profile
+                                    val subscriptionNode = state.groups.any { group ->
+                                        group.id == profile.groupId &&
+                                            (group.subscriptionUrl != null || group.region != null)
+                                    }
+                                    val rowFocus = remember(profile.id) { FocusRequester() }
+                                    DisposableEffect(profile.id) {
+                                        focusRequesters[profile.id] = rowFocus
+                                        onDispose { focusRequesters.remove(profile.id) }
+                                    }
+                                    SwipeDeleteRow(
+                                        onDelete = {
+                                            rowMenu = null
+                                            deleteNode(profile)
+                                        },
+                                        enabled = !subscriptionNode,
+                                        deleteLabel = stringResource(com.justnpcx.starveil.core.ui.R.string.core_delete),
+                                    ) {
+                                        NodeCard(
+                                            modifier = Modifier.focusRequester(rowFocus),
+                                            profile = profile,
+                                            nameSuffix = disambiguators[profile.id],
+                                            health = state.health[profile.id],
+                                            selected = profile.id == state.selectedId,
+                                            highlighted = profile.id == highlightedNode,
+                                            testing = testingIds[profile.id] == true,
+                                            onSelect = { viewModel.select(profile.id) },
+                                            onMenu = { rowMenu = profile },
+                                            onEdit = { onEditNode(profile.type, profile.id) },
+                                            onDeleteMenu = { nodeToDelete = profile },
+                                            onDeleteNow = { deleteNode(profile) },
+                                            onFavorite = {
+                                                viewModel.toggleFavorite(profile)
+                                                favoriteFollowId = profile.id
+                                                favoriteFollowToken++
+                                            },
+                                            onRetest = { testNode(profile.id) },
+                                        )
+                                    }
+                                }
                                 is NodeGridEntry.Empty -> EmptyState(
                                     title = stringResource(R.string.profiles_no_matches_title),
                                     body = stringResource(R.string.profiles_group_empty_body),
@@ -712,6 +824,7 @@ fun ProfilesScreen(
                                         )
                                         .padding(vertical = StarveilSpacing.sm),
                                 )
+                            }
                             }
                         }
                     }
@@ -1082,7 +1195,7 @@ fun ProfilesScreen(
             confirmButton = {
                 StarveilTextButton(
                     onClick = {
-                        viewModel.deleteWithUndo(profile)
+                        deleteNode(profile)
                         nodeToDelete = null
                     },
                 ) {
@@ -1463,73 +1576,6 @@ private fun SubscriptionFailure.text(): String = when (this) {
     SubscriptionFailure.SaveFailed -> stringResource(R.string.profiles_failure_save)
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-/**
- * Swipe left to delete, with the reversal offered in the app's one Snackbar (K2).
- *
- * The delete happens on the gesture rather than after a confirmation: it is
- * reversible, so a dialog in front of it would be asking permission for
- * something that can be taken back. The row leaving is the feedback, and the
- * Snackbar is the way back.
- *
- * This replaced a trailing delete button, which existed because "a node carries
- * credentials and re-importing one is not always possible". That is still true,
- * and it is exactly what the undo answers: the credentials are not lost, they
- * are one tap away.
- */
-@Composable
-private fun SwipeToDeleteRow(onDelete: () -> Unit, content: @Composable () -> Unit) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onDelete()
-            // Never let the box *hold* a dismissed state — the row leaves
-            // because the list changed, not because this state says so.
-            //
-            // Returning true here is the obvious version and it is wrong: the
-            // state is saveable, keyed by the LazyColumn item key, and the undo
-            // restores the node under the *same* id on purpose. So a restored
-            // row inherits the dismissed state and comes back as a blank red
-            // card with a bin icon — permanent, and it survives navigation.
-            // That is exactly what happened on device.
-            false
-        },
-    )
-    SwipeToDismissBox(
-        state = dismissState,
-        // Drawn only while the row is actually moving. SwipeToDismissBox keeps
-        // the background composed at rest, so a filled background is a red
-        // rectangle behind every row — it showed at the ends of the card and
-        // tinted the whole list warm.
-        backgroundContent = {
-            // The target value, not progress and not the offset: progress is
-            // non-zero at rest in this version (the row still painted red), and
-            // requireOffset() throws when read during composition — it crashed
-            // the app on the first frame after this screen opened. targetValue
-            // is a plain state read and is Settled until a drag commits.
-            if (dismissState.targetValue == SwipeToDismissBoxValue.Settled) {
-                return@SwipeToDismissBox
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(StarveilColors.err.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    // Decorative: the row already announces itself, and a
-                    // second "Delete <node>" would read it out twice.
-                    contentDescription = null,
-                    tint = StarveilColors.err,
-                    modifier = Modifier.padding(end = StarveilSpacing.lg),
-                )
-            }
-        },
-    ) {
-        content()
-    }
-}
-
 /**
  * The node card (§6.3): name, group label, status dot, latency mini-curve and
  * the latency number.
@@ -1800,6 +1846,7 @@ private fun GroupSectionHeader(
  */
 @Composable
 private fun NodeCard(
+    modifier: Modifier = Modifier,
     profile: Profile,
     /** ":443", "VLESS" or "#2" when another row would read the same. */
     nameSuffix: String? = null,
@@ -1809,28 +1856,71 @@ private fun NodeCard(
     testing: Boolean,
     onSelect: () -> Unit,
     onMenu: () -> Unit,
+    onEdit: () -> Unit,
+    onDeleteMenu: () -> Unit,
+    onDeleteNow: () -> Unit,
     onFavorite: () -> Unit,
     onRetest: () -> Unit,
 ) {
     val reading = latencyReading(profile, health)
-    StarveilNodeRow(
-        profile = profile,
-        nameSuffix = nameSuffix,
-        selected = selected,
-        highlighted = highlighted,
-        onClick = onSelect,
-        favorite = profile.favorite,
-        onFavorite = onFavorite,
-        onMenu = onMenu,
-        trailing = {
-            LatencyPill(
-                reading = reading,
-                selected = selected,
-                testing = testing,
-                onRetest = onRetest,
-            )
-        },
-    )
+    val deleteLabel = stringResource(R.string.profiles_delete, profile.name)
+    var longMenu by remember { mutableStateOf(false) }
+    Box(modifier = modifier.fillMaxWidth()) {
+        StarveilNodeRow(
+            profile = profile,
+            nameSuffix = nameSuffix,
+            selected = selected,
+            highlighted = highlighted,
+            onClick = onSelect,
+            onLongClick = { longMenu = true },
+            modifier = Modifier.semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(deleteLabel) {
+                        onDeleteNow()
+                        true
+                    },
+                )
+            },
+            favorite = profile.favorite,
+            onFavorite = onFavorite,
+            onMenu = onMenu,
+            trailing = {
+                LatencyPill(
+                    reading = reading,
+                    selected = selected,
+                    testing = testing,
+                    onRetest = onRetest,
+                )
+            },
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .width(StarveilSpacing.touchTarget),
+        ) {
+            StarveilMoreMenu(expanded = longMenu, onDismissRequest = { longMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.profiles_row_edit)) },
+                    onClick = {
+                        longMenu = false
+                        onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = deleteLabel,
+                            color = StarveilColors.err,
+                        )
+                    },
+                    onClick = {
+                        longMenu = false
+                        onDeleteMenu()
+                    },
+                )
+            }
+        }
+    }
 }
 
 /** The latency as one pill: a tinted bed whose colour is the verdict. */
@@ -2255,14 +2345,13 @@ private fun FilterSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = StarveilSpacing.secondaryRowHeight)
                     .clickable(role = Role.Switch) {
                         onFavorites(filter !is NodeFilter.Favorites)
                     }
                     .padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.md,
-                        top = StarveilSpacing.xs,
-                        bottom = StarveilSpacing.xs,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -2274,7 +2363,7 @@ private fun FilterSheet(
                 )
                 StarveilSwitch(
                     checked = filter is NodeFilter.Favorites,
-                    onCheckedChange = onFavorites,
+                    onCheckedChange = null,
                 )
             }
             if (countries.isNotEmpty()) {

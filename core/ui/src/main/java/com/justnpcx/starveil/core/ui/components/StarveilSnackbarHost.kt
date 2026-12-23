@@ -24,7 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -107,14 +110,18 @@ fun StarveilSnackbarHost(
                 offsetY.snapTo(0f)
             }
         }
-        // Dwell starts once the entry animation has completed.
+        // Dwell starts once the entry animation has completed. Indefinite is
+        // the caller's contract — the host must not quietly turn it into 5s.
         val dwellMs = when (current.visuals.duration) {
             SnackbarDuration.Short -> SNACKBAR_DWELL_NORMAL_MS
-            else -> SNACKBAR_DWELL_UNDO_MAX_MS
+            SnackbarDuration.Long -> SNACKBAR_DWELL_UNDO_MAX_MS
+            SnackbarDuration.Indefinite -> null
         }
-        delay(dwellMs)
-        if (hostState.currentSnackbarData === current) {
-            current.dismiss()
+        if (dwellMs != null) {
+            delay(dwellMs)
+            if (hostState.currentSnackbarData === current) {
+                current.dismiss()
+            }
         }
     }
 
@@ -122,6 +129,7 @@ fun StarveilSnackbarHost(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .graphicsLayer {
                 this.alpha = alpha.value
                 translationY = offsetY.value

@@ -6,6 +6,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.ProfileType
@@ -55,6 +57,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * One node row, shared by the Nodes page and the switch sheet.
@@ -82,6 +85,8 @@ fun StarveilNodeRow(
     favorite: Boolean = false,
     onFavorite: (() -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
+    /** G1: long-press opens the row menu (system timeout). */
+    onLongClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     StarveilCard(
@@ -91,6 +96,7 @@ fun StarveilNodeRow(
             // taller while both lines stay single-line (S1/A1).
             .heightIn(min = StarveilSpacing.nodeCardHeight),
         onClick = onClick,
+        onLongClick = onLongClick,
         block = true,
         tone = if (selected || highlighted) CardTone.HIGHLIGHT else CardTone.BASE,
         border = StarveilColors.line,
@@ -238,6 +244,7 @@ private fun NodeRowAction(
     val animations = motionScale > 0f
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (animations && pressed && fillState != null) {
             if (fillState) Motion.scaleUnstar else Motion.scaleStar
@@ -273,7 +280,9 @@ private fun NodeRowAction(
         }
     }
     val shift = (StarveilSpacing.touchTarget - size) / 2
-    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+    // A1: star/overflow win the overlap over the pill's edges (zIndex puts
+    // their 48dp targets above the pill in hit testing).
+    Box(modifier = Modifier.size(size).zIndex(1f), contentAlignment = Alignment.Center) {
         Icon(
             imageVector = icon,
             contentDescription = null,
@@ -296,6 +305,7 @@ private fun NodeRowAction(
                     role = Role.Button,
                     onClick = onClick,
                 )
+                .focusRing(focused, 24.dp, StarveilColors.accent)
                 .semantics { this.contentDescription = contentDescription },
         )
     }

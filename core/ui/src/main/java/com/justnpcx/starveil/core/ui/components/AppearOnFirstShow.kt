@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +33,15 @@ private val APPEAR_TRAVEL = StarveilSpacing.sm
  * came back.
  */
 @Composable
-fun rememberAppearance(): MutableSet<Any> = remember { mutableSetOf() }
+fun rememberAppearance(): MutableSet<Any> {
+    // rememberSaveable: navigating away and back keeps the set, so a list does
+    // not replay its first-show stagger on every tab switch.
+    val saver = listSaver<MutableSet<Any>, String>(
+        save = { set -> set.map { it.toString() } },
+        restore = { saved -> saved.toMutableSet() },
+    )
+    return rememberSaveable(saver = saver) { mutableSetOf() }
+}
 
 /**
  * §5.2: a list row fades and slides into place the first time it is shown, one
@@ -47,14 +57,16 @@ fun AppearOnFirstShow(
     index: Int,
     seen: MutableSet<Any>,
     modifier: Modifier = Modifier,
+    /** False when the list arrived after a skeleton: skeleton → content does not replay. */
+    play: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     // Recorded during composition on purpose: the first frame has to know
     // whether this row is new, or it would flash in before the entrance starts.
-    val isNew = remember(key) { seen.add(key) }
-    var shown by remember(key) { mutableStateOf(!isNew) }
-
     val animations = LocalAnimationsEnabled.current
+    val isNew = remember(key) { seen.add(key) && play }
+    // Reduced motion lands on the final frame with no blank frame in between.
+    var shown by remember(key) { mutableStateOf(!isNew || !animations) }
     val motionScale = effectiveMotionScale()
     LaunchedEffect(key, animations) {
         if (isNew) {

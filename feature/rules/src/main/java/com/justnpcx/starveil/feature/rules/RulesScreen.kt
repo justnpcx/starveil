@@ -1,5 +1,10 @@
 package com.justnpcx.starveil.feature.rules
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.foundation.focusable
 import androidx.compose.material3.OutlinedTextField
 import com.justnpcx.starveil.core.model.normalizeSiteLockTarget
 import androidx.compose.foundation.horizontalScroll
@@ -29,7 +34,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Icon
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
@@ -45,6 +54,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +62,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
@@ -63,6 +76,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilRadio
+import com.justnpcx.starveil.core.ui.components.SwipeDeleteRow
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.data.ruleset.RulePackFailure
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
@@ -88,6 +102,8 @@ import com.justnpcx.starveil.core.ui.components.StarveilInlineError
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
+import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
+import com.justnpcx.starveil.core.ui.components.rememberAppearance
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.EmptyState
@@ -110,7 +126,9 @@ import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.LocalAnimationsEnabled
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import java.time.Instant
@@ -142,6 +160,36 @@ fun RulesScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ruleSetStatus by viewModel.ruleSetState.collectAsStateWithLifecycle()
     val highlight by viewModel.highlight.collectAsStateWithLifecycle()
+    val restoredEvent by viewModel.restoredEvent.collectAsStateWithLifecycle()
+    val view = LocalView.current
+    val context = LocalContext.current
+    val focusRequesters = remember { mutableStateMapOf<Long, FocusRequester>() }
+    val emptyFocus = remember { FocusRequester() }
+    var pendingFocus by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(restoredEvent) {
+        restoredEvent?.let { pendingFocus = it.id }
+    }
+    LaunchedEffect(pendingFocus, state.rules, focusRequesters.size, state.isEmpty) {
+        val id = pendingFocus ?: return@LaunchedEffect
+        if (id == -1L) {
+            if (state.isEmpty) {
+                emptyFocus.requestFocus()
+                pendingFocus = null
+            }
+        } else {
+            val requester = focusRequesters[id] ?: return@LaunchedEffect
+            requester.requestFocus()
+            pendingFocus = null
+        }
+    }
+    fun deleteRule(rule: Rule) {
+        val ids = state.rules.map { it.id }
+        val index = ids.indexOf(rule.id)
+        val next = ids.getOrNull(index + 1) ?: ids.getOrNull(index - 1)
+        view.announceForAccessibility(context.getString(com.justnpcx.starveil.core.ui.R.string.core_deleted, rule.matcher.value))
+        pendingFocus = next ?: -1L
+        viewModel.deleteWithUndo(rule)
+    }
     LaunchedEffect(highlight) {
         if (highlight != null) {
             delay(HIGHLIGHT_MS)
@@ -156,6 +204,11 @@ fun RulesScreen(
     val siteLockUi by siteLockViewModel.state.collectAsStateWithLifecycle()
     // §5.2. Hoisted out of the LazyColumn so a row scrolled away and back does
     // not replay its entrance.
+    val appearance = rememberAppearance()
+    var sawSkeleton by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.loading) {
+        if (state.loading) sawSkeleton = true
+    }
 
     // The add door belongs to the block it adds to, not to the page: this
     // page holds rules, rule packs, site locks and a flow preview, and a
@@ -255,6 +308,9 @@ fun RulesScreen(
                     if (state.isEmpty) {
                         StarveilCard {
                             EmptyState(
+                                modifier = Modifier
+                                    .focusRequester(emptyFocus)
+                                    .focusable(),
                                 title = stringResource(R.string.rules_empty_title),
                                 body = stringResource(R.string.rules_empty_body),
                                 icon = StarveilIcons.Shield,
@@ -289,19 +345,38 @@ fun RulesScreen(
                                     StarveilDivider(startInset = StarveilSpacing.cardInset)
                                 }
                                 key(rule.id) {
-                                    RuleRow(
-                                        rule = rule,
-                                        position = index + 1,
-                                        hits = state.hitsFor(rule),
-                                        highlighted = rule.id == highlight,
-                                        canMoveUp = index > 0,
-                                        canMoveDown = index < state.rules.lastIndex,
-                                        onToggle = { viewModel.setEnabled(rule, it) },
-                                        onEdit = { onOpenRuleEditor(rule.id) },
-                                        onDelete = { pendingDelete = rule },
-                                        onMoveTop = { viewModel.moveToTop(rule) },
-                                        onMoveBottom = { viewModel.moveToBottom(rule) },
-                                    )
+                                    AppearOnFirstShow(
+                                        key = "r-" + rule.id,
+                                        index = index,
+                                        seen = appearance,
+                                        play = !sawSkeleton,
+                                    ) {
+                                        val rowFocus = remember(rule.id) { FocusRequester() }
+                                        DisposableEffect(rule.id) {
+                                            focusRequesters[rule.id] = rowFocus
+                                            onDispose { focusRequesters.remove(rule.id) }
+                                        }
+                                        SwipeDeleteRow(
+                                            onDelete = { deleteRule(rule) },
+                                            deleteLabel = stringResource(com.justnpcx.starveil.core.ui.R.string.core_delete),
+                                        ) {
+                                            RuleRow(
+                                                modifier = Modifier.focusRequester(rowFocus),
+                                                rule = rule,
+                                                position = index + 1,
+                                                hits = state.hitsFor(rule),
+                                                highlighted = rule.id == highlight,
+                                                canMoveUp = index > 0,
+                                                canMoveDown = index < state.rules.lastIndex,
+                                                onToggle = { viewModel.setEnabled(rule, it) },
+                                                onEdit = { onOpenRuleEditor(rule.id) },
+                                                onDelete = { pendingDelete = rule },
+                                                onDeleteNow = { deleteRule(rule) },
+                                                onMoveTop = { viewModel.moveToTop(rule) },
+                                                onMoveBottom = { viewModel.moveToBottom(rule) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             StarveilDivider(startInset = StarveilSpacing.cardInset)
@@ -370,7 +445,7 @@ fun RulesScreen(
             confirmButton = {
                 StarveilTextButton(
                     onClick = {
-                        viewModel.delete(rule)
+                        deleteRule(rule)
                         pendingDelete = null
                     },
                 ) {
@@ -497,9 +572,10 @@ private fun RuleMarketDialog(
                         maxLines = 1,
                     )
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    // The whole row is the switch target; the switch is a readout.
                     StarveilSwitch(
                         checked = pack.id in subscribed,
-                        onCheckedChange = { onToggle(pack.id, it) },
+                        onCheckedChange = null,
                     )
                 }
             }
@@ -547,6 +623,7 @@ private fun RuleRow(
     onToggle: (Boolean) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onDeleteNow: () -> Unit,
     onMoveTop: () -> Unit,
     onMoveBottom: () -> Unit,
     /** True for the row just created from the add panel. */
@@ -554,6 +631,16 @@ private fun RuleRow(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var showFullName by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val motionScale = effectiveMotionScale()
+    val pressScale by animateFloatAsState(
+        targetValue = if (motionScale > 0f && pressed) Motion.scaleLongPressRow else 1f,
+        animationSpec = Motion.enter(Motion.micro, motionScale),
+        label = "rule-press",
+    )
+    val deleteLabel = stringResource(R.string.rules_delete)
     val fullTitle = kindLabel(rule.matcher.kind) + ": " + rule.matcher.value
     val subline = actionLabel(rule.action) + " " +
         stringResource(R.string.rules_hits_suffix, hits)
@@ -561,12 +648,29 @@ private fun RuleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .heightIn(min = StarveilSpacing.rowHeight)
             .background(if (highlighted) StarveilColors.selBg else Color.Transparent)
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(deleteLabel) {
+                        onDeleteNow()
+                        true
+                    },
+                )
+            }
             .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
                 role = Role.Button,
                 onClick = onEdit,
-                onLongClick = { menuOpen = true },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menuOpen = true
+                },
             )
             .padding(
                 start = StarveilSpacing.cardInset,
@@ -608,7 +712,8 @@ private fun RuleRow(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        // The menu anchors to the ⋮ box only, opening under it right-aligned.
+        // The ⋮ action lives before the switch; the menu anchors to the row's
+        // end edge (a 48dp box) so it opens right-aligned to the row.
         Box(
             modifier = Modifier.width(StarveilSpacing.touchTarget),
             contentAlignment = Alignment.Center,
@@ -619,58 +724,64 @@ private fun RuleRow(
                 onClick = { menuOpen = true },
                 tint = StarveilColors.ink2,
             )
-            StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.rules_edit)) },
-                    onClick = {
-                        menuOpen = false
-                        onEdit()
-                    },
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                com.justnpcx.starveil.core.ui.R.string.core_view_full_name,
-                            ),
-                        )
-                    },
-                    onClick = {
-                        menuOpen = false
-                        showFullName = true
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.rules_move_top)) },
-                    enabled = canMoveUp,
-                    onClick = {
-                        menuOpen = false
-                        onMoveTop()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.rules_move_bottom)) },
-                    enabled = canMoveDown,
-                    onClick = {
-                        menuOpen = false
-                        onMoveBottom()
-                    },
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.rules_delete),
-                            color = StarveilColors.err,
-                        )
-                    },
-                    onClick = {
-                        menuOpen = false
-                        onDelete()
-                    },
-                )
-            }
         }
         StarveilSwitch(checked = rule.enabled, onCheckedChange = onToggle)
+    }
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .width(StarveilSpacing.touchTarget),
+    ) {
+        StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rules_edit)) },
+                onClick = {
+                    menuOpen = false
+                    onEdit()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(
+                            com.justnpcx.starveil.core.ui.R.string.core_view_full_name,
+                        ),
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    showFullName = true
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rules_move_top)) },
+                enabled = canMoveUp,
+                onClick = {
+                    menuOpen = false
+                    onMoveTop()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rules_move_bottom)) },
+                enabled = canMoveDown,
+                onClick = {
+                    menuOpen = false
+                    onMoveBottom()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.rules_delete),
+                        color = StarveilColors.err,
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
+            )
+        }
     }
     if (showFullName) {
         AlertDialog(
@@ -973,7 +1084,7 @@ private fun RuleSetsCard(
                 color = StarveilColors.ink,
                 modifier = Modifier.weight(1f),
             )
-            StarveilSwitch(checked = blockAds, onCheckedChange = onToggleAds)
+            StarveilSwitch(checked = blockAds, onCheckedChange = null)
         }
     }
     // The explanation is the group's footnote, outside the card.

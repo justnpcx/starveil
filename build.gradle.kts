@@ -441,6 +441,30 @@ tasks.register("motionTokenCheck") {
                 Regex("""\banimateItem\s*\("""),
                 "animateItem",
             ) { it.contains("placementSpec") }
+            checkCall(
+                source,
+                path,
+                Regex("""\banimateScrollBy\s*\("""),
+                "animateScrollBy",
+            ) { it.contains("animationSpec") }
+            checkCall(
+                source,
+                path,
+                Regex("""\banimateScrollToItem\s*\("""),
+                "animateScrollToItem",
+            ) { it.contains("animationSpec") }
+            checkCall(
+                source,
+                path,
+                Regex("""\.animateTo\s*\("""),
+                "Animatable.animateTo",
+            ) { it.contains("Motion.") }
+            checkCall(
+                source,
+                path,
+                Regex("""\binfiniteRepeatable\s*\("""),
+                "infiniteRepeatable",
+            ) { it.contains("Motion.") }
             if (source.contains("androidx.compose.animation") || source.contains("Motion.")) {
                 checkCall(
                     source,
