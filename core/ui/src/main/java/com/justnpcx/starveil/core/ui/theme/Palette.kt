@@ -55,9 +55,9 @@ data class StarveilPalette(
     /** The functional accent, from the selected theme colour (bright tier in the dark). */
     val accent: Color,
     /**
-     * The solid accent fill: a chip, a selected pill, a filled radio dot, the
-     * on-switch track. Always the light deep value (custom: corrected value),
-     * never a bright dark variant.
+     * The solid accent fill: a chip, a filled radio dot, the on-switch track.
+     * Always the light deep value (custom: corrected value), never a bright
+     * dark variant.
      */
     val accentSolid: Color,
     /** The ink that sits on a solid [accentSolid] fill: always white. */

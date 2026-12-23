@@ -31,6 +31,7 @@ import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.StarveilNodeRow
+import com.justnpcx.starveil.core.ui.components.animateToNearestFullyVisible
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
 import com.justnpcx.starveil.core.ui.components.latencyColor
 import com.justnpcx.starveil.core.ui.components.StarveilSelectedBadge
@@ -78,7 +79,6 @@ import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.delay
@@ -125,6 +125,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
@@ -207,7 +208,11 @@ fun ProfilesScreen(
     val linkImport by viewModel.lastLinkImport.collectAsStateWithLifecycle()
     val highlightedNode by viewModel.highlightedNode.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    var favoriteFollow by remember { mutableStateOf<FavoriteFollow?>(null) }
+    var favoriteFollowId by remember { mutableStateOf<Long?>(null) }
+    var favoriteFollowToken by remember { mutableIntStateOf(0) }
+    val itemHeightPx = with(LocalDensity.current) {
+        StarveilSpacing.nodeCardHeight.roundToPx()
+    }
     val context = LocalContext.current
     // A share link handed to the app. Keyed on the link so a second one while
     // this screen is open is imported too, and reported through the same
@@ -410,27 +415,15 @@ fun ProfilesScreen(
     }
 
     // A favourite tap re-sorts the list: follow the row to its new place once
-    // the layout has settled, and make sure it is fully visible.
-    LaunchedEffect(favoriteFollow, gridEntries) {
-        val target = favoriteFollow ?: return@LaunchedEffect
-        delay(40)
+    // the placement animation has settled, and scroll only when it is not
+    // already fully visible.
+    LaunchedEffect(favoriteFollowToken, gridEntries) {
+        val id = favoriteFollowId ?: return@LaunchedEffect
         val index = gridEntries.indexOfFirst {
-            it is NodeGridEntry.Card && it.profile.id == target.id
+            it is NodeGridEntry.Card && it.profile.id == id
         }
         if (index < 0) return@LaunchedEffect
-        val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-        if (info == null) {
-            listState.animateScrollToItem(index)
-        } else {
-            val top = listState.layoutInfo.viewportStartOffset
-            val bottom = listState.layoutInfo.viewportEndOffset
-            val delta = when {
-                info.offset < top -> info.offset - top
-                info.offset + info.size > bottom -> info.offset + info.size - bottom
-                else -> 0
-            }
-            if (delta != 0) listState.animateScrollBy(delta.toFloat())
-        }
+        listState.animateToNearestFullyVisible(index, itemHeightPx)
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -655,10 +648,8 @@ fun ProfilesScreen(
                                     onMenu = { rowMenu = entry.profile },
                                     onFavorite = {
                                         viewModel.toggleFavorite(entry.profile)
-                                        favoriteFollow = FavoriteFollow(
-                                            entry.profile.id,
-                                            (favoriteFollow?.token ?: 0) + 1,
-                                        )
+                                        favoriteFollowId = entry.profile.id
+                                        favoriteFollowToken++
                                     },
                                     onRetest = { testNode(entry.profile.id) },
                                 )
@@ -995,10 +986,8 @@ fun ProfilesScreen(
                 ) {
                     rowMenu = null
                     viewModel.toggleFavorite(profile)
-                    favoriteFollow = FavoriteFollow(
-                        profile.id,
-                        (favoriteFollow?.token ?: 0) + 1,
-                    )
+                    favoriteFollowId = profile.id
+                    favoriteFollowToken++
                 }
                 NodeMenuRow(
                     text = stringResource(R.string.profiles_row_share),
@@ -2780,4 +2769,3 @@ private fun NodesLoadingState() {
 }
 
 /** A favourite tap awaiting its row's new position in the sorted list. */
-private data class FavoriteFollow(val id: Long, val token: Int)

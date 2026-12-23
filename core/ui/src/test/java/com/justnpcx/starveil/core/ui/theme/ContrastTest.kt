@@ -142,6 +142,51 @@ class ContrastTest {
     )
 
     @Test
+    fun `latency pill ink clears AA on its semantic bed in every theme`() {
+        // P1-1: the pill never uses the theme accent. A selected pill is a
+        // solid semantic capsule; its ink is white in the light table and the
+        // dark card ink in the dark tables. Tinted and failure beds keep AA
+        // for small text too.
+        for ((name, base) in palettes) {
+            for (theme in ThemeColor.entries) {
+                val p = base.withTheme(theme)
+                val label = name + "/" + theme.name
+                val selectedInk = if (p.dark) p.card else p.onAccent
+                // A tinted pill only ever sits on a card or on the info
+                // sheet's 92% raised surface (HomeInfoSheet), never directly
+                // on the page bg.
+                val sheet = blend(p.raised, p.bg, 0.92f)
+                val tones = listOf("ok" to p.ok, "warn" to p.warn, "err" to p.err, "unknown" to p.ink2)
+                for ((toneName, tone) in tones) {
+                    assertAtLeast(4.5, selectedInk, tone, "$label: pill selected solid $toneName")
+                    assertAtLeast(
+                        4.5,
+                        tone,
+                        blend(tone, p.card, 0.12f),
+                        "$label: pill tinted $toneName on card",
+                    )
+                    assertAtLeast(
+                        4.5,
+                        tone,
+                        blend(tone, sheet, 0.12f),
+                        "$label: pill tinted $toneName on raised sheet",
+                    )
+                }
+                assertAtLeast(4.5, p.err, p.segBg, "$label: pill failure err on segBg")
+                if (theme == ThemeColor.DEFAULT) {
+                    println(
+                        "CONTRAST_P1_PILL_" + name.uppercase() + "_selected_white_on_ok=" +
+                            "%.2f".format(contrast(selectedInk, p.ok)) + "_warn=" +
+                            "%.2f".format(contrast(selectedInk, p.warn)) + "_err=" +
+                            "%.2f".format(contrast(selectedInk, p.err)) + "_unknown=" +
+                            "%.2f".format(contrast(selectedInk, p.ink2)),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun `report every measured ratio`() {
         for ((name, p) in palettes) {
             val pairs = listOf(

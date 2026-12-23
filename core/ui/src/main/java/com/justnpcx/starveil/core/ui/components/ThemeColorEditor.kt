@@ -219,16 +219,17 @@ fun ThemeHueBar(
  * The saturation/lightness pad for the current hue: x is saturation
  * (0..50%), y is lightness (100% at the top).
  *
- * Touch and drag set both axes. Two semantic child nodes expose saturation
- * and lightness separately as adjustable percentages for TalkBack.
+ * Touch and drag compute both axes from the same pointer position and hand
+ * them over in one callback, so neither axis can overwrite the other with a
+ * stale value. Two semantic child nodes expose saturation and lightness
+ * separately as adjustable percentages for TalkBack.
  */
 @Composable
 fun ThemeSatLightPad(
     hue: Double,
     saturation: Double,
     lightness: Double,
-    onSaturationChange: (Double) -> Unit,
-    onLightnessChange: (Double) -> Unit,
+    onSatLightChange: (saturation: Double, lightness: Double) -> Unit,
     saturationDescription: String,
     lightnessDescription: String,
     modifier: Modifier = Modifier,
@@ -239,8 +240,9 @@ fun ThemeSatLightPad(
     val lightPct = (light * 100).roundToInt()
     val satDesc = saturationDescription
     val lightDesc = lightnessDescription
-    val satCb by rememberUpdatedState(onSaturationChange)
-    val lightCb by rememberUpdatedState(onLightnessChange)
+    val change by rememberUpdatedState(onSatLightChange)
+    val currentSat by rememberUpdatedState(sat)
+    val currentLight by rememberUpdatedState(light)
     val ink2 = StarveilColors.ink2
     Box(
         modifier = modifier
@@ -251,8 +253,10 @@ fun ThemeSatLightPad(
                 detectTapGestures { offset ->
                     val w = size.width.coerceAtLeast(1).toFloat()
                     val hgt = size.height.coerceAtLeast(1).toFloat()
-                    satCb((offset.x / w).coerceIn(0f, 1f).toDouble() * MAX_SATURATION)
-                    lightCb((1f - offset.y / hgt).coerceIn(0f, 1f).toDouble())
+                    change(
+                        (offset.x / w).coerceIn(0f, 1f).toDouble() * MAX_SATURATION,
+                        (1f - offset.y / hgt).coerceIn(0f, 1f).toDouble(),
+                    )
                 }
             }
             .pointerInput(hue) {
@@ -260,8 +264,10 @@ fun ThemeSatLightPad(
                     changeEvent.consume()
                     val w = size.width.coerceAtLeast(1).toFloat()
                     val hgt = size.height.coerceAtLeast(1).toFloat()
-                    satCb((changeEvent.position.x / w).coerceIn(0f, 1f).toDouble() * MAX_SATURATION)
-                    lightCb((1f - changeEvent.position.y / hgt).coerceIn(0f, 1f).toDouble())
+                    change(
+                        (changeEvent.position.x / w).coerceIn(0f, 1f).toDouble() * MAX_SATURATION,
+                        (1f - changeEvent.position.y / hgt).coerceIn(0f, 1f).toDouble(),
+                    )
                 }
             },
     ) {
@@ -310,7 +316,10 @@ fun ThemeSatLightPad(
                         0f..MAX_SATURATION.toFloat(),
                     )
                     setProgress { target ->
-                        satCb(target.toDouble().coerceIn(0.0, MAX_SATURATION))
+                        change(
+                            target.toDouble().coerceIn(0.0, MAX_SATURATION),
+                            currentLight,
+                        )
                         true
                     }
                 },
@@ -323,7 +332,10 @@ fun ThemeSatLightPad(
                     stateDescription = "$lightPct%"
                     progressBarRangeInfo = ProgressBarRangeInfo(light.toFloat(), 0f..1f)
                     setProgress { target ->
-                        lightCb(target.toDouble().coerceIn(0.0, 1.0))
+                        change(
+                            currentSat,
+                            target.toDouble().coerceIn(0.0, 1.0),
+                        )
                         true
                     }
                 },

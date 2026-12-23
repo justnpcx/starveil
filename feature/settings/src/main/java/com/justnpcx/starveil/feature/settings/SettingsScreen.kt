@@ -1202,7 +1202,7 @@ private fun ModePreviewOption(
 }
 
 @Composable
-private fun PureBlackRow(
+internal fun PureBlackRow(
     title: String,
     checked: Boolean,
     enabled: Boolean,
@@ -1218,12 +1218,6 @@ private fun PureBlackRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.secondaryRowHeight)
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            )
             .padding(
                 start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.cardInset,
@@ -1240,8 +1234,20 @@ private fun PureBlackRow(
         )
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs)) {
-            PureBlackOptionPreview(standardPreview, selected = enabled && !checked)
-            PureBlackOptionPreview(blackPreview, selected = enabled && checked)
+            PureBlackOptionPreview(
+                palette = standardPreview,
+                selected = enabled && !checked,
+                enabled = enabled,
+                contentDescription = stringResource(R.string.font_standard),
+                onClick = { onCheckedChange(false) },
+            )
+            PureBlackOptionPreview(
+                palette = blackPreview,
+                selected = enabled && checked,
+                enabled = enabled,
+                contentDescription = stringResource(R.string.appearance_pure_black),
+                onClick = { onCheckedChange(true) },
+            )
         }
     }
 }
@@ -1250,11 +1256,26 @@ private fun PureBlackRow(
 private fun PureBlackOptionPreview(
     palette: com.justnpcx.starveil.core.ui.theme.StarveilPalette,
     selected: Boolean,
+    enabled: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
 ) {
+    val description = contentDescription
+    val isSelected = selected
     Box(
         modifier = Modifier
             .size(StarveilSpacing.themePreviewSmallWidth, StarveilSpacing.themePreviewSmallHeight)
             .clip(StarveilShapes.field)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .semantics {
+                this.contentDescription = description
+                this.selected = isSelected
+            }
             .then(
                 if (selected) {
                     Modifier.border(
@@ -1475,13 +1496,10 @@ private fun CustomThemeSheet(
                 hue = hue,
                 saturation = saturation,
                 lightness = lightness,
-                onSaturationChange = { s ->
+                onSatLightChange = { s, l ->
                     saturation = s
-                    applyHsl(hue, s, lightness)
-                },
-                onLightnessChange = { l ->
                     lightness = l
-                    applyHsl(hue, saturation, l)
+                    applyHsl(hue, s, l)
                 },
                 saturationDescription = stringResource(R.string.appearance_theme_saturation),
                 lightnessDescription = stringResource(R.string.appearance_theme_lightness),

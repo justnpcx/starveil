@@ -750,6 +750,37 @@ class HomeZ12Test {
     }
 
     @Test
+    fun `first frame never draws the ring before the content top is measured`() {
+        // P2-1: on the first frame the content box has not reported its window
+        // top yet. The ring must not appear at the unmeasured (lower) position
+        // and then jump; it appears only after the measurement, at 42% of the
+        // window, and stays there frame after frame.
+        rule.mainClock.autoAdvance = false
+        rule.setContent { Host(state()) }
+        rule.onNodeWithTag("home-ring").assertDoesNotExist()
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+
+        val root = rule.onNodeWithTag("root").getUnclippedBoundsInRoot()
+        val rootHeight = (root.bottom - root.top).value
+        val face = rule.onNodeWithTag("core-face", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val firstCentre = (face.top.value + face.bottom.value) / 2f
+        assertEquals(0.42f, firstCentre / rootHeight, 0.01f)
+        if (abs(rootHeight - 800f) < 1f) {
+            assertEquals(336f, firstCentre, 1f)
+        }
+        repeat(5) {
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+            val later = rule.onNodeWithTag("core-face", useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
+            val laterCentre = (later.top.value + later.bottom.value) / 2f
+            assertEquals("ring centre must not jump after the first frame", firstCentre, laterCentre, 0.5f)
+        }
+    }
+
+    @Test
     fun `home Z12 loading frame golden`() {
         rule.setContent {
             Host(

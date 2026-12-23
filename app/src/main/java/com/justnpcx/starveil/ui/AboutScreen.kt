@@ -318,7 +318,9 @@ private fun AboutRow(
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.secondaryRowHeight)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
+            // The 40dp icon bed plus 8dp above and below is exactly the 56dp
+            // row; the heightIn still lets long text grow at large font scales.
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

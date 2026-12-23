@@ -39,11 +39,11 @@ private val PILL_HEIGHT = 20.dp
  *
  * Fixed width (64dp on the home tile, 56dp in a node row) and 20dp tall: a
  * number, the measuring state and "retest" all occupy the same box, so a
- * reading arriving never nudges the row beside it. A selected list row fills
- * it with the solid accent (the deep value of the theme hue, so the ink on
- * it — white by day, ink at night — always reads); an ordinary reading is a
- * tinted capsule; a list row that is not selected outlines it instead of
- * filling it.
+ * reading arriving never nudges the row beside it. The bed and the ink always
+ * carry the latency verdict — green, amber, red or neutral — in every theme
+ * and in both selection states. A selected list row is the solid semantic
+ * capsule; an ordinary reading is a tinted capsule; a list row that is not
+ * selected outlines it instead of filling it.
  */
 @Composable
 fun StarveilLatencyPill(
@@ -62,8 +62,7 @@ fun StarveilLatencyPill(
     measuring: Boolean = false,
     /**
      * A timeout, failure or unmeasured reading: the one quiet bed (`segBg`)
-     * with the error ink, on every surface. A selected row still takes the
-     * accent fill, because selection outranks the reading.
+     * with the error ink, on every surface.
      */
     failure: Boolean = false,
     /** Unmeasured/unknown: neutral ink on no bed, never the error colour. */
@@ -71,8 +70,13 @@ fun StarveilLatencyPill(
     /** Tap to retest. Null while measuring or when the pill is read-only. */
     onClick: (() -> Unit)? = null,
 ) {
+    // A selected row is a solid capsule of the reading's own semantic tone,
+    // never the theme accent. Its ink is the mode's high-contrast surface:
+    // white in the light table (deep semantic tones clear 4.5:1) and the dark
+    // card in the dark table (the pastel tones clear 4.5:1 against it).
+    val selectedInk = if (StarveilColors.isDark) StarveilColors.card else StarveilColors.onAccent
     val background = when {
-        selected -> StarveilColors.accentSolid
+        selected -> tone
         unknown -> Color.Transparent
         failure -> StarveilColors.segBg
         outline -> Color.Transparent
@@ -87,7 +91,7 @@ fun StarveilLatencyPill(
         else -> Color.Transparent
     }
     val textColor = when {
-        selected -> StarveilColors.onAccent
+        selected -> selectedInk
         unknown -> StarveilColors.ink2
         else -> tone
     }

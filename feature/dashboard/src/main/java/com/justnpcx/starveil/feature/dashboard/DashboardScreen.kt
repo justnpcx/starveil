@@ -332,7 +332,10 @@ internal fun HomeContent(
         StarveilSpacing.homeSwipeUpThreshold.toPx()
     }
     val openInfo by rememberUpdatedState(onOpenInfo)
-    var contentTopPx by remember { mutableStateOf(0) }
+    // Null until the first layout pass reports where the content box starts
+    // in window coordinates. Drawing the ring before that measurement would
+    // put it one chrome slot too low for a frame and then jump it up.
+    var contentTopPx by remember { mutableStateOf<Int?>(null) }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -364,52 +367,55 @@ internal fun HomeContent(
             val physical = LocalView.current.rootView.height - WindowInsets.navigationBars.getBottom(this)
             physical.toDp()
         }.takeIf { it.value > 0f } ?: maxHeight
-        val contentTop = with(density) { contentTopPx.toDp() }
-        val centerY = windowHeight * StarveilSpacing.homeRingCenterFraction - contentTop
-        val ringTop = centerY - ConnectionCoreGeometry.footprintHeightDp.dp / 2
-        val nodeRowTop = centerY +
-            ConnectionCoreGeometry.diameterDp.dp / 2 +
-            StarveilSpacing.homeNodeNameGap
-        val nodeDesc = when {
-            state.initialLoading -> stringResource(R.string.dashboard_latency_unknown)
-            state.selectedNodeName != null -> splitNodeFlag(state.selectedNodeName).second
-            else -> stringResource(R.string.dashboard_no_node)
-        }
+        val measuredTop = contentTopPx
+        if (measuredTop != null) {
+            val contentTop = with(density) { measuredTop.toDp() }
+            val centerY = windowHeight * StarveilSpacing.homeRingCenterFraction - contentTop
+            val ringTop = centerY - ConnectionCoreGeometry.footprintHeightDp.dp / 2
+            val nodeRowTop = centerY +
+                ConnectionCoreGeometry.diameterDp.dp / 2 +
+                StarveilSpacing.homeNodeNameGap
+            val nodeDesc = when {
+                state.initialLoading -> stringResource(R.string.dashboard_latency_unknown)
+                state.selectedNodeName != null -> splitNodeFlag(state.selectedNodeName).second
+                else -> stringResource(R.string.dashboard_no_node)
+            }
 
-        ConnectionCore(
-            state = state.coreState,
-            busy = state.isBusy,
-            diameter = ConnectionCoreGeometry.diameterDp.dp,
-            label = stateWord,
-            contentDescription = stringResource(
-                R.string.dashboard_core_desc,
-                stateWord,
-                nodeDesc,
-                actionDesc,
-            ),
-            onClick = onRingClick,
-            onLongClick = onRingLongClick,
-            enabled = primaryAction != PowerAction.WAIT,
-            downlinkBytesPerSec = state.stats.downlinkRate,
-            uplinkBytesPerSec = state.stats.uplinkRate,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = ringTop)
-                .testTag("home-ring"),
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = nodeRowTop)
-                .fillMaxWidth()
-                .padding(horizontal = StarveilSpacing.pageMargin),
-            contentAlignment = Alignment.Center,
-        ) {
-            HomeNodeNameRow(
-                state = state,
-                onOpenInfo = onOpenInfo,
+            ConnectionCore(
+                state = state.coreState,
+                busy = state.isBusy,
+                diameter = ConnectionCoreGeometry.diameterDp.dp,
+                label = stateWord,
+                contentDescription = stringResource(
+                    R.string.dashboard_core_desc,
+                    stateWord,
+                    nodeDesc,
+                    actionDesc,
+                ),
+                onClick = onRingClick,
+                onLongClick = onRingLongClick,
+                enabled = primaryAction != PowerAction.WAIT,
+                downlinkBytesPerSec = state.stats.downlinkRate,
+                uplinkBytesPerSec = state.stats.uplinkRate,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = ringTop)
+                    .testTag("home-ring"),
             )
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = nodeRowTop)
+                    .fillMaxWidth()
+                    .padding(horizontal = StarveilSpacing.pageMargin),
+                contentAlignment = Alignment.Center,
+            ) {
+                HomeNodeNameRow(
+                    state = state,
+                    onOpenInfo = onOpenInfo,
+                )
+            }
         }
 
         HomeHandle(
