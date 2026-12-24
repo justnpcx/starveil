@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
@@ -1180,43 +1181,87 @@ internal fun PureBlackRow(
     val black = pureBlackMiniPalette(selection, customHex)
     val standardPreview = if (enabled) standard else greyedMiniPalette(standard)
     val blackPreview = if (enabled) black else greyedMiniPalette(black)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = StarveilSpacing.secondaryRowHeight)
-            .padding(
-                start = StarveilSpacing.cardInset,
-                end = StarveilSpacing.cardInset,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = StarveilType.rowTitle,
-            color = if (enabled) StarveilColors.ink else StarveilColors.disabled,
-            modifier = Modifier.weight(1f),
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
+    val standardLabel = stringResource(R.string.appearance_mode_standard_dark)
+    val blackLabel = stringResource(R.string.appearance_mode_pure_black)
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = StarveilSpacing.secondaryRowHeight)
+        .padding(
+            start = StarveilSpacing.cardInset,
+            end = StarveilSpacing.cardInset,
+            top = StarveilSpacing.sm,
+            bottom = StarveilSpacing.sm,
         )
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    if (largeFont) {
+        // R-07: at fontScale >= 1.5 the 84dp columns leave no room for the
+        // label ("Standa/rd dark"). Title takes the full row; the two options
+        // split the row and keep their full labels (wrap only at words).
+        Column(modifier = rowModifier) {
+            Text(
+                text = title,
+                style = StarveilType.rowTitle,
+                color = if (enabled) StarveilColors.ink else StarveilColors.disabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
+                PureBlackOptionPreview(
+                    palette = standardPreview,
+                    label = standardLabel,
+                    selected = !checked,
+                    enabled = enabled,
+                    onClick = { onCheckedChange(false) },
+                    modifier = Modifier.weight(1f),
+                    largeFont = true,
+                )
+                PureBlackOptionPreview(
+                    palette = blackPreview,
+                    label = blackLabel,
+                    selected = checked,
+                    enabled = enabled,
+                    onClick = { onCheckedChange(true) },
+                    modifier = Modifier.weight(1f),
+                    largeFont = true,
+                )
+            }
+        }
+    } else {
         Row(
-            modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+            modifier = rowModifier,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            PureBlackOptionPreview(
-                palette = standardPreview,
-                label = stringResource(R.string.appearance_mode_standard_dark),
-                selected = !checked,
-                enabled = enabled,
-                onClick = { onCheckedChange(false) },
+            Text(
+                text = title,
+                style = StarveilType.rowTitle,
+                color = if (enabled) StarveilColors.ink else StarveilColors.disabled,
+                modifier = Modifier.weight(1f),
             )
-            PureBlackOptionPreview(
-                palette = blackPreview,
-                label = stringResource(R.string.appearance_mode_pure_black),
-                selected = checked,
-                enabled = enabled,
-                onClick = { onCheckedChange(true) },
-            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            Row(
+                modifier = Modifier.selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+            ) {
+                PureBlackOptionPreview(
+                    palette = standardPreview,
+                    label = standardLabel,
+                    selected = !checked,
+                    enabled = enabled,
+                    onClick = { onCheckedChange(false) },
+                )
+                PureBlackOptionPreview(
+                    palette = blackPreview,
+                    label = blackLabel,
+                    selected = checked,
+                    enabled = enabled,
+                    onClick = { onCheckedChange(true) },
+                )
+            }
         }
     }
 }
@@ -1228,6 +1273,8 @@ private fun PureBlackOptionPreview(
     selected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    largeFont: Boolean = false,
 ) {
     val description = label
     val isSelected = selected
@@ -1236,10 +1283,17 @@ private fun PureBlackOptionPreview(
         selected -> StarveilColors.disabled
         else -> StarveilColors.line
     }
-    Column(
-        modifier = Modifier
+    val columnModifier = if (largeFont) {
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = StarveilSpacing.touchTarget)
+    } else {
+        modifier
             .width(StarveilSpacing.themeOptionColumnWidth)
             .heightIn(min = StarveilSpacing.touchTarget)
+    }
+    Column(
+        modifier = columnModifier
             .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
             .selectable(
                 selected = selected,
@@ -1293,8 +1347,8 @@ private fun PureBlackOptionPreview(
             style = StarveilType.rowSub,
             color = if (enabled) StarveilColors.ink2 else StarveilColors.disabled,
             textAlign = TextAlign.Center,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = if (largeFont) Int.MAX_VALUE else 3,
+            overflow = if (largeFont) TextOverflow.Clip else TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = StarveilSpacing.themeModeLabelHeight)

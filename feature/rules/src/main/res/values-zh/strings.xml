@@ -67,8 +67,7 @@
     <string name="rules_beginner_ads">广告与追踪已拦截</string>
     <string name="rules_beginner_customize">自定义</string>
     <string name="rules_fallback_title">其余流量</string>
-    <string name="rules_fallback_proxy_desc">未命中流量走代理</string>
-    <string name="rules_fallback_direct_desc">未命中流量直连</string>
+    <string name="rules_fallback_explanation">未命中流量当前为「%1$s」。可在规则页的「模式」中修改。</string>
     <string name="rules_actions">规则操作</string>
     <string name="rules_edit">编辑</string>
     <string name="rules_switch_a11y">%1$s，启用</string>
@@ -211,7 +210,6 @@
     <string name="scenes_deleted">%1$s 已删除</string>
     <string name="scenes_error">场景更新失败，请重试。</string>
     <string name="rules_index_a11y">%1$s，%2$s，打开</string>
-    <string name="rules_fallback_hint">未命中流量的去向由路由模式决定。可在规则页的「模式」中修改。</string>
     <string name="rules_flow_filter_all">全部</string>
     <string name="rules_flow_clear_filters">清除搜索与筛选</string>
     <string name="rules_flow_limit_footer">只显示最近 %1$d 条</string>
