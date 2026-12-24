@@ -74,6 +74,7 @@
     <string name="dashboard_picker_empty_title">No nodes yet</string>
     <string name="dashboard_picker_empty_body">Add a node to choose one here.</string>
     <string name="dashboard_picker_add_node">Add node</string>
+    <string name="dashboard_info_close">Close</string>
     <string name="dashboard_picker_close">Close</string>
     <string name="dashboard_picker_no_match">No node matches \"%1$s\"</string>
     <string name="dashboard_picker_no_match_plain">No node matches</string>

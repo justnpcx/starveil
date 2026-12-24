@@ -367,9 +367,14 @@ class DashboardViewModel @Inject constructor(
     /**
      * E-G4: set when the user stopped the tunnel while this connection cycle
      * was in flight. Failure outcomes from that cycle must not increment the
-     * TalkBack announcement counter; the next connect clears it.
+     * TalkBack announcement counter; the next connect clears it. A failed
+     * blocking start is the exception: it is always counted and announced,
+     * because it is a leak regardless of who cancelled what.
      */
     private var cancelledByUser = false
+
+    /** Highest disconnect event sequence already applied; see [onDisconnectEvent]. */
+    private var lastDisconnectSeq = 0L
 
     private var statsJob: Job? = null
 
@@ -644,6 +649,17 @@ class DashboardViewModel @Inject constructor(
         // Portal and clock only while the physical network is what the user
         // sees; see [startEnvironmentLoop].
         startEnvironmentLoop()
+
+        // Every disconnect path — this screen, the tile, the widget, the
+        // notification action and automations — publishes its outcome here.
+        // A failed blocking start increments the announcement counter and
+        // sets its notice in one update, whether or not this screen initiated
+        // the disconnect and regardless of a user cancel.
+        scope.launch {
+            connection.disconnectEvents.collect { event ->
+                onDisconnectEvent(event)
+            }
+        }
 
         // The routing preset is one of the face's inputs: under "everything
         // direct" a running tunnel is not the point, and the ring says so.
@@ -1288,7 +1304,10 @@ class DashboardViewModel @Inject constructor(
         scope.launch {
             val current = _uiState.value.connectionState
             if (current == ConnectionState.CONNECTED || current == ConnectionState.WARNING) {
-                disconnect()
+                // The retry's own teardown is not a user disconnect: it is
+                // neither counted nor announced through the event channel.
+                // The connect below is where this attempt reports failure.
+                disconnect(publish = false)
             }
             connect(userInitiated = true)
         }
@@ -1410,10 +1429,13 @@ class DashboardViewModel @Inject constructor(
                         } else {
                             DashboardNotice.KillSwitchFailed
                         },
+                        // A blocking start that failed is always a leak and
+                        // always announced, even if the user cancelled this
+                        // connect cycle.
                         connectFailureCount = if (blocked) {
                             it.connectFailureCount
                         } else {
-                            failureCount(it)
+                            it.connectFailureCount + 1
                         },
                     )
                 }
@@ -1464,7 +1486,11 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    private suspend fun disconnect() {
+    /**
+     * @param publish false for the retry ladder's internal teardown, which is
+     *   followed immediately by a connect that reports its own outcome.
+     */
+    private suspend fun disconnect(publish: Boolean = true) {
         if (_uiState.value.connectionState == ConnectionState.CONNECTING) {
             cancelledByUser = true
         }
@@ -1475,7 +1501,9 @@ class DashboardViewModel @Inject constructor(
 
         // Same controller the tile uses. The Kill Switch decides whether the
         // tunnel stays up, so the two entry points cannot disagree about it.
-        val outcome = connection.disconnect()
+        // The failure counter is not touched here: the controller publishes
+        // this outcome and [onDisconnectEvent] increments it once.
+        val outcome = connection.disconnect(publish)
         // `Blocked` means the policy asked for a block; `started` says whether
         // the blocking config actually came up. A failed start leaves no
         // tunnel at all, so reporting BLOCKED would be a lie — and a leak the
@@ -1505,6 +1533,34 @@ class DashboardViewModel @Inject constructor(
                     blockFailed && lockBlock -> DashboardNotice.SiteLocksBlockFailed
                     blockFailed -> DashboardNotice.KillSwitchFailed
                     else -> null
+                },
+            )
+        }
+    }
+
+    /**
+     * Apply one disconnect event from [ConnectionController].
+     *
+     * Only a failed blocking start counts: it means the policy asked for a
+     * block and no tunnel came up, so traffic leaves directly. A successful
+     * block is already reflected by the state and does not increment.
+     * [DisconnectEvent.seq] deduplicates re-delivery; the counter and notice
+     * move in the same state update so the screen's announcement sees both.
+     */
+    internal fun onDisconnectEvent(event: DisconnectEvent) {
+        if (event.seq <= lastDisconnectSeq) return
+        lastDisconnectSeq = event.seq
+        val outcome = event.outcome
+        if (outcome !is ConnectionOutcome.Blocked || outcome.started) return
+        val lockBlock = outcome.cause == BlockCause.SITE_LOCKS
+        _uiState.update {
+            it.copy(
+                connectionState = ConnectionState.DISCONNECTED,
+                connectFailureCount = it.connectFailureCount + 1,
+                notice = if (lockBlock) {
+                    DashboardNotice.SiteLocksBlockFailed
+                } else {
+                    DashboardNotice.KillSwitchFailed
                 },
             )
         }
