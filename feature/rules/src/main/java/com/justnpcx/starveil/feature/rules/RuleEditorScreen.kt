@@ -47,6 +47,7 @@ import com.justnpcx.starveil.core.model.MatcherKind
 import com.justnpcx.starveil.core.model.Rule
 import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RuleInputError
+import com.justnpcx.starveil.core.model.isolateBidiToken
 import com.justnpcx.starveil.core.model.normalizeRuleInput
 import com.justnpcx.starveil.core.model.ruleInputPreview
 import com.justnpcx.starveil.core.model.stripRuleInput
@@ -219,7 +220,8 @@ fun RuleEditorScreen(
             if (preview != null) {
                 Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                 Text(
-                    text = stringResource(R.string.rules_notation_preview, preview),
+                    // R-05: only the preview notation is isolated.
+                    text = stringResource(R.string.rules_notation_preview, isolateBidiToken(preview)),
                     style = StarveilType.footnote,
                     color = StarveilColors.ink2,
                     modifier = Modifier.padding(start = StarveilSpacing.xs),

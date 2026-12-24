@@ -90,10 +90,10 @@
     <string name="rules_effective_count_breakdown">%1$d 條系統 · %2$d 條自建</string>
     <string name="rules_effective_expand">展開</string>
     <string name="rules_effective_collapse">收起</string>
-    <string name="rules_effective_ads">廣告網域 → 阻斷</string>
-    <string name="rules_effective_domestic_names">中國大陸網域（geosite-cn）→ 直連</string>
-    <string name="rules_effective_domestic_addresses">中國大陸位址（geoip-cn）→ 直連</string>
-    <string name="rules_effective_lan">區域網路（私網位址）→ 直連 · 系統內建</string>
+    <string name="rules_effective_ads">\u2066廣告網域\u2069 → 阻斷</string>
+    <string name="rules_effective_domestic_names">\u2066中國大陸網域（geosite-cn）\u2069 → 直連</string>
+    <string name="rules_effective_domestic_addresses">\u2066中國大陸位址（geoip-cn）\u2069 → 直連</string>
+    <string name="rules_effective_lan">\u2066區域網路（私網位址）\u2069 → 直連 · 系統內建</string>
     <string name="rules_lan_title">區域網路直連</string>
     <string name="rules_lan_desc">系統內建規則 · 對所有預設生效</string>
     <string name="rules_lan_badge">始終開啟</string>
@@ -216,6 +216,6 @@
     <string name="rules_flow_clear_filters">清除搜尋與篩選</string>
     <string name="rules_flow_limit_footer">只顯示最近 %1$d 條</string>
     <string name="site_lock_empty_title">還沒有站點鎖定</string>
-    <string name="rules_notation_footnote">*. 含本域</string>
+    <string name="rules_notation_footnote">\u2066*.\u2069\u00A0含本域</string>
     <string name="rules_notation_preview">預覽：%1$s</string>
 </resources>

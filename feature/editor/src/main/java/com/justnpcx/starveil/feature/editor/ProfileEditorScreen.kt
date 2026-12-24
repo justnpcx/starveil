@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.R as CoreR
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
+import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -217,7 +218,7 @@ internal fun ProfileEditorScreenContent(
                                 color = if (currentFront == null) StarveilColors.ink2 else StarveilColors.ink,
                                 modifier = Modifier.weight(1f),
                             )
-                            Icon(
+                            StarveilAutoMirroredIcon(
                                 imageVector = StarveilIcons.Chevron,
                                 contentDescription = null,
                                 tint = StarveilColors.ink2,
@@ -946,7 +947,7 @@ private fun PasteLinkRow(
 
 /** The one row that hides the transport and TLS blocks. */
 @Composable
-private fun AdvancedHeader(open: Boolean, onToggle: () -> Unit) {
+internal fun AdvancedHeader(open: Boolean, onToggle: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -961,7 +962,7 @@ private fun AdvancedHeader(open: Boolean, onToggle: () -> Unit) {
             color = StarveilColors.ink,
             modifier = Modifier.weight(1f),
         )
-        Icon(
+        StarveilAutoMirroredIcon(
             imageVector = if (open) StarveilIcons.Up else StarveilIcons.Chevron,
             contentDescription = null,
             tint = StarveilColors.ink2,

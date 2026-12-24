@@ -122,6 +122,23 @@ private fun ruleCidrValid(value: String): Boolean {
     }.getOrDefault(false)
 }
 
+/** R-05: Unicode left-to-right isolate (LRI) and pop directional isolate (PDI). */
+const val BIDI_ISOLATE_START: Char = '\u2066'
+const val BIDI_ISOLATE_END: Char = '\u2069'
+
+/**
+ * R-05: wraps a technical token (rule notation, domain, CIDR) in an LTR
+ * isolate so an RTL paragraph cannot reorder its leading/trailing stars,
+ * dots or slashes. Display layer only: stored values and [notation] are
+ * unchanged.
+ */
+fun isolateBidiToken(token: String): String =
+    "$BIDI_ISOLATE_START$token$BIDI_ISOLATE_END"
+
+/** R-05: drops isolate controls for TalkBack-facing clean strings and tests. */
+fun stripBidiIsolates(text: String): String =
+    text.replace(BIDI_ISOLATE_START.toString(), "").replace(BIDI_ISOLATE_END.toString(), "")
+
 /**
  * D: middle ellipsis for rule notation.
  *

@@ -412,6 +412,7 @@ private fun notUsed(): Nothing = throw NotImplementedError("not used by this tes
 internal class FakePreferences(
     initiallyBypass: Boolean = false,
     perApp: Map<String, AppRoute> = emptyMap(),
+    subscribedPacks: Set<String> = emptySet(),
 ) : PreferencesRepository {
     private val bypass = MutableStateFlow(initiallyBypass)
 
@@ -419,7 +420,7 @@ internal class FakePreferences(
     override val routePreset: Flow<RoutePreset> = flowOf(RoutePreset.GLOBAL_PROXY)
     private val ads = MutableStateFlow(false)
     override val blockAds: Flow<Boolean> = ads
-    private val packs = MutableStateFlow<Set<String>>(emptySet())
+    private val packs = MutableStateFlow(subscribedPacks)
     override val subscribedRulePacks: Flow<Set<String>> = packs
     override val localApiEnabled: Flow<Boolean> = flowOf(false)
     override val dnsMetricsEnabled: Flow<Boolean> = flowOf(true)

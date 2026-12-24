@@ -132,6 +132,29 @@ class RuleNotationTest {
     }
 
     @Test
+    fun `bidi isolation wraps a token without changing notation or storage`() {
+        val tokens = listOf(
+            "*.example.com",
+            "example.com",
+            "*ads*",
+            "10.0.0.0/24",
+            "*.very-long-subdomain-name-for-truncation-test.example.com",
+        )
+        tokens.forEach { token ->
+            val isolated = isolateBidiToken(token)
+            assertEquals("\u2066$token\u2069", isolated)
+            assertEquals(token, stripBidiIsolates(isolated))
+            assertEquals('\u2066', isolated.first())
+            assertEquals('\u2069', isolated.last())
+        }
+        // The notation mapping and storage encoding stay untouched.
+        assertEquals("*.example.com", ruleNotation(MatcherKind.DOMAIN_SUFFIX, "example.com"))
+        assertEquals("*ads*", ruleNotation(MatcherKind.DOMAIN_KEYWORD, "ads"))
+        assertEquals("10.0.0.0/24", ruleNotation(MatcherKind.IP_CIDR, "10.0.0.0/24"))
+        assertEquals("domain_suffix:example.com", RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "example.com").encode())
+    }
+
+    @Test
     fun `hit counts are grouped`() {
         val previous = Locale.getDefault()
         try {

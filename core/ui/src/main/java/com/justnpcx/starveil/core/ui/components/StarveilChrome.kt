@@ -117,7 +117,7 @@ fun StarveilIconAction(
             .focusRing(focused, 24.dp, StarveilColors.accent),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        StarveilAutoMirroredIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,

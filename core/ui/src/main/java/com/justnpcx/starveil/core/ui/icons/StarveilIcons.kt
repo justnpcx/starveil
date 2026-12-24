@@ -819,6 +819,17 @@ object StarveilIcons {
     }
 }
 
+/**
+ * R-06: glyphs whose shape encodes a reading/interaction direction and must
+ * mirror in RTL. Vertical (Up/Down/ChevronDown), rotational (Refresh) and
+ * decorative glyphs are deliberately excluded.
+ */
+fun ImageVector.isDirectional(): Boolean =
+    this === StarveilIcons.Back ||
+        this === StarveilIcons.Chevron ||
+        this === StarveilIcons.External ||
+        this === StarveilIcons.Swap
+
 /** One row of the nodes glyph: a dot and a line. */
 private fun PathBuilder.row(y: Float) {
     moveTo(4f, y)
