@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -85,6 +86,29 @@ fun LogsScreen(
     viewModel: LogsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LogsContent(
+        state = state,
+        onQueryChange = viewModel::setQuery,
+        onToggleLevel = viewModel::toggleLevel,
+        onRefresh = viewModel::refresh,
+        onClearFilters = viewModel::clearFilters,
+    )
+}
+
+/**
+ * The page without its ViewModel: state in, events out. Internal so the
+ * layout tests can drive every state (loading / empty / lines / error /
+ * no-match) at each font scale without a Hilt graph.
+ */
+@Composable
+internal fun LogsContent(
+    state: LogsUiState,
+    onQueryChange: (String) -> Unit,
+    onToggleLevel: (AppLogLevel) -> Unit,
+    onRefresh: () -> Unit,
+    onClearFilters: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
 
     // The button itself carries the confirmation, so a copy needs no extra
@@ -98,7 +122,7 @@ fun LogsScreen(
         showCopied = false
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize()) {
         // Always occupies its slot; a refresh over cached lines runs here.
         StarveilTopProgress(visible = state.refreshing)
         // The copy action belongs in the shell's bar, next to the title it
@@ -126,7 +150,7 @@ fun LogsScreen(
 
         StarveilSearchField(
             value = state.query,
-            onValueChange = viewModel::setQuery,
+            onValueChange = onQueryChange,
             placeholder = stringResource(R.string.logs_search_hint),
             modifier = Modifier.padding(
                 start = StarveilSpacing.pageMargin,
@@ -144,28 +168,29 @@ fun LogsScreen(
         if (fontScale >= 1.3f) {
             LogLevelChipsScrolling(
                 levelFilter = state.levelFilter,
-                onToggle = viewModel::toggleLevel,
+                onToggle = onToggleLevel,
             )
         } else {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag("logs-chips")
                     .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
             ) {
                 StarveilChip(
                     label = stringResource(R.string.logs_filter_all),
                     selected = state.levelFilter == null,
-                    onClick = { state.levelFilter?.let(viewModel::toggleLevel) },
-                    modifier = Modifier.weight(1f),
+                    onClick = { state.levelFilter?.let(onToggleLevel) },
+                    modifier = Modifier.weight(1f).testTag("log-chip-all"),
                     fillWidth = true,
                 )
                 AppLogLevel.entries.forEach { level ->
                     StarveilChip(
                         label = level.name,
                         selected = state.levelFilter == level,
-                        onClick = { viewModel.toggleLevel(level) },
-                        modifier = Modifier.weight(1f),
+                        onClick = { onToggleLevel(level) },
+                        modifier = Modifier.weight(1f).testTag("log-chip-${level.name}"),
                         fillWidth = true,
                     )
                 }
@@ -177,7 +202,7 @@ fun LogsScreen(
         if (state.error && state.totalLines > 0) {
             StarveilInlineError(
                 message = stringResource(R.string.logs_error),
-                onRetry = viewModel::refresh,
+                onRetry = onRefresh,
                 retrying = state.refreshing,
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
@@ -195,6 +220,7 @@ fun LogsScreen(
             state.error && state.totalLines == 0 -> Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag("logs-error")
                     .padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
@@ -203,19 +229,20 @@ fun LogsScreen(
             ) {
                 StarveilInlineError(
                     message = stringResource(R.string.logs_error),
-                    onRetry = viewModel::refresh,
+                    onRetry = onRefresh,
                     retrying = state.refreshing,
                 )
             }
 
             state.isEmpty -> EmptyState(
+                modifier = Modifier.testTag("logs-empty"),
                 title = stringResource(R.string.logs_empty_title),
                 body = stringResource(R.string.logs_empty_body),
                 icon = StarveilIcons.Terminal,
                 action = {
                     StarveilButton(
                         text = stringResource(R.string.logs_refresh),
-                        onClick = viewModel::refresh,
+                        onClick = onRefresh,
                         secondary = true,
                     )
                 },
@@ -224,13 +251,14 @@ fun LogsScreen(
             // Lines exist but the filter hides them — say so, rather than
             // reusing the "nothing yet" copy, which would be a lie.
             state.hasNoMatches -> EmptyState(
+                modifier = Modifier.testTag("logs-nomatch"),
                 title = stringResource(R.string.logs_no_matches_title),
                 body = stringResource(R.string.logs_no_matches_body),
                 icon = StarveilIcons.Search,
                 action = {
                     StarveilPillAction(
                         text = stringResource(R.string.logs_clear_filter),
-                        onClick = viewModel::clearFilters,
+                        onClick = onClearFilters,
                     )
                 },
             )
@@ -250,7 +278,7 @@ fun LogsScreen(
                 }
                 LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().testTag("logs-list"),
                 // No row rules and no spacing between lines: the line height is
                 // the rhythm, and a divider every 19dp would be a stripe.
                 contentPadding = PaddingValues(
@@ -288,6 +316,7 @@ private fun LogsLoadingState(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("logs-loading")
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
@@ -407,11 +436,12 @@ private fun LogLevelChipsScrolling(
     onToggle: (AppLogLevel) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val fontScale = LocalDensity.current.fontScale
     val selectedIndex = if (levelFilter == null) 0 else levelFilter.ordinal + 1
-    LaunchedEffect(selectedIndex) {
+    LaunchedEffect(selectedIndex, fontScale) {
         listState.scrollToItem(selectedIndex)
     }
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxWidth().testTag("logs-chips")) {
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
@@ -426,6 +456,7 @@ private fun LogLevelChipsScrolling(
                     label = stringResource(R.string.logs_filter_all),
                     selected = levelFilter == null,
                     onClick = { levelFilter?.let(onToggle) },
+                    modifier = Modifier.testTag("log-chip-all"),
                 )
             }
             items(AppLogLevel.entries) { level ->
@@ -433,31 +464,38 @@ private fun LogLevelChipsScrolling(
                     label = level.name,
                     selected = levelFilter == level,
                     onClick = { onToggle(level) },
+                    modifier = Modifier.testTag("log-chip-${level.name}"),
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .width(StarveilSpacing.pageMargin)
-                .fillMaxHeight()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(StarveilColors.bg, Color.Transparent),
+        // The fades sit in a matchParentSize layer, so they take the row's
+        // measured height without making the Box claim the rest of the page:
+        // a fillMaxHeight overlay as a direct child sized the Box to the
+        // Column's remaining height, and the content below got 0dp.
+        Box(modifier = Modifier.matchParentSize()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .width(StarveilSpacing.pageMargin)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(StarveilColors.bg, Color.Transparent),
+                        ),
                     ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(StarveilSpacing.pageMargin)
-                .fillMaxHeight()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, StarveilColors.bg),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(StarveilSpacing.pageMargin)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, StarveilColors.bg),
+                        ),
                     ),
-                ),
-        )
+            )
+        }
     }
 }
 
