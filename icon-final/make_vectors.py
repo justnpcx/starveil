@@ -1,13 +1,14 @@
 """Emit the adaptive and in-app vector layers for icon A'.
 
-Geometry (icon A', 2026-12-23):
+Geometry (icon A', 1.0.12 ring shrink):
 - solid mist-purple base #8674B8 (no gradient)
-- white ring, outer diameter 64 on the 108 canvas (inside the 66dp safe circle),
-  stroke 10 (inner diameter 44)
-- white four-point star, bounding diameter 38 (does not touch the ring)
-- concentric small star cutout, bounding diameter 16.3 (38 * 0.3 / 0.7)
+- white ring, outer diameter 49 on the 108 canvas (49/72 = 68.1% of the
+  visible 72dp mask, 11.5 units of margin each side), stroke 8
+  (inner diameter 33)
+- white four-point star, bounding diameter 28 (does not touch the ring)
+- concentric small star cutout, bounding diameter 12.0 (12 / 28 = 0.429)
 - legacy 100-unit canvas scales the same geometry by 100/108:
-  ring outer 59.3, stroke 9.3, inner 40.7, star 35.2, cutout 15.1
+  ring outer 45.4, stroke 7.4, inner 30.6, star 25.9, cutout 11.1
 
 Run from anywhere; outputs are resolved relative to this repository.
 """
@@ -62,17 +63,17 @@ def ring_path(cx, cy, outer_radius, inner_radius):
 
 # 108 canvas (adaptive layers)
 C108 = 54.0
-RING_OUTER_108 = 32.0   # diameter 64
-RING_INNER_108 = 22.0   # diameter 44, stroke 10
-STAR_108 = 38.0
-CUTOUT_108 = 16.3
+RING_OUTER_108 = 24.5   # diameter 49 (49/72 = 68.1% of the 72dp visible mask)
+RING_INNER_108 = 16.5   # diameter 33, stroke 8
+STAR_108 = 28.0
+CUTOUT_108 = 12.0
 
-# 100 canvas (in-app mark / composite)
+# 100 canvas (in-app mark / composite), same geometry scaled by 100/108
 C100 = 50.0
-RING_OUTER_100 = 59.3 / 2
-RING_INNER_100 = 59.3 / 2 - 9.3
-STAR_100 = 35.2
-CUTOUT_100 = 15.1
+RING_OUTER_100 = 45.4 / 2
+RING_INNER_100 = 45.4 / 2 - 7.4
+STAR_100 = 25.9
+CUTOUT_100 = 11.1
 
 fg_ring = ring_path(C108, C108, RING_OUTER_108, RING_INNER_108)
 fg_star = f"{star(C108, C108, STAR_108)} {star(C108, C108, CUTOUT_108)}"
@@ -81,9 +82,9 @@ mk_star = f"{star(C100, C100, STAR_100)} {star(C100, C100, CUTOUT_100)}"
 
 fg = f'''<?xml version="1.0" encoding="utf-8"?>
 <!--
-    Adaptive foreground, icon A' (108 canvas): white ring (outer 64, stroke 10,
-    inner 44) plus the white four-point star (bounding diameter 38) with its
-    concentric cutout (bounding diameter 16.3). The cutout shows the solid
+    Adaptive foreground, icon A' (108 canvas): white ring (outer 49, stroke 8,
+    inner 33) plus the white four-point star (bounding diameter 28) with its
+    concentric cutout (bounding diameter 12.0). The cutout shows the solid
     #8674B8 background through. Corners stay transparent.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -145,7 +146,7 @@ mark = f'''<?xml version="1.0" encoding="utf-8"?>
     The in-app mark, icon A': solid mist-purple {BASE} bed, white ring and
     white four-point star with concentric cutout. Used by the hub's about row
     and the about page. Same geometry as the launcher layers on the 100-unit
-    canvas (ring outer 59.3, stroke 9.3, inner 40.7, star 35.2, cutout 15.1).
+    canvas (ring outer 45.4, stroke 7.4, inner 30.6, star 25.9, cutout 11.1).
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="100dp"
