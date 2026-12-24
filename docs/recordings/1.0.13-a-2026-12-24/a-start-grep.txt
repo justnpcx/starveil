@@ -1,0 +1,491 @@
+### LogLevelChipsScrolling
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:145:            LogLevelChipsScrolling(
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:405:private fun LogLevelChipsScrolling(
+
+### fillMaxHeight
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:186:            .fillMaxHeight()
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:18:import androidx.compose.foundation.layout.fillMaxHeight
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:123:        ThemeMiniHome(light, Modifier.weight(1f).fillMaxHeight(), height)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:124:        ThemeMiniHome(dark, Modifier.weight(1f).fillMaxHeight(), height)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:8:import androidx.compose.foundation.layout.fillMaxHeight
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:20:import androidx.compose.foundation.layout.fillMaxHeight
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:849:                    .fillMaxHeight()
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:10:import androidx.compose.foundation.layout.fillMaxHeight
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:443:                .fillMaxHeight()
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:454:                .fillMaxHeight()
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:441:        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:8:import androidx.compose.foundation.layout.fillMaxHeight
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1135:                    .fillMaxHeight(0.94f)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:19:import androidx.compose.foundation.layout.fillMaxHeight
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:25:import androidx.compose.foundation.layout.fillMaxHeight
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:670:                .fillMaxHeight(0.94f)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:10:import androidx.compose.foundation.layout.fillMaxHeight
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:323:                .fillMaxHeight(0.94f)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PrivacyScreen.kt:49:                    .fillMaxHeight()
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PrivacyScreen.kt:6:import androidx.compose.foundation.layout.fillMaxHeight
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1346:                .fillMaxHeight(0.94f)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1374:                    modifier = Modifier.weight(1f).fillMaxHeight(),
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1385:                ThemePreviewDivider(modifier = Modifier.fillMaxHeight())
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1387:                    modifier = Modifier.weight(1f).fillMaxHeight(),
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:17:import androidx.compose.foundation.layout.fillMaxHeight
+
+### MatcherTile
+CHANGELOG.md:118:    switches, `MatcherTile` selectable groups.
+CHANGELOG.md:85:  keep their own layout. Chips, GroupTabs, MatcherTiles and protocol cells use
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:322:                    MatcherTile(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:335:private fun MatcherTile(
+
+### StarveilShell
+app/src/main/java/com/justnpcx/starveil/MainActivity.kt:171:                    StarveilShell(
+app/src/main/java/com/justnpcx/starveil/MainActivity.kt:40:import com.justnpcx.starveil.ui.StarveilShell
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:66:fun StarveilShell(
+tools/ui-token-baseline.properties:16:app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt=1
+
+### StarveilChip(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:79:fun StarveilChip(
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/ChipWidthTest.kt:64:                                StarveilChip(
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/DesignSystemGoldenTest.kt:175:                StarveilChip(label = "Selected", selected = true, onClick = {})
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/DesignSystemGoldenTest.kt:176:                StarveilChip(label = "Unselected", selected = false, onClick = {})
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1099:            StarveilChip(
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:156:                StarveilChip(
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:164:                    StarveilChip(
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:425:                StarveilChip(
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:432:                StarveilChip(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2433:                        StarveilChip(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:998:                        StarveilChip(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:110:                StarveilChip(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1158:                            StarveilChip(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:709:                    StarveilChip(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:717:                    StarveilChip(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:754:                                StarveilChip(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:554:        StarveilChip(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:688:                        StarveilChip(
+
+### FilterMenu
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:163:                    FilterMenu(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:171:                    FilterMenu(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:179:                    FilterMenu(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:544:private fun FilterMenu(
+
+### DoctorProblemRow
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1204:private fun DoctorProblemRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:831:                DoctorProblemRow(
+
+### AppRow
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:140:                                        AppRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:156:                                    AppRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:252:private fun AppRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:98:                // Static skeleton with the same 56dp row geometry as AppRow.
+
+### HubRow
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:103:            HubRow(
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:110:            HubRow(
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:120:            HubRow(
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:138:            HubRow(
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:145:            HubRow(
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:181:private fun HubRow(
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:93:            HubRow(
+
+### HubAboutRow
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:152:            HubAboutRow(
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:263:private fun HubAboutRow(
+
+### AddTile
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:111:fun AddTileRow(content: @Composable () -> Unit) {
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:121: * One tile of [AddTileRow].
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:133:fun AddTile(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:176:                    AddTile(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:186:                        AddTile(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:196:                    AddTile(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:206:                        AddTile(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:218:                AddTileRow { tiles.forEach { tile -> tile(Modifier.weight(1f)) } }
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:223:                    AddTileRow {
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:227:                    AddTileRow {
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:37:import com.justnpcx.starveil.core.ui.components.AddTile
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:38:import com.justnpcx.starveil.core.ui.components.AddTileRow
+
+### StarveilEntryRow(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:47:fun StarveilEntryRow(
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/E3TypographyCaptureTest.kt:84:                        StarveilEntryRow(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:245:    StarveilEntryRow(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:522:    StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1054:            StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1069:            StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:502:                StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:615:            StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:634:                StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:640:                StarveilEntryRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:779:                StarveilEntryRow(
+
+### ProtocolAvatar
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2062:            ProtocolAvatar(label = profile.type.shortName(), tone = profile.type.protocolTone())
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2129:private fun ProtocolAvatar(label: String, tone: HubTone) {
+
+### EffectiveLine
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:157:                    EffectiveLine(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:184:                EffectiveLine(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:203:                    EffectiveLine(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:219:                    EffectiveLine(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:231:                    EffectiveLine(text = app, counted = true)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:240:private data class EffectiveLine(val text: String, val counted: Boolean)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:245:    lines: List<EffectiveLine>,
+
+### notation(
+core/model/src/main/java/com/justnpcx/starveil/core/model/RuleNotation.kt:18:fun RuleMatcher.notation(): String = when (kind) {
+core/model/src/test/java/com/justnpcx/starveil/core/model/RuleNotationTest.kt:13:        assertEquals("*.example.com", RuleMatcher(MatcherKind.DOMAIN_SUFFIX, "example.com").notation())
+core/model/src/test/java/com/justnpcx/starveil/core/model/RuleNotationTest.kt:14:        assertEquals("example.com", RuleMatcher(MatcherKind.DOMAIN, "example.com").notation())
+core/model/src/test/java/com/justnpcx/starveil/core/model/RuleNotationTest.kt:15:        assertEquals("*ads*", RuleMatcher(MatcherKind.DOMAIN_KEYWORD, "ads").notation())
+core/model/src/test/java/com/justnpcx/starveil/core/model/RuleNotationTest.kt:16:        assertEquals("10.0.0.0/24", RuleMatcher(MatcherKind.IP_CIDR, "10.0.0.0/24").notation())
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:220:                        text = rule.matcher.notation() + " → " + actionLabel(rule.action),
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:569:    val display = rule.matcher.notation()
+
+### MiddleEllipsisText
+CHANGELOG.md:95:  the head: `MiddleEllipsisText` balances the visible characters toward the
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:241:                    MiddleEllipsisText(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:78:            MiddleEllipsisText(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:91:            MiddleEllipsisText(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:35:fun MiddleEllipsisText(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:135:                MiddleEllipsisText(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:323:                        MiddleEllipsisText(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:336:                    MiddleEllipsisText(
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisWidthTest.kt:123:                        MiddleEllipsisText(
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisWidthTest.kt:54:                    MiddleEllipsisText(
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisWidthTest.kt:84:                    MiddleEllipsisText(
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:678:                MiddleEllipsisText(
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:77:import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeBento.kt:24:import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:464:        MiddleEllipsisText(
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:80:import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:980:        MiddleEllipsisText(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:42:import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:659:                MiddleEllipsisText(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:96:import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:461:                    MiddleEllipsisText(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:98:import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:433:            MiddleEllipsisText(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:59:import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
+
+### StarveilIcons.Back
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:213:                icon = StarveilIcons.Back,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:291:                icon = StarveilIcons.Back,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:167:                icon = StarveilIcons.Back,
+
+### StarveilIcons.Chevron
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:368:            imageVector = StarveilIcons.Chevron,
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:246:            imageVector = StarveilIcons.Chevron,
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:332:            imageVector = StarveilIcons.Chevron,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:125:                imageVector = StarveilIcons.Chevron,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:294:                imageVector = StarveilIcons.Chevron,
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:221:                                imageVector = StarveilIcons.Chevron,
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:965:            imageVector = if (open) StarveilIcons.Up else StarveilIcons.Chevron,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:559:            trailingIcon = com.justnpcx.starveil.core.ui.icons.StarveilIcons.ChevronDown,
+
+### LocalLayoutDirection
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:36:import androidx.compose.ui.platform.LocalLayoutDirection
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:97:        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavHost.kt:255:    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavHost.kt:31:import androidx.compose.ui.platform.LocalLayoutDirection
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:291:    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:41:import androidx.compose.ui.platform.LocalLayoutDirection
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilMoreMenu.kt:35:    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilMoreMenu.kt:8:import androidx.compose.ui.platform.LocalLayoutDirection
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:29:import androidx.compose.ui.platform.LocalLayoutDirection
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:71:    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SwipeDeleteRow.kt:175:    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SwipeDeleteRow.kt:41:import androidx.compose.ui.platform.LocalLayoutDirection
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/NodeRowRtlTest.kt:42:            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/NodeRowRtlTest.kt:8:import androidx.compose.ui.platform.LocalLayoutDirection
+feature/rules/src/test/java/com/justnpcx/starveil/feature/rules/RulesScreensCaptureTest.kt:14:import androidx.compose.ui.platform.LocalLayoutDirection
+feature/rules/src/test/java/com/justnpcx/starveil/feature/rules/RulesScreensCaptureTest.kt:164:            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+
+### PureBlackOptionPreview
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1206:            PureBlackOptionPreview(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1213:            PureBlackOptionPreview(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1225:private fun PureBlackOptionPreview(
+
+### themeOptionColumnWidth
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:244:    val themeOptionColumnWidth = 84.dp
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1241:            .width(StarveilSpacing.themeOptionColumnWidth)
+
+### StarveilSwitch(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:46:fun StarveilSwitch(
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/DesignSystemGoldenTest.kt:158:                        StarveilSwitch(checked = true, onCheckedChange = null)
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/SwitchEdgeCaptureTest.kt:100:                    StarveilSwitch(checked = true, onCheckedChange = {})
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/SwitchEdgeCaptureTest.kt:101:                    StarveilSwitch(checked = false, onCheckedChange = {})
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/SwitchEdgeCaptureTest.kt:102:                    StarveilSwitch(checked = false, onCheckedChange = null, enabled = false)
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/SwitchEdgeCaptureTest.kt:103:                    StarveilSwitch(checked = true, onCheckedChange = null, enabled = false)
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1079:        StarveilSwitch(checked = checked, onCheckedChange = null)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2417:                StarveilSwitch(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:355:                    StarveilSwitch(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:560:            StarveilSwitch(checked = blockAds, onCheckedChange = null)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:686:            StarveilSwitch(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:996:        StarveilSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
+
+### toggleable
+CHANGELOG.md:117:  - Switch/select semantics: `toggleable` with checked state, labelled rule
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:10:import androidx.compose.foundation.selection.toggleable
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:84:                    Modifier.toggleable(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/util/FocusRing.kt:37: * (clickable, toggleable, selectable, plain focusable) without the call site
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/FocusRingTest.kt:108:    fun `dpad focused clickable, toggleable and selectable rows draw the accent ring`() {
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/FocusRingTest.kt:109:        val tags = listOf("clickable-row", "toggleable-row", "selectable-row")
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/FocusRingTest.kt:111:            // clickable/toggleable/selectable use SystemDefined focusability,
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/FocusRingTest.kt:134:                                .toggleable(value = false, role = Role.Switch, onValueChange = {})
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/FocusRingTest.kt:135:                                .testTag("toggleable-row"),
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/FocusRingTest.kt:14:import androidx.compose.foundation.selection.toggleable
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/FocusRingTest.kt:49: * test pins that ordering for clickable, toggleable and selectable rows.
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1070:            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:48:import androidx.compose.foundation.selection.toggleable
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2400:                    .toggleable(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:92:import androidx.compose.foundation.selection.toggleable
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:24:import androidx.compose.foundation.selection.toggleable
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:325:                        .toggleable(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:543:                .toggleable(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:49:import androidx.compose.foundation.selection.toggleable
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:972:            .toggleable(
+
+### rules_fallback
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:272:        "rules/fallback" -> R.string.nav_rules_fallback
+app/src/main/res/values-b+zh+Hant/strings.xml:108:    <string name="nav_rules_fallback">其餘流量</string>
+app/src/main/res/values/strings.xml:116:    <string name="nav_rules_fallback">Everything else</string>
+app/src/main/res/values-zh/strings.xml:108:    <string name="nav_rules_fallback">其余流量</string>
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1258:                    text = stringResource(R.string.rules_fallback_title),
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1275:                    R.string.rules_fallback_direct_desc
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1277:                    R.string.rules_fallback_proxy_desc
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1285:            text = stringResource(R.string.rules_fallback_hint),
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:523:        title = stringResource(R.string.rules_fallback_title),
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:214:    <string name="rules_fallback_hint">未命中流量的去向由路由模式決定。可在規則頁的「模式」中修改。</string>
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:69:    <string name="rules_fallback_title">其餘流量</string>
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:70:    <string name="rules_fallback_proxy_desc">未命中流量走代理</string>
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:71:    <string name="rules_fallback_direct_desc">未命中流量直連</string>
+feature/rules/src/main/res/values/strings.xml:220:    <string name="rules_fallback_hint">Unmatched traffic follows the routing mode. Change it on the Rules page under Mode.</string>
+feature/rules/src/main/res/values/strings.xml:72:    <string name="rules_fallback_title">Everything else</string>
+feature/rules/src/main/res/values/strings.xml:73:    <string name="rules_fallback_proxy_desc">Unmatched traffic goes through the proxy</string>
+feature/rules/src/main/res/values/strings.xml:74:    <string name="rules_fallback_direct_desc">Unmatched traffic goes direct</string>
+feature/rules/src/main/res/values-zh/strings.xml:214:    <string name="rules_fallback_hint">未命中流量的去向由路由模式决定。可在规则页的「模式」中修改。</string>
+feature/rules/src/main/res/values-zh/strings.xml:69:    <string name="rules_fallback_title">其余流量</string>
+feature/rules/src/main/res/values-zh/strings.xml:70:    <string name="rules_fallback_proxy_desc">未命中流量走代理</string>
+feature/rules/src/main/res/values-zh/strings.xml:71:    <string name="rules_fallback_direct_desc">未命中流量直连</string>
+
+### LocalTopBarActions
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:147:                        LocalTopBarActions provides actions,
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:34:import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/TopBarActions.kt:24:val LocalTopBarActions = staticCompositionLocalOf<TopBarActionsState?> { null }
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:106:        val topBar = LocalTopBarActions.current
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:49:import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:28:import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:534:    val topBar = LocalTopBarActions.current
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:332:    val topBar = LocalTopBarActions.current
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:806:    val topBar = LocalTopBarActions.current
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:95:import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:84:import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:58:import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:95:    val topBar = LocalTopBarActions.current
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:43:import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:80:    val topBar = LocalTopBarActions.current
+
+### StarveilPillAction
+CHANGELOG.md:91:  use `StarveilPillAction` (36dp capsule, 48dp touch); row-inline and header
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MessageBanner.kt:53:                StarveilPillAction(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeChoiceList.kt:355:                StarveilPillAction(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilInlineError.kt:62:        StarveilPillAction(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:36:fun StarveilPillAction(
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:149:                    StarveilPillAction(
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:85:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:114:                StarveilPillAction(
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:231:                    StarveilPillAction(
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:57:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1450:                    StarveilPillAction(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1461:                    StarveilPillAction(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:174:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:680:                                        StarveilPillAction(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:695:                                        StarveilPillAction(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:264:                    StarveilPillAction(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:70:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:144:                            StarveilPillAction(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:37:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:111:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:231:                        StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:102:                StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:234:                        StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:70:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:140:                        StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:56:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:95:            StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/KeepAliveScreen.kt:189:            StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/KeepAliveScreen.kt:28:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:108:                        StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:48:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleHitsScreen.kt:132:                    StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleHitsScreen.kt:33:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1036:                StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1125:                    StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:83:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:118:import com.justnpcx.starveil.core.ui.components.StarveilPillAction
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:368:                    StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:551:                StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:728:                        StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:735:                        StarveilPillAction(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:746:                        StarveilPillAction(
+
+### StarveilCompactField
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextField.kt:109:fun StarveilCompactField(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:651:                    StarveilCompactField(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:86:import com.justnpcx.starveil.core.ui.components.StarveilCompactField
+
+### EffectiveSection
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:154:            EffectiveSection(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:193:            EffectiveSection(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:200:            EffectiveSection(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:216:            EffectiveSection(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:228:            EffectiveSection(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:243:private fun EffectiveSection(
+
+### notationEllipsis
+core/model/src/main/java/com/justnpcx/starveil/core/model/RuleNotation.kt:134:fun notationEllipsis(text: String, maxCodePoints: Int): String {
+core/model/src/test/java/com/justnpcx/starveil/core/model/RuleNotationTest.kt:109:        val cut = notationEllipsis(domain, 16)
+core/model/src/test/java/com/justnpcx/starveil/core/model/RuleNotationTest.kt:119:        val keyword = notationEllipsis("*verylongkeyword*", 12)
+core/model/src/test/java/com/justnpcx/starveil/core/model/RuleNotationTest.kt:126:        val tiny = notationEllipsis("*abcdef*", 4)
+core/model/src/test/java/com/justnpcx/starveil/core/model/RuleNotationTest.kt:131:        assertEquals("*.a.com", notationEllipsis("*.a.com", 16))
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:664:                    ellipsis = { value, keep -> notationEllipsis(value, keep) },
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:85:import com.justnpcx.starveil.core.model.notationEllipsis
+
+### ChevronDown
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/icons/StarveilIcons.kt:499:    val ChevronDown: ImageVector by lazy {
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/icons/StarveilIcons.kt:500:        strokeIcon("Line.ChevronDown") {
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:559:            trailingIcon = com.justnpcx.starveil.core.ui.icons.StarveilIcons.ChevronDown,
+
+### PureBlackRow
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1171:internal fun PureBlackRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:475:                PureBlackRow(
+feature/settings/src/test/java/com/justnpcx/starveil/feature/settings/PureBlackRowCaptureTest.kt:34:class PureBlackRowCaptureTest {
+feature/settings/src/test/java/com/justnpcx/starveil/feature/settings/PureBlackRowCaptureTest.kt:71:                            PureBlackRow(
+feature/settings/src/test/java/com/justnpcx/starveil/feature/settings/PureBlackRowTest.kt:106:                PureBlackRow(
+feature/settings/src/test/java/com/justnpcx/starveil/feature/settings/PureBlackRowTest.kt:30:class PureBlackRowTest {
+feature/settings/src/test/java/com/justnpcx/starveil/feature/settings/PureBlackRowTest.kt:43:                PureBlackRow(
+feature/settings/src/test/java/com/justnpcx/starveil/feature/settings/PureBlackRowTest.kt:87:                PureBlackRow(
+
+### entryRowValueMaxWidth
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:116:                modifier = Modifier.widthIn(max = StarveilSpacing.entryRowValueMaxWidth),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:282:    val entryRowValueMaxWidth = 118.dp
+
+### maxLines = 1
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:363:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:229:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:315:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:326:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:212:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:236:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:73:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:82:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt:133:                maxLines = 1,
+app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt:140:            maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:164:            maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:172:            maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:217:                    maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:224:                    maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:286:                maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:565:                        maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:52:                val full = measurer.measure(text, style, maxLines = 1, softWrap = false)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:60:                        val width = measurer.measure(candidate, style, maxLines = 1, softWrap = false).size.width
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:74:            maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeChoiceList.kt:374:            maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:154:                        maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:227:            maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:268:            measurer.measure(separator, sepStyle, maxLines = 1, softWrap = false).size.width
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:271:            measurer.measure(it.text, it.style, maxLines = 1, softWrap = false).size.width
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:306:                            maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:317:                            maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:347:                        maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilAutoRow.kt:73:                maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilAutoRow.kt:79:                maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:95:                maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:196:                    maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:114:                maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:94:                maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:168:                    maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:71:                maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:142:                        maxLines = 1,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SwipeDeleteRow.kt:256:                        maxLines = 1,
+core/ui/src/test/java/com/justnpcx/starveil/core/ui/components/SegmentedSublineFontScaleTest.kt:48:                            maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:648:                measurer.measure(name, nameStyle, maxLines = 1, softWrap = false)
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:702:                    maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:523:                        maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:530:                        maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:605:                    maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:614:                        maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:627:                                maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:644:            maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:688:            maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:696:            maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:719:                maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:737:                    maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:920:            maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:976:            maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:992:            maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:400:            maxLines = 1,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:408:            maxLines = 1,
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:853:                maxLines = 1,
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:354:            maxLines = 1,
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:363:            maxLines = 1,
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:388:                measurer.measure("00:00:00", style, maxLines = 1, softWrap = false).size.width.toDp(),
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:395:                measurer.measure(it.name.take(1), style, maxLines = 1, softWrap = false).size.width
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:251:                    maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1155:                            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1701:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1707:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1730:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1739:                maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1746:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1819:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1828:                maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1835:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2088:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2141:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2158:        maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2521:            maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2590:                maxLines = 1,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:312:                            maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:240:            maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:248:                maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:258:                maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:269:            maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:178:                maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:362:            maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:296:                maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:337:                        maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:351:                        maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1005:                        maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1053:            maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1084:                maxLines = 1,
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1267:                    maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:473:                    maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:577:                    text = { Text(display(option), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:252:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:259:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:267:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:278:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:291:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:271:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:279:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:287:            maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleHitsScreen.kt:206:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleHitsScreen.kt:215:                    maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleHitsScreen.kt:226:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1004:                        maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1013:                        maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1101:                    maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1166:            maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1197:            maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1246:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1254:                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:875:                                    maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:911:                        maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:937:                                maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:963:                    maxLines = 1,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:989:                        maxLines = 1,
+
+### autoSize
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:200:                    autoSize = TextAutoSize.StepBased(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:172:                    autoSize = TextAutoSize.StepBased(
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:857:                autoSize = TextAutoSize.StepBased(
+
