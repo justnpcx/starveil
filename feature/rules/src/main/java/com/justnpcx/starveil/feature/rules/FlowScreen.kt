@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
@@ -237,7 +238,7 @@ private fun FlowDetailRow(record: FlowRecord) {
             fontFamily = MonoFamily,
             color = StarveilColors.ink2,
             maxLines = 1,
-            modifier = Modifier.width(StarveilSpacing.pillWidth),
+            modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -267,7 +268,7 @@ private fun FlowDetailRow(record: FlowRecord) {
             color = record.outcome.colour(),
             maxLines = 1,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(StarveilSpacing.touchTarget),
+            modifier = Modifier.widthIn(min = StarveilSpacing.touchTarget),
         )
     }
 }

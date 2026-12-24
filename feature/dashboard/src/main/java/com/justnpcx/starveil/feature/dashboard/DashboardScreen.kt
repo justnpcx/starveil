@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,6 +71,8 @@ import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.ui.components.ConnectionCore
 import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
+import com.justnpcx.starveil.core.ui.components.HomeRingDefaults
+import com.justnpcx.starveil.core.ui.components.homeRingLayout
 import com.justnpcx.starveil.core.ui.components.ConnectionState
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
@@ -435,16 +438,25 @@ internal fun HomeContent(
         val measuredTop = contentTopPx
         if (measuredTop != null) {
             val contentTop = with(density) { measuredTop.toDp() }
-            val centerY = windowHeight * StarveilSpacing.homeRingCenterFraction - contentTop
-            // E-A7: in a short (landscape) window the ring shrinks to 52% of
-            // the window height; its halo footprint shrinks with it, and the
-            // node-name row follows the same diameter formula below the ring.
-            val diameterDp = ConnectionCoreGeometry.diameterFor(windowHeight.value)
-            val footprintHeight = ConnectionCoreGeometry.footprintHeightFor(diameterDp).dp
-            val ringTop = centerY - footprintHeight / 2
-            val nodeRowTop = centerY +
-                diameterDp.dp / 2 +
-                StarveilSpacing.homeNodeNameGap
+            // E2: short (landscape / split-screen) windows clamp the ring's
+            // halo top to 0 and step the diameter down 8dp at a time (never
+            // below 96dp) until the name row clears the 56dp handle reserve.
+            // Normal portrait windows keep the 1.0.11 geometry exactly.
+            val nameRowHeightDp = with(density) {
+                val content = StarveilType.rowTitle.lineHeight.toDp() +
+                    StarveilSpacing.homeNodeLatencyGap +
+                    StarveilType.mono.lineHeight.toDp()
+                maxOf(HomeRingDefaults.nameRowHeightDp, content.value)
+            }
+            val layout = homeRingLayout(
+                windowHeightDp = windowHeight.value,
+                contentTopDp = contentTop.value,
+                contentHeightDp = maxHeight.value,
+                nameRowHeightDp = nameRowHeightDp,
+            )
+            val diameterDp = layout.diameterDp
+            val ringTop = layout.ringTopDp.dp
+            val nodeRowTop = layout.nodeRowTopDp.dp
             val nodeDesc = when {
                 state.initialLoading -> stringResource(R.string.dashboard_latency_unknown)
                 state.selectedNodeName != null -> splitNodeFlag(state.selectedNodeName).second
@@ -529,7 +541,8 @@ private fun HomeNodeNameRow(
             .widthIn(max = StarveilSpacing.homeNodeNameMaxWidth)
             .fillMaxWidth()
             // E-A5: 48dp transparent hit box; the visible row inside stays 44dp.
-            .height(StarveilSpacing.touchTarget)
+            // E3: both grow at large font scales instead of clipping text.
+            .heightIn(min = StarveilSpacing.touchTarget)
             .graphicsLayer { alpha = nameAlpha.value }
             .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onOpenInfo)
@@ -540,7 +553,7 @@ private fun HomeNodeNameRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.homeNodeNameRowHeight)
+                .heightIn(min = StarveilSpacing.homeNodeNameRowHeight)
                 .testTag("home-node-row-visual"),
             contentAlignment = Alignment.Center,
         ) {

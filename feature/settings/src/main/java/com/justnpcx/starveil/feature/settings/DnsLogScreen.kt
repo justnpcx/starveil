@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -249,7 +250,7 @@ private fun EntryRow(entry: DnsEntry) {
                 fontFamily = MonoFamily,
                 color = StarveilColors.ink2,
                 maxLines = 1,
-                modifier = Modifier.width(StarveilSpacing.pillWidth),
+                modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
             )
             Text(
                 text = entry.host.ifBlank { stringResource(R.string.dns_log_literal) },
@@ -265,7 +266,7 @@ private fun EntryRow(entry: DnsEntry) {
                 color = StarveilColors.ink,
                 maxLines = 1,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(StarveilSpacing.pillWidth),
+                modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
             )
         }
         Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
@@ -289,7 +290,7 @@ private fun EntryRow(entry: DnsEntry) {
                 },
                 maxLines = 1,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(StarveilSpacing.outcomeColumn),
+                modifier = Modifier.widthIn(min = StarveilSpacing.outcomeColumn),
             )
         }
     }

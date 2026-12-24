@@ -1,17 +1,22 @@
 package com.justnpcx.starveil.feature.logs
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
@@ -26,9 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -127,32 +136,43 @@ fun LogsScreen(
             ),
         )
 
-        // Five fixed chips, equal width, one row: 328dp available, 4dp gaps,
-        // 62.4dp each. The chip auto-shrinks to its 11sp floor at fontScale 1.3
-        // so DEBUG and ERROR stay whole.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-        ) {
-            StarveilChip(
-                label = stringResource(R.string.logs_filter_all),
-                selected = state.levelFilter == null,
-                onClick = { state.levelFilter?.let(viewModel::toggleLevel) },
-                modifier = Modifier.weight(1f),
-                fillWidth = true,
+        // Five chips: at fontScale 1.0 they share one equal-width row (328dp
+        // available, 4dp gaps, 62.4dp each). From fontScale 1.3 they scroll
+        // horizontally at their intrinsic width so DEBUG/WARN/ERROR are never
+        // truncated, and the selected chip is scrolled into view.
+        val fontScale = LocalDensity.current.fontScale
+        if (fontScale >= 1.3f) {
+            LogLevelChipsScrolling(
+                levelFilter = state.levelFilter,
+                onToggle = viewModel::toggleLevel,
             )
-            AppLogLevel.entries.forEach { level ->
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+            ) {
                 StarveilChip(
-                    label = level.name,
-                    selected = state.levelFilter == level,
-                    onClick = { viewModel.toggleLevel(level) },
+                    label = stringResource(R.string.logs_filter_all),
+                    selected = state.levelFilter == null,
+                    onClick = { state.levelFilter?.let(viewModel::toggleLevel) },
                     modifier = Modifier.weight(1f),
                     fillWidth = true,
                 )
+                AppLogLevel.entries.forEach { level ->
+                    StarveilChip(
+                        label = level.name,
+                        selected = state.levelFilter == level,
+                        onClick = { viewModel.toggleLevel(level) },
+                        modifier = Modifier.weight(1f),
+                        fillWidth = true,
+                    )
+                }
             }
         }
+
+        val (timeColumnWidth, levelColumnWidth) = rememberLogColumnWidths()
 
         if (state.error && state.totalLines > 0) {
             StarveilInlineError(
@@ -168,7 +188,7 @@ fun LogsScreen(
         }
 
         when {
-            state.loading && state.totalLines == 0 -> LogsLoadingState()
+            state.loading && state.totalLines == 0 -> LogsLoadingState(timeColumnWidth, levelColumnWidth)
 
             // Failed with no cache: the sentence and its retry are the page,
             // never a fake "no logs" empty state.
@@ -244,7 +264,7 @@ fun LogsScreen(
                 // the text is not unique — sing-box can log the same line twice
                 // in one millisecond — and a duplicate key throws.
                     itemsIndexed(state.lines, key = { _, line -> line.seq }) { index, line ->
-                        LogRow(line)
+                        LogRow(line, timeColumnWidth, levelColumnWidth)
                         if (index < state.lines.lastIndex) {
                             StarveilDivider(startInset = 0.dp, endInset = 0.dp)
                         }
@@ -260,7 +280,10 @@ fun LogsScreen(
  * (S1: one static skeleton everywhere, no shimmer).
  */
 @Composable
-private fun LogsLoadingState() {
+private fun LogsLoadingState(
+    timeColumnWidth: Dp,
+    levelColumnWidth: Dp,
+) {
     val alpha = rememberSkeletonAlpha()
     Column(
         modifier = Modifier
@@ -282,13 +305,13 @@ private fun LogsLoadingState() {
                 StarveilSkeletonBlock(
                     alpha = alpha,
                     modifier = Modifier
-                        .width(StarveilSpacing.logTimeColumn)
+                        .width(timeColumnWidth)
                         .height(StarveilSpacing.skeletonLineHeight),
                 )
                 StarveilSkeletonBlock(
                     alpha = alpha,
                     modifier = Modifier
-                        .width(StarveilSpacing.logLevelColumn)
+                        .width(levelColumnWidth)
                         .height(StarveilSpacing.skeletonLineHeight),
                 )
                 StarveilSkeletonBlock(
@@ -312,7 +335,11 @@ private fun LogsLoadingState() {
  * this page is a log line, not a table cell: wrapping is the point.
  */
 @Composable
-private fun LogRow(line: AppLogLine) {
+private fun LogRow(
+    line: AppLogLine,
+    timeColumnWidth: Dp,
+    levelColumnWidth: Dp,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -325,7 +352,7 @@ private fun LogRow(line: AppLogLine) {
             style = StarveilType.mono,
             color = StarveilColors.ink2,
             maxLines = 1,
-            modifier = Modifier.width(64.dp),
+            modifier = Modifier.width(timeColumnWidth),
         )
         Text(
             // The level is a letter, not a badge: a coloured block behind a
@@ -335,13 +362,101 @@ private fun LogRow(line: AppLogLine) {
             color = line.level.colour(),
             maxLines = 1,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(14.dp),
+            modifier = Modifier.width(levelColumnWidth),
         )
         Text(
             text = line.message,
             style = StarveilType.mono,
             color = StarveilColors.ink2,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .widthIn(min = StarveilSpacing.logMessageColumnMin),
+        )
+    }
+}
+
+/** E3: time and level columns are max(fixed minimum, measured text width). */
+@Composable
+private fun rememberLogColumnWidths(): Pair<Dp, Dp> {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = StarveilType.mono
+    val timeWidth = remember(density, style) {
+        with(density) {
+            maxOf(
+                StarveilSpacing.logTimeColumn,
+                measurer.measure("00:00:00", style, maxLines = 1, softWrap = false).size.width.toDp(),
+            )
+        }
+    }
+    val levelWidth = remember(density, style) {
+        with(density) {
+            val widest = AppLogLevel.entries.maxOf {
+                measurer.measure(it.name.take(1), style, maxLines = 1, softWrap = false).size.width
+            }
+            maxOf(StarveilSpacing.logLevelColumn, widest.toDp())
+        }
+    }
+    return timeWidth to levelWidth
+}
+
+/** E3: large-font chip row — intrinsic widths, horizontal scroll, edge fade. */
+@Composable
+private fun LogLevelChipsScrolling(
+    levelFilter: AppLogLevel?,
+    onToggle: (AppLogLevel) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val selectedIndex = if (levelFilter == null) 0 else levelFilter.ordinal + 1
+    LaunchedEffect(selectedIndex) {
+        listState.scrollToItem(selectedIndex)
+    }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(
+                horizontal = StarveilSpacing.pageMargin,
+                vertical = StarveilSpacing.sm,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+        ) {
+            item {
+                StarveilChip(
+                    label = stringResource(R.string.logs_filter_all),
+                    selected = levelFilter == null,
+                    onClick = { levelFilter?.let(onToggle) },
+                )
+            }
+            items(AppLogLevel.entries) { level ->
+                StarveilChip(
+                    label = level.name,
+                    selected = levelFilter == level,
+                    onClick = { onToggle(level) },
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .width(StarveilSpacing.pageMargin)
+                .fillMaxHeight()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(StarveilColors.bg, Color.Transparent),
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(StarveilSpacing.pageMargin)
+                .fillMaxHeight()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, StarveilColors.bg),
+                    ),
+                ),
         )
     }
 }

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** S1 subline allocation: status word kept, secondary pieces shrink first. */
+/** E3 subline allocation: target drops to line 2, primaries stay, short yields last. */
 class SegmentedSublineTest {
 
     @Test
@@ -12,41 +12,99 @@ class SegmentedSublineTest {
         val widths = allocateSublineWidths(
             availablePx = 300,
             intrinsicPx = listOf(60, 40, 80),
-            primary = listOf(false, true, false),
+            roles = listOf(SublineRole.SHORT, SublineRole.PRIMARY, SublineRole.SHORT),
             separatorPx = 10,
         )
         assertEquals(listOf(60, 40, 80), widths)
     }
 
     @Test
-    fun `primary segment stays whole while secondary segments shrink`() {
-        // 150 available, 2 separators (20), primary 40 → 90 for 60 + 80.
+    fun `target moves whole to the second line when the first line overflows`() {
         val widths = allocateSublineWidths(
             availablePx = 150,
             intrinsicPx = listOf(60, 40, 80),
-            primary = listOf(false, true, false),
+            roles = listOf(SublineRole.SHORT, SublineRole.PRIMARY, SublineRole.TARGET),
             separatorPx = 10,
         )
+        // 60 + 10 + 40 fits; the target is not deleted, it gets 0 here.
+        assertEquals(listOf(60, 40, 0), widths)
+    }
+
+    @Test
+    fun `wide outcome segment is promoted to primary before allocation`() {
+        val roles = effectiveSublineRoles(
+            roles = listOf(SublineRole.SHORT, SublineRole.PRIMARY, SublineRole.TARGET),
+            promoteWide = listOf(true, false, false),
+            intrinsicPx = listOf(200, 40, 80),
+            shortMaxPx = 64,
+        )
+        assertEquals(listOf(SublineRole.PRIMARY, SublineRole.PRIMARY, SublineRole.TARGET), roles)
+        val widths = allocateSublineWidths(
+            availablePx = 250,
+            intrinsicPx = listOf(200, 40, 80),
+            roles = roles,
+            separatorPx = 10,
+            shortMaxPx = 64,
+        )
+        // Target drops; the promoted outcome keeps its full width beside the app.
+        assertEquals(listOf(200, 40, 0), widths)
+    }
+
+    @Test
+    fun `long secondary shrinks with middle ellipsis after target drops`() {
+        val widths = allocateSublineWidths(
+            availablePx = 160,
+            intrinsicPx = listOf(200, 40, 80),
+            roles = listOf(SublineRole.SHORT, SublineRole.PRIMARY, SublineRole.TARGET),
+            separatorPx = 10,
+            shortMaxPx = 64,
+        )
         assertEquals(40, widths[1])
-        assertTrue(widths[0] in 1..60)
-        assertTrue(widths[2] in 1..80)
-        assertTrue(widths[0] < 60 && widths[2] < 80)
+        assertEquals(0, widths[2])
+        assertTrue(widths[0] in 1 until 200)
+        assertTrue(widths.sum() + 10 <= 160)
+    }
+
+    @Test
+    fun `no target overflow middle-ellipsizes the longest secondary`() {
+        val widths = allocateSublineWidths(
+            availablePx = 150,
+            intrinsicPx = listOf(60, 40, 80),
+            roles = listOf(SublineRole.SHORT, SublineRole.PRIMARY, SublineRole.SHORT),
+            separatorPx = 10,
+            shortMaxPx = 64,
+        )
+        assertEquals(40, widths[1])
+        assertEquals(60, widths[0])
+        assertEquals(30, widths[2])
         assertTrue(widths.sum() + 20 <= 150)
     }
 
     @Test
-    fun `a secondary too narrow to read is omitted and its separator freed`() {
-        // primary 100, secondary 50 and 50, only 130 available, sep 10.
+    fun `short secondary yields whole instead of a meaningless middle ellipsis`() {
+        val widths = allocateSublineWidths(
+            availablePx = 120,
+            intrinsicPx = listOf(50, 100),
+            roles = listOf(SublineRole.SHORT, SublineRole.PRIMARY),
+            separatorPx = 10,
+            shortMaxPx = 64,
+        )
+        assertEquals(listOf(0, 100), widths)
+        assertTrue(widths.none { it in 1 until 50 })
+    }
+
+    @Test
+    fun `short secondary yields last after a long secondary is sacrificed`() {
         val widths = allocateSublineWidths(
             availablePx = 130,
-            intrinsicPx = listOf(50, 100, 50),
-            primary = listOf(false, true, false),
+            intrinsicPx = listOf(100, 50, 60),
+            roles = listOf(SublineRole.SHORT, SublineRole.SHORT, SublineRole.PRIMARY),
             separatorPx = 10,
-            minSecondaryPx = 20,
+            shortMaxPx = 64,
         )
-        assertEquals(100, widths[1])
-        assertTrue(widths[0] + widths[2] <= 30)
-        assertEquals(0, widths.count { it in 1 until 20 })
+        // The long secondary cannot fit even at its floor, so it is dropped
+        // and the short segment stays whole.
+        assertEquals(listOf(0, 50, 60), widths)
     }
 
     @Test
@@ -54,7 +112,7 @@ class SegmentedSublineTest {
         val widths = allocateSublineWidths(
             availablePx = 90,
             intrinsicPx = listOf(80, 60),
-            primary = listOf(true, true),
+            roles = listOf(SublineRole.PRIMARY, SublineRole.PRIMARY),
             separatorPx = 10,
         )
         assertTrue(widths.sum() + 10 <= 90)
@@ -67,7 +125,7 @@ class SegmentedSublineTest {
         val widths = allocateSublineWidths(
             availablePx = 0,
             intrinsicPx = listOf(40, 40),
-            primary = listOf(false, true),
+            roles = listOf(SublineRole.SHORT, SublineRole.PRIMARY),
             separatorPx = 8,
         )
         assertEquals(listOf(0, 0), widths)

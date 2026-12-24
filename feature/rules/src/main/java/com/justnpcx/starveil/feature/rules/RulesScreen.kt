@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -645,45 +646,85 @@ private fun RuleSetVersionRow(
         RulesViewModel.RuleSetStatus.State.Failed -> StarveilColors.err
         else -> StarveilColors.ink2
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = StarveilSpacing.rowHeight)
-            .padding(
-                start = StarveilSpacing.cardInset,
-                // 8dp here plus the action's own 4dp puts the label's right
-                // edge on the switches' 12dp, so the card has one right edge.
-                end = StarveilSpacing.sm,
-                top = StarveilSpacing.xs,
-                bottom = StarveilSpacing.xs,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The caption above the card already says "Rule sets"; repeating it
-        // here made a group title and a row title out of the same two words.
-        Box(
+    val checkLabel = stringResource(
+        if (checking) R.string.rules_version_checking else R.string.rules_version_check,
+    )
+    val checkModifier = Modifier
+        .clip(RoundedCornerShape(StarveilSpacing.xs))
+        .focusRing(StarveilSpacing.focusRingRadiusSm, StarveilColors.accent)
+        .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
+        .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm)
+    val stacked = LocalDensity.current.fontScale >= 1.5f
+    if (stacked) {
+        // E3: at large font scales the status and the action stack instead of
+        // squeezing the date into a one-character column.
+        Column(
             modifier = Modifier
-                .size(6.dp)
-                .background(dotColor, CircleShape),
-        )
-        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Text(
-            text = statusText,
-            style = StarveilType.rowSub,
-            color = if (failed) StarveilColors.err else StarveilColors.ink2,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = stringResource(
-                if (checking) R.string.rules_version_checking else R.string.rules_version_check,
-            ),
-            style = StarveilType.rowSub,
-            color = if (checking) StarveilColors.ink2 else StarveilColors.selInk,
+                .fillMaxWidth()
+                .heightIn(min = StarveilSpacing.rowHeight)
+                .padding(
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.sm,
+                    top = StarveilSpacing.xs,
+                    bottom = StarveilSpacing.xs,
+                ),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(StarveilSpacing.statusDot)
+                        .background(dotColor, CircleShape),
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                Text(
+                    text = statusText,
+                    style = StarveilType.rowSub,
+                    color = if (failed) StarveilColors.err else StarveilColors.ink2,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(
+                text = checkLabel,
+                style = StarveilType.rowSub,
+                color = if (checking) StarveilColors.ink2 else StarveilColors.selInk,
+                modifier = Modifier.align(Alignment.End).then(checkModifier),
+            )
+        }
+    } else {
+        Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(StarveilSpacing.xs))
-                .focusRing(StarveilSpacing.focusRingRadiusSm, StarveilColors.accent)
-                .clickable(enabled = !checking, role = Role.Button, onClick = onCheck)
-                .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm),
-        )
+                .fillMaxWidth()
+                .heightIn(min = StarveilSpacing.rowHeight)
+                .padding(
+                    start = StarveilSpacing.cardInset,
+                    // 8dp here plus the action's own 4dp puts the label's right
+                    // edge on the switches' 12dp, so the card has one right edge.
+                    end = StarveilSpacing.sm,
+                    top = StarveilSpacing.xs,
+                    bottom = StarveilSpacing.xs,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The caption above the card already says "Rule sets"; repeating it
+            // here made a group title and a row title out of the same two words.
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(dotColor, CircleShape),
+            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            Text(
+                text = statusText,
+                style = StarveilType.rowSub,
+                color = if (failed) StarveilColors.err else StarveilColors.ink2,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = checkLabel,
+                style = StarveilType.rowSub,
+                color = if (checking) StarveilColors.ink2 else StarveilColors.selInk,
+                modifier = checkModifier,
+            )
+        }
     }
 }

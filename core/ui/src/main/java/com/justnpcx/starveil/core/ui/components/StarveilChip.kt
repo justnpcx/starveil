@@ -162,7 +162,7 @@ fun StarveilChip(
     ) {
         Surface(
             modifier = Modifier
-                .height(CHIP_HEIGHT)
+                .heightIn(min = CHIP_HEIGHT)
                 .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
             shape = CircleShape,
             color = fill,

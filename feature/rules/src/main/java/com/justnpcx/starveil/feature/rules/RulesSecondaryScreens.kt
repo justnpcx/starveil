@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -108,6 +109,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
+import com.justnpcx.starveil.core.ui.components.SublineRole
 import com.justnpcx.starveil.core.ui.components.SublineSegment
 import com.justnpcx.starveil.core.ui.components.SwipeDeleteGhostHost
 import com.justnpcx.starveil.core.ui.components.SwipeDeleteRow
@@ -651,7 +653,7 @@ private fun RuleRow(
                 text = "#$position",
                 style = StarveilType.tech,
                 color = StarveilColors.ink2,
-                modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
+                modifier = Modifier.widthIn(min = StarveilSpacing.ruleOrderColumn),
             )
             Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
                 MiddleEllipsisText(
@@ -668,12 +670,13 @@ private fun RuleRow(
                             text = actionLabel(rule.action),
                             style = StarveilType.rowSub,
                             color = StarveilColors.ink2,
-                            primary = true,
+                            role = SublineRole.PRIMARY,
                         ),
                         SublineSegment(
                             text = hitsSuffix,
                             style = StarveilType.rowSub,
                             color = StarveilColors.ink2,
+                            role = SublineRole.SHORT,
                         ),
                     ),
                     separator = " ",

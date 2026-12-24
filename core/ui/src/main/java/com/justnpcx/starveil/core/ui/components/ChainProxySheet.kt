@@ -145,7 +145,7 @@ fun ChainProxySheet(
                                 text = stringResource(reason),
                                 style = StarveilType.rowSub,
                                 color = StarveilColors.ink2,
-                                primary = true,
+                                role = SublineRole.TARGET,
                             ),
                         enabled = false,
                         onClick = {},
@@ -176,8 +176,8 @@ private fun chainCandidateSegments(
         stringResource(R.string.core_chain_latency_untested)
     }
     return listOf(
-        SublineSegment(group, StarveilType.rowSub, StarveilColors.ink2),
-        SublineSegment(latency, StarveilType.rowSub, StarveilColors.ink2, primary = true),
+        SublineSegment(group, StarveilType.rowSub, StarveilColors.ink2, role = SublineRole.PRIMARY),
+        SublineSegment(latency, StarveilType.rowSub, StarveilColors.ink2, role = SublineRole.SHORT),
     )
 }
 

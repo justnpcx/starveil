@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -96,5 +97,31 @@ class PureBlackRowTest {
         rule.waitForIdle()
         rule.onNodeWithContentDescription(standardLabel()).assertIsNotEnabled()
         rule.onNodeWithContentDescription(blackLabel()).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `each option column is at least a 48dp touch target`() {
+        rule.setContent {
+            StarveilTheme(darkTheme = true) {
+                PureBlackRow(
+                    title = blackLabel(),
+                    checked = false,
+                    enabled = true,
+                    selection = "MIST_PURPLE",
+                    customHex = null,
+                    onCheckedChange = {},
+                )
+            }
+        }
+        rule.waitForIdle()
+        val density = rule.activity.resources.displayMetrics.density
+        listOf(standardLabel(), blackLabel()).forEach { label ->
+            val bounds = rule.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
+            val widthDp = (bounds.right - bounds.left).value
+            val heightDp = (bounds.bottom - bounds.top).value
+            assertTrue("$label width $widthDp must be >= 48", widthDp >= 48f)
+            assertTrue("$label height $heightDp must be >= 48", heightDp >= 48f)
+        }
+        assertTrue(density > 0f)
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -238,10 +239,17 @@ fun StarveilGroupHeader(
     /** 0 when the caller's list already separates items. */
     bottomInset: Dp = StarveilSpacing.groupTitleToCard,
 ) {
+    // E3: total height = groupGap + max(headerRowHeight, textLineHeight - 2)
+    // + bottomInset. At fontScale 1.0 tech's 16dp line gives 14dp, so the
+    // block stays exactly 24 + 14 + 8 = 46dp as in 1.0.11; at larger scales
+    // the row grows with the caption instead of clipping it.
+    val density = LocalDensity.current
+    val captionLineHeight = with(density) { StarveilType.tech.lineHeight.toDp() }
+    val rowHeight = maxOf(StarveilSpacing.headerRowHeight, captionLineHeight - StarveilSpacing.groupHeaderLineTrim)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.groupGap + StarveilSpacing.headerRowHeight + bottomInset)
+            .height(StarveilSpacing.groupGap + rowHeight + bottomInset)
             .padding(
                 start = horizontalInset,
                 end = horizontalInset,
@@ -266,7 +274,7 @@ fun StarveilGroupHeader(
                     val placeable = measurable.measure(
                         constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity),
                     )
-                    val h = StarveilSpacing.headerRowHeight.roundToPx()
+                    val h = rowHeight.roundToPx()
                     layout(placeable.width, h) {
                         placeable.place(0, (h - placeable.height) / 2)
                     }
