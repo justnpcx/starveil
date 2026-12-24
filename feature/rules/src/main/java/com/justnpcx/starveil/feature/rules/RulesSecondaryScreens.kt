@@ -79,6 +79,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.model.MatcherKind
+import com.justnpcx.starveil.core.model.formatRuleHits
+import com.justnpcx.starveil.core.model.notation
+import com.justnpcx.starveil.core.model.notationEllipsis
+import com.justnpcx.starveil.core.model.ruleNotation
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.Rule
 import com.justnpcx.starveil.core.model.RuleAction
@@ -211,7 +215,7 @@ fun RulesEffectiveScreen(
                 title = stringResource(R.string.rules_effective_group_self),
                 lines = breakdown.rules.map { rule ->
                     EffectiveLine(
-                        text = ruleFullTitle(rule) + " → " + actionLabel(rule.action),
+                        text = rule.matcher.notation() + " → " + actionLabel(rule.action),
                         counted = rule.enabled,
                     )
                 },
@@ -444,6 +448,18 @@ fun RulesCustomScreen(
                     }
                 }
             }
+            item(key = "notation-footnote") {
+                Text(
+                    text = stringResource(R.string.rules_notation_footnote),
+                    style = StarveilType.footnote,
+                    color = StarveilColors.ink2,
+                    modifier = Modifier.padding(
+                        start = StarveilSpacing.cardInset,
+                        top = StarveilSpacing.sm,
+                        bottom = StarveilSpacing.sm,
+                    ),
+                )
+            }
         }
     }
 
@@ -458,7 +474,7 @@ fun RulesCustomScreen(
             shape = StarveilShapes.dialog,
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.rules_delete)) },
-            text = { Text(ruleFullTitle(rule)) },
+            text = { Text(ruleNotation(rule.matcher.kind, rule.matcher.value)) },
             confirmButton = {
                 StarveilDialogActions(
                     confirmLabel = stringResource(R.string.rules_delete),
@@ -548,8 +564,12 @@ private fun RuleRow(
     val moveBottomLabel = stringResource(R.string.rules_move_bottom)
     val switchLabel = stringResource(R.string.rules_switch_a11y, rule.matcher.value)
     val fullTitle = ruleFullTitle(rule)
-    val subline = actionLabel(rule.action) + " " +
-        stringResource(R.string.rules_hits_suffix, hits)
+    val display = rule.matcher.notation()
+    val hitsSuffix = stringResource(R.string.rules_hits_suffix, formatRuleHits(hits))
+    val subline = actionLabel(rule.action) + " " + hitsSuffix
+    // D: the reader gets the full sentence (type + value + action + count),
+    // even though the pixels show the compact notation.
+    val a11ySentence = fullTitle + " · " + actionLabel(rule.action) + " " + hitsSuffix
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -561,6 +581,7 @@ private fun RuleRow(
                 .heightIn(min = StarveilSpacing.rowHeight)
                 .background(if (highlighted) StarveilColors.selBg else Color.Transparent)
                 .semantics {
+                    contentDescription = a11ySentence
                     customActions = buildList {
                         add(
                             CustomAccessibilityAction(editLabel) {
@@ -632,12 +653,13 @@ private fun RuleRow(
                 color = StarveilColors.ink2,
                 modifier = Modifier.width(StarveilSpacing.ruleOrderColumn),
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
                 MiddleEllipsisText(
-                    text = fullTitle,
+                    text = display,
                     style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                     modifier = Modifier.fillMaxWidth(),
+                    ellipsis = { value, keep -> notationEllipsis(value, keep) },
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
                 SegmentedSubline(
@@ -649,7 +671,7 @@ private fun RuleRow(
                             primary = true,
                         ),
                         SublineSegment(
-                            text = stringResource(R.string.rules_hits_suffix, hits),
+                            text = hitsSuffix,
                             style = StarveilType.rowSub,
                             color = StarveilColors.ink2,
                         ),
