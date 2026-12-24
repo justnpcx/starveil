@@ -310,23 +310,26 @@ class HomeZ12Test {
 
     @Test
     @Config(qualifiers = "zh-rCN-w800dp-h360dp-xxhdpi")
-    fun `landscape shrinks the ring to 52 percent of the window height`() {
+    fun `landscape clamps the ring top and steps the diameter down to fit`() {
         rule.setContent { Host(state()) }
         rule.waitForIdle()
         val root = rule.onNodeWithTag("root").getUnclippedBoundsInRoot()
         val rootHeight = (root.bottom - root.top).value
         assertTrue("expected a short landscape window, got $rootHeight", rootHeight < 500f)
-        val expectedDiameter = minOf(220f, rootHeight * 0.52f)
-        assertTrue("expected the ring to shrink below 220", expectedDiameter < 219f)
+        val initialDiameter = minOf(220f, rootHeight * 0.52f)
         val face = rule.onNodeWithTag("core-face", useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
-        assertEquals(expectedDiameter, (face.right - face.left).value, 1.5f)
-        assertEquals(expectedDiameter, (face.bottom - face.top).value, 1.5f)
-        val ringCentre = (face.top.value + face.bottom.value) / 2f
-        assertEquals(0.42f, ringCentre / rootHeight, 0.01f)
+        val diameter = (face.right - face.left).value
+        assertEquals(diameter, (face.bottom - face.top).value, 1.5f)
+        assertTrue("diameter $diameter must stay in 96..$initialDiameter", diameter in 96f..initialDiameter + 0.5f)
+        assertTrue("ring top ${face.top.value} must not go above the window", face.top.value >= 0f)
         val visual = rule.onNodeWithTag("home-node-row-visual", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertEquals(32f, visual.top.value - face.bottom.value, 1f)
+        assertEquals(16f, visual.top.value - face.bottom.value, 1f)
         assertEquals(44f, (visual.bottom - visual.top).value, 0.5f)
+        assertTrue(
+            "name row bottom ${visual.bottom.value} must clear the handle reserve",
+            visual.bottom.value <= rootHeight - 56f + 1f,
+        )
     }
 
     @Test

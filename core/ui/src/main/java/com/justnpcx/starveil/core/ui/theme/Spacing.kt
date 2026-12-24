@@ -239,6 +239,9 @@ object StarveilSpacing {
     /** Pure-black dual previews: a 16dp check badge and a 16dp label row. */
     val themeModeBadge = 16.dp
     val themeModeLabelHeight = 16.dp
+
+    /** E1: each pure-black option column (box + label) is 84dp wide. */
+    val themeOptionColumnWidth = 84.dp
     val themeHueBarHeight = 24.dp
     val themeHueThumb = 20.dp
     val themePadHeight = 120.dp
@@ -271,6 +274,21 @@ object StarveilSpacing {
 
     /** A group header's reported row height (glyph-to-card stays 8±1dp). */
     val headerRowHeight = 14.dp
+
+    /** E3: line-height vs ink-height trim for the group caption row. */
+    val groupHeaderLineTrim = 2.dp
+
+    /** E3: a value in an entry row is capped so the title keeps >= 120dp. */
+    val entryRowValueMaxWidth = 118.dp
+
+    /** E3: the log message column never gets narrower than this. */
+    val logMessageColumnMin = 96.dp
+
+    /** E3: segments at or below 64dp are "short" and never middle-ellipsized. */
+    val sublineShortMaxWidth = 64.dp
+
+    /** Small status dot beside a status label (rule set version row). */
+    val statusDot = 6.dp
 
     // ---- Z7 home: ring core + one sunken data panel (64 / 80 / 52 rows). ----
     /** The shared top bar height for the four tab pages and secondary pages. */

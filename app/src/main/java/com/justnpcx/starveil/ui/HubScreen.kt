@@ -237,7 +237,7 @@ private fun HubRow(
                 text = subtitle,
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
-                maxLines = 1,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
         }

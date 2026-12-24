@@ -57,7 +57,7 @@ fun StarveilPillAction(
     ) {
         Box(
             modifier = Modifier
-                .height(StarveilSpacing.chipHeight)
+                .heightIn(min = StarveilSpacing.chipHeight)
                 .widthIn(min = 64.dp)
                 .clip(CircleShape)
                 .background(StarveilColors.segBg)

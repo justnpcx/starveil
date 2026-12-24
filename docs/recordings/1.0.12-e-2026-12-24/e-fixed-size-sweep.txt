@@ -1,0 +1,638 @@
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:98: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:109: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:120: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:123: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:106: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:110: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:116: .width(width)
+    -> 豁免：B2 延迟 pill 固定 56dp 槽（字下限 11sp，2.0 允许省略，读屏全文）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:131: .width(width)
+    -> 豁免：B2 延迟 pill 固定 56dp 槽（字下限 11sp，2.0 允许省略，读屏全文）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:157: Spacer(modifier = Modifier.width(2.dp))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:68: .height(StarveilSpacing.touchTarget)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:122: .height(StarveilSpacing.touchTarget)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:181: .height(StarveilSpacing.themeHueBarHeight)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:254: .height(StarveilSpacing.themePadHeight)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilAutoRow.kt:67: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilDialogActions.kt:43: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilDialogActions.kt:55: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilDialogActions.kt:78: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:98: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:103: .height(13.dp)
+    -> 豁免：骨架占位块（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:107: Spacer(modifier = Modifier.height(6.dp))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:111: .height(10.dp)
+    -> 豁免：骨架占位块（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:116: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:119: .width(34.dp)
+    -> 豁免：骨架占位块（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:120: .height(13.dp)
+    -> 豁免：骨架占位块（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeHealthChart.kt:58: Box(modifier = modifier.height(height)) {
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeHealthChart.kt:111: modifier = (if (height != null) modifier.height(height) else modifier)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeHealthChart.kt:175: modifier = (if (height != null) modifier.height(height) else modifier)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTopProgress.kt:60: .height(StarveilSpacing.topProgressHeight)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTopProgress.kt:70: .height(StarveilSpacing.topProgressHeight)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTopProgress.kt:79: .height(StarveilSpacing.topProgressHeight)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:190: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:208: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:106: .width(pillWidth)
+    -> 豁免：分段控件滑块几何（行高由内容 onSizeChanged 驱动）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:107: .height(with(density) { rowHeightPx.toDp() })
+    -> 豁免：分段控件滑块几何（行高由内容 onSizeChanged 驱动）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:211: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:279: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:290: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:318: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilMoreMenu.kt:39: modifier = modifier.width(StarveilSpacing.menuWidth),
+    -> 豁免：锚定菜单面板宽 token（菜单项文本省略，面板宽度固定）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:300: modifier = Modifier.width(widthDp),
+    -> E3 设计：中段省略文本按分配宽度绘制（widthDp）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSnackbarHost.kt:165: Spacer(modifier = Modifier.width(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:156: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:223: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:302: .width(footprintWidth)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:303: .height(footprintHeight - bottomTrim)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:554: Spacer(modifier = Modifier.height(10.dp))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:133: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:141: Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:149: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:166: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:168: modifier = Modifier.width(clusterWidth),
+    -> 豁免：B2 节点行右簇/名字槽宽由 token 决定（90dp/150dp），文本按省略算法
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:194: modifier = Modifier.width(trailingWidth),
+    -> 豁免：B2 节点行右簇/名字槽宽由 token 决定（90dp/150dp），文本按省略算法
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:51: .height(height)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:87: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:90: .width(StarveilSpacing.xxl)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:91: .height(StarveilSpacing.hairline)
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:94: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:122: Row(modifier = modifier.height(height).clip(StarveilShapes.field)) {
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:131: Box(modifier = modifier.width(StarveilSpacing.hairline).background(com.justnpcx.starveil.core.ui.theme.StarveilColors.line))
+    -> 豁免：图形/预览/进度条/几何（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SwipeDeleteRow.kt:130: .height(with(density) { heightPx.toDp() })
+    -> 豁免：滑删行高度测量（随内容）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:97: .height(lineHeight)
+    -> 豁免：单行省略文本的测量行高（随 fontScale 缩放）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:169: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:252: .height(StarveilSpacing.groupGap + rowHeight + bottomInset)
+    -> 已改：分组头总高 = groupGap + max(headerRowHeight, 文本行高-2) + bottomInset（动态公式）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:272: .width(StarveilSpacing.sheetHandleWidth)
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:273: .height(StarveilSpacing.sheetHandleHeight)
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:277: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:319: Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:325: Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:332: Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:368: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:371: Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:432: Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:578: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:626: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:635: Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:654: Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:712: Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:722: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:726: .height(StarveilSpacing.sheetProgressHeight)
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:796: Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:839: modifier = Modifier.width(StarveilSpacing.sheetCountryWidth),
+    -> 豁免：国家代码徽 32×30 固定（B2 不回退）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:847: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:875: .height(StarveilSpacing.lg),
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:889: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:895: .height(StarveilSpacing.md),
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:898: Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:905: .height(StarveilSpacing.lg),
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:908: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:914: .height(StarveilSpacing.lg),
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:918: Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:924: .height(StarveilSpacing.md),
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:927: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:933: .height(StarveilSpacing.lg),
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:936: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:942: .height(StarveilSpacing.sheetProgressHeight),
+    -> 豁免：手柄/进度条/分隔/间距（非文本图形）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeBento.kt:102: .height(lineHeight)
+    -> 豁免：装饰线行高（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:115: .width(560.dp)
+    -> 豁免：sheet 最大宽 560dp 上限
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:321: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:652: modifier = Modifier.width(totalWidth),
+    -> 豁免：首页环/名行装饰与触控盒（图形/测量值；E2 环径与位置由 homeRingLayout 驱动）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:659: .height(StarveilSpacing.homeNodeLineHeight)
+    -> 豁免：首页环/名行装饰与触控盒（图形/测量值；E2 环径与位置由 homeRingLayout 驱动）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:662: Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:664: Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDiamondTextGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:672: Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDiamondTextGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:674: Spacer(modifier = Modifier.width(StarveilSpacing.homeNodeDecorGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:679: .height(StarveilSpacing.homeNodeLineHeight)
+    -> 豁免：首页环/名行装饰与触控盒（图形/测量值；E2 环径与位置由 homeRingLayout 驱动）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:683: Spacer(modifier = Modifier.height(StarveilSpacing.homeNodeLatencyGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:695: modifier = Modifier.height(
+    -> 豁免：延迟行占位行高（mono lineHeight 随 fontScale）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:737: .width(StarveilSpacing.touchTarget)
+    -> 豁免：首页环/名行装饰与触控盒（图形/测量值；E2 环径与位置由 homeRingLayout 驱动）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:738: .height(StarveilSpacing.homeHandleTouchHeight)
+    -> 豁免：首页环/名行装饰与触控盒（图形/测量值；E2 环径与位置由 homeRingLayout 驱动）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:747: .width(StarveilSpacing.homeHandleWidth)
+    -> 豁免：首页环/名行装饰与触控盒（图形/测量值；E2 环径与位置由 homeRingLayout 驱动）
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:748: .height(StarveilSpacing.homeHandleHeight)
+    -> 豁免：首页环/名行装饰与触控盒（图形/测量值；E2 环径与位置由 homeRingLayout 驱动）
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:192: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:686: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:836: .height(StarveilSpacing.touchTarget)
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:919: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:925: modifier = Modifier.height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1009: .height(StarveilSpacing.buttonHeight)
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1018: modifier = Modifier.weight(1f).height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1026: modifier = Modifier.weight(2f).height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:308: .width(timeColumnWidth)
+    -> 已改：骨架列宽与实测列宽同步（width(timeColumnWidth/levelColumnWidth)）
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:309: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:314: .width(levelColumnWidth)
+    -> 已改：骨架列宽与实测列宽同步（width(timeColumnWidth/levelColumnWidth)）
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:315: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:321: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:355: modifier = Modifier.width(timeColumnWidth),
+    -> 已改：时间/级别列宽 = max(token, 实测字宽)，随字号增长
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:365: modifier = Modifier.width(levelColumnWidth),
+    -> 已改：时间/级别列宽 = max(token, 实测字宽)，随字号增长
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:442: .width(StarveilSpacing.pageMargin)
+    -> 豁免：边缘渐隐遮罩宽（图形层）
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:453: .width(StarveilSpacing.pageMargin)
+    -> 豁免：边缘渐隐遮罩宽（图形层）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:141: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:148: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:167: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:237: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:302: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:617: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:625: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:634: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:641: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:643: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:651: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:975: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1058: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1172: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1293: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1305: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1314: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1355: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1370: .height(StarveilSpacing.buttonHeight),
+    -> 豁免：48dp 按钮触控高（按钮文本行高 ≤40dp@2.0）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2063: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2072: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2083: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2092: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2098: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2584: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2595: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2640: .height(StarveilSpacing.sm)
+    -> 豁免：菜单组分隔条高度（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2700: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2868: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2875: .height(44.dp),
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2878: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2884: .width(if (index == 0) 58.dp else 76.dp)
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2885: .height(34.dp),
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2890: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2896: .height(StarveilSpacing.secondaryRowHeight),
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2902: modifier = Modifier.fillMaxWidth(0.42f).height(14.dp),
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2904: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2907: modifier = Modifier.fillMaxWidth(0.66f).height(11.dp),
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2912: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2916: .height(72.dp),
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2922: modifier = Modifier.width(96.dp).height(16.dp),
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2925: Spacer(modifier = Modifier.height(8.dp))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2928: modifier = Modifier.fillMaxWidth(0.55f).height(13.dp),
+    -> 豁免：节点页骨架占位（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2930: Spacer(modifier = Modifier.height(5.dp))
+    -> 豁免：Spacer 间距（非文本）
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2933: modifier = Modifier.fillMaxWidth(0.38f).height(9.dp),
+    -> 豁免：节点页骨架占位（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:317: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:352: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:361: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:367: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:431: StarveilSkeletonBlock(alpha, Modifier.width(120.dp).height(14.dp))
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:432: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:433: StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:434: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:435: StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:440: StarveilSkeletonBlock(alpha, Modifier.width(90.dp).height(14.dp))
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:441: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:442: StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(36.dp))
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:447: StarveilSkeletonBlock(alpha, Modifier.width(140.dp).height(14.dp))
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:448: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:449: StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(72.dp))
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:602: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:605: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:669: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:236: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:389: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:666: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:769: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:981: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:999: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1007: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1078: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1143: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1169: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1180: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1190: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1196: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1218: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1249: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1271: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1283: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:251: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/FlowScreen.kt:262: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:200: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:217: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:226: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:236: Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:406: .height(StarveilSpacing.skeletonTitleHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:408: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:413: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:508: .width(StarveilSpacing.touchTarget),
+    -> 豁免：删除图标触控宽（图标按钮）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/LanguageScreen.kt:81: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/LanguageScreen.kt:106: Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:195: .width(StarveilSpacing.detailLabel)
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:196: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:213: .height(StarveilSpacing.skeletonTitleHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:215: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:220: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:226: .width(StarveilSpacing.pillWidth)
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:227: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:274: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:674: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:896: modifier = Modifier.width(StarveilSpacing.diagnosisIconColumn),
+    -> 豁免：诊断图标列（图标槽，非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:906: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:967: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1049: Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1118: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1124: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1182: modifier = Modifier.width(StarveilSpacing.diagnosisIconColumn),
+    -> 豁免：诊断图标列（图标槽，非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1192: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1230: modifier = Modifier.width(StarveilSpacing.diagnosisIconColumn),
+    -> 豁免：诊断图标列（图标槽，非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1240: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1249: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1258: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1305: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1343: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1369: .height(StarveilSpacing.xl),
+    -> 豁免：骨架占位/间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1371: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1383: .width(StarveilSpacing.detailLabel)
+    -> 豁免：骨架占位/间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1384: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1389: .width(StarveilSpacing.detailLabel * (1.4f - index * 0.2f))
+    -> 豁免：骨架占位/间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1390: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1435: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:136: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:160: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:272: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleHitsScreen.kt:210: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleHitsScreen.kt:221: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:158: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:190: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:314: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:439: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:464: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:610: .height(StarveilSpacing.skeletonTitleHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:612: Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:617: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:620: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:624: .width(StarveilSpacing.pillWidth)
+    -> 豁免：骨架占位（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:625: .height(StarveilSpacing.skeletonLineHeight),
+    -> 豁免：骨架占位块（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:432: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:438: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:550: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:598: Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:683: Spacer(modifier = Modifier.height(StarveilSpacing.cardGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:706: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:777: Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:790: Spacer(modifier = Modifier.height(StarveilSpacing.navContentInset))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:993: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1125: .height(StarveilSpacing.themePreviewHeight)
+    -> 豁免：主题预览图形高度（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1159: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1201: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1241: .width(StarveilSpacing.themeOptionColumnWidth)
+    -> E1 设计：纯黑选项列宽 84dp（列内盒 44×40 居中、标签整列宽 3 行）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1290: Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1370: .height(StarveilSpacing.themePreviewLargeHeight),
+    -> 豁免：主题预览图形高度（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1399: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1413: .height(StarveilSpacing.touchTarget)
+    -> 豁免：48dp 触控高
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1454: .height(StarveilSpacing.hairline)
+    -> 豁免：分隔线（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1467: .height(StarveilSpacing.touchTarget),
+    -> 豁免：48dp 触控高
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1479: .height(StarveilSpacing.hairline)
+    -> 豁免：分隔线（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1485: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1492: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1501: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DiagnosticPreviewDialog.kt:56: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DiagnosticPreviewDialog.kt:62: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DiagnosticPreviewDialog.kt:72: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt:125: Spacer(modifier = GlanceModifier.width(8.dp))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt:136: Spacer(modifier = GlanceModifier.height(6.dp))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:67: Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:76: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:85: Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:109: Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:115: Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:223: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:244: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:309: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:330: Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:171: .height(StarveilSpacing.dockFadeHeight)
+    -> 豁免：顶栏/底栏/渐隐固定槽（文本行高 ≤ 槽高@2.0）
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:207: .height(StarveilSpacing.topBarHeight)
+    -> 豁免：顶栏/底栏/渐隐固定槽（文本行高 ≤ 槽高@2.0）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:109: Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:128: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:135: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:143: Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:181: Spacer(modifier = Modifier.height(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:224: Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:238: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:247: Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:343: Spacer(modifier = Modifier.width(StarveilSpacing.md))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:356: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:365: Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:94: .height(StarveilSpacing.dockHeight),
+    -> 豁免：顶栏/底栏/渐隐固定槽（文本行高 ≤ 槽高@2.0）
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:219: Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+    -> 豁免：Spacer 间距（非文本）
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:220: Spacer(modifier = Modifier.height(StarveilSpacing.dockIndicatorHeight))
+    -> 豁免：Spacer 间距（非文本）

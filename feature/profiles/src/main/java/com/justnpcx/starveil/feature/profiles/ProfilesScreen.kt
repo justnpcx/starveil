@@ -88,6 +88,7 @@ import androidx.compose.foundation.layout.size
 import com.justnpcx.starveil.core.model.GroupMode
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -2736,7 +2737,7 @@ private fun StageRow(stage: ProbeStage, outcome: StageOutcome, ms: Long, note: S
             text = stageLabel(stage),
             style = StarveilType.rowSub,
             color = StarveilColors.ink,
-            modifier = Modifier.width(96.dp),
+            modifier = Modifier.widthIn(min = 96.dp),
         )
         Text(
             text = when (outcome) {

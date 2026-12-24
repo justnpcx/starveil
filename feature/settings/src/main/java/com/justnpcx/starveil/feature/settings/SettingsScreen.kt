@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
@@ -1194,22 +1195,25 @@ internal fun PureBlackRow(
         Text(
             text = title,
             style = StarveilType.rowTitle,
-            color = if (enabled) StarveilColors.ink else StarveilColors.ink3,
+            color = if (enabled) StarveilColors.ink else StarveilColors.disabled,
             modifier = Modifier.weight(1f),
         )
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs)) {
+        Row(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
+        ) {
             PureBlackOptionPreview(
                 palette = standardPreview,
                 label = stringResource(R.string.appearance_mode_standard_dark),
-                selected = enabled && !checked,
+                selected = !checked,
                 enabled = enabled,
                 onClick = { onCheckedChange(false) },
             )
             PureBlackOptionPreview(
                 palette = blackPreview,
                 label = stringResource(R.string.appearance_mode_pure_black),
-                selected = enabled && checked,
+                selected = checked,
                 enabled = enabled,
                 onClick = { onCheckedChange(true) },
             )
@@ -1227,35 +1231,36 @@ private fun PureBlackOptionPreview(
 ) {
     val description = label
     val isSelected = selected
+    val ringColor = when {
+        selected && enabled -> StarveilColors.accent
+        selected -> StarveilColors.disabled
+        else -> StarveilColors.line
+    }
     Column(
-        modifier = Modifier.width(StarveilSpacing.themePreviewSmallWidth),
+        modifier = Modifier
+            .width(StarveilSpacing.themeOptionColumnWidth)
+            .heightIn(min = StarveilSpacing.touchTarget)
+            .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .semantics {
+                this.contentDescription = description
+                this.selected = isSelected
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
                 .size(StarveilSpacing.themePreviewSmallWidth, StarveilSpacing.themePreviewSmallHeight)
                 .clip(StarveilShapes.field)
-                .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
-                .selectable(
-                    selected = selected,
-                    enabled = enabled,
-                    role = Role.RadioButton,
-                    onClick = onClick,
-                )
-                .semantics {
-                    this.contentDescription = description
-                    this.selected = isSelected
-                }
-                .then(
-                    if (selected) {
-                        Modifier.border(
-                            StarveilSpacing.themeModeRing,
-                            StarveilColors.accent,
-                            StarveilShapes.field,
-                        )
-                    } else {
-                        Modifier.border(StarveilSpacing.hairline, StarveilColors.line, StarveilShapes.field)
-                    },
+                .border(
+                    if (selected) StarveilSpacing.themeModeRing else StarveilSpacing.hairline,
+                    ringColor,
+                    StarveilShapes.field,
                 ),
         ) {
             ThemeMiniHome(
@@ -1270,7 +1275,7 @@ private fun PureBlackOptionPreview(
                         .padding(StarveilSpacing.xxs)
                         .size(StarveilSpacing.themeModeBadge)
                         .clip(CircleShape)
-                        .background(StarveilColors.accentSolid),
+                        .background(if (enabled) StarveilColors.accentSolid else StarveilColors.disabled),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -1285,14 +1290,14 @@ private fun PureBlackOptionPreview(
         Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
         Text(
             text = label,
-            style = StarveilType.tech,
-            color = if (enabled) StarveilColors.ink2 else StarveilColors.ink3,
+            style = StarveilType.rowSub,
+            color = if (enabled) StarveilColors.ink2 else StarveilColors.disabled,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .width(StarveilSpacing.themePreviewSmallWidth)
-                .height(StarveilSpacing.themeModeLabelHeight)
+                .fillMaxWidth()
+                .heightIn(min = StarveilSpacing.themeModeLabelHeight)
                 .clearAndSetSemantics {},
         )
     }

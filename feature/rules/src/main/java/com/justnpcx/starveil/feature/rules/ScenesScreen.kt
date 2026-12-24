@@ -98,6 +98,7 @@ import com.justnpcx.starveil.core.ui.components.rememberAppearance
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.SegmentedSubline
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
+import com.justnpcx.starveil.core.ui.components.SublineRole
 import com.justnpcx.starveil.core.ui.components.SublineSegment
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -551,10 +552,10 @@ private fun sceneSummarySegments(
         is SceneTarget.Group -> groups.firstOrNull { it.id == t.groupId }?.name
     }
     return buildList {
-        add(SublineSegment(trigger, StarveilType.rowSub, StarveilColors.ink2))
-        add(SublineSegment(preset, StarveilType.rowSub, StarveilColors.ink2, primary = true))
+        add(SublineSegment(trigger, StarveilType.rowSub, StarveilColors.ink2, role = SublineRole.SHORT))
+        add(SublineSegment(preset, StarveilType.rowSub, StarveilColors.ink2, role = SublineRole.PRIMARY))
         if (target != null) {
-            add(SublineSegment(target, StarveilType.rowSub, StarveilColors.ink2))
+            add(SublineSegment(target, StarveilType.rowSub, StarveilColors.ink2, role = SublineRole.TARGET))
         }
     }
 }

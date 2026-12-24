@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -99,7 +100,7 @@ fun StarveilEntryRow(
                     text = subtitle,
                     style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -111,6 +112,8 @@ fun StarveilEntryRow(
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = StarveilSpacing.entryRowValueMaxWidth),
             )
         }
         if (trailing != null) {

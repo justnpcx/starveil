@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.ConnectionDetail
 import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.SegmentedSubline
+import com.justnpcx.starveil.core.ui.components.SublineRole
 import com.justnpcx.starveil.core.ui.components.SublineSegment
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
@@ -249,8 +251,8 @@ fun ConnectionsScreen(
                         // The card is as tall as its rows, not as tall as the
                         // page: a two-row table in a full-height card is a
                         // screen of empty paper.
-                        .height(
-                            StarveilSpacing.secondaryRowHeight * state.rows.size.coerceAtMost(10) +
+                        .heightIn(
+                            min = StarveilSpacing.secondaryRowHeight * state.rows.size.coerceAtMost(10) +
                                 StarveilSpacing.md,
                         ),
                 ) {
@@ -442,19 +444,20 @@ private fun ConnectionRow(
                 // give up width first (S1).
                 SegmentedSubline(
                     segments = buildList {
-                        add(SublineSegment(app, StarveilType.tech, StarveilColors.ink2))
+                        add(SublineSegment(app, StarveilType.tech, StarveilColors.ink2, role = SublineRole.PRIMARY))
                         if (outcome != null) {
                             add(
                                 SublineSegment(
                                     text = outcome,
                                     style = StarveilType.tech,
                                     color = outcomeColour(row),
-                                    primary = true,
+                                    role = SublineRole.SHORT,
+                                    wideIsPrimary = true,
                                 ),
                             )
                         }
                         if (nodeText.isNotEmpty()) {
-                            add(SublineSegment(nodeText, StarveilType.tech, StarveilColors.ink2))
+                            add(SublineSegment(nodeText, StarveilType.tech, StarveilColors.ink2, role = SublineRole.TARGET))
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -469,7 +472,7 @@ private fun ConnectionRow(
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     textAlign = TextAlign.End,
-                    modifier = Modifier.width(StarveilSpacing.pillWidth),
+                    modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
                 )
             }
         }
@@ -519,7 +522,7 @@ private fun DetailLine(label: String, value: String) {
             text = label,
             style = StarveilType.rowSub,
             color = StarveilColors.ink2,
-            modifier = Modifier.width(StarveilSpacing.detailLabel),
+            modifier = Modifier.widthIn(min = StarveilSpacing.detailLabel),
         )
         Text(
             text = value.ifBlank { stringResource(R.string.connections_unknown_value) },

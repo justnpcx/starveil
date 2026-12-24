@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -987,7 +988,7 @@ fun RuleTestScreen(
                         color = StarveilColors.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.width(StarveilSpacing.serviceNameColumn),
+                        modifier = Modifier.widthIn(min = StarveilSpacing.serviceNameColumn),
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
@@ -1003,7 +1004,7 @@ fun RuleTestScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Start,
-                        modifier = Modifier.width(StarveilSpacing.serviceStatusColumn),
+                        modifier = Modifier.widthIn(min = StarveilSpacing.serviceStatusColumn),
                     )
                     Text(
                         text = result.latencyMs.toString() + " ms",
@@ -1011,7 +1012,7 @@ fun RuleTestScreen(
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(StarveilSpacing.serviceLatencyColumn),
+                        modifier = Modifier.widthIn(min = StarveilSpacing.serviceLatencyColumn),
                     )
                 }
             }
@@ -1256,7 +1257,7 @@ private fun DoctorProblemRow(
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Box(
-            modifier = Modifier.width(StarveilSpacing.diagnosisActionColumn),
+            modifier = Modifier.widthIn(min = StarveilSpacing.diagnosisActionColumn),
             contentAlignment = Alignment.CenterEnd,
         ) {
             action()
