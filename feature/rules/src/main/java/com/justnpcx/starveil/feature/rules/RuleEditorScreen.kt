@@ -43,6 +43,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.MatcherKind
 import com.justnpcx.starveil.core.model.Rule
 import com.justnpcx.starveil.core.model.RuleAction
+import com.justnpcx.starveil.core.model.RuleInputError
+import com.justnpcx.starveil.core.model.normalizeRuleInput
+import com.justnpcx.starveil.core.model.ruleInputPreview
+import com.justnpcx.starveil.core.model.stripRuleInput
+import com.justnpcx.starveil.core.model.validateRuleInput
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilSegmented
@@ -104,16 +109,11 @@ fun RuleEditorScreen(
     // form can give — and the field says what is missing.
     var error by remember { mutableStateOf<Int?>(null) }
 
-    fun validate(): Int? {
-        val trimmed = value.trim()
-        if (trimmed.isEmpty()) return R.string.rules_field_required
-        return when (kind) {
-            MatcherKind.DOMAIN, MatcherKind.DOMAIN_SUFFIX ->
-                if (validHost(trimmed)) null else R.string.rules_field_invalid_domain
-            MatcherKind.DOMAIN_KEYWORD -> null
-            MatcherKind.IP_CIDR ->
-                if (validCidr(trimmed)) null else R.string.rules_field_invalid_cidr
-        }
+    fun validate(): Int? = when (validateRuleInput(kind, value)) {
+        null -> null
+        RuleInputError.REQUIRED -> R.string.rules_field_required
+        RuleInputError.INVALID_DOMAIN -> R.string.rules_field_invalid_domain
+        RuleInputError.INVALID_CIDR -> R.string.rules_field_invalid_cidr
     }
 
     fun save() {
@@ -123,19 +123,12 @@ fun RuleEditorScreen(
             error = problem
             return
         }
-        // Domains are case-insensitive; the stored matcher should be too, so
-        // two rules that differ only in case cannot exist.
-        val trimmed = value.trim().let {
-            if (kind == MatcherKind.DOMAIN || kind == MatcherKind.DOMAIN_SUFFIX) {
-                it.lowercase()
-            } else {
-                it
-            }
-        }
+        // D: trim → strip notation → validate → lowercase (domains) → save.
+        val normalized = normalizeRuleInput(kind, value)
         if (existing == null) {
-            viewModel.add(kind, trimmed, action)
+            viewModel.add(kind, normalized, action)
         } else {
-            viewModel.update(existing, kind, trimmed, action)
+            viewModel.update(existing, kind, normalized, action)
         }
         onDone()
     }
@@ -145,11 +138,13 @@ fun RuleEditorScreen(
     var confirmDiscard by remember { mutableStateOf(false) }
     val dirty = if (existing != null) {
         kind != existing.matcher.kind ||
-            value.trim() != existing.matcher.value ||
+            normalizeRuleInput(kind, value) != existing.matcher.value ||
             action != existing.action
     } else {
-        value.isNotBlank()
+        // D: a new rule is dirty only when something survives stripping.
+        stripRuleInput(kind, value).isNotEmpty()
     }
+    val preview = ruleInputPreview(kind, value)
     fun close() {
         if (dirty) confirmDiscard = true else onDone()
     }
@@ -217,6 +212,16 @@ fun RuleEditorScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            if (preview != null) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.rules_notation_preview, preview),
+                    style = StarveilType.footnote,
+                    color = StarveilColors.ink2,
+                    modifier = Modifier.padding(start = StarveilSpacing.xs),
+                )
+            }
 
             Spacer(modifier = Modifier.height(StarveilSpacing.lg))
 
@@ -380,35 +385,3 @@ private fun valueHint(kind: MatcherKind): String = stringResource(
         MatcherKind.IP_CIDR -> R.string.rules_hint_cidr
     },
 )
-
-/** A host name: letters, digits, dots and hyphens, no scheme and no port. */
-private val HOST = Regex("^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
-
-private val IPV4 = Regex("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})(/(\\d{1,2}))?$")
-
-private fun validHost(value: String): Boolean =
-    value.length <= 253 && HOST.matches(value) && !value.contains("..")
-
-/**
- * An address or a network, not a host name.
- *
- * IPv4 is checked by hand; IPv6 is handed to the platform only when the string
- * already looks like a literal, so a typo can never turn into a DNS lookup.
- */
-private fun validCidr(value: String): Boolean {
-    val address = value.substringBefore('/')
-    val prefixText = value.substringAfter('/', "")
-    val prefix = prefixText.ifEmpty { null }?.toIntOrNull()
-    if (prefixText.isNotEmpty() && prefix == null) return false
-
-    IPV4.matchEntire(value)?.let { match ->
-        val octets = (1..4).map { match.groupValues[it].toInt() }
-        if (octets.any { it > 255 }) return false
-        return (prefix ?: 32) in 0..32
-    }
-    if (!address.contains(':')) return false
-    return runCatching {
-        java.net.InetAddress.getByName(address) is java.net.Inet6Address &&
-            (prefix ?: 128) in 0..128
-    }.getOrDefault(false)
-}

@@ -182,7 +182,7 @@
     <string name="rules_move_top">置顶</string>
     <string name="rules_move_bottom">置底</string>
     <!-- 内核连接事件流统计的命中数（RC）。 -->
-    <string name="rules_hits_suffix">· %1$d 次</string>
+    <string name="rules_hits_suffix">· %1$s 次</string>
 
     <string name="rules_field_required">不能为空</string>
     <string name="rules_field_invalid_domain">域名格式不正确</string>
@@ -216,4 +216,6 @@
     <string name="rules_flow_clear_filters">清除搜索与筛选</string>
     <string name="rules_flow_limit_footer">只显示最近 %1$d 条</string>
     <string name="site_lock_empty_title">还没有站点锁定</string>
+    <string name="rules_notation_footnote">*. 含本域</string>
+    <string name="rules_notation_preview">预览：%1$s</string>
 </resources>

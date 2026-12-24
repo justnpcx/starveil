@@ -74,6 +74,15 @@ class RulesScreensCaptureTest {
         RoutingRule(id = 2L, matcher = RuleMatcher(MatcherKind.DOMAIN_KEYWORD, "ads"), action = RuleAction.BLOCK, order = 1, enabled = false),
         RoutingRule(id = 3L, matcher = RuleMatcher(MatcherKind.DOMAIN, "exact.test"), action = RuleAction.PROXY, order = 2),
         RoutingRule(id = 4L, matcher = RuleMatcher(MatcherKind.IP_CIDR, "10.0.0.0/24"), action = RuleAction.PROXY, order = 3),
+        RoutingRule(
+            id = 5L,
+            matcher = RuleMatcher(
+                MatcherKind.DOMAIN_SUFFIX,
+                "very-long-subdomain-name-for-truncation-test.example.com",
+            ),
+            action = RuleAction.PROXY,
+            order = 4,
+        ),
     )
 
     private val sampleFlow = listOf(
@@ -170,7 +179,9 @@ class RulesScreensCaptureTest {
         capture("rtl-effective-rules")
 
         page = 1
-        rule.waitUntil(5_000) { rule.onAllNodes(hasText("example.com", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(hasContentDescription("example.com", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
         capture("rtl-custom-rules")
 
         page = 2
@@ -227,6 +238,25 @@ class RulesScreensCaptureTest {
         assertTrue(rule.onAllNodes(hasText("direct.example")).fetchSemanticsNodes().isNotEmpty())
         assertTrue(rule.onAllNodes(hasText("proxy.example")).fetchSemanticsNodes().isNotEmpty())
         assertTrue(rule.onAllNodes(hasText("ads.example")).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `long domain notation truncates at 360dp keeping star and tail`() {
+        val vm = rulesViewModel()
+        rule.setContent {
+            StarveilTheme {
+                Box(modifier = Modifier.fillMaxSize().background(StarveilColors.bg)) {
+                    RulesCustomScreen(viewModel = vm)
+                }
+            }
+        }
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(
+                hasContentDescription("very-long-subdomain", substring = true),
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.waitForIdle()
+        capture("d-custom-long-domain-360dp")
     }
 }
 

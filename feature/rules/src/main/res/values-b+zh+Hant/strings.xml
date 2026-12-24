@@ -182,7 +182,7 @@
     <string name="rules_move_top">置頂</string>
     <string name="rules_move_bottom">置底</string>
     <!-- 核心連線事件流統計的命中數（RC）。 -->
-    <string name="rules_hits_suffix">· %1$d 次</string>
+    <string name="rules_hits_suffix">· %1$s 次</string>
 
     <string name="rules_field_required">不能為空</string>
     <string name="rules_field_invalid_domain">網域格式不正確</string>
@@ -216,4 +216,6 @@
     <string name="rules_flow_clear_filters">清除搜尋與篩選</string>
     <string name="rules_flow_limit_footer">只顯示最近 %1$d 條</string>
     <string name="site_lock_empty_title">還沒有站點鎖定</string>
+    <string name="rules_notation_footnote">*. 含本域</string>
+    <string name="rules_notation_preview">預覽：%1$s</string>
 </resources>
