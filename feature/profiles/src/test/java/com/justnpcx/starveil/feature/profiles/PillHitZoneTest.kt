@@ -8,6 +8,8 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -27,7 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** E-A5: the latency pill's hit zone and the 28dp middle left between star/overflow. */
+/** E-A5/B2: the latency pill's 42×48dp effective hit zone beside the star (90dp cluster). */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "zh-rCN-w360dp-h800dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -64,7 +66,7 @@ class PillHitZoneTest {
     }
 
     @Test
-    fun `the effective pill hit zone is the middle 28dp between star and overflow`() {
+    fun `the effective pill hit zone is the 42dp left of the star target`() {
         rule.setContent {
             StarveilTheme {
                 CompositionLocalProvider(LocalAnimationsEnabled provides false) {
@@ -82,7 +84,6 @@ class PillHitZoneTest {
                             onClick = {},
                             favorite = true,
                             onFavorite = {},
-                            onMenu = {},
                             trailing = {
                                 LatencyPill(
                                     reading = LatencyReading.Value(185L),
@@ -98,24 +99,22 @@ class PillHitZoneTest {
         }
         rule.waitForIdle()
         val starDesc = rule.activity.getString(R.string.core_node_favorite_remove)
-        val menuDesc = rule.activity.getString(R.string.core_node_actions)
         val star = rule.onNodeWithContentDescription(starDesc, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
-        val menu = rule.onNodeWithContentDescription(menuDesc, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+        val menuDesc = rule.activity.getString(R.string.core_node_actions)
+        rule.onAllNodesWithContentDescription(menuDesc, useUnmergedTree = true).assertCountEquals(0)
         val pill = rule.onNode(hasText("185 ms") and hasClickAction())
             .getUnclippedBoundsInRoot()
 
         assertEquals(48f, (star.right - star.left).value, 0.5f)
-        assertEquals(48f, (menu.right - menu.left).value, 0.5f)
         assertEquals(56f, (pill.right - pill.left).value, 0.5f)
         assertEquals(48f, (pill.bottom - pill.top).value, 0.5f)
-        // Star and overflow each overlap 14dp of the pill; the pill keeps the
-        // middle 28dp, and the cluster geometry stays 124dp wide.
-        assertEquals(28f, (menu.left - star.right).value, 0.5f)
+        // The star target owns 0..48 of the 90dp cluster and wins the 14dp
+        // overlap (34..48); the pill's effective hit zone is 48..90 = 42×48dp.
+        assertEquals(14f, (star.right - pill.left).value, 0.5f)
+        assertEquals(42f, (pill.right - star.right).value, 0.5f)
+        assertEquals(90f, (pill.right - star.left).value, 0.5f)
         assertTrue(star.right > pill.left)
-        assertTrue(menu.left < pill.right)
-        assertEquals(124f, (menu.right - star.left).value, 0.5f)
-        assertEquals(true, (menu.left - star.left).value >= 48f - 0.5f)
+        assertTrue(pill.right > star.right)
     }
 }

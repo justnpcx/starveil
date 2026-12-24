@@ -1929,6 +1929,7 @@ private fun NewSiteLockDialog(
                             )
                         }
                     },
+                    trailingWidth = StarveilSpacing.nodeCheckSlotWidth,
                 )
                 // Actions sit directly under the content, 16dp below it.
                 Spacer(modifier = Modifier.height(StarveilSpacing.lg))

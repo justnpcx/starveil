@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.ui.R
@@ -77,7 +78,8 @@ fun NodeChoiceList(
     trailing: (@Composable (Profile, Boolean) -> Unit)? = null,
     favorite: (Profile) -> Boolean = { it.favorite },
     onFavorite: ((Profile) -> Unit)? = null,
-    onMenu: ((Profile) -> Unit)? = null,
+    /** Width reserved for the trailing slot (56dp pill, 20dp site-lock check). */
+    trailingWidth: Dp = StarveilSpacing.nodePillWidth,
 ) {
     var query by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -236,7 +238,7 @@ fun NodeChoiceList(
                                         followToken++
                                     }
                                 },
-                                onMenu = onMenu,
+                                trailingWidth = trailingWidth,
                             )
                         }
                     }
@@ -266,7 +268,7 @@ fun NodeChoiceList(
                                     followToken++
                                 }
                             },
-                            onMenu = onMenu,
+                            trailingWidth = trailingWidth,
                         )
                     }
                 }
@@ -297,7 +299,7 @@ fun NodeChoiceList(
                                         followToken++
                                     }
                                 },
-                                onMenu = onMenu,
+                                trailingWidth = trailingWidth,
                             )
                         }
                     }
@@ -327,7 +329,7 @@ fun NodeChoiceList(
                                     followToken++
                                 }
                             },
-                            onMenu = onMenu,
+                            trailingWidth = trailingWidth,
                         )
                     }
                 }
@@ -392,7 +394,7 @@ private fun NodeChoiceRow(
     trailing: (@Composable (Profile, Boolean) -> Unit)?,
     favorite: (Profile) -> Boolean,
     onFavorite: ((Profile) -> Unit)?,
-    onMenu: ((Profile) -> Unit)?,
+    trailingWidth: Dp,
 ) {
     StarveilNodeRow(
         profile = profile,
@@ -402,7 +404,7 @@ private fun NodeChoiceRow(
         leadingSize = if (leading != null) 36.dp else StarveilSpacing.nodeFlagSize,
         favorite = favorite(profile),
         onFavorite = onFavorite?.let { callback -> { callback(profile) } },
-        onMenu = onMenu?.let { callback -> { callback(profile) } },
         trailing = trailing?.let { slot -> { slot(profile, selected) } },
+        trailingWidth = trailingWidth,
     )
 }

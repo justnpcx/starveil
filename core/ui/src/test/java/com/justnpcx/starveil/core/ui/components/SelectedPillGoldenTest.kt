@@ -137,7 +137,6 @@ class SelectedPillGoldenTest {
                     modifier = Modifier.testTag("row-$label"),
                     favorite = true,
                     onFavorite = {},
-                    onMenu = {},
                     trailing = {
                         StarveilLatencyPill(
                             label = "125 ms",

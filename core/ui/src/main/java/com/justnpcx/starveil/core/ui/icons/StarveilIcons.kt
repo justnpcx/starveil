@@ -679,10 +679,16 @@ object StarveilIcons {
         }
     }
 
-    /** Star, hollow: the favourite mark when the node is not favourited. */
+    /**
+     * Star, hollow: the favourite mark when the node is not favourited.
+     *
+     * B3: the 1.5-unit stroke is drawn outside the path, so the outline path
+     * is inset by half a stroke on each axis — its path bbox plus the stroke
+     * equals the filled star's ink bbox, and both share the centre (12, 11.8).
+     */
     val StarOutline: ImageVector by lazy {
         strokeIcon("Line.Star") {
-            iconPath { starPath() }
+            iconPath { starPathInset() }
         }
     }
 
@@ -862,6 +868,31 @@ private fun PathBuilder.dot(x: Float, y: Float) {
     curveTo(x + 0.5f, y - 0.9f, x + 0.9f, y - 0.5f, x + 0.9f, y)
     curveTo(x + 0.9f, y + 0.5f, x + 0.5f, y + 0.9f, x, y + 0.9f)
     curveTo(x - 0.5f, y + 0.9f, x - 0.9f, y + 0.5f, x - 0.9f, y)
+    close()
+}
+
+/**
+ * B3: the outline star's path, inset so path bbox + 1.5 stroke matches the
+ * filled star's bbox (17.2×16.4 centred on (12, 11.8)). Scale factors:
+ * x (17.2-1.5)/17.2 = 0.9127907, y (16.4-1.5)/16.4 = 0.9085366.
+ */
+private fun PathBuilder.starPathInset() {
+    val cx = 12f
+    val cy = 11.8f
+    val sx = (17.2f - 1.5f) / 17.2f
+    val sy = (16.4f - 1.5f) / 16.4f
+    fun x(v: Float) = cx + (v - cx) * sx
+    fun y(v: Float) = cy + (v - cy) * sy
+    moveTo(x(12f), y(3.6f))
+    lineTo(x(14.6f), y(9.1f))
+    lineTo(x(20.6f), y(9.9f))
+    lineTo(x(16.3f), y(14f))
+    lineTo(x(17.3f), y(20f))
+    lineTo(x(12f), y(17.2f))
+    lineTo(x(6.7f), y(20f))
+    lineTo(x(7.7f), y(14f))
+    lineTo(x(3.4f), y(9.9f))
+    lineTo(x(9.4f), y(9.1f))
     close()
 }
 

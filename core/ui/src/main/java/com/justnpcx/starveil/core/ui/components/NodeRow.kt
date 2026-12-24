@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,12 +69,13 @@ import com.justnpcx.starveil.core.ui.util.focusRing
  *
  * Two text rows on the left: flag (24dp) + name with a middle ellipsis that
  * keeps the tail; then the protocol as an 11.5sp grey label with a small
- * neutral dot, left-aligned with the name. The right cluster (star 34,
- * reading pill 56, overflow 34 = 124dp) is one group, right-aligned and
- * vertically centred across both rows. The star and overflow carry 48dp touch
- * targets that extend inward over the pill's edges (never overlapping each
- * other), while the visual geometry stays 124dp wide. The row is 72dp tall and
- * a selected row wears selBg plus the pill's solid semantic fill.
+ * neutral dot, left-aligned with the name. The right cluster is the sum of
+ * the slots that are actually present (star 34 + reading pill 56 = 90dp on the
+ * Nodes page and the picker; 0 when neither is present, and the spacer before
+ * it is omitted too). The star carries a 48dp touch target that extends right
+ * over the pill's left edge; the pill's effective hit zone is the remaining
+ * 42×48dp. The row is 72dp tall and a selected row wears selBg plus the pill's
+ * solid semantic fill.
  */
 @Composable
 fun StarveilNodeRow(
@@ -88,10 +90,11 @@ fun StarveilNodeRow(
     highlighted: Boolean = false,
     favorite: Boolean = false,
     onFavorite: (() -> Unit)? = null,
-    onMenu: (() -> Unit)? = null,
     /** G1: long-press opens the row menu (system timeout). */
     onLongClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** Width reserved for the trailing slot: 56dp pill, 20dp check, etc. */
+    trailingWidth: Dp = StarveilSpacing.nodePillWidth,
 ) {
     StarveilCard(
         modifier = modifier
@@ -128,7 +131,7 @@ fun StarveilNodeRow(
                 }
             }
             Spacer(modifier = Modifier.width(StarveilSpacing.md))
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).testTag("node-row-name")) {
                 MiddleEllipsisText(
                     text = profile.name + nameSuffix.orEmpty(),
                     style = StarveilType.rowTitle,
@@ -153,51 +156,47 @@ fun StarveilNodeRow(
                     )
                 }
             }
-            // Z13 §7.2: one fixed 124dp cluster flush right — star, 56dp pill
-            // and overflow — so the three columns line up on every row.
-            Spacer(modifier = Modifier.width(StarveilSpacing.md))
-            Row(
-                modifier = Modifier.width(StarveilSpacing.nodeRowTrailingWidth),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
-            ) {
-                if (onFavorite != null) {
-                    NodeRowAction(
-                        icon = if (favorite) StarveilIcons.StarFilled else StarveilIcons.StarOutline,
-                        contentDescription = stringResource(
-                            if (favorite) {
-                                R.string.core_node_favorite_remove
-                            } else {
-                                R.string.core_node_favorite_add
-                            },
-                        ),
-                        tint = if (favorite) StarveilColors.accent else StarveilColors.ink2,
-                        onClick = onFavorite,
-                        size = StarveilSpacing.nodeRowStarWidth,
-                        touchAlign = Alignment.Start,
-                        fillState = favorite,
-                        stateDescription = stringResource(
-                            if (favorite) R.string.core_node_favorite_on else R.string.core_node_favorite_off,
-                        ),
-                    )
-                }
-                if (trailing != null) {
-                    Box(
-                        modifier = Modifier.width(StarveilSpacing.nodePillWidth),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        trailing()
+            // B2: the cluster is the sum of the slots that exist — star 34 +
+            // trailing (pill 56 / check 20). With no slots at all the spacer
+            // goes too and the name column runs the full card width.
+            val clusterWidth =
+                (if (onFavorite != null) StarveilSpacing.nodeRowStarWidth else 0.dp) +
+                    (if (trailing != null) trailingWidth else 0.dp)
+            if (clusterWidth > 0.dp) {
+                Spacer(modifier = Modifier.width(StarveilSpacing.md))
+                Row(
+                    modifier = Modifier.width(clusterWidth),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
+                ) {
+                    if (onFavorite != null) {
+                        NodeRowAction(
+                            icon = if (favorite) StarveilIcons.StarFilled else StarveilIcons.StarOutline,
+                            contentDescription = stringResource(
+                                if (favorite) {
+                                    R.string.core_node_favorite_remove
+                                } else {
+                                    R.string.core_node_favorite_add
+                                },
+                            ),
+                            tint = if (favorite) StarveilColors.accent else StarveilColors.ink2,
+                            onClick = onFavorite,
+                            size = StarveilSpacing.nodeRowStarWidth,
+                            touchAlign = Alignment.Start,
+                            fillState = favorite,
+                            stateDescription = stringResource(
+                                if (favorite) R.string.core_node_favorite_on else R.string.core_node_favorite_off,
+                            ),
+                        )
                     }
-                }
-                if (onMenu != null) {
-                    NodeRowAction(
-                        icon = StarveilIcons.More,
-                        contentDescription = stringResource(R.string.core_node_actions),
-                        tint = StarveilColors.ink2,
-                        onClick = onMenu,
-                        size = StarveilSpacing.nodeRowMenuWidth,
-                        touchAlign = Alignment.End,
-                    )
+                    if (trailing != null) {
+                        Box(
+                            modifier = Modifier.width(trailingWidth),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            trailing()
+                        }
+                    }
                 }
             }
         }
@@ -238,10 +237,9 @@ private fun NodeRowAction(
     onClick: () -> Unit,
     size: Dp = StarveilSpacing.nodeRowActionSize,
     /**
-     * Which side the 48dp touch target extends into: star extends right
-     * (Alignment.Start), overflow extends left (Alignment.End), both over the
-     * neighbouring pill's edges. The two 48dp boxes never overlap (0..48 and
-     * 76..124 of the 124dp cluster), so the boundary is deterministic.
+     * Which side the 48dp touch target extends into: the star extends right
+     * (Alignment.Start) over the pill's left edge, or left in RTL. The star's
+     * target owns 0..48 of the 90dp cluster; the pill keeps 48..90.
      */
     touchAlign: Alignment.Horizontal = Alignment.Start,
     /** For the favourite star: its filled state drives the FLIP fill spring. */

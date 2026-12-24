@@ -60,32 +60,53 @@ class NodeDeleteSemanticsTest {
         assertFalse(isSubscriptionNode(profile(13L), listOf(subscription, region, manual)))
     }
 
+    private fun Modifier.actions(deletable: Boolean, onDelete: () -> Unit): Modifier =
+        nodeRowActions(
+            a11yDeletable = deletable,
+            editLabel = "Edit",
+            onEdit = {},
+            shareLabel = "Share",
+            onShare = {},
+            chainLabel = "Chain proxy",
+            onChain = {},
+            moveLabel = "Move to group",
+            onMove = {},
+            deleteLabel = "Delete Tokyo-01",
+            onDelete = onDelete,
+        )
+
     @Test
-    fun `only manual nodes expose the TalkBack custom delete action`() {
+    fun `manual nodes expose five TalkBack actions and subscription nodes four`() {
         var deleted = 0
         rule.setContent {
             Box(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
                         .testTag("manual")
-                        .nodeDeleteAction(true, "Delete Tokyo-01") { deleted++ },
+                        .actions(true) { deleted++ },
                 )
                 Box(
                     modifier = Modifier
                         .testTag("subscription")
-                        .nodeDeleteAction(false, "Delete Tokyo-01") { deleted++ },
+                        .actions(false) { deleted++ },
                 )
             }
         }
 
         val manualActions = rule.onNodeWithTag("manual").fetchSemanticsNode()
             .config[SemanticsActions.CustomActions]
-        assertEquals(1, manualActions.size)
-        assertEquals("Delete Tokyo-01", manualActions[0].label)
-        assertTrue(manualActions[0].action())
+        assertEquals(
+            listOf("Edit", "Share", "Chain proxy", "Move to group", "Delete Tokyo-01"),
+            manualActions.map { it.label },
+        )
+        assertTrue(manualActions.last().action())
         assertEquals(1, deleted)
 
-        val subscriptionNode = rule.onNodeWithTag("subscription").fetchSemanticsNode()
-        assertFalse(subscriptionNode.config.contains(SemanticsActions.CustomActions))
+        val subscriptionActions = rule.onNodeWithTag("subscription").fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        assertEquals(
+            listOf("Edit", "Share", "Chain proxy", "Move to group"),
+            subscriptionActions.map { it.label },
+        )
     }
 }

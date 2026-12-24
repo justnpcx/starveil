@@ -8,7 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,7 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Z13 §7 + amendment 5: 72dp card, 124dp cluster, 48dp star/menu targets. */
+/** Z13 §7 + B2: 72dp card, 90dp cluster (star 34 + pill 56), 150dp name, 48dp star target. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "zh-rCN-w360dp-h800dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,7 +42,7 @@ class NodeRowZ13Test {
         "HK-HKT-IPv6-Long-Middle-Tail-Vision-443-Very-Long-Subscription-Node-Name"
 
     @Test
-    fun `the 360dp card leaves a 116dp name column between badge and cluster`() {
+    fun `the 360dp card leaves a 150dp name column between badge and cluster`() {
         rule.setContent {
             StarveilTheme {
                 Box(
@@ -62,7 +64,6 @@ class NodeRowZ13Test {
                         modifier = Modifier.testTag("node-row"),
                         favorite = false,
                         onFavorite = {},
-                        onMenu = {},
                         trailing = { Text("185 ms") },
                     )
                 }
@@ -75,14 +76,13 @@ class NodeRowZ13Test {
             .getUnclippedBoundsInRoot()
         assertEquals("name starts after 16dp inset + 32dp badge + 12dp gap", 60f, name.left.value - row.left.value, 1f)
         val nameWidth = (name.right - name.left).value
-        assertTrue("name column stays within 116dp, was $nameWidth", nameWidth <= 116.5f)
-        assertTrue("ellipsis text fills the 116dp column, was $nameWidth", nameWidth >= 100f)
+        assertTrue("name column stays within 150dp, was $nameWidth", nameWidth <= 150.5f)
+        assertTrue("ellipsis text fills the 150dp column, was $nameWidth", nameWidth >= 135f)
     }
 
     @Test
-    fun `star and overflow expose 48dp targets without moving the 124dp cluster`() {
+    fun `star exposes a 48dp target in the 90dp cluster`() {
         var starClicks = 0
-        var menuClicks = 0
         rule.setContent {
             StarveilTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -100,7 +100,6 @@ class NodeRowZ13Test {
                         modifier = Modifier.testTag("node-row"),
                         favorite = true,
                         onFavorite = { starClicks++ },
-                        onMenu = { menuClicks++ },
                         trailing = { Text("185 ms") },
                     )
                 }
@@ -112,26 +111,19 @@ class NodeRowZ13Test {
         assertEquals(72f, (row.bottom - row.top).value, 1f)
 
         val starDesc = rule.activity.getString(R.string.core_node_favorite_remove)
-        val menuDesc = rule.activity.getString(R.string.core_node_actions)
         val star = rule.onNodeWithContentDescription(starDesc, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
-        val menu = rule.onNodeWithContentDescription(menuDesc, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+        val menuDesc = rule.activity.getString(R.string.core_node_actions)
+        rule.onAllNodesWithContentDescription(menuDesc, useUnmergedTree = true).assertCountEquals(0)
 
-        // Both targets are at least 48×48dp.
-        assertTrue("star width", (star.right - star.left).value >= 47.5f)
-        assertTrue("star height", (star.bottom - star.top).value >= 47.5f)
-        assertTrue("menu width", (menu.right - menu.left).value >= 47.5f)
-        assertTrue("menu height", (menu.bottom - menu.top).value >= 47.5f)
-
-        // The two hit boxes never overlap, and the menu ends at the card's
-        // right edge (the cluster is flush right).
-        assertTrue(
-            "star and menu targets must not overlap",
-            star.right <= menu.left,
-        )
-        assertTrue("menu target inside the card", (menu.right - row.right).value <= 0.5f)
+        // Star target is 48×48dp and owns 0..48 of the 90dp cluster.
+        assertEquals(48f, (star.right - star.left).value, 0.5f)
+        assertEquals(48f, (star.bottom - star.top).value, 0.5f)
         assertTrue("star target inside the card", (row.left - star.left).value <= 0.5f)
+        // Cluster is flush right inside the 16dp card inset: 90dp wide, so its
+        // left edge is row.right - 16 - 90; the star target ends 48dp later.
+        val expectedStarRight = row.right.value - 16f - 90f + 48f
+        assertEquals(expectedStarRight, star.right.value, 1f)
 
         // The long name stays one line and does not wrap into a second row.
         val name = rule.onNodeWithText("HK-HKT", substring = true, useUnmergedTree = true)
@@ -139,8 +131,6 @@ class NodeRowZ13Test {
         assertTrue("name stays single line", (name.bottom - name.top).value <= 26f)
 
         rule.onNodeWithContentDescription(starDesc, useUnmergedTree = true).performClick()
-        rule.onNodeWithContentDescription(menuDesc, useUnmergedTree = true).performClick()
         assertEquals(1, starClicks)
-        assertEquals(1, menuClicks)
     }
 }

@@ -148,10 +148,12 @@ object StarveilSpacing {
     val nodeCardHeight = 72.dp
     val nodeCardGap = sm
 
-    /** Z13 §7.2: the node row's fixed right cluster (star + pill + menu). */
-    val nodeRowTrailingWidth = 124.dp
+    /**
+     * B2: the node row's right cluster is the sum of its slots — star 34 +
+     * pill 56 = 90dp (previously a fixed 124dp including the removed ⋮).
+     * The old nodeRowTrailingWidth/nodeRowMenuWidth tokens are deleted.
+     */
     val nodeRowStarWidth = 34.dp
-    val nodeRowMenuWidth = 34.dp
 
     /** The flag slot at the start of a node row (kept for leading-control sizing). */
     val nodeFlagSize = 24.dp
@@ -161,11 +163,14 @@ object StarveilSpacing {
     val nodeBadgeHeight = 30.dp
     val nodeBadgeCorner = 8.dp
 
-    /** The action slot (star / overflow) in the 124dp right cluster: 34dp. */
+    /** The action slot (star) in the node row right cluster: 34dp. */
     val nodeRowActionSize = 34.dp
 
     /** The latency pill inside a node row: narrower than the home tile's 64dp. */
     val nodePillWidth = 56.dp
+
+    /** The trailing check slot on a node row in the site-lock dialog: 20dp. */
+    val nodeCheckSlotWidth = 20.dp
 
     /** A home bento tile is 72dp tall (including border) with two fixed rows. */
     val tileHeight = 72.dp

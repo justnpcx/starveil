@@ -50,12 +50,11 @@ class LayoutTokensTest {
     }
 
     @Test
-    fun `Z13 node row cluster tokens are the table`() {
-        assertEquals(124f, StarveilSpacing.nodeRowTrailingWidth.value)
+    fun `B2 node row cluster tokens are the table`() {
         assertEquals(34f, StarveilSpacing.nodeRowStarWidth.value)
-        assertEquals(34f, StarveilSpacing.nodeRowMenuWidth.value)
         assertEquals(56f, StarveilSpacing.nodePillWidth.value)
-        assertEquals(34f + 56f + 34f, StarveilSpacing.nodeRowTrailingWidth.value)
+        // B2: cluster is star + pill = 90dp (the 34dp overflow column is gone).
+        assertEquals(90f, (StarveilSpacing.nodeRowStarWidth + StarveilSpacing.nodePillWidth).value)
     }
 
     @Test
