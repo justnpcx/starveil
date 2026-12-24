@@ -1,8 +1,8 @@
 """Render icon A' rasters and SVGs (solid mist-purple, white ring + star).
 
 Geometry (see make_vectors.py):
-- 108 canvas: ring outer 64 / stroke 10 / inner 44, star 38, cutout 16.3
-- 100 canvas: ring outer 59.3 / stroke 9.3 / inner 40.7, star 35.2, cutout 15.1
+- 108 canvas: ring outer 49 / stroke 8 / inner 33, star 28, cutout 12.0
+- 100 canvas: ring outer 45.4 / stroke 7.4 / inner 30.6, star 25.9, cutout 11.1
 - base #8674B8 solid, no gradient
 
 Paths are resolved relative to the repository so the script runs from anywhere.
@@ -26,12 +26,12 @@ WHITE = (255, 255, 255)
 MASTER_PATH = "M50 5 C59.5 35.5 64.5 40.5 95 50 C64.5 59.5 59.5 64.5 50 95 C40.5 64.5 35.5 59.5 5 50 C35.5 40.5 40.5 35.5 50 5 Z"
 
 # 108 canvas (adaptive)
-C108, RING_OUTER_108, RING_INNER_108 = 54.0, 32.0, 22.0
-STAR_108, CUTOUT_108 = 38.0, 16.3
+C108, RING_OUTER_108, RING_INNER_108 = 54.0, 24.5, 16.5
+STAR_108, CUTOUT_108 = 28.0, 12.0
 
-# 100 canvas (legacy / composite / in-app mark)
-C100, RING_OUTER_100, RING_INNER_100 = 50.0, 59.3 / 2, 59.3 / 2 - 9.3
-STAR_100, CUTOUT_100 = 35.2, 15.1
+# 100 canvas (legacy / composite / in-app mark), 100/108 of the 108 geometry
+C100, RING_OUTER_100, RING_INNER_100 = 50.0, 45.4 / 2, 45.4 / 2 - 7.4
+STAR_100, CUTOUT_100 = 25.9, 11.1
 
 
 def transform(tx, ty, s):
@@ -187,13 +187,13 @@ fg_shapes = (
 )
 (ICONS / "starveil-icon-foreground.svg").write_text(
     f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
-  <!-- Adaptive foreground, icon A': white ring (outer 64, stroke 10) + star 38 with cutout 16.3. -->
+  <!-- Adaptive foreground, icon A': white ring (outer 49, stroke 8) + star 28 with cutout 12.0. -->
 {fg_shapes}</svg>
 '''
 )
 mono_shapes = (
-    f'  <path d="{ring_path(C108, C108, RING_OUTER_108, RING_INNER_108)}" fill="#000000" fill-rule="evenodd"/>\n'
-    f'  <path d="{star_path(C108, C108, STAR_108)} {star_path(C108, C108, CUTOUT_108)}" fill="#000000" fill-rule="evenodd"/>\n'
+    f'  <path d="{ring_path(C108, C108, RING_OUTER_108, RING_INNER_108)}" fill="#FFFFFF" fill-rule="evenodd"/>\n'
+    f'  <path d="{star_path(C108, C108, STAR_108)} {star_path(C108, C108, CUTOUT_108)}" fill="#FFFFFF" fill-rule="evenodd"/>\n'
 )
 (ICONS / "starveil-icon-monochrome.svg").write_text(
     f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
@@ -216,19 +216,32 @@ comp = Image.open(ICONS / "icon-composite-512.png").convert("RGB")
 w, h = comp.size
 corners = [comp.getpixel(p) for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
 center = comp.getpixel((w // 2, h // 2))
-ring_pt = comp.getpixel((int(w * 0.75), h // 2))  # x = 50 + 25 units on the 100 canvas
+ring_pt = comp.getpixel((int(w * 0.69), h // 2))  # ring band midpoint: x = 50 + 19 units
 assert all(c == BASE for c in corners), f"composite corners not base: {corners}"
 assert center == BASE, f"composite cutout centre not base: {center}"
 assert ring_pt == WHITE, f"composite ring point not white: {ring_pt}"
+# 48px composite (mdpi legacy) sampled too: corners, cutout centre, ring band.
+comp48 = Image.open(ICONS / "icon-composite-48.png").convert("RGB")
+c48 = [comp48.getpixel(p) for p in ((0, 0), (47, 0), (0, 47), (47, 47))]
+assert all(c == BASE for c in c48), f"48px corners not base: {c48}"
+# The 48px cutout is only ~5px wide, so its centre is anti-aliased: allow
+# ±4 per channel instead of exact base.
+c48_center = comp48.getpixel((24, 24))
+assert all(abs(a - b) <= 4 for a, b in zip(c48_center, BASE)), f"48px cutout centre off base: {c48_center}"
+assert comp48.getpixel((int(48 * 0.69), 24)) == WHITE, "48px ring band not white"
 fg = Image.open(ICONS / "starveil-icon-foreground-432.png").convert("RGBA")
 mono = Image.open(ICONS / "starveil-icon-monochrome-432.png").convert("RGBA")
 bg = Image.open(ICONS / "ic_launcher_background-432.png").convert("RGB")
 assert fg.getpixel((0, 0))[3] == 0 and mono.getpixel((0, 0))[3] == 0
 assert bg.getpixel((0, 0)) == BASE
+# Monochrome silhouette is white everywhere (svg / xml / png share one colour).
+mono_ring = mono.getpixel((int(432 * 0.69), 216))
+assert mono_ring == (255, 255, 255, 255), f"monochrome ring not white: {mono_ring}"
 rnd = Image.open(res / "mipmap-xxxhdpi/ic_launcher_round.png").convert("RGBA")
 assert rnd.getpixel((0, 0))[3] == 0
 print("rendered")
 print("composite corners:", corners, "center:", center, "ring:", ring_pt)
+print("48px corners:", c48, "ring:", comp48.getpixel((int(48 * 0.69), 24)))
 print("round corner alpha:", rnd.getpixel((0, 0))[3],
       "fg/mono corner alpha:", fg.getpixel((0, 0))[3], mono.getpixel((0, 0))[3],
       "bg corner:", bg.getpixel((0, 0)))
