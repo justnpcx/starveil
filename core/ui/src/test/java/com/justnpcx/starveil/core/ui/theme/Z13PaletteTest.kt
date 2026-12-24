@@ -221,6 +221,11 @@ class Z13PaletteTest {
                     if (modeName == "light") "FFE9E9EA" else "FF39393D",
                     hex(p.swOff),
                 )
+                assertEquals("$modeName/$theme switch off edge", hex(base.swOffEdge), hex(p.swOffEdge))
+                assertEquals(
+                    if (modeName == "light") "FF7A7A80" else "FF8E8E93",
+                    hex(p.swOffEdge),
+                )
                 assertEquals("$modeName/$theme bg", hex(base.bg), hex(p.bg))
                 assertEquals("$modeName/$theme card", hex(base.card), hex(p.card))
             }

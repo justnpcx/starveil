@@ -98,6 +98,43 @@ class ContrastTest {
     }
 
     @Test
+    fun `the off switch edge clears the graphic threshold on every surface`() {
+        // F1: the 1dp inner edge of the off track, measured on the four
+        // surfaces it can sit on. Light #7A7A80: 4.27/3.82/3.77/3.53;
+        // dark and pure black #8E8E93: all >= 4.37.
+        val minByPalette = mapOf("light" to 3.5, "dark" to 4.3, "black" to 4.3)
+        for ((name, p) in palettes) {
+            val surfaces = listOf(
+                "card" to p.card,
+                "bg" to p.bg,
+                "selBg" to p.selBg,
+                "sunken" to p.sunken,
+            )
+            for ((surfaceName, surface) in surfaces) {
+                assertAtLeast(
+                    minByPalette.getValue(name),
+                    p.swOffEdge,
+                    surface,
+                    name + ": swOffEdge on " + surfaceName,
+                )
+                println(
+                    "CONTRAST_Z13_SWOFFEDGE_" + name.uppercase() + "_" + surfaceName + "=" +
+                        "%.2f".format(contrast(p.swOffEdge, surface)),
+                )
+            }
+        }
+        // Theme presets and the custom worst case must not lower the edge.
+        for ((baseName, base) in palettes) {
+            for (theme in ThemeColor.entries) {
+                val p = base.withTheme(theme)
+                val label = baseName + "/" + theme.name
+                assertAtLeast(3.0, p.swOffEdge, p.selBg, label + ": swOffEdge on selBg")
+                assertAtLeast(3.0, p.swOffEdge, p.card, label + ": swOffEdge on card")
+            }
+        }
+    }
+
+    @Test
     fun `marks clear the graphic threshold`() {
         for ((name, base) in palettes) {
             for (theme in ThemeColor.entries) {
@@ -287,6 +324,10 @@ class ContrastTest {
                 "ok on bg" to (p.ok to p.bg),
                 "switch ball on track" to (p.swOnTh to p.swOnTrack),
                 "switch ball on off track" to (p.swOnTh to p.swOff),
+                "switch off edge on card" to (p.swOffEdge to p.card),
+                "switch off edge on bg" to (p.swOffEdge to p.bg),
+                "switch off edge on selBg" to (p.swOffEdge to p.selBg),
+                "switch off edge on sunken" to (p.swOffEdge to p.sunken),
                 "line on card" to (p.line to p.card),
                 "line on bg" to (p.line to p.bg),
             )

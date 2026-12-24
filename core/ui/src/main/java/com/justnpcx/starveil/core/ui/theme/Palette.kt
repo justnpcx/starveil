@@ -102,6 +102,11 @@ data class StarveilPalette(
     val accentSoft: Color,
     /** A switch, off: the solid grey track. */
     val swOff: Color,
+    /**
+     * F1: the 1dp inner edge of the off switch track. Same value as
+     * [disabled] by table, but a separate token so the two roles never couple.
+     */
+    val swOffEdge: Color,
     /** A switch, on: the track — always [accentSolid]. */
     val swOnTrack: Color,
     /** A switch, on: the thumb — always white. */
@@ -164,6 +169,7 @@ val LightPalette = StarveilPalette(
     exitDotConnected = Color(0xFF4F8F6E),
     accentSoft = Color(0xFFF2F0F6),
     swOff = Color(0xFFE9E9EA),
+    swOffEdge = Color(0xFF7A7A80),
     swOnTrack = Color(0xFF7868A4),
     swOnTh = Color(0xFFFFFFFF),
     wash = Color(0x0D7868A4),
@@ -204,6 +210,7 @@ val DarkPalette = StarveilPalette(
     exitDotConnected = Color(0xFF4F8F6E),
     accentSoft = Color(0xFF2B2A2F),
     swOff = Color(0xFF39393D),
+    swOffEdge = Color(0xFF8E8E93),
     swOnTrack = Color(0xFF7868A4),
     swOnTh = Color(0xFFFFFFFF),
     wash = Color(0x12AEA4C8),

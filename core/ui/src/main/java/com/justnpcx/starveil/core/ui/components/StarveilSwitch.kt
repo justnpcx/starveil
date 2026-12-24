@@ -2,6 +2,7 @@ package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,8 +14,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -33,7 +36,11 @@ import com.justnpcx.starveil.core.ui.util.focusRing
  * custom corrected colour — never a bright dark variant) and the thumb is
  * always white, in the dark too. Off: a solid grey track (light #E9E9EA, dark
  * #39393D) with the same white ball; no hollow outline and no checkmark.
- * Every switch in the app uses this component.
+ * F1: the off track carries a 1dp inner edge in [StarveilColors.swOffEdge]
+ * (drawn inside the track, not riding its edge) so it reads on white; the
+ * edge fades with the track animation and disappears when on. Disabled keeps
+ * the track colour for its edge (invisible) and the ball shadow. Every switch
+ * in the app uses this component.
  */
 @Composable
 fun StarveilSwitch(
@@ -51,12 +58,18 @@ fun StarveilSwitch(
         animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-track",
     )
+    val edgeProgress by animateFloatAsState(
+        targetValue = if (checked) 0f else 1f,
+        animationSpec = Motion.standard(Motion.short, motionScale),
+        label = "sw-edge",
+    )
     val centerX by animateDpAsState(
         targetValue = if (checked) 36.dp else 16.dp,
         animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-x",
     )
     val trackColor = if (enabled) track else StarveilColors.disabled
+    val edgeColor = if (enabled) StarveilColors.swOffEdge else trackColor
     val ballColor = Color.White
     val shadowAlpha = if (enabled) 1f else 0.5f
     val shadow = StarveilColors.shadowTint
@@ -97,6 +110,20 @@ fun StarveilSwitch(
                 color = trackColor,
                 cornerRadius = corner,
             )
+            if (edgeProgress > 0f) {
+                val stroke = 1.dp.toPx()
+                val inset = stroke / 2f
+                drawRoundRect(
+                    color = edgeColor.copy(alpha = edgeProgress),
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(
+                        (trackHeight - stroke) / 2f,
+                        (trackHeight - stroke) / 2f,
+                    ),
+                    style = Stroke(width = stroke),
+                )
+            }
             val thumbCenter = Offset(centerX.toPx(), size.height / 2f)
             val thumbRadius = 13.dp.toPx()
             // Soft shadow under the white ball, drawn before the ball itself.
