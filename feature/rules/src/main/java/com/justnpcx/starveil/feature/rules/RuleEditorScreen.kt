@@ -6,8 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -310,20 +313,29 @@ private fun SectionLabel(text: String) {
  * grid says these are four equal choices, which is what they are.
  */
 @Composable
-private fun MatcherGrid(selected: MatcherKind, onSelect: (MatcherKind) -> Unit) {
+internal fun MatcherGrid(selected: MatcherKind, onSelect: (MatcherKind) -> Unit) {
     val kinds = MatcherKind.entries
     Column(
         modifier = Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
     ) {
         kinds.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+            // Both tiles on a row take the taller one's height: at 2.0 one
+            // label wraps while its neighbour does not, and two different
+            // heights in one row read as two different kinds of control.
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
                 pair.forEach { kind ->
                     MatcherTile(
                         label = kindLabel(kind),
                         selected = kind == selected,
                         onClick = { onSelect(kind) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .testTag("matcher-${kind.name}"),
                     )
                 }
             }
@@ -340,7 +352,7 @@ private fun MatcherTile(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = StarveilSpacing.touchTarget)
             .clip(StarveilShapes.menu)
             .background(if (selected) StarveilColors.accentStrong else StarveilColors.card)
             .border(
@@ -349,7 +361,8 @@ private fun MatcherTile(
                 shape = StarveilShapes.menu,
             )
             .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = StarveilSpacing.sm, vertical = StarveilSpacing.xs),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -359,7 +372,9 @@ private fun MatcherTile(
             ),
             color = if (selected) StarveilColors.onAccent else StarveilColors.ink,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
+            softWrap = true,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
 }

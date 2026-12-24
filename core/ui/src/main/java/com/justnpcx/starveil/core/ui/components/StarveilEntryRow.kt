@@ -91,7 +91,7 @@ fun StarveilEntryRow(
                 text = title,
                 style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
@@ -107,6 +107,10 @@ fun StarveilEntryRow(
         }
         if (value != null) {
             Spacer(modifier = Modifier.width(StarveilSpacing.md))
+            // The value is measured at its own width (up to the same cap as
+            // before) before the weighted title takes what is left, so a
+            // numeric count is never ellipsized; the title gets the second
+            // line instead.
             Text(
                 text = value,
                 style = StarveilType.rowSub,

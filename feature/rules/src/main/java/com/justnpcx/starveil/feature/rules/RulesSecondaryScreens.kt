@@ -515,7 +515,7 @@ internal fun ruleFullTitle(rule: Rule): String =
  * expand chevron.
  */
 @Composable
-private fun FallbackRow(
+internal fun FallbackRow(
     action: RuleAction,
     onOpen: () -> Unit,
 ) {

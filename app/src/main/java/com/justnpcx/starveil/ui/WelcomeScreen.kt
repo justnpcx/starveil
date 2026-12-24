@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +55,8 @@ fun WelcomeScreen(onStart: () -> Unit) {
         val intent = VpnService.prepare(context)
         if (intent == null) onStart() else consentLauncher.launch(intent)
     }
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
+    val copyMaxLines = if (largeFont) 3 else 1
     StarveilBackground(showWash = true) {
         Column(
             modifier = Modifier
@@ -70,7 +73,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
                 style = StarveilType.pageTitle,
                 color = StarveilColors.ink,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = copyMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -79,7 +82,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = copyMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.xl))

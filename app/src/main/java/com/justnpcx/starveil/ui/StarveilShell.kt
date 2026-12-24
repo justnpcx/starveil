@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -192,52 +196,110 @@ fun StarveilShell(
  * page for the pages that hang off it — and keeps its own title.
  */
 @Composable
-private fun StarveilTopBar(
+internal fun StarveilTopBar(
     title: String,
     topLevelTitle: Boolean,
     showBack: Boolean,
     onBack: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)?,
 ) {
-    Row(
+    val titleStyle = if (topLevelTitle) StarveilType.pageTitle else StarveilType.subPageTitle
+    val titleStart = if (showBack) {
+        StarveilSpacing.xs
+    } else {
+        StarveilSpacing.pageMargin - StarveilSpacing.xs
+    }
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
+    if (!largeFont) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(StarveilColors.bg)
+                .statusBarsPadding()
+                .height(StarveilSpacing.topBarHeight)
+                .padding(horizontal = StarveilSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showBack) {
+                StarveilIconAction(
+                    icon = StarveilIcons.Back,
+                    contentDescription = stringResource(R.string.nav_back),
+                    onClick = onBack,
+                    tint = StarveilColors.ink,
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    // The title hangs on the page margin, the same 24dp the
+                    // pages use: a title inset differently reads as a bug.
+                    .padding(start = titleStart),
+            ) {
+                Text(
+                    text = title,
+                    style = titleStyle,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("topbar-title"),
+                )
+            }
+            actions?.invoke(this)
+        }
+        return
+    }
+    // Large font: the title gets the whole width and may take two lines;
+    // actions move to a fixed row under it rather than eating the title's
+    // width ("L...", "Connec..."). Still outside the page scroll, and focus
+    // order stays title then actions.
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(StarveilColors.bg)
             .statusBarsPadding()
-            .height(StarveilSpacing.topBarHeight)
             .padding(horizontal = StarveilSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showBack) {
-            StarveilIconAction(
-                icon = StarveilIcons.Back,
-                contentDescription = stringResource(R.string.nav_back),
-                onClick = onBack,
-                tint = StarveilColors.ink,
-            )
-        }
-        Column(
+        Row(
             modifier = Modifier
-                .weight(1f)
-                // The title hangs on the page margin, the same 24dp the
-                // pages use: a title inset differently reads as a bug.
-                .padding(
-                    start = if (showBack) {
-                        StarveilSpacing.xs
-                    } else {
-                        StarveilSpacing.pageMargin - StarveilSpacing.xs
-                    },
-                ),
+                .fillMaxWidth()
+                .heightIn(min = StarveilSpacing.topBarHeight),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                style = if (topLevelTitle) StarveilType.pageTitle else StarveilType.subPageTitle,
-                color = StarveilColors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            if (showBack) {
+                StarveilIconAction(
+                    icon = StarveilIcons.Back,
+                    contentDescription = stringResource(R.string.nav_back),
+                    onClick = onBack,
+                    tint = StarveilColors.ink,
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = titleStart),
+            ) {
+                Text(
+                    text = title,
+                    style = titleStyle,
+                    color = StarveilColors.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("topbar-title"),
+                )
+            }
+        }
+        if (actions != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("topbar-actions")
+                    .heightIn(min = StarveilSpacing.touchTarget)
+                    .padding(horizontal = StarveilSpacing.xs),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
             )
         }
-        actions?.invoke(this)
     }
 }
 

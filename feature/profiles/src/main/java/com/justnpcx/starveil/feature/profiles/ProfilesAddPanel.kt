@@ -248,7 +248,7 @@ internal fun ProfilesAddPanel(
                     text = stringResource(R.string.profiles_group_new),
                     style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
