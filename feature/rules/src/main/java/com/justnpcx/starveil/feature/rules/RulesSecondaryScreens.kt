@@ -1296,18 +1296,9 @@ fun RulesFallbackScreen(
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
         Text(
             text = stringResource(
-                if (action == RuleAction.DIRECT) {
-                    R.string.rules_fallback_direct_desc
-                } else {
-                    R.string.rules_fallback_proxy_desc
-                },
+                R.string.rules_fallback_explanation,
+                actionLabel(action),
             ),
-            style = StarveilType.rowSub,
-            color = StarveilColors.ink2,
-        )
-        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-        Text(
-            text = stringResource(R.string.rules_fallback_hint),
             style = StarveilType.rowSub,
             color = StarveilColors.ink2,
         )

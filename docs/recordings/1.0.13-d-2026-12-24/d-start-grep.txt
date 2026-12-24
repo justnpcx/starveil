@@ -1,0 +1,297 @@
+# 1.0.13 D start grep (baseline main f86aac3f, measured at D start 2026-12-24)
+# patterns: PureBlackOptionPreview, themeOptionColumnWidth, PureBlackRow, StarveilSwitch(, toggleable, rules_fallback, rules_fallback_proxy_desc, rules_fallback_direct_desc, rules_fallback_hint, maxLines = 3, LocalDensity, fontScale, CircleShape, clip(
+
+### PureBlackOptionPreview
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1206:            PureBlackOptionPreview(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1213:            PureBlackOptionPreview(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1225:private fun PureBlackOptionPreview(
+
+### themeOptionColumnWidth
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:244:    val themeOptionColumnWidth = 84.dp
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1241:            .width(StarveilSpacing.themeOptionColumnWidth)
+
+### PureBlackRow
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:475:                PureBlackRow(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1171:internal fun PureBlackRow(
+
+### StarveilSwitch(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:46:fun StarveilSwitch(
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1080:        StarveilSwitch(checked = checked, onCheckedChange = null)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2449:                StarveilSwitch(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:355:                    StarveilSwitch(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:560:            StarveilSwitch(checked = blockAds, onCheckedChange = null)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:711:            StarveilSwitch(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:996:        StarveilSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
+
+### toggleable
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:10:import androidx.compose.foundation.selection.toggleable
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:84:                    Modifier.toggleable(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/util/FocusRing.kt:37: * (clickable, toggleable, selectable, plain focusable) without the call site
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:49:import androidx.compose.foundation.selection.toggleable
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1071:            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:94:import androidx.compose.foundation.selection.toggleable
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2432:                    .toggleable(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:24:import androidx.compose.foundation.selection.toggleable
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:325:                        .toggleable(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:543:                .toggleable(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:49:import androidx.compose.foundation.selection.toggleable
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:972:            .toggleable(
+
+### rules_fallback
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:334:        "rules/fallback" -> R.string.nav_rules_fallback
+app/src/main/res/values-b+zh+Hant/strings.xml:108:    <string name="nav_rules_fallback">其餘流量</string>
+app/src/main/res/values-zh/strings.xml:108:    <string name="nav_rules_fallback">其余流量</string>
+app/src/main/res/values/strings.xml:116:    <string name="nav_rules_fallback">Everything else</string>
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:545:        title = stringResource(R.string.rules_fallback_title),
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1283:                    text = stringResource(R.string.rules_fallback_title),
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1300:                    R.string.rules_fallback_direct_desc
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1302:                    R.string.rules_fallback_proxy_desc
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1310:            text = stringResource(R.string.rules_fallback_hint),
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:69:    <string name="rules_fallback_title">其餘流量</string>
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:70:    <string name="rules_fallback_proxy_desc">未命中流量走代理</string>
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:71:    <string name="rules_fallback_direct_desc">未命中流量直連</string>
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:214:    <string name="rules_fallback_hint">未命中流量的去向由路由模式決定。可在規則頁的「模式」中修改。</string>
+feature/rules/src/main/res/values-zh/strings.xml:69:    <string name="rules_fallback_title">其余流量</string>
+feature/rules/src/main/res/values-zh/strings.xml:70:    <string name="rules_fallback_proxy_desc">未命中流量走代理</string>
+feature/rules/src/main/res/values-zh/strings.xml:71:    <string name="rules_fallback_direct_desc">未命中流量直连</string>
+feature/rules/src/main/res/values-zh/strings.xml:214:    <string name="rules_fallback_hint">未命中流量的去向由路由模式决定。可在规则页的「模式」中修改。</string>
+feature/rules/src/main/res/values/strings.xml:72:    <string name="rules_fallback_title">Everything else</string>
+feature/rules/src/main/res/values/strings.xml:73:    <string name="rules_fallback_proxy_desc">Unmatched traffic goes through the proxy</string>
+feature/rules/src/main/res/values/strings.xml:74:    <string name="rules_fallback_direct_desc">Unmatched traffic goes direct</string>
+feature/rules/src/main/res/values/strings.xml:220:    <string name="rules_fallback_hint">Unmatched traffic follows the routing mode. Change it on the Rules page under Mode.</string>
+
+### rules_fallback_proxy_desc
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1302:                    R.string.rules_fallback_proxy_desc
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:70:    <string name="rules_fallback_proxy_desc">未命中流量走代理</string>
+feature/rules/src/main/res/values-zh/strings.xml:70:    <string name="rules_fallback_proxy_desc">未命中流量走代理</string>
+feature/rules/src/main/res/values/strings.xml:73:    <string name="rules_fallback_proxy_desc">Unmatched traffic goes through the proxy</string>
+
+### rules_fallback_direct_desc
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1300:                    R.string.rules_fallback_direct_desc
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:71:    <string name="rules_fallback_direct_desc">未命中流量直連</string>
+feature/rules/src/main/res/values-zh/strings.xml:71:    <string name="rules_fallback_direct_desc">未命中流量直连</string>
+feature/rules/src/main/res/values/strings.xml:74:    <string name="rules_fallback_direct_desc">Unmatched traffic goes direct</string>
+
+### rules_fallback_hint
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1310:            text = stringResource(R.string.rules_fallback_hint),
+feature/rules/src/main/res/values-b+zh+Hant/strings.xml:214:    <string name="rules_fallback_hint">未命中流量的去向由路由模式決定。可在規則頁的「模式」中修改。</string>
+feature/rules/src/main/res/values-zh/strings.xml:214:    <string name="rules_fallback_hint">未命中流量的去向由路由模式决定。可在规则页的「模式」中修改。</string>
+feature/rules/src/main/res/values/strings.xml:220:    <string name="rules_fallback_hint">Unmatched traffic follows the routing mode. Change it on the Rules page under Mode.</string>
+
+### maxLines = 3
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextField.kt:135:                maxLines = 3,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1296:            maxLines = 3,
+
+### fontScale
+app/src/main/java/com/justnpcx/starveil/ui/StarveilShell.kt:212:    val largeFont = LocalDensity.current.fontScale >= 1.5f
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:58:    val largeFont = LocalDensity.current.fontScale >= 1.5f
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:54:        val shown = remember(text, maxWidthPx, style, density.fontScale, ellipsis) {
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:102:            // 72dp is the floor, not a cap: at fontScale 1.3 the row may grow
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:141:        // outcome promoted at fontScale 2.0) stays whole while the long app
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:243:    // + bottomInset. At fontScale 1.0 tech's 16dp line gives 14dp, so the
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:108:    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:111:    val lineHeight = (16f / fontScale).sp
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:112:    val tightVertical = fontScale > 1.5f
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Theme.kt:229:            fontScale = density.fontScale,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:646:        val natural = remember(name, nameStyle, density.fontScale) {
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:598:        val (shown, style) = remember(address, maxWidthPx, density.fontScale) {
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:163:        // Five chips: at fontScale 1.0 they share one equal-width row (328dp
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:164:        // available, 4dp gaps, 62.4dp each). From fontScale 1.3 they scroll
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:167:        val fontScale = LocalDensity.current.fontScale
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:168:        if (fontScale >= 1.3f) {
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:439:    val fontScale = LocalDensity.current.fontScale
+feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:441:    LaunchedEffect(selectedIndex, fontScale) {
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:657:    val stacked = LocalDensity.current.fontScale >= 1.5f
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:502: * At 1.0/1.3 the three filters share one equal-width row. From fontScale 1.5
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:518:    val largeFont = LocalDensity.current.fontScale >= 1.5f
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1421:    val fontScale = LocalDensity.current.fontScale
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1422:    if (fontScale < 1.5f) {
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1441:    LaunchedEffect(selectedIndex, fontScale) {
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1475:        // overlapping at fontScale 1.3.
+
+### CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:24:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:433:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:24:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:146:                            .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:312:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilAutoRow.kt:11:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilAutoRow.kt:56:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilBadge.kt:8:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilBadge.kt:39:        shape = CircleShape,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilBadge.kt:74:            .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:10:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:63:        shape = shape ?: if (wide) StarveilShapes.menu else CircleShape,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:124:        shape = CircleShape,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:21:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:147:            .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:167:            shape = CircleShape,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:187:                            .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:22:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:109:            .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:14:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:133:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:138:                    shape = CircleShape,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:13:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:47:            .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:62:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:17:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:59:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:63:                    CircleShape,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:74:                    .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:16:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:78:            shape = CircleShape,
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:91:            .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:109:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:111:                .border(1.dp, StarveilColors.line, CircleShape),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:129:                        .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:14:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSkeleton.kt:95:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:15:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:82:                    .border(StarveilSpacing.themeSwatchRing, face, CircleShape),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:88:                        .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:104:                    .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:123:            .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:15:import androidx.compose.foundation.shape.CircleShape
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:61:                .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:63:                .border(StarveilSpacing.themeSwatchRing, palette.accent, CircleShape),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:69:                    .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:98:                    .clip(CircleShape)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemePreview.kt:108:                .clip(CircleShape)
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:30:import androidx.compose.foundation.shape.CircleShape
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:867:            .clip(CircleShape)
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:18:import androidx.compose.foundation.shape.CircleShape
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:84:import androidx.compose.foundation.shape.CircleShape
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:113:import androidx.compose.foundation.shape.CircleShape
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1677:    val shape = CircleShape
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2029:            .clip(CircleShape)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2032:                CircleShape,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2217:                .clip(CircleShape)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2218:                .border(1.5.dp, StarveilColors.chipB, CircleShape)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2234:            .clip(CircleShape)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2242:                .clip(CircleShape)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2359:                            .background(StarveilColors.accent, CircleShape),
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2539:        shape = CircleShape,
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:37:import androidx.compose.foundation.shape.CircleShape
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:380:            .clip(CircleShape)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:397:            .clip(CircleShape)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:25:import androidx.compose.foundation.shape.CircleShape
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:676:                        .background(dotColor, CircleShape),
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:713:                    .background(dotColor, CircleShape),
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:30:import androidx.compose.foundation.shape.CircleShape
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:929:            .clip(CircleShape)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1073:    Surface(shape = CircleShape, color = StarveilColors.segBg) {
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1091:        shape = CircleShape,
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:7:import androidx.compose.foundation.shape.CircleShape
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:44:import androidx.compose.foundation.shape.CircleShape
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1146:                        .clip(CircleShape)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1277:                        .clip(CircleShape)
+
+### focusRing
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:64:import com.justnpcx.starveil.core.ui.util.focusRing
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:323:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:55:import com.justnpcx.starveil.core.ui.util.focusRing
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:201:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:281:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:54:import com.justnpcx.starveil.core.ui.util.focusRing
+app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:197:            .focusRing(focused, StarveilSpacing.md, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:43:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:147:            .focusRing(20.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:200:                .focusRing(16.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:41:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:206:                .focusRing(16.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:416:                    radius = buttonRadius + ConnectionCoreGeometry.focusRingExtraDp.dp.toPx(),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:418:                        width = StarveilSpacing.focusRingStroke.toPx(),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:786:    const val focusRingExtraDp = 4f
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:65:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:319:                .focusRing(focused, 24.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:25:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:62:            .focusRing(if (wide) 14.dp else 28.dp, StarveilColors.accent),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:123:            .focusRing(28.dp, StarveilColors.accent),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilCard.kt:44:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilCard.kt:149:                    Modifier.focusRing(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:47:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:156:            .focusRing(focused, 24.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:56:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:117:            .focusRing(focused, 24.dp, StarveilColors.accent),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:202:                    .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilDropdownMenuItem.kt:10:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilDropdownMenuItem.kt:30:        modifier = modifier.focusRing(12.dp, StarveilColors.accent),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:31:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:64:            .focusRing(16.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:35:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:121:                        .focusRing(12.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:27:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:55:            .focusRing(focused, 24.dp, StarveilColors.accent),
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:33:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:100:            .focusRing(20.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:42:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:130:                        .focusRing(24.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSnackbarHost.kt:40:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSnackbarHost.kt:170:                            .focusRing(12.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:29:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:81:            .focusRing(16.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextAction.kt:21:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextAction.kt:49:            .focusRing(10.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextButton.kt:22:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextButton.kt:48:                    .focusRing(14.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:46:import com.justnpcx.starveil.core.ui.util.focusRing
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:69:            .focusRing(24.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:124:            .focusRing(24.dp, StarveilColors.accent)
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:35:    val focusRingStroke = 2.dp
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:38:    val focusRingRadiusSm = 8.dp
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:39:    val focusRingRadius = 12.dp
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:40:    val focusRingRadiusTile = 14.dp
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:41:    val focusRingRadiusLg = 16.dp
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:42:    val focusRingRadiusPill = 24.dp
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/util/FocusRing.kt:24:fun Modifier.focusRing(focused: Boolean, radius: Dp, color: Color): Modifier =
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/util/FocusRing.kt:41: * `Modifier.focusRing(...).clickable(...)`. Compose's FocusTargetNode only
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/util/FocusRing.kt:45:fun Modifier.focusRing(radius: Dp, color: Color): Modifier =
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/util/FocusRing.kt:80:    val stroke = StarveilSpacing.focusRingStroke.toPx()
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:89:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:560:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:752:            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:97:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:376:                            .focusRing(
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:378:                                StarveilSpacing.focusRingRadius,
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:503:                    .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:868:            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:957:            .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:88:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:210:                                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:954:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1070:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:52:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:243:                    .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:101:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:816:                                        .focusRing(StarveilSpacing.focusRingRadiusSm, StarveilColors.accent)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1681:            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2034:            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2338:                        .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2431:                    .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2604:                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:77:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:399:            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:65:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:365:            .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:75:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:324:                        .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:542:                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:584:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:654:        .focusRing(StarveilSpacing.focusRingRadiusSm, StarveilColors.accent)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:126:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:655:                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:974:                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:107:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:495:                    modifier = Modifier.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:69:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:385:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:53:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:264:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:94:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:876:                        .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:119:import com.justnpcx.starveil.core.ui.util.focusRing
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:971:            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1113:            .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1243:            .focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)
+

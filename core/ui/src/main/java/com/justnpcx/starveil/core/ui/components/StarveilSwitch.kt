@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -27,6 +29,9 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.util.focusRing
+
+/** R-08: the switch's capsule shape, shared with the press-ripple clip. */
+internal val StarveilSwitchShape = CircleShape
 
 /**
  * The app's one switch: Apple geometry, theme-coloured on track.
@@ -79,6 +84,10 @@ fun StarveilSwitch(
             .minimumInteractiveComponentSize()
             .size(52.dp, 32.dp)
             .focusRing(16.dp, StarveilColors.accent)
+            // R-08: clip the press ripple to the 52×32 capsule. The focus ring
+            // (outer draw node) and the ball shadow (inside the capsule) are
+            // not clipped.
+            .clip(StarveilSwitchShape)
             .then(
                 if (onCheckedChange != null) {
                     Modifier.toggleable(

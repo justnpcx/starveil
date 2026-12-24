@@ -70,8 +70,7 @@
     <string name="rules_beginner_ads">Ads and trackers are blocked</string>
     <string name="rules_beginner_customize">Customize</string>
     <string name="rules_fallback_title">Everything else</string>
-    <string name="rules_fallback_proxy_desc">Unmatched traffic goes through the proxy</string>
-    <string name="rules_fallback_direct_desc">Unmatched traffic goes direct</string>
+    <string name="rules_fallback_explanation">Unmatched traffic currently uses %1$s. Change it on the Rules page under Mode.</string>
     <string name="rules_actions">Rule actions</string>
     <string name="rules_edit">Edit</string>
     <string name="rules_switch_a11y">%1$s, enabled</string>
@@ -217,7 +216,6 @@
     <string name="scenes_deleted">%1$s deleted</string>
     <string name="scenes_error">Couldn\'t update your scenes. Try again.</string>
     <string name="rules_index_a11y">%1$s, %2$s, opens</string>
-    <string name="rules_fallback_hint">Unmatched traffic follows the routing mode. Change it on the Rules page under Mode.</string>
     <string name="rules_flow_filter_all">All</string>
     <string name="rules_flow_clear_filters">Clear search and filters</string>
     <string name="rules_flow_limit_footer">Showing the latest %1$d only</string>

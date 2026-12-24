@@ -413,11 +413,12 @@ internal class FakePreferences(
     initiallyBypass: Boolean = false,
     perApp: Map<String, AppRoute> = emptyMap(),
     subscribedPacks: Set<String> = emptySet(),
+    private val routePresetValue: RoutePreset = RoutePreset.GLOBAL_PROXY,
 ) : PreferencesRepository {
     private val bypass = MutableStateFlow(initiallyBypass)
 
     override val bypassMainland: Flow<Boolean> = bypass
-    override val routePreset: Flow<RoutePreset> = flowOf(RoutePreset.GLOBAL_PROXY)
+    override val routePreset: Flow<RoutePreset> = flowOf(routePresetValue)
     private val ads = MutableStateFlow(false)
     override val blockAds: Flow<Boolean> = ads
     private val packs = MutableStateFlow(subscribedPacks)
