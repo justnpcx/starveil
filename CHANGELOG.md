@@ -8,6 +8,72 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.12] — 2026-12-24
+
+### Added
+
+- **Launcher icon at 68% (A).** The adaptive foreground geometry was reduced
+  from a 64-unit ring to a Ø49 ring on the 108 canvas (stroke 8, inner Ø33,
+  star Ø28, cutout Ø12), leaving 16% breathing room per side. Legacy/composite
+  100-unit assets were scaled proportionally (Ø45.4 ring, stroke 7.4, star
+  Ø25.9, cutout Ø11.1); all mipmap densities, round icons, the monochrome
+  silhouette (unified white) and the in-app mark were regenerated from the
+  same vectors, and the 48px composite sampling was added to the icon script.
+- **Node page ⋮ consolidation and star ink box (B).** The top-bar ⋮ and the
+  group-tab ⋮ were removed; “New group” now lives in the ＋ add panel and the
+  group menu is carried by the active caption or each section header. Node
+  rows dropped their ⋮: long-press or the D-pad Menu key opens the same row
+  menu (seven items, TalkBack custom actions kept, subscription nodes remain
+  swipe-undeletable and TalkBack-delete-free). The trailing cluster is now
+  90dp (star 34 + pill 56), the name column grew to 150dp, and the star hit
+  target extends to 48dp (RTL mirrored) while the pill keeps a 42×48 effective
+  zone. `StarOutline` is inset so filled and outline stars share one ink box.
+- **Rules page one ruler (C).** The rules page is now a mode card, a rule-set
+  card and six equal index rows with right-column grey values and no
+  sublines. Rule market, per-app, configured rules, your rules, site locks and
+  recent flow open dedicated secondary pages (`rules/effective`,
+  `rules/custom`, `rules/site-locks`, `rules/fallback`, flow) inside the
+  `rules_tab` graph with shared view models; empty categories are hidden,
+  custom rules keep swipe-delete/undo/focus and long-press menu, site locks
+  keep the short dialog, and recent flow gained four result-filter chips plus
+  a “latest 100 only” footer and distinct no-records/no-match empty states.
+- **Wildcard notation for custom rules (D).** Rule display maps to `*.value`,
+  `value`, `*value*` and CIDR notation without adding matcher kinds; the rule
+  row shows only the notation plus “action · N hits” (thousands-formatted),
+  with full type/value available to TalkBack and the full-name dialog. The
+  editor strips leading `*.` / surrounding `*` on save, previews the stored
+  notation live, and adds the “*. includes the domain itself” footnote.
+- **Accessibility and large-type pass (E).** Pure-black appearance previews
+  give each option an 84dp column with full-width wrapping labels and a 48dp
+  selectable target (disabled state uses the disabled token while keeping
+  selection semantics). Landscape home clamps the ring top and steps the ring
+  diameter down (floor Ø96) so the name row never overlaps the handle area;
+  portrait geometry is unchanged. Fixed-height text containers were swept:
+  group headers compute height from the measured line height (46dp at 1.0),
+  log rows and filter chips adapt/scroll at large font scales, entry rows
+  ellipsize the value at 118dp with a 120dp title floor, and
+  `SegmentedSubline` allocates widths by role (dropping the target segment to
+  a second line first) across the twelve verified surfaces at 1.0/1.3/2.0.
+- **Contrast and icon audit (F).** Off switches keep the grey track and white
+  knob and gain a 1dp inner edge stroke (`swOffEdge`: #7A7A80 light, #8E8E93
+  dark/pure black) with contrast assertions against all four surfaces; the
+  edge fades with the track animation and is absent when on. The More page
+  icons and other neutral glyphs were audited to stay un-tinted; only signal
+  layers (ring, selection, underline, favourite star, switch, links, focus)
+  take accent colour. `ink3` usage was audited item by item.
+- **Disconnect leak announcements and focus fixes (G).** Every disconnect
+  through `ConnectionController` now publishes a sequenced event on a
+  non-suspending `SharedFlow` (buffer 8, drop-oldest); the dashboard counts
+  and announces a failed blocking start once for every entry point (dashboard,
+  notification, tile, widget, automation), including after a user cancel, and
+  restart only publishes a final failed block. The home info sheet scrim is a
+  labelled Close button with the last traversal index, its focus ring is
+  clipped to the visible area above the sheet, initial focus lands on the
+  sheet's first control (or the scrim when none), and the last sheet control
+  chains Down/Next to the scrim. The node-picker latency pill now has a 48dp
+  touch height.
+
+## [1.0.11] — 2026-12-24
 ## [1.0.11] — 2026-12-24
 
 ### Added
