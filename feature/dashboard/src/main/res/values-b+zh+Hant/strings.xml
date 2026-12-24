@@ -66,6 +66,7 @@
     <string name="dashboard_picker_empty_title">還沒有節點</string>
     <string name="dashboard_picker_empty_body">新增節點後就能在這裡選擇。</string>
     <string name="dashboard_picker_add_node">新增節點</string>
+    <string name="dashboard_info_close">關閉</string>
     <string name="dashboard_picker_close">關閉</string>
     <string name="dashboard_picker_no_match">沒有符合「%1$s」的節點</string>
     <string name="dashboard_picker_no_match_plain">沒有符合的節點</string>

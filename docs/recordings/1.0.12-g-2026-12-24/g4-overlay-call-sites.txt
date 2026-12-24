@@ -1,0 +1,39 @@
+# ModalBottomSheet / Dialog / AlertDialog call sites (production sources)
+
+## ModalBottomSheet
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:271:    ModalBottomSheet(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:650:    ModalBottomSheet(
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:143:    ModalBottomSheet(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:314:    androidx.compose.material3.ModalBottomSheet(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:289:        androidx.compose.material3.ModalBottomSheet(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1337:    ModalBottomSheet(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:950:        ModalBottomSheet(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1088:        ModalBottomSheet(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2359:    ModalBottomSheet(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:82:    ModalBottomSheet(
+core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:62:    ModalBottomSheet(
+
+## Dialog / AlertDialog
+app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:97:        Dialog(onDismissRequest = { showVpnExplain = false }) {
+app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:379:    AlertDialog(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:474:        AlertDialog(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:751:            AlertDialog(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1124:    Dialog(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:273:        AlertDialog(
+feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:340:        AlertDialog(
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:195:    Dialog(
+feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:107:        Dialog(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:201:        AlertDialog(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleHitsScreen.kt:152:        AlertDialog(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:368:        AlertDialog(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:818:            AlertDialog(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:834:            AlertDialog(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:879:    AlertDialog(
+feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DiagnosticPreviewDialog.kt:41:    Dialog(onDismissRequest = onDismiss) {
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:347:    AlertDialog(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1188:        AlertDialog(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1239:        AlertDialog(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1335:        AlertDialog(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1394:    AlertDialog(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1425:    AlertDialog(
+feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2661:    AlertDialog(

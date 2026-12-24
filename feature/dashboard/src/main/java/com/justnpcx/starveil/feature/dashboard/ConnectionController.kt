@@ -36,8 +36,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Singleton
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * What a connect or disconnect attempt did.
@@ -86,6 +91,18 @@ sealed interface ConnectionOutcome {
 enum class BlockCause { KILL_SWITCH, SITE_LOCKS }
 
 /**
+ * A disconnect outcome, published once per completed disconnect.
+ *
+ * The dashboard view model, the quick-settings tile, the widget, the
+ * notification action and automations all go through [ConnectionController].
+ * A failed blocking start on any of those paths is a leak the home page must
+ * announce, so every disconnect publishes here and the view model listens.
+ * [seq] is strictly increasing; the consumer drops anything at or below the
+ * last sequence it handled.
+ */
+data class DisconnectEvent(val seq: Long, val outcome: ConnectionOutcome)
+
+/**
  * Building and starting the tunnel, in one place.
  *
  * It lives here because the dashboard is where this logic grew, and both the
@@ -120,6 +137,29 @@ class ConnectionController @Inject constructor(
      * cannot see past the thread hop. Production never touches this.
      */
     internal var configDispatcher: CoroutineDispatcher = Dispatchers.Default
+
+    private val disconnectSeq = AtomicLong(0L)
+
+    /**
+     * Every disconnect this controller performs, in order.
+     *
+     * replay = 0: a view model that starts later does not replay old outcomes.
+     * extraBufferCapacity = 8 with DROP_OLDEST: emission never suspends and a
+     * slow consumer loses the oldest buffered event rather than blocking the
+     * caller; a process death drops whatever was not consumed (accepted).
+     */
+    private val _disconnectEvents = MutableSharedFlow<DisconnectEvent>(
+        replay = 0,
+        extraBufferCapacity = DISCONNECT_EVENT_BUFFER,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val disconnectEvents: SharedFlow<DisconnectEvent> = _disconnectEvents.asSharedFlow()
+
+    private fun publishDisconnect(outcome: ConnectionOutcome) {
+        _disconnectEvents.tryEmit(
+            DisconnectEvent(seq = disconnectSeq.incrementAndGet(), outcome = outcome),
+        )
+    }
 
     suspend fun connect(): ConnectionOutcome {
         // Starts the stopwatch the first proxied connection will stop.
@@ -322,8 +362,16 @@ class ConnectionController @Inject constructor(
         get() = kernel.state.value == KernelState.Running
 
     suspend fun restart(): ConnectionOutcome {
-        disconnect()
-        return connect()
+        // The internal down-then-up is not a user-visible disconnect and does
+        // not publish. Only a final outcome of Blocked(!started) — the restart
+        // ended with no tunnel enforcing the block — is published so the
+        // dashboard counts and announces the leak.
+        disconnect(publish = false)
+        val outcome = connect()
+        if (outcome is ConnectionOutcome.Blocked && !outcome.started) {
+            publishDisconnect(outcome)
+        }
+        return outcome
     }
 
     /**
@@ -368,7 +416,13 @@ class ConnectionController @Inject constructor(
      * back. That gap is why the settings screen also links to the system's
      * always-on VPN, which does not depend on this process staying alive.
      */
-    suspend fun disconnect(): ConnectionOutcome {
+    suspend fun disconnect(publish: Boolean = true): ConnectionOutcome {
+        val outcome = performDisconnect()
+        if (publish) publishDisconnect(outcome)
+        return outcome
+    }
+
+    private suspend fun performDisconnect(): ConnectionOutcome {
         val blocking = KillSwitchController.policyFor(
             preferences.killSwitchMode.first(),
             connected = false,
@@ -515,3 +569,6 @@ class ConnectionController @Inject constructor(
 
 /** How long to wait before asking for the blackhole a second time. */
 private const val BLOCK_RETRY_DELAY_MS = 250L
+
+/** How many unread [DisconnectEvent]s a slow consumer may buffer. */
+private const val DISCONNECT_EVENT_BUFFER = 8

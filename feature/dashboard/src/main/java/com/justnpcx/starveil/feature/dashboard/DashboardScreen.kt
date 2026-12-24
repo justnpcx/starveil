@@ -287,6 +287,8 @@ fun DashboardScreen(
     // CONNECTING→DISCONNECTED with the counter untouched, so it stays silent.
     val view = LocalView.current
     val connectFailedText = stringResource(R.string.dashboard_connect_failed)
+    val killSwitchFailedText = stringResource(R.string.dashboard_notice_kill_switch_failed)
+    val siteLocksFailedText = stringResource(R.string.dashboard_notice_site_locks_failed)
     val connectedText = stringResource(R.string.dashboard_state_connected)
     val disconnectedText = stringResource(R.string.dashboard_state_disconnected)
     var lastConnection by remember { mutableStateOf(state.connectionState) }
@@ -302,12 +304,23 @@ fun DashboardScreen(
             previous == ConnectionState.CONNECTED || previous == ConnectionState.WARNING
         val wasConnecting =
             previous == ConnectionState.CONNECTING || previous == ConnectionState.BLOCKED
+        val failureNotice = state.notice == DashboardNotice.KillSwitchFailed ||
+            state.notice == DashboardNotice.SiteLocksBlockFailed
         when {
-            // A real failure announces once; a user cancel is a plain
-            // CONNECTING -> DISCONNECTED with the failure counter untouched.
-            failureNew -> view.announceForAccessibility(connectFailedText)
+            // A real failure announces once with the text of its notice; a
+            // user cancel is a plain CONNECTING -> DISCONNECTED with the
+            // failure counter untouched. The counter and notice land in the
+            // same state update, so this snapshot always carries both.
+            failureNew -> view.announceForAccessibility(
+                when (state.notice) {
+                    DashboardNotice.KillSwitchFailed -> killSwitchFailedText
+                    DashboardNotice.SiteLocksBlockFailed -> siteLocksFailedText
+                    else -> connectFailedText
+                },
+            )
             isConnected && !wasConnected -> view.announceForAccessibility(connectedText)
-            now == ConnectionState.DISCONNECTED && (wasConnected || wasConnecting) ->
+            now == ConnectionState.DISCONNECTED && (wasConnected || wasConnecting) &&
+                !failureNotice ->
                 view.announceForAccessibility(disconnectedText)
         }
     }

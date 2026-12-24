@@ -453,6 +453,9 @@ private fun LatencyPill(
         width = StarveilSpacing.nodePillWidth,
         measuring = testing,
         onClick = if (testing) null else onRetest,
+        // E-A5/G3: the picker's pill is tappable to retest, so its touch box
+        // is 48dp tall; the visual capsule keeps its own height.
+        hitHeight = StarveilSpacing.touchTarget,
     )
 }
 

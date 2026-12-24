@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.dashboard
 
+import android.view.ViewTreeObserver
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -7,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,18 +32,26 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -49,11 +59,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -209,27 +221,60 @@ internal fun HomeInfoSheet(
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val maxSheetHeight = maxHeight * StarveilSpacing.sheetMaxHeightFraction
-                val scrimInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            StarveilColors.shadowTint.copy(alpha = StarveilSpacing.sheetScrimAlpha),
-                        )
-                        .clickable(
-                            interactionSource = scrimInteraction,
-                            indication = null,
-                            onClick = onDismiss,
-                        ),
-                )
                 val scrollState = rememberScrollState()
                 val dismissPx = with(LocalDensity.current) {
                     StarveilSpacing.sheetDismissDrag.toPx()
                 }
+                val sheetFocus = remember { FocusRequester() }
+                val scrimFocus = remember { FocusRequester() }
+                var sheetTopPx by remember { mutableStateOf(0f) }
+                // The controls a D-pad can land on: the exit row (copy IP),
+                // the subscription refresh action, and the recent node rows.
+                val manual = state.subscriptionGroupId == null
+                val hasSheetFocusable = !state.initialLoading && (
+                    (!manual && connected && state.exit != null) ||
+                        (
+                            state.subscriptionName != null &&
+                                state.subscriptionRefreshable &&
+                                !state.subscriptionRefreshing
+                            ) ||
+                        state.recentNodes.isNotEmpty()
+                    )
+                // Initial focus goes to the sheet's first focusable control;
+                // when the sheet has none (loading skeleton) it falls to the
+                // scrim, so the dialog is never without a focus target. The
+                // request is retried once the dialog window actually gains
+                // focus (a request before that is dropped by the platform).
+                val sheetFocusableNow by rememberUpdatedState(hasSheetFocusable)
+                DisposableEffect(view) {
+                    fun applyInitialFocus() {
+                        runCatching {
+                            if (sheetFocusableNow) {
+                                sheetFocus.requestFocus()
+                            } else {
+                                scrimFocus.requestFocus()
+                            }
+                        }
+                    }
+                    // The platform drops a focus request made before the dialog
+                    // window has focus, so retry when the window gains it.
+                    val listener = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+                        if (focused) view.post { applyInitialFocus() }
+                    }
+                    view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+                    view.post { applyInitialFocus() }
+                    onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
+                }
+                // The sheet is composed before the scrim so D-pad focus enters
+                // the sheet's first control; the scrim is drawn behind with
+                // zIndex(-1) and therefore sits last in the focus order.
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .onGloballyPositioned { sheetTopPx = it.positionInParent().y }
+                        .focusRequester(sheetFocus)
+                        .focusGroup()
                         .heightIn(max = maxSheetHeight)
                         .clip(StarveilShapes.sheet)
                         .background(
@@ -286,8 +331,55 @@ internal fun HomeInfoSheet(
                             onDismiss = onDismiss,
                             onRefresh = onRefresh,
                             onCopyIp = onCopyIp,
+                            trailingFocus = scrimFocus,
                         )
                     }
+                }
+                val scrimInteraction = remember { MutableInteractionSource() }
+                val closeLabel = stringResource(R.string.dashboard_info_close)
+                var scrimFocused by remember { mutableStateOf(false) }
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .zIndex(-1f)
+                        .focusRequester(scrimFocus),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                StarveilColors.shadowTint.copy(alpha = StarveilSpacing.sheetScrimAlpha),
+                            )
+                            .onFocusChanged { scrimFocused = it.isFocused }
+                            .clickable(
+                                interactionSource = scrimInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onDismiss,
+                            )
+                            .semantics {
+                                contentDescription = closeLabel
+                                traversalIndex = 1f
+                            }
+                            .testTag("home-info-scrim"),
+                    )
+                }
+                // The ring follows the scrim's visible area above the sheet,
+                // so its bottom edge is never covered by the sheet surface.
+                if (scrimFocused && sheetTopPx > 0f) {
+                    val visibleHeight = with(LocalDensity.current) { sheetTopPx.toDp() }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .height(visibleHeight)
+                            .focusRing(
+                                true,
+                                StarveilSpacing.focusRingRadius,
+                                StarveilColors.accent,
+                            )
+                            .testTag("home-info-scrim-ring"),
+                    )
                 }
             }
         }
@@ -305,7 +397,14 @@ internal fun HomeInfoContent(
     onCopyIp: (String) -> Unit,
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit = {},
+    trailingFocus: FocusRequester? = null,
 ) {
+    val hasRecent = state.recentNodes.isNotEmpty()
+    val manual = state.subscriptionGroupId == null
+    val refreshable = state.subscriptionName != null &&
+        state.subscriptionRefreshable &&
+        !state.subscriptionRefreshing
+    val exitFocusable = !manual && connected && state.exit != null
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.Start,
@@ -315,6 +414,7 @@ internal fun HomeInfoContent(
             connected = connected,
             nowMs = nowMs,
             onCopyIp = onCopyIp,
+            trailingFocus = if (!hasRecent && !refreshable && exitFocusable) trailingFocus else null,
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
         RateInfoRow(
@@ -327,13 +427,15 @@ internal fun HomeInfoContent(
             state = state,
             nowMs = nowMs,
             onRefresh = onRefresh,
+            trailingFocus = if (!hasRecent && refreshable) trailingFocus else null,
         )
-        if (state.recentNodes.isNotEmpty()) {
+        if (hasRecent) {
             Spacer(modifier = Modifier.height(StarveilSpacing.sheetGroupGap))
             HistoryInfoGroup(
                 nodes = state.recentNodes,
                 onSelectRecent = onSelectRecent,
                 onDismiss = onDismiss,
+                trailingFocus = trailingFocus,
             )
         }
     }
@@ -345,6 +447,7 @@ private fun NodeInfoGroup(
     connected: Boolean,
     nowMs: Long,
     onCopyIp: (String) -> Unit,
+    trailingFocus: FocusRequester? = null,
 ) {
     val rawName = state.selectedNodeName
     val nodeName = if (rawName == null) {
@@ -398,6 +501,16 @@ private fun NodeInfoGroup(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
+                    .then(
+                        if (trailingFocus != null) {
+                            Modifier.focusProperties {
+                                down = trailingFocus
+                                next = trailingFocus
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clickable(role = Role.Button) { onCopyIp(exit.address) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -591,6 +704,7 @@ private fun SubscriptionInfoGroup(
     state: DashboardUiState,
     nowMs: Long,
     onRefresh: () -> Unit,
+    trailingFocus: FocusRequester? = null,
 ) {
     val hasSubscription = state.subscriptionName != null
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -628,6 +742,7 @@ private fun SubscriptionInfoGroup(
                     enabled = state.subscriptionRefreshable && !state.subscriptionRefreshing,
                     refreshing = state.subscriptionRefreshing,
                     onRefresh = onRefresh,
+                    trailingFocus = trailingFocus,
                 )
             }
         }
@@ -743,6 +858,7 @@ private fun RefreshAction(
     enabled: Boolean,
     refreshing: Boolean,
     onRefresh: () -> Unit,
+    trailingFocus: FocusRequester? = null,
 ) {
     val description = stringResource(R.string.dashboard_sub_refresh)
     Box(
@@ -750,6 +866,16 @@ private fun RefreshAction(
             .size(StarveilSpacing.sheetRefreshTouch)
             .clip(CircleShape)
             .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+            .then(
+                if (trailingFocus != null) {
+                    Modifier.focusProperties {
+                        down = trailingFocus
+                        next = trailingFocus
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
@@ -784,6 +910,7 @@ private fun HistoryInfoGroup(
     nodes: List<RecentNodeUi>,
     onSelectRecent: (Long) -> Unit,
     onDismiss: () -> Unit,
+    trailingFocus: FocusRequester? = null,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -794,13 +921,14 @@ private fun HistoryInfoGroup(
             softWrap = false,
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
-        nodes.forEach { node ->
+        nodes.forEachIndexed { index, node ->
             HistoryInfoRow(
                 node = node,
                 onClick = {
                     onSelectRecent(node.profile.id)
                     onDismiss()
                 },
+                trailingFocus = if (index == nodes.lastIndex) trailingFocus else null,
             )
         }
     }
@@ -810,6 +938,7 @@ private fun HistoryInfoGroup(
 private fun HistoryInfoRow(
     node: RecentNodeUi,
     onClick: () -> Unit,
+    trailingFocus: FocusRequester? = null,
 ) {
     val label = node.profile.displayName().ifBlank { node.profile.name }
     val (_, rawName) = splitNodeFlag(label)
@@ -826,6 +955,16 @@ private fun HistoryInfoRow(
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.historyRowHeight)
             .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
+            .then(
+                if (trailingFocus != null) {
+                    Modifier.focusProperties {
+                        down = trailingFocus
+                        next = trailingFocus
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .testTag("info-history-${node.profile.id}"),
         verticalAlignment = Alignment.CenterVertically,

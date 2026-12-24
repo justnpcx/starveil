@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -85,9 +86,17 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModelTest {
 
+    private val mainDispatcher = UnconfinedTestDispatcher()
+
+    /** Advance just enough for the 250ms block retry; never until idle (loops never idle). */
+    private fun advanceMain(ms: Long = 600L) {
+        mainDispatcher.scheduler.advanceTimeBy(ms)
+        mainDispatcher.scheduler.runCurrent()
+    }
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(mainDispatcher)
     }
 
     @After
@@ -504,6 +513,154 @@ class DashboardViewModelTest {
 
         assertEquals(ConnectionState.DISCONNECTED, viewModel.uiState.value.connectionState)
         assertEquals(0, kernel.blocks)
+    }
+
+    @Test
+    fun `a failed block on disconnect counts once and announces the kill switch failure`() = runBlocking {
+        val kernel = RecordingKernel().apply { blockFails = true }
+        val viewModel = viewModel(
+            FakePreferences(ONE, KillSwitchMode.BLOCK_ON_DISCONNECT),
+            kernel,
+        )
+
+        viewModel.onCoreClick() // connect
+        assertEquals(ConnectionState.CONNECTED, viewModel.uiState.value.connectionState)
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+
+        viewModel.onCoreClick() // disconnect: the blackhole cannot start
+        advanceMain()
+
+        assertEquals(ConnectionState.DISCONNECTED, viewModel.uiState.value.connectionState)
+        assertEquals(DashboardNotice.KillSwitchFailed, viewModel.uiState.value.notice)
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+    }
+
+    @Test
+    fun `a successful block on disconnect does not count as a failure`() = runBlocking {
+        val kernel = RecordingKernel()
+        val viewModel = viewModel(
+            FakePreferences(ONE, KillSwitchMode.BLOCK_ON_DISCONNECT),
+            kernel,
+        )
+
+        viewModel.onCoreClick() // connect
+        viewModel.onCoreClick() // disconnect: the blackhole starts
+
+        assertEquals(ConnectionState.BLOCKED, viewModel.uiState.value.connectionState)
+        assertEquals(DashboardNotice.KillSwitchBlocking, viewModel.uiState.value.notice)
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+    }
+
+    @Test
+    fun `a failed block after the user cancelled still counts and announces`() = runBlocking {
+        val kernel = RecordingKernel().apply {
+            gate = CompletableDeferred()
+            blockFails = true
+        }
+        lateinit var controller: ConnectionController
+        val viewModel = viewModel(
+            FakePreferences(ONE, KillSwitchMode.BLOCK_ON_DISCONNECT, autoReconnect = false),
+            kernel,
+            connectionHook = { controller = it },
+        )
+
+        viewModel.onCoreClick() // connect, held at the kernel gate
+        assertEquals(ConnectionState.CONNECTING, viewModel.uiState.value.connectionState)
+        kernel.stopExternally() // user cancels the connect from outside
+        advanceMain()
+        assertEquals(ConnectionState.DISCONNECTED, viewModel.uiState.value.connectionState)
+        assertEquals(0, viewModel.uiState.value.connectFailureCount)
+
+        // A disconnect from another entry point (tile/widget/notification/
+        // automation) now fails to block: the cancel must not silence a leak.
+        val outcome = controller.disconnect()
+        assertTrue(outcome is ConnectionOutcome.Blocked && !outcome.started)
+        advanceMain()
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+        assertEquals(DashboardNotice.KillSwitchFailed, viewModel.uiState.value.notice)
+
+        // The in-flight connect now returns a refusal: it is still part of the
+        // cancelled cycle, so it adds nothing.
+        kernel.refuseOnStart = true
+        kernel.gate!!.complete(Unit)
+        advanceMain()
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+    }
+
+    @Test
+    fun `disconnect events are counted once per sequence and only for failed blocks`() = runBlocking {
+        val viewModel = viewModel(
+            FakePreferences(ONE, KillSwitchMode.OFF),
+            RecordingKernel(),
+        )
+
+        val failedLock = DisconnectEvent(
+            seq = 1L,
+            outcome = ConnectionOutcome.Blocked(started = false, cause = BlockCause.SITE_LOCKS),
+        )
+        viewModel.onDisconnectEvent(failedLock)
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+        assertEquals(DashboardNotice.SiteLocksBlockFailed, viewModel.uiState.value.notice)
+        assertEquals(ConnectionState.DISCONNECTED, viewModel.uiState.value.connectionState)
+
+        // The same sequence again, and an older one, are ignored.
+        viewModel.onDisconnectEvent(failedLock)
+        viewModel.onDisconnectEvent(failedLock.copy(seq = 0L))
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+
+        // A successful block does not count.
+        viewModel.onDisconnectEvent(
+            DisconnectEvent(2L, ConnectionOutcome.Blocked(started = true)),
+        )
+        assertEquals(1, viewModel.uiState.value.connectFailureCount)
+
+        // The next distinct failed block counts once.
+        viewModel.onDisconnectEvent(
+            DisconnectEvent(
+                3L,
+                ConnectionOutcome.Blocked(started = false, cause = BlockCause.KILL_SWITCH),
+            ),
+        )
+        assertEquals(2, viewModel.uiState.value.connectFailureCount)
+        assertEquals(DashboardNotice.KillSwitchFailed, viewModel.uiState.value.notice)
+    }
+
+    @Test
+    fun `restart publishes its internal disconnect only when the block fails`() = runBlocking {
+        lateinit var controller: ConnectionController
+        val kernel = RecordingKernel()
+        viewModel(
+            FakePreferences(ONE, KillSwitchMode.OFF, autoReconnect = false),
+            kernel,
+            connectionHook = { controller = it },
+        )
+        val events = mutableListOf<DisconnectEvent>()
+        val job = launch(Dispatchers.Unconfined) {
+            controller.disconnectEvents.collect { events += it }
+        }
+
+        controller.restart()
+        assertEquals(0, events.size)
+
+        // A restart that ends in a failed block is a leak and is published.
+        val failingKernel = RecordingKernel().apply { blockFails = true }
+        lateinit var failing: ConnectionController
+        viewModel(
+            FakePreferences(ONE, KillSwitchMode.ALWAYS_BLOCK, autoReconnect = false),
+            failingKernel,
+            connectionHook = { failing = it },
+        )
+        val failingEvents = mutableListOf<DisconnectEvent>()
+        val failingJob = launch(Dispatchers.Unconfined) {
+            failing.disconnectEvents.collect { failingEvents += it }
+        }
+        val result = failing.restart()
+        assertTrue(result is ConnectionOutcome.Blocked && !result.started)
+        assertEquals(1, failingEvents.size)
+        val outcome = failingEvents.single().outcome
+        assertTrue(outcome is ConnectionOutcome.Blocked && !outcome.started)
+        job.cancel()
+        failingJob.cancel()
     }
 
     @Test
@@ -1375,6 +1532,7 @@ class DashboardViewModelTest {
         profilesRepo: ProfileRepository = FakeProfiles(nodes),
         exitProbe: ExitProbe = NoExit,
         subscriptionRefresher: SubscriptionRefresher = SubscriptionRefresher { _, _ -> true },
+        connectionHook: (ConnectionController) -> Unit = {},
     ): DashboardViewModel {
         val profiles = profilesRepo
         // The view model delegates the connect path to this; giving both the
@@ -1398,6 +1556,7 @@ class DashboardViewModelTest {
             // cannot see past.
             configDispatcher = Dispatchers.Unconfined
         }
+        connectionHook(connection)
         return DashboardViewModel(
             kernel = kernel,
             profiles = profiles,
