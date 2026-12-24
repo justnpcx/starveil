@@ -81,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.CountryFlags
 import com.justnpcx.starveil.core.model.MatcherKind
 import com.justnpcx.starveil.core.model.formatRuleHits
+import com.justnpcx.starveil.core.model.isolateBidiToken
 import com.justnpcx.starveil.core.model.notation
 import com.justnpcx.starveil.core.model.notationEllipsis
 import com.justnpcx.starveil.core.model.ruleNotation
@@ -184,7 +185,7 @@ fun RulesEffectiveScreen(
                 EffectiveLine(
                     text = stringResource(
                         R.string.rules_effective_pack,
-                        packTitle(context, id),
+                        isolateBidiToken(packTitle(context, id)),
                         action,
                     ),
                     counted = counted,
@@ -203,7 +204,7 @@ fun RulesEffectiveScreen(
                     EffectiveLine(
                         text = stringResource(
                             R.string.rules_effective_pack,
-                            lock.domains.joinToString(", "),
+                            isolateBidiToken(lock.domains.joinToString(", ")),
                             lock.nodeName,
                         ),
                         counted = true,
@@ -217,7 +218,10 @@ fun RulesEffectiveScreen(
                 title = stringResource(R.string.rules_effective_group_self),
                 lines = breakdown.rules.map { rule ->
                     EffectiveLine(
-                        text = rule.matcher.notation() + " → " + actionLabel(rule.action),
+                        text = notationActionLine(
+                            notation = rule.matcher.notation(),
+                            action = actionLabel(rule.action),
+                        ),
                         counted = rule.enabled,
                     )
                 },
@@ -239,6 +243,22 @@ fun RulesEffectiveScreen(
 
 private data class EffectiveLine(val text: String, val counted: Boolean)
 
+/**
+ * R-05: a rule line in the effective breakdown. Only the notation segment is
+ * isolated (the action stays outside, so RTL reads value then action with the
+ * value on the right); storage/notation mapping is untouched.
+ */
+internal fun notationActionLine(notation: String, action: String): String =
+    isolateBidiToken(notation) + " → " + action
+
+/**
+ * R-05: the "· not counted" suffix rides inside its own isolate so RTL cannot
+ * split or reorder it away from the line, while the action segment stays
+ * outside the notation isolate.
+ */
+internal fun notCountedLine(line: String, notCountedLabel: String): String =
+    line + " " + isolateBidiToken("· $notCountedLabel")
+
 @Composable
 private fun EffectiveSection(
     title: String,
@@ -255,7 +275,7 @@ private fun EffectiveSection(
                 StarveilDivider(startInset = StarveilSpacing.cardInset)
             }
             Text(
-                text = if (line.counted) line.text else line.text + " · " + notCountedLabel,
+                text = if (line.counted) line.text else notCountedLine(line.text, notCountedLabel),
                 style = StarveilType.rowSub,
                 color = if (line.counted) StarveilColors.ink2 else StarveilColors.disabled,
                 modifier = Modifier
@@ -476,7 +496,9 @@ fun RulesCustomScreen(
             shape = StarveilShapes.dialog,
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.rules_delete)) },
-            text = { Text(ruleNotation(rule.matcher.kind, rule.matcher.value)) },
+            text = {
+                Text(isolateBidiToken(ruleNotation(rule.matcher.kind, rule.matcher.value)))
+            },
             confirmButton = {
                 StarveilDialogActions(
                     confirmLabel = stringResource(R.string.rules_delete),
@@ -662,6 +684,9 @@ private fun RuleRow(
                     color = StarveilColors.ink,
                     modifier = Modifier.fillMaxWidth(),
                     ellipsis = { value, keep -> notationEllipsis(value, keep) },
+                    // R-05: measured/truncated on the logical string, then
+                    // isolated; TalkBack contentDescription stays clean.
+                    isolate = true,
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
                 SegmentedSubline(

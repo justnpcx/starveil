@@ -95,10 +95,10 @@
     <string name="rules_effective_count_breakdown">%1$d system · %2$d of yours</string>
     <string name="rules_effective_expand">Show</string>
     <string name="rules_effective_collapse">Hide</string>
-    <string name="rules_effective_ads">Advertising domains → block</string>
-    <string name="rules_effective_domestic_names">Domestic names (geosite-cn) → direct</string>
-    <string name="rules_effective_domestic_addresses">Domestic addresses (geoip-cn) → direct</string>
-    <string name="rules_effective_lan">Local network (private addresses) → direct · built in</string>
+    <string name="rules_effective_ads">\u2066Advertising domains\u2069 → block</string>
+    <string name="rules_effective_domestic_names">\u2066Domestic names (geosite-cn)\u2069 → direct</string>
+    <string name="rules_effective_domestic_addresses">\u2066Domestic addresses (geoip-cn)\u2069 → direct</string>
+    <string name="rules_effective_lan">\u2066Local network (private addresses)\u2069 → direct · built in</string>
     <string name="rules_lan_title">Local network direct</string>
     <string name="rules_lan_desc">Built-in rule · in force for every preset</string>
     <string name="rules_lan_badge">Always on</string>
@@ -222,6 +222,6 @@
     <string name="rules_flow_clear_filters">Clear search and filters</string>
     <string name="rules_flow_limit_footer">Showing the latest %1$d only</string>
     <string name="site_lock_empty_title">No site locks</string>
-    <string name="rules_notation_footnote">*. includes the domain itself</string>
+    <string name="rules_notation_footnote">\u2066*.\u2069\u00A0includes the domain itself</string>
     <string name="rules_notation_preview">Preview: %1$s</string>
 </resources>

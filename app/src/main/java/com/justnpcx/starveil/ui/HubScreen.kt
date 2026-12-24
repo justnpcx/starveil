@@ -40,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.BuildConfig
 import com.justnpcx.starveil.R
+import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
@@ -213,7 +214,7 @@ internal fun HubRow(
                 scaleY = bedScale
             },
         ) {
-            Icon(
+            StarveilAutoMirroredIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = StarveilColors.ink2,
@@ -241,7 +242,7 @@ internal fun HubRow(
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Icon(
+        StarveilAutoMirroredIcon(
             imageVector = StarveilIcons.Chevron,
             contentDescription = null,
             tint = StarveilColors.ink2,
@@ -325,7 +326,7 @@ internal fun HubAboutRow(
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        Icon(
+        StarveilAutoMirroredIcon(
             imageVector = StarveilIcons.Chevron,
             contentDescription = null,
             tint = StarveilColors.ink2,

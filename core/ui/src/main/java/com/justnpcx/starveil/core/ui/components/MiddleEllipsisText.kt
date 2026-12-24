@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import com.justnpcx.starveil.core.model.isolateBidiToken
 
 /**
  * A single line that keeps both ends: `US Tokyo-Reali…ty-01:443`.
@@ -38,6 +39,13 @@ fun MiddleEllipsisText(
     color: Color,
     modifier: Modifier = Modifier,
     ellipsis: (String, Int) -> String = { value, keep -> middleEllipsis(value, keep) },
+    /**
+     * R-05: wrap the result in LRI…PDI after measuring/truncating the logical
+     * string, so the notation keeps its star/slash order in RTL while the
+     * shared measurement semantics (and node-name ellipsis) stay unchanged.
+     * TalkBack still gets the clean, full logical string.
+     */
+    isolate: Boolean = false,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val measurer = rememberTextMeasurer()
@@ -68,7 +76,7 @@ fun MiddleEllipsisText(
             }
         }
         Text(
-            text = shown,
+            text = if (isolate) isolateBidiToken(shown) else shown,
             style = style,
             color = color,
             maxLines = 1,

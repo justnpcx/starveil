@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.components.StarveilSpinner
 import com.justnpcx.starveil.core.ui.components.StarveilAddSheet
@@ -2039,7 +2040,7 @@ internal fun SmallAction(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        StarveilAutoMirroredIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
@@ -2576,7 +2577,7 @@ private fun ProfileType.editorLabel(): String = when (this) {
  * read, not a paragraph you parse, and the previous text buttons were neither.
  */
 @Composable
-private fun StarveilSheetRow(
+internal fun StarveilSheetRow(
     text: String,
     destructive: Boolean = false,
     /**
@@ -2606,7 +2607,7 @@ private fun StarveilSheetRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(
+                StarveilAutoMirroredIcon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = tint,

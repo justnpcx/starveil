@@ -57,6 +57,7 @@ import com.justnpcx.starveil.core.ui.components.EmptyState
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.NodeChoiceSection
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
+import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
@@ -290,7 +291,7 @@ internal fun PickerContent(
                 color = StarveilColors.selInk,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
+            StarveilAutoMirroredIcon(
                 imageVector = StarveilIcons.Chevron,
                 contentDescription = null,
                 tint = StarveilColors.selInk,

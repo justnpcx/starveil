@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.BuildConfig
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.R as UiR
+import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -304,7 +305,7 @@ private fun openProjectRepo(context: Context, onFailed: () -> Unit) {
  * neutral with the glyph in secondary ink, shared with the hub.
  */
 @Composable
-private fun AboutRow(
+internal fun AboutRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     value: String = "",
@@ -333,7 +334,7 @@ private fun AboutRow(
                 .background(StarveilColors.sunken),
             contentAlignment = Alignment.Center,
         ) {
-            androidx.compose.material3.Icon(
+            StarveilAutoMirroredIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = StarveilColors.ink2,
@@ -364,7 +365,7 @@ private fun AboutRow(
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.xs))
         }
-        androidx.compose.material3.Icon(
+        StarveilAutoMirroredIcon(
             imageVector = StarveilIcons.Chevron,
             contentDescription = null,
             tint = StarveilColors.ink2,
