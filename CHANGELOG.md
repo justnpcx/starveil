@@ -8,6 +8,38 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.13] — 2026-12-25
+
+### Fixed
+
+- **Logs large-font content vanishing (R-01, A).** `LogLevelChipsScrolling`
+  no longer lets its two fade overlays stretch the outer Box with
+  `fillMaxHeight()`; the overlays now live in a `matchParentSize()` layer so
+  the five content states (loading, empty, logs, error, no-match) keep their
+  height at 1.0/1.3/1.5/2.0. The selected level chip scrolls back into view
+  after a font-scale change.
+- **2.0 readability cluster (R-02 / R-03 / R-04, B).** Matcher tiles grow
+  with their labels and share one row height with two-line wrapping; the top
+  bar at ≥1.5 moves title and actions onto two rows with the full action set
+  visible and tappable; primary labels across Connections filters, Doctor
+  rows, example chips, per-app rows, More rows, add-panel tiles, entry rows
+  and the seven protocol avatars wrap or ellipsize visibly instead of
+  clipping.
+- **RTL correctness (R-05 / R-06, C).** Rule notation display wraps the
+  notation token in LRI/PDI bidi isolates (value right of action in RTL,
+  leading star and tail preserved under truncation, footnote `*.` isolated
+  with a non-breaking space in all three locales) while stored notation and
+  `encode()` are unchanged. Back, Chevron, External and Swap icons mirror
+  automatically in RTL; vertical arrows stay unmirrored and already-mirrored
+  components are untouched.
+- **Polish (R-07 / R-08 / R-09, D).** At fontScale ≥1.5 the pure-black
+  appearance row stacks vertically and shows both option labels in full with
+  word-boundary wrapping (no mid-word break); the switch clips its press
+  ripple to the 52×32 capsule while keeping the focus ring and white-ball
+  shadow; the fallback explanation merges the duplicated description and
+  hint into one parameterised sentence naming the current value and where to
+  change it, in all three locales.
+
 ## [1.0.12] — 2026-12-24
 
 ### Added
