@@ -195,6 +195,37 @@ class RulesViewModelTest {
     }
 
     @Test
+    fun `index right column and effective page read the same breakdown`() {
+        val state = RulesUiState(
+            preset = RoutePreset.BYPASS_MAINLAND,
+            blockAds = true,
+            subscribedPacks = setOf("ads-enhanced", "streaming"),
+            rulePackFailure = RulePackFailure("ads-enhanced", RuleSetFailure.Reason.HASH_MISMATCH),
+            siteLocks = listOf(
+                SiteLock(id = 1L, domains = listOf("example.com"), nodeName = "HK", nodeServer = "a", nodePort = 443),
+                SiteLock(id = 2L, domains = listOf("other.example"), nodeName = "JP", nodeServer = "b", nodePort = 443),
+            ),
+            rules = listOf(
+                Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "on.example"), action = RuleAction.DIRECT, order = 0, enabled = true),
+                Rule(id = 2L, matcher = RuleMatcher(MatcherKind.DOMAIN, "off.example"), action = RuleAction.PROXY, order = 1, enabled = false),
+            ),
+            perAppRoutes = 1,
+            perAppRouteApps = listOf("com.a"),
+        )
+        val breakdown = state.breakdown()
+        // The index right column uses these exact values.
+        assertEquals(state.subscribedPacks.size, breakdown.packsCounted.size + breakdown.packsNotCounted.size)
+        assertEquals(state.rules.size, breakdown.rules.size)
+        assertEquals(state.siteLocks.size, breakdown.siteLocks.size)
+        assertEquals(state.perAppRouteApps.size, breakdown.perAppApps.size)
+        assertEquals(breakdown.totalCount, state.effectiveRuleCount)
+        // Counted lines across the five categories add up to the index number.
+        val countedLines = breakdown.presetRules.size + breakdown.packsCounted.size +
+            breakdown.siteLocks.size + breakdown.enabledRules.size + breakdown.perAppApps.size
+        assertEquals(breakdown.totalCount, countedLines)
+    }
+
+    @Test
     fun `move to top and bottom are one action and renumber`() = runBlocking {
         val repository = FakeRules().apply {
             seed(Rule(id = 1L, matcher = RuleMatcher(MatcherKind.DOMAIN, "a"), action = RuleAction.PROXY, order = 0))
@@ -322,7 +353,7 @@ class RulesViewModelTest {
 
 
 /** Reactive, so the ViewModel sees its own writes — as it does against Room. */
-private class FakeRules : RuleRepository {
+internal class FakeRules : RuleRepository {
 
     private val state = MutableStateFlow<List<Rule>>(emptyList())
     private var nextId = 1L
@@ -350,7 +381,7 @@ private class FakeRules : RuleRepository {
     fun ordered(): List<Rule> = state.value.sortedWith(compareBy({ it.order }, { it.id }))
 }
 
-private class RecordingUndo : UndoBus {
+internal class RecordingUndo : UndoBus {
     var request: UndoRequest? = null
         private set
     var infoRequest: UndoRequest? = null
@@ -366,8 +397,8 @@ private class RecordingUndo : UndoBus {
 }
 
 /** The flow view is not what these tests are about; it only has to exist. */
-private class FakeFlowLog : FlowLog {
-    override val records: Flow<List<FlowRecord>> = flowOf(emptyList())
+internal class FakeFlowLog(records: List<FlowRecord> = emptyList()) : FlowLog {
+    override val records: Flow<List<FlowRecord>> = flowOf(records)
 }
 
 private fun notUsed(): Nothing = throw NotImplementedError("not used by this test")
@@ -378,7 +409,7 @@ private fun notUsed(): Nothing = throw NotImplementedError("not used by this tes
  * ViewModel, so `notUsed()` is the honest implementation rather than a
  * plausible-looking default that nothing checks.
  */
-private class FakePreferences(
+internal class FakePreferences(
     initiallyBypass: Boolean = false,
     perApp: Map<String, AppRoute> = emptyMap(),
 ) : PreferencesRepository {
@@ -438,20 +469,20 @@ private class FakePreferences(
 
 
 /** No rule sets: the preset is not in force in these tests. */
-private object NoRuleSets : MainlandRuleSetStore {
+internal object NoRuleSets : MainlandRuleSetStore {
     override suspend fun ensure(): com.justnpcx.starveil.core.model.MainlandRuleSets? = null
     override suspend fun ensureAds(): String? = null
     override val failure: StateFlow<RuleSetFailure?> = MutableStateFlow(null)
 }
 
 /** No packs downloaded: these tests are about the subscription, not the files. */
-private object NoRulePacks : RulePackStore {
+internal object NoRulePacks : RulePackStore {
     override suspend fun ensure(ids: Set<String>) = emptyList<InstalledRulePack>()
     override val failure: StateFlow<RulePackFailure?> = MutableStateFlow(null)
 }
 
 /** No pipeline in a test that is about rules. */
-private object NoRuleSetUpdates : com.justnpcx.starveil.core.data.ruleset.RuleSetUpdates {
+internal object NoRuleSetUpdates : com.justnpcx.starveil.core.data.ruleset.RuleSetUpdates {
     override fun installedVersion() = null
     override suspend fun runNow() =
         com.justnpcx.starveil.core.data.ruleset.RuleSetUpdater.Result.Failed("test")
@@ -459,7 +490,7 @@ private object NoRuleSetUpdates : com.justnpcx.starveil.core.data.ruleset.RuleSe
 
 
 /** No counts in a test that is about rules. */
-private object NoRuleHits : com.justnpcx.starveil.core.data.repository.RuleHitRepository {
+internal object NoRuleHits : com.justnpcx.starveil.core.data.repository.RuleHitRepository {
     override fun observeAll() = kotlinx.coroutines.flow.flowOf(emptyList<com.justnpcx.starveil.core.model.RuleHit>())
     override fun observeWindowStart() = kotlinx.coroutines.flow.flowOf<Long?>(null)
     override suspend fun record(deltas: List<com.justnpcx.starveil.core.model.RuleHitDelta>, atMs: Long) = Unit
@@ -469,7 +500,7 @@ private object NoRuleHits : com.justnpcx.starveil.core.data.repository.RuleHitRe
 
 
 /** Site locks with a mutable backing flow, so the ViewModel sees writes. */
-private class FakeSiteLocks : SiteLockDao {
+internal class FakeSiteLocks : SiteLockDao {
     val rows = MutableStateFlow<List<SiteLockEntity>>(emptyList())
 
     override fun observeAll(): Flow<List<SiteLockEntity>> = rows
@@ -492,7 +523,7 @@ private class FakeSiteLocks : SiteLockDao {
     }
 }
 
-private object NoSiteLocks : SiteLockDao {
+internal object NoSiteLocks : SiteLockDao {
     override fun observeAll(): Flow<List<SiteLockEntity>> = flowOf(emptyList())
 
     override suspend fun all(): List<SiteLockEntity> = emptyList()
@@ -505,7 +536,7 @@ private object NoSiteLocks : SiteLockDao {
 }
 
 /** Packs with a failure the test can flip, so the count reacts to it. */
-private class FakeRulePacks : RulePackStore {
+internal class FakeRulePacks : RulePackStore {
     val failureState = MutableStateFlow<RulePackFailure?>(null)
     override suspend fun ensure(ids: Set<String>) = emptyList<InstalledRulePack>()
     override val failure: StateFlow<RulePackFailure?> get() = failureState

@@ -110,4 +110,8 @@
     <string name="welcome_vpn_body">VPN permission routes this device\'s traffic through your chosen node.</string>
     <string name="welcome_vpn_continue">Continue</string>
     <string name="welcome_vpn_cancel">Cancel</string>
+    <string name="nav_rules_effective">Rules configured</string>
+    <string name="nav_rules_custom">Your rules</string>
+    <string name="nav_rules_site_locks">Site locks</string>
+    <string name="nav_rules_fallback">Everything else</string>
 </resources>

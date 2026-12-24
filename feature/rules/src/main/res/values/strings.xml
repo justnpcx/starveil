@@ -48,7 +48,7 @@
     <string name="rules_flow_paused">Paused while scrolling</string>
     <string name="rules_flow_close">Close</string>
     <string name="rules_flow_no_match_title">No matching connections</string>
-    <string name="rules_flow_no_match_body">Try a shorter search.</string>
+    <string name="rules_flow_no_match_body">Try a different search or filter.</string>
     <string name="rules_flow_clear_search">Clear search</string>
     <string name="rules_save">Save</string>
     <string name="rules_discard_title">Discard changes?</string>
@@ -216,4 +216,10 @@
     <string name="rules_deleted">%1$s deleted</string>
     <string name="scenes_deleted">%1$s deleted</string>
     <string name="scenes_error">Couldn\'t update your scenes. Try again.</string>
+    <string name="rules_index_a11y">%1$s, %2$s, opens</string>
+    <string name="rules_fallback_hint">Unmatched traffic follows the routing mode. Change it on the Rules page under Mode.</string>
+    <string name="rules_flow_filter_all">All</string>
+    <string name="rules_flow_clear_filters">Clear search and filters</string>
+    <string name="rules_flow_limit_footer">Showing the latest %1$d only</string>
+    <string name="site_lock_empty_title">No site locks</string>
 </resources>

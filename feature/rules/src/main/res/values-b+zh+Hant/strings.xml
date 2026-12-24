@@ -45,7 +45,7 @@
     <string name="rules_flow_paused">捲動時暫停</string>
     <string name="rules_flow_close">關閉</string>
     <string name="rules_flow_no_match_title">沒有匹配的連線</string>
-    <string name="rules_flow_no_match_body">試試更短的關鍵字。</string>
+    <string name="rules_flow_no_match_body">試試其他關鍵詞或篩選。</string>
     <string name="rules_flow_clear_search">清除搜尋</string>
     <string name="rules_save">儲存</string>
     <string name="rules_discard_title">放棄修改？</string>
@@ -210,4 +210,10 @@
     <string name="rules_deleted">%1$s 已刪除</string>
     <string name="scenes_deleted">%1$s 已刪除</string>
     <string name="scenes_error">場景更新失敗，請重試。</string>
+    <string name="rules_index_a11y">%1$s，%2$s，開啟</string>
+    <string name="rules_fallback_hint">未命中流量的去向由路由模式決定。可在規則頁的「模式」中修改。</string>
+    <string name="rules_flow_filter_all">全部</string>
+    <string name="rules_flow_clear_filters">清除搜尋與篩選</string>
+    <string name="rules_flow_limit_footer">只顯示最近 %1$d 條</string>
+    <string name="site_lock_empty_title">還沒有站點鎖定</string>
 </resources>

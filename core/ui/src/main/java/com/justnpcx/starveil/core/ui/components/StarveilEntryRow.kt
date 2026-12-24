@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,13 +52,31 @@ fun StarveilEntryRow(
     trailing: (@Composable () -> Unit)? = null,
     /** 60dp on main pages, 56dp on secondary pages (Z13 §3.2 / §4.2). */
     height: Dp = StarveilSpacing.rowHeight,
+    /** Optional full sentence for TalkBack (title + value + destination). */
+    contentDescription: String? = null,
 ) {
+    val click = onClick
+    val description = contentDescription
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = height)
             .focusRing(16.dp, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onClick)
+            .then(
+                if (description != null) {
+                    Modifier.clearAndSetSemantics {
+                        this.contentDescription = description
+                        role = Role.Button
+                        onClick {
+                            click()
+                            true
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .padding(
                 start = StarveilSpacing.cardInset,
                 end = StarveilSpacing.cardInset,
