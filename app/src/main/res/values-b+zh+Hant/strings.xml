@@ -102,4 +102,8 @@
     <string name="welcome_vpn_body">Starveil 需要系統的 VPN 權限，才能將本機流量經你選擇的節點轉送。</string>
     <string name="welcome_vpn_continue">繼續</string>
     <string name="welcome_vpn_cancel">取消</string>
+    <string name="nav_rules_effective">已設定規則</string>
+    <string name="nav_rules_custom">自建規則</string>
+    <string name="nav_rules_site_locks">站點鎖定</string>
+    <string name="nav_rules_fallback">其餘流量</string>
 </resources>
