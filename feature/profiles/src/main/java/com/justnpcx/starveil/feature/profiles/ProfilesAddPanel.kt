@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
@@ -23,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,7 +47,9 @@ import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.readClipboardText
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
+import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
+import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
  * The add panel's content on the nodes page.
@@ -80,6 +86,8 @@ internal fun ProfilesAddPanel(
     onImportSubscription: (url: String, name: String) -> Unit,
     onViewSubscription: (Long) -> Unit,
     onViewNode: (Long) -> Unit,
+    /** B1: closes the panel and opens the new-group dialog. */
+    onCreateGroup: () -> Unit,
 ) {
     var page by remember {
         mutableStateOf(if (startWithSubscription) AddPage.SUBSCRIPTION else AddPage.CHANNELS)
@@ -221,6 +229,28 @@ internal fun ProfilesAddPanel(
                         tiles[3](Modifier.weight(1f))
                     }
                 }
+            }
+
+            // B1: the old top-bar ⋮ only held this one item. It sits under the
+            // channel tiles, with a rule above it, and closes the panel before
+            // opening the group-name dialog.
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+            StarveilDivider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = StarveilSpacing.menuRowHeight)
+                    .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                    .clickable(role = Role.Button, onClick = onCreateGroup),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.profiles_group_new),
+                    style = StarveilType.rowTitle,
+                    color = StarveilColors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

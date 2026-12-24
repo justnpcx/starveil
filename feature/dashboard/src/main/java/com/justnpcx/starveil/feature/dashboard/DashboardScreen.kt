@@ -363,10 +363,6 @@ fun DashboardScreen(
                 testingNodeIds = state.testingNodeIds,
                 onRetest = { id -> startNodeTest(id) },
                 onFavorite = { id -> viewModel.toggleFavorite(id) },
-                onMenu = {
-                    pickerOpen = false
-                    onOpenNodes()
-                },
                 onDismiss = { pickerOpen = false },
             )
         }

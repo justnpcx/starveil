@@ -32,13 +32,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Z13 amendment 5: the star and the overflow button each own a 48×48dp
- * touch target, and the picture has to show it.
+ * Z13 amendment 5 / B2: the star owns a 48×48dp touch target inside the
+ * 90dp cluster, and the picture has to show it.
  *
  * The layout assertions live in [NodeRowZ13Test]; this test draws the row
- * with the measured target boxes on top of it, so the evidence in the pull
- * request is a picture of the real row with the real boxes — not a
- * description of them.
+ * with the measured target box on top of it, so the evidence in the pull
+ * request is a picture of the real row with the real box — not a
+ * description of it.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "zh-rCN-w360dp-h800dp-xxhdpi")
@@ -58,7 +58,7 @@ class NodeRowTouchTargetTest {
         "HK-HKT-IPv6-Long-Middle-Tail-Vision-443-Very-Long-Subscription-Node-Name"
 
     @Test
-    fun `the row is drawn with its two 48dp targets marked`() {
+    fun `the row is drawn with its 48dp star target marked`() {
         rule.setContent {
             StarveilTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -76,7 +76,6 @@ class NodeRowTouchTargetTest {
                         modifier = Modifier.testTag("node-row"),
                         favorite = true,
                         onFavorite = {},
-                        onMenu = {},
                         trailing = { Text("185 ms") },
                     )
                 }
@@ -91,18 +90,15 @@ class NodeRowTouchTargetTest {
         view.draw(Canvas(bitmap))
 
         val starDesc = rule.activity.getString(R.string.core_node_favorite_remove)
-        val menuDesc = rule.activity.getString(R.string.core_node_actions)
         val star = rule.onNodeWithContentDescription(starDesc, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val menu = rule.onNodeWithContentDescription(menuDesc, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
         val row = rule.onNodeWithTag("node-row").getUnclippedBoundsInRoot()
         val name = rule.onNodeWithText("HK-HKT", substring = true, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
 
-        // The name is one line and the three columns have not drifted.
+        // The name is one line and the columns have not drifted.
         assertTrue("name stays single line", (name.bottom - name.top).value <= 26f)
-        assertTrue("star target does not overlap the menu target", star.right <= menu.left)
+        assertTrue("star target is 48dp wide", (star.right - star.left).value >= 47.5f)
 
         val canvas = Canvas(bitmap)
         // The bounds come back in dp; the canvas works in pixels.
@@ -126,8 +122,6 @@ class NodeRowTouchTargetTest {
         canvas.drawRect(px(row.left), px(row.top), px(row.right), px(row.bottom), rowPaint)
         canvas.drawRect(px(star.left), px(star.top), px(star.right), px(star.bottom), fill)
         canvas.drawRect(px(star.left), px(star.top), px(star.right), px(star.bottom), stroke)
-        canvas.drawRect(px(menu.left), px(menu.top), px(menu.right), px(menu.bottom), fill)
-        canvas.drawRect(px(menu.left), px(menu.top), px(menu.right), px(menu.bottom), stroke)
 
         // The label: the target's size, written on the picture.
         val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -139,12 +133,6 @@ class NodeRowTouchTargetTest {
             "48dp",
             px(star.left),
             px(star.bottom) + 34f,
-            label,
-        )
-        canvas.drawText(
-            "48dp",
-            px(menu.left),
-            px(menu.bottom) + 34f,
             label,
         )
 

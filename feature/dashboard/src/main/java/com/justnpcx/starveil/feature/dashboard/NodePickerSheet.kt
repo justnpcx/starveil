@@ -97,7 +97,6 @@ fun NodePickerSheet(
     testingNodeIds: Set<Long> = emptySet(),
     onRetest: (Long) -> Unit = {},
     onFavorite: (Long) -> Unit = {},
-    onMenu: (Long) -> Unit = {},
 ) {
     val television = LocalConfiguration.current.uiMode and
         Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
@@ -131,7 +130,6 @@ fun NodePickerSheet(
                     testingNodeIds = testingNodeIds,
                     onRetest = onRetest,
                     onFavorite = onFavorite,
-                    onMenu = onMenu,
                 )
             }
         }
@@ -163,7 +161,6 @@ fun NodePickerSheet(
             testingNodeIds = testingNodeIds,
             onRetest = onRetest,
             onFavorite = onFavorite,
-            onMenu = onMenu,
             modifier = Modifier
                 .heightIn(max = maxHeight)
                 .navigationBarsPadding(),
@@ -187,7 +184,6 @@ internal fun PickerContent(
     testingNodeIds: Set<Long> = emptySet(),
     onRetest: (Long) -> Unit = {},
     onFavorite: (Long) -> Unit = {},
-    onMenu: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // One list component for every "which node?" in the app. The picker keeps
@@ -247,7 +243,6 @@ internal fun PickerContent(
             },
             favorite = { it.favorite },
             onFavorite = { onFavorite(it.id) },
-            onMenu = { onMenu(it.id) },
         )
 
         // What the number is: a direct TCP handshake, not a tunnel round
