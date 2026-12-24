@@ -169,6 +169,9 @@ object StarveilSpacing {
     /** The latency pill inside a node row: narrower than the home tile's 64dp. */
     val nodePillWidth = 56.dp
 
+    /** The trailing check slot on a node row in the site-lock dialog: 20dp. */
+    val nodeCheckSlotWidth = 20.dp
+
     /** A home bento tile is 72dp tall (including border) with two fixed rows. */
     val tileHeight = 72.dp
     val tileVerticalInset = 10.dp
