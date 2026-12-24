@@ -75,7 +75,8 @@
 
 - `docs/ui-baselines/z13/node-row-touch-targets.png`：diff bbox (377,34,1034,220)，唯一变化为星热区叠加标注从「星+菜单」双框变为仅星 48dp 单框（⋮ 已删）。
 - `docs/ui-baselines/z13/selected-pill-modes.png`：diff bbox (103,54,288,315)，唯一变化为行右簇从「星+pill+⋮」124 宽收为「星+pill」90 宽（⋮ 已删、pill 左移贴星）。
-- 两张金图已逐张目视 diff 审查后重录，非盲目重录。
+- `docs/ui-baselines/r-round/picker/picker-{light,dark,black}.png`：diff bbox 均为 (644,415,984,1677)，唯一变化为节点选择 sheet 行右簇 ⋮ 删除、星+pill 右移贴 cardInset、名字列加宽（三主题一致）。
+- 上述金图已逐张目视 diff 审查后重录，非盲目重录。
 
 ## 声明
 
