@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -45,6 +46,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -249,13 +251,14 @@ private fun GroupLabel(text: String) {
 }
 
 @Composable
-private fun AppRow(
+internal fun AppRow(
     app: InstalledApp,
     target: String,
     onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.secondaryRowHeight)
             .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
@@ -268,25 +271,35 @@ private fun AppRow(
                 text = app.label,
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
-            Text(
-                text = app.packageName,
-                style = StarveilType.rowSub,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // The second line carries both identifiers: the package keeps its
+            // tail (the suffix is what tells two same-named apps apart) and
+            // the target sits in a capped right column of its own instead of
+            // eating the label's width.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MiddleEllipsisText(
+                    text = app.packageName,
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                Text(
+                    text = target,
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.selInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = StarveilSpacing.entryRowValueMaxWidth),
+                )
+            }
         }
-        Text(
-            text = target,
-            style = StarveilType.rowSub,
-            color = StarveilColors.selInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

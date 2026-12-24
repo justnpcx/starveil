@@ -132,7 +132,7 @@ fun StarveilCompactField(
                 text = placeholder,
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }

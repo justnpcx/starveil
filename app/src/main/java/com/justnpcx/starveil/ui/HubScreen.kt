@@ -178,7 +178,7 @@ private val HUB_DIVIDER_INSET =
 
 /** One destination: a tinted square, its name, what is behind it, a chevron. */
 @Composable
-private fun HubRow(
+internal fun HubRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -226,18 +226,17 @@ private fun HubRow(
                 text = title,
                 style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Two lines, because the diagnostic rows say what they do rather
-            // than name themselves: "Version, kernel, DNS stats, leak check and
-            // recent logs" does not fit one line on a phone, and a subtitle
-            // that ends in an ellipsis explains nothing.
+            // Two lines each: at 2.0 "Export full bundle" and its subtitle
+            // both need to wrap rather than end in an ellipsis on the first
+            // line.
             Text(
                 text = subtitle,
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
-                maxLines = 4,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -260,7 +259,7 @@ private fun HubRow(
  * call the GitHub row got: drop the value, keep the title.
  */
 @Composable
-private fun HubAboutRow(
+internal fun HubAboutRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -312,18 +311,16 @@ private fun HubAboutRow(
                 text = title,
                 style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Two lines, because the diagnostic rows say what they do rather
-            // than name themselves: "Version, kernel, DNS stats, leak check and
-            // recent logs" does not fit one line on a phone, and a subtitle
-            // that ends in an ellipsis explains nothing.
+            // Two lines, matching the HubRow above: the comment said two while
+            // the code said one, so the About subtitle still cut mid-sentence.
             Text(
                 text = subtitle,
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

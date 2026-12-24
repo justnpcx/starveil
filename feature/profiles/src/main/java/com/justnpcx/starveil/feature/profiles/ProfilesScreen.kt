@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -2059,7 +2060,7 @@ private fun NodeDetailHeader(
             .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.lg),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ProtocolAvatar(label = profile.type.shortName(), tone = profile.type.protocolTone())
+            ProtocolAvatar(label = profile.type.avatarLabel(), tone = profile.type.protocolTone())
             Spacer(modifier = Modifier.width(StarveilSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -2124,14 +2125,27 @@ private fun detailHealthLine(profile: Profile, health: NodeHealth): String {
     return "$status · $reading"
 }
 
-/** The protocol as a 56dp tile, for the sheet's header. */
+/**
+ * The protocol as a tile, for the sheet's header.
+ *
+ * At 1.0 it is a 56dp square; with a larger font the box grows wider (and
+ * taller if the line needs it) so "Hysteria2" and "WireGuard" are read whole
+ * instead of clipped to "VLE" or abbreviated. The box owns the single
+ * contentDescription, so TalkBack says the protocol once.
+ */
 @Composable
-private fun ProtocolAvatar(label: String, tone: HubTone) {
+internal fun ProtocolAvatar(
+    label: String,
+    tone: HubTone,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        modifier = Modifier
-            .size(56.dp)
+        modifier = modifier
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .widthIn(min = StarveilSpacing.secondaryRowHeight)
             .clip(StarveilShapes.card)
-            .background(tone.bg),
+            .background(tone.bg)
+            .clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -2139,8 +2153,25 @@ private fun ProtocolAvatar(label: String, tone: HubTone) {
             style = StarveilType.rowTitle,
             color = StarveilColors.ink,
             maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(
+                horizontal = StarveilSpacing.sm,
+                vertical = StarveilSpacing.xs,
+            ),
         )
     }
+}
+
+/** The full protocol word the header tile shows; disambiguation keeps shortName. */
+internal fun ProfileType.avatarLabel(): String = when (this) {
+    ProfileType.VLESS -> "VLESS"
+    ProfileType.TROJAN -> "Trojan"
+    ProfileType.SHADOWSOCKS -> "SS"
+    ProfileType.VMESS -> "VMess"
+    ProfileType.HYSTERIA2 -> "Hysteria2"
+    ProfileType.TUIC -> "TUIC"
+    ProfileType.WIREGUARD -> "WireGuard"
+    ProfileType.OTHER -> "?"
 }
 
 /** A small metadata tag: protocol family on a row, group on a sheet. */

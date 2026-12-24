@@ -161,7 +161,7 @@ fun AddTile(
             text = title,
             style = StarveilType.rowTitle,
             color = if (enabled) StarveilColors.ink else StarveilColors.disabled,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
@@ -169,7 +169,7 @@ fun AddTile(
             text = subtitle,
             style = StarveilType.rowSub,
             color = if (enabled) StarveilColors.ink2 else StarveilColors.disabled,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
@@ -214,14 +214,14 @@ fun AddActionRow(
                     text = title,
                     style = StarveilType.rowSub,
                     color = StarveilColors.ink,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
                     style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

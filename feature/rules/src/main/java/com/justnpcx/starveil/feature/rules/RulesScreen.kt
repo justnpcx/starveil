@@ -236,7 +236,7 @@ private fun RuleIndexCard(
 }
 
 @Composable
-private fun IndexEntry(
+internal fun IndexEntry(
     title: String,
     value: String,
     onClick: () -> Unit,

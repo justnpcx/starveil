@@ -3,6 +3,8 @@ package com.justnpcx.starveil.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -138,54 +141,14 @@ fun ConnectionsScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             // Always occupies its 2dp slot (S1: no jump when a refresh runs).
             StarveilTopProgress(visible = state.refreshing)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = StarveilSpacing.pageMargin,
-                        end = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.sm,
-                    ),
-            ) {
-                StarveilSegmented(
-                    options = listOf(
-                        stringResource(R.string.connections_filter_active),
-                        stringResource(R.string.connections_filter_all),
-                    ),
-                    selectedIndex = if (state.filters.onlyActive) 0 else 1,
-                    onSelect = { index -> viewModel.setOnlyActive(index == 0) },
-                )
-                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                ) {
-                    FilterMenu(
-                        label = stringResource(R.string.connections_filter_app),
-                        value = state.filters.app,
-                        options = state.apps,
-                        display = { appLabels[it] ?: it },
-                        onSelect = viewModel::setApp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    FilterMenu(
-                        label = stringResource(R.string.connections_filter_node),
-                        value = state.filters.node,
-                        options = state.nodes,
-                        display = { state.nodeNameByTag[it] ?: it },
-                        onSelect = viewModel::setNode,
-                        modifier = Modifier.weight(1f),
-                    )
-                    FilterMenu(
-                        label = stringResource(R.string.connections_filter_rule),
-                        value = state.filters.rule,
-                        options = state.rules,
-                        display = { if (it.isBlank()) stringResource(R.string.connections_rule_none) else it },
-                        onSelect = viewModel::setRule,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            ConnectionsFiltersSection(
+                state = state,
+                appLabels = appLabels,
+                onOnlyActive = viewModel::setOnlyActive,
+                onApp = viewModel::setApp,
+                onNode = viewModel::setNode,
+                onRule = viewModel::setRule,
+            )
 
             Spacer(modifier = Modifier.height(StarveilSpacing.md))
 
@@ -534,6 +497,100 @@ private fun DetailLine(label: String, value: String) {
 }
 
 /**
+ * The live/all switch and the three filters.
+ *
+ * At 1.0/1.3 the three filters share one equal-width row. From fontScale 1.5
+ * they move to a FlowRow at their own width: three equal columns at 2.0 left
+ * each label ~100dp, and "App: any / Node: any / Rule: any" all collapsed to
+ * "App:..." before the menu could even be opened.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ConnectionsFiltersSection(
+    state: ConnectionsUiState,
+    appLabels: Map<String, String?>,
+    onOnlyActive: (Boolean) -> Unit,
+    onApp: (String?) -> Unit,
+    onNode: (String?) -> Unit,
+    onRule: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = StarveilSpacing.pageMargin,
+                end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.sm,
+            ),
+    ) {
+        StarveilSegmented(
+            options = listOf(
+                stringResource(R.string.connections_filter_active),
+                stringResource(R.string.connections_filter_all),
+            ),
+            selectedIndex = if (state.filters.onlyActive) 0 else 1,
+            onSelect = { index -> onOnlyActive(index == 0) },
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        val appMenu: @Composable (Modifier, Boolean) -> Unit = { m, fill ->
+            FilterMenu(
+                label = stringResource(R.string.connections_filter_app),
+                value = state.filters.app,
+                options = state.apps,
+                display = { appLabels[it] ?: it },
+                onSelect = onApp,
+                modifier = m,
+                fillWidth = fill,
+            )
+        }
+        val nodeMenu: @Composable (Modifier, Boolean) -> Unit = { m, fill ->
+            FilterMenu(
+                label = stringResource(R.string.connections_filter_node),
+                value = state.filters.node,
+                options = state.nodes,
+                display = { state.nodeNameByTag[it] ?: it },
+                onSelect = onNode,
+                modifier = m,
+                fillWidth = fill,
+            )
+        }
+        val ruleMenu: @Composable (Modifier, Boolean) -> Unit = { m, fill ->
+            FilterMenu(
+                label = stringResource(R.string.connections_filter_rule),
+                value = state.filters.rule,
+                options = state.rules,
+                display = { if (it.isBlank()) stringResource(R.string.connections_rule_none) else it },
+                onSelect = onRule,
+                modifier = m,
+                fillWidth = fill,
+            )
+        }
+        if (largeFont) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
+                appMenu(Modifier, false)
+                nodeMenu(Modifier, false)
+                ruleMenu(Modifier, false)
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
+                appMenu(Modifier.weight(1f), true)
+                nodeMenu(Modifier.weight(1f), true)
+                ruleMenu(Modifier.weight(1f), true)
+            }
+        }
+    }
+}
+
+/**
  * A filter as a chip that opens its values.
  *
  * A chip rather than a dropdown row of its own: three dropdown rows would take
@@ -541,13 +598,14 @@ private fun DetailLine(label: String, value: String) {
  * interesting once there is something to narrow.
  */
 @Composable
-private fun FilterMenu(
+internal fun FilterMenu(
     label: String,
     value: String?,
     options: List<String>,
     display: @Composable (String) -> String,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    fillWidth: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
@@ -555,7 +613,7 @@ private fun FilterMenu(
             label = if (value == null) label else display(value),
             selected = value != null,
             onClick = { open = true },
-            fillWidth = true,
+            fillWidth = fillWidth,
             trailingIcon = com.justnpcx.starveil.core.ui.icons.StarveilIcons.ChevronDown,
         )
         com.justnpcx.starveil.core.ui.components.StarveilMoreMenu(

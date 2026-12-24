@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -36,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
@@ -672,31 +676,13 @@ fun RuleTestScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                // Three addresses to try. No "Try" label: the chips are the
-                // examples, and a label only ate the width they needed. A
-                // flow row keeps every label whole and starts on the input's
-                // left edge; a scrolling row cut the third one at the card.
-                // Three fixed chips, equal width, one row: 296dp available
-                // inside the card, 8dp gaps, ~93dp each. The chip's inner
-                // padding drops to 8dp and the label auto-shrinks to an 11sp
-                // floor under fontScale 1.3, so youtube.com stays whole.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                ) {
-                    EXAMPLE_DOMAINS.forEach { domain ->
-                        StarveilChip(
-                            label = domain,
-                            selected = false,
-                            onClick = {
-                                query = domain
-                                viewModel.test(domain)
-                            },
-                            modifier = Modifier.weight(1f),
-                            fillWidth = true,
-                        )
-                    }
-                }
+                ExampleDomainChips(
+                    query = query,
+                    onPick = { domain ->
+                        query = domain
+                        viewModel.test(domain)
+                    },
+                )
             }
             StarveilDivider(startInset = StarveilSpacing.cardInset)
             // The answer's height is its content's: a reserved 148dp block
@@ -1201,7 +1187,7 @@ private fun DoctorCleanRow() {
 }
 
 @Composable
-private fun DoctorProblemRow(
+internal fun DoctorProblemRow(
     title: String,
     cause: String,
     severity: com.justnpcx.starveil.core.data.diagnostics.doctor.Severity,
@@ -1243,7 +1229,7 @@ private fun DoctorProblemRow(
                 text = title,
                 style = StarveilType.dialogTitle,
                 color = StarveilColors.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
@@ -1251,7 +1237,7 @@ private fun DoctorProblemRow(
                 text = cause,
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1417,6 +1403,57 @@ private fun outcomeColour(outbound: String): Color = when (outbound) {
     "reject" -> StarveilColors.err
     "direct" -> StarveilColors.ok
     else -> StarveilColors.selInk
+}
+
+/**
+ * The three addresses the chips offer.
+ *
+ * At 1.0/1.3 they stay three equal chips on one row (296dp inside the card).
+ * From 1.5 they scroll horizontally at their own width and the chosen one is
+ * scrolled into view, so no example is shortened to "goog...".
+ */
+@Composable
+internal fun ExampleDomainChips(
+    query: String,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val fontScale = LocalDensity.current.fontScale
+    if (fontScale < 1.5f) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+        ) {
+            EXAMPLE_DOMAINS.forEach { domain ->
+                StarveilChip(
+                    label = domain,
+                    selected = query == domain,
+                    onClick = { onPick(domain) },
+                    modifier = Modifier.weight(1f),
+                    fillWidth = true,
+                )
+            }
+        }
+        return
+    }
+    val listState = rememberLazyListState()
+    val selectedIndex = EXAMPLE_DOMAINS.indexOf(query)
+    LaunchedEffect(selectedIndex, fontScale) {
+        if (selectedIndex >= 0) listState.scrollToItem(selectedIndex)
+    }
+    LazyRow(
+        state = listState,
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+    ) {
+        itemsIndexed(EXAMPLE_DOMAINS) { _, domain ->
+            StarveilChip(
+                label = domain,
+                selected = query == domain,
+                onClick = { onPick(domain) },
+            )
+        }
+    }
 }
 
 /** The three addresses the chips offer. */
