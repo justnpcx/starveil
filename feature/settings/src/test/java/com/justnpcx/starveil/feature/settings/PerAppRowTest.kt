@@ -43,9 +43,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * B3c (R-04c): Per-app rows — the app label may take two lines, the package
- * keeps its tail (so two same-named apps stay distinguishable) and the target
- * sinks to the right of the second row with a capped width.
+ * A2 (P1-2): per-app target has no width cap. It stays in the second row's
+ * right column when its intrinsic width is <= 164dp and sinks to a
+ * right-aligned third line (full, up to 3 lines) when wider; the package keeps
+ * its tail and at least 120dp.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "en-rUS-w360dp-h800dp-xxhdpi")
@@ -58,7 +59,7 @@ class PerAppRowTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.13-b-2026-12-24").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.14-a-20261225").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -84,9 +85,11 @@ class PerAppRowTest {
     private val pkgA = "com.amazon.mShop.android.shopping"
     private val pkgB = "com.amazon.aws.android"
     private val targetDefault = "Tunnel default"
+    private val targetMissing = "Deleted node"
+    private val longNode = "Hong Kong HKT IPv6 Vision 443 — Very Long Node Name"
 
     @Test
-    fun `2_0 same-name apps stay distinguishable and target moves to the second row`() {
+    fun `2_0 target is whole and sinks when wider than 164dp while package keeps its tail`() {
         var scale by mutableFloatStateOf(1.0f)
         rule.setContent {
             val base = LocalDensity.current
@@ -112,55 +115,110 @@ class PerAppRowTest {
                                 target = "Direct",
                                 onEdit = {},
                             )
+                            AppRow(
+                                app = InstalledApp("Maps", "com.example.maps"),
+                                target = targetMissing,
+                                onEdit = {},
+                            )
+                            AppRow(
+                                app = InstalledApp("Notes", "com.example.notes"),
+                                target = longNode,
+                                onEdit = {},
+                            )
                         }
                     }
                 }
             }
         }
-        listOf(1.0f, 1.3f, 2.0f).forEach { s ->
+        listOf(1.0f, 1.3f, 1.5f).forEach { s ->
             scale = s
             rule.waitForIdle()
-            if (s == 2.0f) {
-                val root = rule.onRoot().getUnclippedBoundsInRoot()
-                // Label can wrap to two lines, whole within 2 lines.
-                val labelResults = mutableListOf<TextLayoutResult>()
-                rule.onAllNodesWithText(label, useUnmergedTree = true)[0]
-                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(labelResults) }
-                val labelLayout = labelResults.first()
-                assertTrue("label fits <= 2 lines", labelLayout.lineCount in 1..2)
-                assertEquals("label laid out whole", label.length, labelLayout.getLineEnd(labelLayout.lineCount - 1))
-                for (line in 0 until labelLayout.lineCount) {
-                    assertFalse("label line $line not ellipsized", labelLayout.isLineEllipsized(line))
-                }
-                // The two package texts keep different tails and full TalkBack.
-                val shown = listOf(pkgA, pkgB).map { pkg ->
-                    val node = rule.onNodeWithContentDescription(pkg, useUnmergedTree = true)
-                    val texts = node.fetchSemanticsNode().config[SemanticsProperties.Text]
-                    val shownText = texts.first().text
-                    assertTrue(
-                        "package $pkg keeps its tail: $shownText",
-                        if (pkg == pkgA) shownText.endsWith("ing") else shownText.endsWith("oid"),
-                    )
-                    shownText
-                }
-                assertNotEquals("same-name apps must read differently", shown[0], shown[1])
-                // Target sits on the second row, right column, capped.
-                val target = rule.onNodeWithText(targetDefault, useUnmergedTree = true).getUnclippedBoundsInRoot()
-                val labelBounds = rule.onAllNodesWithText(label, useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
-                assertTrue("target below the label: target=$target label=$labelBounds", target.top.value >= labelBounds.bottom.value - 0.5f)
-                assertTrue(
-                    "target width capped at entryRowValueMaxWidth: ${target.right - target.left}",
-                    (target.right - target.left).value <= StarveilSpacing.entryRowValueMaxWidth.value + 0.6f,
-                )
-                assertTrue("target on screen: $target vs $root", target.right.value <= root.right.value + 0.5f)
-                val packageNode = rule.onNodeWithContentDescription(pkgA, useUnmergedTree = true)
-                    .getUnclippedBoundsInRoot()
-                assertTrue(
-                    "target shares the second row with the package: target=$target package=$packageNode",
-                    kotlin.math.abs(target.top.value - packageNode.top.value) < 3f,
-                )
-            }
-            capture("b3c-perapp-${String.format(Locale.US, "%.1f", s)}")
+            // <= 164dp fixtures stay on the second row beside the package.
+            val target = rule.onAllNodesWithText(targetDefault, useUnmergedTree = true)[0]
+                .getUnclippedBoundsInRoot()
+            val pkg = rule.onNodeWithContentDescription(pkgA, useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
+            assertTrue(
+                "target at $s stays beside the package: target=$target package=$pkg",
+                kotlin.math.abs(target.top.value - pkg.top.value) < 3f,
+            )
+            assertTrue(
+                "package keeps >= 120dp at $s: ${pkg.right - pkg.left}",
+                (pkg.right - pkg.left).value >= StarveilSpacing.perAppPackageMinWidth.value - 0.6f,
+            )
+            capture("perapp-row-${String.format(Locale.US, "%.1f", s)}-en-ltr-light")
         }
+        scale = 2.0f
+        rule.waitForIdle()
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        // "Tunnel default" at 2.0 is wider than 164dp: it sinks to a third line.
+        val target = rule.onNodeWithText(targetDefault, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val pkgBounds = rule.onNodeWithContentDescription(pkgA, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "2.0 Tunnel default sinks below the package row: target=$target pkg=$pkgBounds",
+            target.top.value >= pkgBounds.bottom.value - 0.5f,
+        )
+        assertTrue("target on screen: $target vs $root", target.right.value <= root.right.value + 0.5f)
+        // Full target text, right aligned, no ellipsis.
+        listOf(targetDefault, targetMissing, longNode).forEach { text ->
+            val layout = layoutOf(text)
+            assertTrue("$text fits <= 3 lines: ${layout.lineCount}", layout.lineCount in 1..3)
+            assertEquals("$text laid out whole", text.length, layout.getLineEnd(layout.lineCount - 1))
+            for (line in 0 until layout.lineCount) {
+                assertFalse("$text line $line not ellipsized", layout.isLineEllipsized(line))
+            }
+            assertTrue(
+                "$text right aligned: lineRight=${layout.getLineRight(layout.lineCount - 1)} width=${layout.size.width}",
+                layout.getLineRight(layout.lineCount - 1) >= layout.size.width - 1f,
+            )
+        }
+        // Same-name apps still read differently through their package tails.
+        val shown = listOf(pkgA, pkgB).map { pkg ->
+            val node = rule.onNodeWithContentDescription(pkg, useUnmergedTree = true)
+            val texts = node.fetchSemanticsNode().config[SemanticsProperties.Text]
+            val shownText = texts.first().text
+            assertTrue(
+                "package $pkg keeps its tail: $shownText",
+                if (pkg == pkgA) shownText.endsWith("ing") else shownText.endsWith("oid"),
+            )
+            shownText
+        }
+        assertNotEquals("same-name apps must read differently", shown[0], shown[1])
+        capture("perapp-row-2.0-en-ltr-light")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h800dp-xxhdpi")
+    fun `zh Hans longest target is whole at 2_0`() {
+        val scale = 2.0f
+        val zhDefault = rule.activity.getString(R.string.per_app_target_default)
+        val zhMissing = rule.activity.getString(R.string.per_app_target_missing)
+        rule.setContent {
+            val base = LocalDensity.current
+            StarveilTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides Density(base.density, scale)) {
+                    Box(modifier = Modifier.fillMaxSize().background(StarveilColors.bg)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+                        ) {
+                            AppRow(InstalledApp(label, pkgA), zhDefault, onEdit = {})
+                            AppRow(InstalledApp("地图", "com.example.maps"), zhMissing, onEdit = {})
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        listOf(zhDefault, zhMissing).forEach { text ->
+            val layout = layoutOf(text)
+            assertEquals("$text laid out whole", text.length, layout.getLineEnd(layout.lineCount - 1))
+            for (line in 0 until layout.lineCount) {
+                assertFalse("$text line $line not ellipsized", layout.isLineEllipsized(line))
+            }
+        }
+        capture("perapp-row-2.0-zh-Hans-ltr-light")
     }
 }

@@ -28,8 +28,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -257,6 +259,21 @@ internal fun AppRow(
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // A2: the target has no width cap. It stays in the right column of the
+    // second line only while its intrinsic single-line width fits half the
+    // content column (164dp); wider targets sink to a right-aligned third
+    // line so the package keeps its tail and at least 120dp.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val targetWidth = with(density) {
+        measurer.measure(
+            text = target,
+            style = StarveilType.rowSub,
+            maxLines = 1,
+            softWrap = false,
+        ).size.width.toDp()
+    }
+    val inlineTarget = targetWidth <= StarveilSpacing.perAppTargetInlineMaxWidth
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -277,26 +294,44 @@ internal fun AppRow(
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
             // The second line carries both identifiers: the package keeps its
             // tail (the suffix is what tells two same-named apps apart) and
-            // the target sits in a capped right column of its own instead of
-            // eating the label's width.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            // the target sits in its own content-width column when short
+            // enough; otherwise it takes a right-aligned third line, full.
+            if (inlineTarget) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MiddleEllipsisText(
+                        text = app.packageName,
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.ink2,
+                        modifier = Modifier.weight(1f).widthIn(min = StarveilSpacing.perAppPackageMinWidth),
+                    )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    Text(
+                        text = target,
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.selInk,
+                        maxLines = 2,
+                        softWrap = true,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    )
+                }
+            } else {
                 MiddleEllipsisText(
                     text = app.packageName,
                     style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 Text(
                     text = target,
                     style = StarveilType.rowSub,
                     color = StarveilColors.selInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = StarveilSpacing.entryRowValueMaxWidth),
+                    maxLines = 3,
+                    softWrap = true,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

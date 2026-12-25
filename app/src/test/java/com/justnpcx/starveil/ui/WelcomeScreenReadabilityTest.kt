@@ -9,8 +9,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -29,9 +31,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * B sweep (maxLines = 1): the welcome copy was capped at one line while its
- * own doc says "at most two lines of copy" — at 2.0 the title and body wrap
- * whole instead of ending in an ellipsis; 1.0/1.3 keep the single line.
+ * A4 (P1-6): the welcome copy is no longer capped — title and body wrap whole
+ * at 1.0/1.3/2.0 in all three locales, the content scrolls, and the CTA stays
+ * pinned at the bottom.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(
@@ -48,7 +50,7 @@ class WelcomeScreenReadabilityTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.13-b-2026-12-24").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.14-a-20261225").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -70,10 +72,10 @@ class WelcomeScreenReadabilityTest {
         return results.first()
     }
 
-    @Test
-    fun `welcome copy wraps whole at 2_0 and stays one line at 1_0 and 1_3`() {
+    private fun assertWelcome(localeTag: String) {
         val title = rule.activity.getString(R.string.welcome_title)
         val body = rule.activity.getString(R.string.welcome_body)
+        val cta = rule.activity.getString(R.string.welcome_start)
         var scale by mutableFloatStateOf(1.0f)
         rule.setContent {
             val base = LocalDensity.current
@@ -83,30 +85,44 @@ class WelcomeScreenReadabilityTest {
                 }
             }
         }
-        listOf(1.0f, 1.3f).forEach { s ->
+        listOf(1.0f, 1.3f, 2.0f).forEach { s ->
             scale = s
             rule.waitForIdle()
             listOf(title, body).forEach { text ->
                 val layout = layoutOf(text)
-                // 1.0 and 1.3 keep the single-line shape they had before.
-                assertEquals("$text one line at $s", 1, layout.lineCount)
+                assertFalse("$text must not overflow at $s", layout.didOverflowHeight)
+                assertEquals("$text whole at $s", text.length, layout.getLineEnd(layout.lineCount - 1))
+                for (line in 0 until layout.lineCount) {
+                    assertFalse("$text line $line not ellipsized at $s", layout.isLineEllipsized(line))
+                }
                 if (s == 1.0f) {
-                    assertEquals("$text whole at 1.0", text.length, layout.getLineEnd(0))
-                    assertFalse("$text not ellipsized at 1.0", layout.isLineEllipsized(0))
+                    assertEquals("$text keeps its single line at 1.0", 1, layout.lineCount)
                 }
             }
-            capture("b3-sweep-welcome-${String.format(Locale.US, "%.1f", s)}")
+            val root = rule.onRoot().getUnclippedBoundsInRoot()
+            val ctaBounds = rule.onNodeWithText(cta, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue(
+                "CTA stays on screen at $s: $ctaBounds vs $root",
+                ctaBounds.top.value >= root.top.value && ctaBounds.bottom.value <= root.bottom.value + 0.5f,
+            )
+            capture("welcome-${String.format(Locale.US, "%.1f", s)}-$localeTag-ltr-light")
         }
-        scale = 2f
-        rule.waitForIdle()
-        listOf(title, body).forEach { text ->
-            val layout = layoutOf(text)
-            assertTrue("$text fits in <= 3 lines at 2.0", layout.lineCount in 1..3)
-            assertEquals("$text whole at 2.0", text.length, layout.getLineEnd(layout.lineCount - 1))
-            for (line in 0 until layout.lineCount) {
-                assertFalse("$text line $line not ellipsized at 2.0", layout.isLineEllipsized(line))
-            }
-        }
-        capture("b3-sweep-welcome-2.0")
+    }
+
+    @Test
+    fun `en welcome wraps whole at every scale`() {
+        assertWelcome("en")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h800dp-xxhdpi")
+    fun `zh Hans welcome wraps whole at every scale`() {
+        assertWelcome("zh-Hans")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w360dp-h800dp-xxhdpi")
+    fun `zh Hant welcome wraps whole at every scale`() {
+        assertWelcome("zh-Hant")
     }
 }

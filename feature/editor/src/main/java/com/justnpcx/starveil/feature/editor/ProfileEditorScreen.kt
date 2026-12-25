@@ -13,7 +13,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.CompositionLocalProvider
@@ -134,25 +136,70 @@ internal fun ProfileEditorScreenContent(
 ) {
     var showChainEditor by rememberSaveable { mutableStateOf(false) }
     val form = state.form
+    val titleText = stringResource(
+        if (profileId == 0L) R.string.editor_title_new else R.string.editor_title_edit,
+        type.displayName(),
+    )
+    val cancelText = stringResource(R.string.editor_cancel)
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            StarveilTopAppBar(
-                title = {
-                    Text(
-                        stringResource(
-                            if (profileId == 0L) R.string.editor_title_new else R.string.editor_title_edit,
-                            type.displayName(),
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    StarveilPillAction(
-                        text = stringResource(R.string.editor_cancel),
-                        onClick = onDone,
-                    )
-                },
-            )
+            if (!largeFont) {
+                StarveilTopAppBar(
+                    title = { Text(titleText) },
+                    navigationIcon = {
+                        StarveilPillAction(
+                            text = cancelText,
+                            onClick = onDone,
+                        )
+                    },
+                )
+            } else {
+                // A3: at >= 1.5 the title owns the full width and wraps whole;
+                // the Cancel pill moves to a fixed row below it, still outside
+                // the page scroll, with the same pill shape and 48dp target.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(StarveilColors.bg)
+                        .statusBarsPadding()
+                        .padding(horizontal = StarveilSpacing.xs),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = StarveilSpacing.topBarHeight),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = StarveilSpacing.pageMargin - StarveilSpacing.xs),
+                        ) {
+                            Text(
+                                text = titleText,
+                                style = StarveilType.subPageTitle,
+                                color = StarveilColors.ink,
+                                maxLines = Int.MAX_VALUE,
+                                softWrap = true,
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = StarveilSpacing.touchTarget)
+                            .padding(horizontal = StarveilSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StarveilPillAction(
+                            text = cancelText,
+                            onClick = onDone,
+                        )
+                    }
+                }
+            }
         },
     ) { padding ->
         if (form == null) {
