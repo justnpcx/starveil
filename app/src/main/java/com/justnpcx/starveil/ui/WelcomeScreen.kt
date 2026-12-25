@@ -60,7 +60,12 @@ fun WelcomeScreen(onStart: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(StarveilSpacing.pageMargin),
+                .padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.titleToContent,
+                    bottom = StarveilSpacing.pageMargin,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // A4: the copy scrolls instead of being capped at one line; the

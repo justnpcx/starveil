@@ -154,8 +154,10 @@ internal fun LogsContent(
                 .padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.sm,
-                    bottom = StarveilSpacing.sm,
+                    // The 2dp progress slot above already sits at the top of
+                    // the page; the search field's top lands on the 20dp line.
+                    top = StarveilSpacing.titleToContent - StarveilSpacing.topProgressHeight,
+                    bottom = StarveilSpacing.controlStack,
                 ),
         ) {
             StarveilSearchField(
@@ -181,7 +183,7 @@ internal fun LogsContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("logs-chips")
-                    .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+                    .padding(horizontal = StarveilSpacing.pageMargin),
                 horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
             ) {
                 StarveilChip(
@@ -290,7 +292,7 @@ internal fun LogsContent(
                 contentPadding = PaddingValues(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.sm,
+                    top = StarveilSpacing.controlStack,
                     bottom = StarveilSpacing.xxl,
                 ),
             ) {
@@ -455,7 +457,6 @@ private fun LogLevelChipsScrolling(
             modifier = Modifier.fillMaxWidth().testTag("logs-chips-row"),
             contentPadding = PaddingValues(
                 horizontal = StarveilSpacing.pageMargin,
-                vertical = StarveilSpacing.sm,
             ),
             horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
         ) {

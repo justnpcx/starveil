@@ -46,8 +46,15 @@ fun MiddleEllipsisText(
      * TalkBack still gets the clean, full logical string.
      */
     isolate: Boolean = false,
+    /**
+     * D2: when false the text keeps its own measured width instead of filling
+     * the available line, so a count placed beside it hugs the name rather
+     * than floating at the row's end. Long names still truncate to the max
+     * width the parent hands down.
+     */
+    fillWidth: Boolean = true,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = if (fillWidth) modifier.fillMaxWidth() else modifier) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val maxWidthPx = constraints.maxWidth

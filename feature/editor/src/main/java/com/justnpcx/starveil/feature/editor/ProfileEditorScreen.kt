@@ -186,6 +186,9 @@ internal fun ProfileEditorScreenContent(
                             )
                         }
                     }
+                    // D1: the fixed Cancel row is the first element under the
+                    // title slot, 20dp below it.
+                    Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -231,7 +234,18 @@ internal fun ProfileEditorScreenContent(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(StarveilSpacing.pageMargin),
+                        .padding(
+                            start = StarveilSpacing.pageMargin,
+                            end = StarveilSpacing.pageMargin,
+                            top = if (largeFont) {
+                                // D1: under the fixed Cancel row the form
+                                // starts 12dp down (control stack).
+                                StarveilSpacing.controlStack
+                            } else {
+                                StarveilSpacing.titleToContent
+                            },
+                            bottom = StarveilSpacing.pageMargin,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                 ) {
                     // One card per question, like the rest of the app: quick

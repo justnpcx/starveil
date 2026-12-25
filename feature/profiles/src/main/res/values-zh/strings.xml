@@ -184,6 +184,9 @@
     <string name="profiles_group_new_title">新建分组</string>
     <string name="profiles_group_move_title">移动 %1$s</string>
     <string name="profiles_group_none">不分组</string>
+    <string name="profiles_group_node_count">%1$d 个节点</string>
+    <string name="profiles_group_node_count_one">%1$d 个节点</string>
+    <string name="profiles_group_a11y">%1$s，%2$s</string>
 
     <string name="profiles_import_add">添加节点</string>
     <string name="profiles_import_title">导入节点</string>
@@ -255,5 +258,7 @@
     <string name="profiles_group_collapse">收起分组</string>
 
     <string name="profiles_tab_all">全部</string>
+    <string name="profiles_tab_count">%1$d 个</string>
+    <string name="profiles_tab_count_one">%1$d 个</string>
     <string name="profiles_node_actions">节点操作</string>
 </resources>

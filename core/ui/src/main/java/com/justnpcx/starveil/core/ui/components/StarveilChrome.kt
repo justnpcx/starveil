@@ -217,8 +217,10 @@ fun StarveilSearchField(
 /**
  * A group caption: the mono face, uppercase, secondary ink.
  *
- * One per card in Settings, and nowhere else — a caption is what turns a list
- * into a group, and a page that captions everything has no groups.
+ * D1: the caption carries no outer vertical margin — the page's container owns
+ * every gap (title slot → first element 20, label → card 8, group gap 24, card
+ * → footnote 8, footnote → next group 16). Its own row is a fixed 14dp title
+ * slot at fontScale 1.0 and grows only with the caption's own line height.
  */
 @Composable
 fun StarveilGroupHeader(
@@ -236,26 +238,20 @@ fun StarveilGroupHeader(
     onAction: (() -> Unit)? = null,
     /** 0 when the caller's list already applies the page margin. */
     horizontalInset: Dp = StarveilSpacing.pageMargin,
-    /** 0 when the caller's list already separates items. */
-    bottomInset: Dp = StarveilSpacing.groupTitleToCard,
 ) {
-    // E3: total height = groupGap + max(headerRowHeight, textLineHeight - 2)
-    // + bottomInset. At fontScale 1.0 tech's 16dp line gives 14dp, so the
-    // block stays exactly 24 + 14 + 8 = 46dp as in 1.0.11; at larger scales
-    // the row grows with the caption instead of clipping it.
+    // E3: the row is max(headerRowHeight, textLineHeight - 2). At fontScale
+    // 1.0 tech's 16dp line gives 14dp; at larger scales the row grows with
+    // the caption instead of clipping it.
     val density = LocalDensity.current
     val captionLineHeight = with(density) { StarveilType.tech.lineHeight.toDp() }
     val rowHeight = maxOf(StarveilSpacing.headerRowHeight, captionLineHeight - StarveilSpacing.groupHeaderLineTrim)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.groupGap + rowHeight + bottomInset)
+            .height(rowHeight)
             .padding(
                 start = horizontalInset,
                 end = horizontalInset,
-                // 16 above (group gap) and 8 below (caption-to-card).
-                top = StarveilSpacing.groupGap,
-                bottom = bottomInset,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {

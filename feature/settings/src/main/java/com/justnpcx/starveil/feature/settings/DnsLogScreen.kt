@@ -110,7 +110,7 @@ fun DnsLogScreen(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.md,
+                    top = StarveilSpacing.titleToContent,
                 ),
             ) {
                 Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {

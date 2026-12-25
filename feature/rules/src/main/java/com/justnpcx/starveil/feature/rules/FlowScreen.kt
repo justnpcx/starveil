@@ -91,8 +91,8 @@ fun FlowScreen(
             modifier = Modifier.padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
+                top = StarveilSpacing.titleToContent,
+                bottom = StarveilSpacing.controlStack,
             ),
         )
 
@@ -102,7 +102,7 @@ fun FlowScreen(
                 .padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    bottom = StarveilSpacing.sm,
+                    bottom = StarveilSpacing.controlStack,
                 ),
             horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
         ) {

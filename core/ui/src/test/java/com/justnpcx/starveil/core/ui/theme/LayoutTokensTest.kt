@@ -17,8 +17,11 @@ class LayoutTokensTest {
         assertEquals(72f, StarveilSpacing.nodeCardHeight.value)
         assertEquals(16f, StarveilSpacing.pageMargin.value)
         assertEquals(16f, StarveilSpacing.cardInset.value)
-        assertEquals(8f, StarveilSpacing.groupTitleToCard.value)
+        assertEquals(8f, StarveilSpacing.groupLabelToCard.value)
         assertEquals(24f, StarveilSpacing.groupGap.value)
+        assertEquals(20f, StarveilSpacing.titleToContent.value)
+        assertEquals(12f, StarveilSpacing.controlStack.value)
+        assertEquals(96f, StarveilSpacing.groupNameMinWidth.value)
         assertEquals(12f, StarveilSpacing.cardGap.value)
         assertEquals(8f, StarveilSpacing.nodeCardGap.value)
         assertEquals(4f, StarveilSpacing.dataMainSubGap.value)
@@ -30,8 +33,10 @@ class LayoutTokensTest {
 
     @Test
     fun `the spacing scale is ordered and on the 8dp grid`() {
-        assertTrue(StarveilSpacing.groupTitleToCard <= StarveilSpacing.cardGap)
+        assertTrue(StarveilSpacing.groupLabelToCard <= StarveilSpacing.cardGap)
         assertTrue(StarveilSpacing.cardGap <= StarveilSpacing.groupGap)
+        assertTrue(StarveilSpacing.controlStack <= StarveilSpacing.groupGap)
+        assertTrue(StarveilSpacing.groupLabelToCard <= StarveilSpacing.titleToContent)
         assertTrue(StarveilSpacing.sm.value in 8f..16f)
         assertTrue(StarveilSpacing.md.value in 8f..16f)
         assertTrue(StarveilSpacing.lg.value in 8f..16f)

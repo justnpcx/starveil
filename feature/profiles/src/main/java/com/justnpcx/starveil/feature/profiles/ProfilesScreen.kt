@@ -20,9 +20,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
@@ -617,7 +620,14 @@ fun ProfilesScreen(
                         .fillMaxWidth()
                         .padding(horizontal = StarveilSpacing.pageMargin),
                 ) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    // D1: the title slot ends 20dp above the search field (the
+                    // 2dp progress slot above it counts toward the 20dp);
+                    // the control stack below runs at 12dp per step.
+                    Spacer(
+                        modifier = Modifier.height(
+                            StarveilSpacing.titleToContent - StarveilSpacing.topProgressHeight,
+                        ),
+                    )
                     SearchFilterBar(
                         query = state.query,
                         onQueryChange = viewModel::setQuery,
@@ -625,7 +635,7 @@ fun ProfilesScreen(
                         filterActive = state.filter is NodeFilter.Favorites || state.filter is NodeFilter.Country,
                         onOpenFilter = { filterSheet = true },
                     )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
                     GroupTabsRow(
                         groups = tabGroups,
                         counts = groupCounts,
@@ -634,16 +644,14 @@ fun ProfilesScreen(
                         onSelectAll = { viewModel.filterByGroup(null) },
                         onSelectGroup = { viewModel.filterByGroup(it) },
                     )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
                     if (activeGroup != null) {
                         ActiveGroupCaption(
                             group = activeGroup,
                             count = groupCounts[activeGroup.id] ?: 0,
                             onMenu = { groupMenu = it },
                         )
-                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                    } else {
-                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
                     }
                     AutoCard(
                         mode = selectionMode,
@@ -651,7 +659,7 @@ fun ProfilesScreen(
                         currentMs = currentMs,
                         onClick = { viewModel.setSelectionMode(NodeSelectionMode.AUTO) },
                     )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
                 }
                 LazyColumn(
                     state = listState,
@@ -661,10 +669,10 @@ fun ProfilesScreen(
                     contentPadding = PaddingValues(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.xs,
+                        top = StarveilSpacing.none,
                         bottom = StarveilSpacing.lg,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.nodeCardGap),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.none),
                 ) {
                     if (sections.isEmpty()) {
                         item {
@@ -733,8 +741,19 @@ fun ProfilesScreen(
                             is NodeGridEntry.Empty -> "e-" + (entry.section.group?.id ?: 0L)
                             NodeGridEntry.TimedOut -> "timed-out"
                         }
+                        val previousEntry = gridEntries.getOrNull(index - 1)
+                        // D1: group label → card 8; card → next group label 24;
+                        // card → card 8; the first item sits under the fixed
+                        // header's 12dp control-stack gap.
+                        val topGap = when {
+                            previousEntry == null -> StarveilSpacing.none
+                            entry is NodeGridEntry.Header -> StarveilSpacing.groupGap
+                            previousEntry is NodeGridEntry.Header -> StarveilSpacing.groupLabelToCard
+                            else -> StarveilSpacing.nodeCardGap
+                        }
                         Box(
                             modifier = Modifier
+                                .padding(top = topGap)
                                 .graphicsLayer { alpha = fadeAlpha }
                                 .animateItem(
                                     placementSpec = Motion.standard(Motion.medium, motionScale),
@@ -771,7 +790,9 @@ fun ProfilesScreen(
                                         ghost = swipeGhost,
                                     ) {
                                         NodeCard(
-                                            modifier = Modifier.focusRequester(rowFocus),
+                                            modifier = Modifier
+                                                .focusRequester(rowFocus)
+                                                .testTag("node-card-${profile.id}"),
                                             a11yDeletable = !subscriptionNode,
                                             profile = profile,
                                             nameSuffix = disambiguators[profile.id],
@@ -1647,7 +1668,7 @@ private fun GroupTabsRow(
     onSelectGroup: (Long) -> Unit,
 ) {
     androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("profiles-tabs"),
         horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + 2.dp),
         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
     ) {
@@ -1677,6 +1698,11 @@ private fun GroupTab(
 ) {
     val shape = CircleShape
     val verticalInset = 7.dp
+    // D2/F3: a bare count is not a fact; the unit rides with the chip's name.
+    val countText = stringResource(
+        if (count == 1) R.string.profiles_tab_count_one else R.string.profiles_tab_count,
+        count,
+    )
     Row(
         modifier = Modifier
             .heightIn(min = StarveilSpacing.touchTarget)
@@ -1709,14 +1735,125 @@ private fun GroupTab(
             color = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
         Text(
-            text = count.toString(),
+            text = countText,
             style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
             color = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
         )
+    }
+}
+
+/**
+ * D2: a profile group's header. The count is an attribute of the name, so it
+ * sits right after it as "· N 个节点" instead of floating at the row's end;
+ * the name keeps both ends (middle ellipsis) and the count is never cut. Only
+ * a group that has a menu gets the ⋮ — the ungrouped bucket has none, so its
+ * right end stays empty with no reserved slot.
+ */
+@Composable
+internal fun ProfileGroupHeader(
+    name: String,
+    nodeCount: Int,
+    mode: GroupMode?,
+    onMenu: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val countText = stringResource(
+        if (nodeCount == 1) R.string.profiles_group_node_count_one else R.string.profiles_group_node_count,
+        nodeCount,
+    )
+    val a11y = stringResource(R.string.profiles_group_a11y, name, countText)
+    // D2: a long name may truncate (middle ellipsis) but never below 96dp;
+    // a short name still hugs its count instead of reserving a 96dp slot.
+    val density = LocalDensity.current
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val nameKeepsMinWidth = remember(name, density.fontScale) {
+        measurer.measure(name, StarveilType.rowTitle, maxLines = 1, softWrap = false).size.width >=
+            with(density) { StarveilSpacing.groupNameMinWidth.toPx() }
+    }
+    val rowHeight = with(density) { StarveilType.rowTitle.lineHeight.toDp() }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(rowHeight)
+            .testTag("profile-group-header"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) { contentDescription = a11y },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MiddleEllipsisText(
+                text = name,
+                style = StarveilType.rowTitle,
+                color = StarveilColors.ink,
+                fillWidth = false,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .then(
+                        if (nameKeepsMinWidth) {
+                            Modifier.widthIn(min = StarveilSpacing.groupNameMinWidth)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .testTag("group-name"),
+            )
+            Text(
+                text = "·",
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
+                modifier = Modifier.padding(horizontal = StarveilSpacing.xs),
+            )
+            Text(
+                text = countText,
+                style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
+                color = StarveilColors.ink2,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.testTag("group-count"),
+            )
+            if (mode != null && mode != GroupMode.MANUAL) {
+                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(mode.labelRes()).uppercase(),
+                    style = StarveilType.tech.copy(letterSpacing = 0.6.sp),
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (onMenu != null) {
+            // The ⋮ keeps its 48dp touch target but reports only the label's
+            // line height, so the header row is the group name's line box and
+            // the name-bottom → card-top gap stays the one 8dp layer.
+            Box(
+                modifier = Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(
+                        constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity),
+                    )
+                    val h = with(density) { rowHeight.roundToPx() }
+                    layout(placeable.width, h) {
+                        placeable.place(0, (h - placeable.height) / 2)
+                    }
+                },
+            ) {
+                SmallAction(
+                    icon = StarveilIcons.More,
+                    contentDescription = stringResource(R.string.profiles_group_actions),
+                    onClick = onMenu,
+                )
+            }
+        }
     }
 }
 
@@ -1727,45 +1864,12 @@ private fun ActiveGroupCaption(
     count: Int,
     onMenu: (ProxyGroup) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-    ) {
-        Text(
-            text = group?.name ?: stringResource(R.string.profiles_tab_all),
-            style = StarveilType.rowTitle,
-            color = StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (group != null && group.mode != GroupMode.MANUAL) {
-            Text(
-                text = stringResource(group.mode.labelRes()).uppercase(),
-                style = StarveilType.tech.copy(letterSpacing = 0.6.sp),
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(
-            text = count.toString(),
-            style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
-            color = StarveilColors.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (group != null) {
-            SmallAction(
-                icon = StarveilIcons.More,
-                contentDescription = stringResource(R.string.profiles_group_actions),
-                onClick = { onMenu(group) },
-            )
-        }
-    }
+    ProfileGroupHeader(
+        name = group?.name ?: stringResource(R.string.profiles_tab_all),
+        nodeCount = count,
+        mode = group?.mode,
+        onMenu = group?.let { selected -> { onMenu(selected) } },
+    )
 }
 
 /**
@@ -1790,6 +1894,7 @@ internal fun AutoCard(
         else -> stringResource(R.string.profiles_auto_current_plain, currentLabel)
     }
     StarveilCard(
+        modifier = Modifier.testTag("profiles-auto"),
         onClick = onClick,
         block = true,
         tone = if (auto) CardTone.ACCENT else CardTone.BASE,
@@ -1818,46 +1923,12 @@ private fun GroupSectionHeader(
     section: NodeSection,
     onMenu: (ProxyGroup) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = StarveilSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-    ) {
-        Text(
-            text = section.group?.name ?: stringResource(R.string.profiles_group_none),
-            style = StarveilType.rowTitle,
-            color = StarveilColors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (section.group != null && section.group.mode != GroupMode.MANUAL) {
-            Text(
-                text = stringResource(section.group.mode.labelRes()).uppercase(),
-                style = StarveilType.tech.copy(letterSpacing = 0.6.sp),
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(
-            text = section.nodes.size.toString(),
-            style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
-            color = StarveilColors.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (section.group != null) {
-            SmallAction(
-                icon = StarveilIcons.More,
-                contentDescription = stringResource(R.string.profiles_group_actions),
-                onClick = { onMenu(section.group) },
-                size = 30.dp,
-            )
-        }
-    }
+    ProfileGroupHeader(
+        name = section.group?.name ?: stringResource(R.string.profiles_group_none),
+        nodeCount = section.nodes.size,
+        mode = section.group?.mode,
+        onMenu = section.group?.let { selected -> { onMenu(selected) } },
+    )
 }
 
 /**
@@ -1944,7 +2015,7 @@ private fun NodeCard(
         // B2: long-press or the D-pad Menu key opens the same rowMenu sheet;
         // the old two-item dropdown is gone.
         onLongClick = onMenu,
-        modifier = Modifier
+        modifier = modifier
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && event.key == Key.Menu) {
                     onMenu()
@@ -2344,6 +2415,7 @@ private fun SearchFilterBar(
         value = query,
         onValueChange = { next -> if (next.isEmpty()) onClear() else onQueryChange(next) },
         placeholder = stringResource(R.string.profiles_search_hint),
+        modifier = Modifier.testTag("profiles-search"),
         trailing = {
             Box {
                 IconButton(

@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,14 +84,56 @@ fun HubScreen(
     val bundle by exportViewModel.bundle.collectAsStateWithLifecycle()
     val building by exportViewModel.building.collectAsStateWithLifecycle()
 
+    HubScreenContent(
+        building = building,
+        onOpenScenes = onOpenScenes,
+        onOpenLogs = onOpenLogs,
+        onOpenDiagnostics = onOpenDiagnostics,
+        onOpenConnections = onOpenConnections,
+        onOpenSettings = onOpenSettings,
+        onOpenAbout = onOpenAbout,
+        onOpenExport = { exportViewModel.build(BuildConfig.VERSION_NAME) },
+    )
+
+    // The preview, not a share sheet: nothing leaves until the text has been
+    // read. The row only builds; this dialog is where the decision is made.
+    bundle?.let { text ->
+        DiagnosticPreviewDialog(
+            text = text,
+            onCopy = {
+                writeClipboard(context, text, "Starveil diagnostics")
+                exportViewModel.clear()
+            },
+            onDismiss = { exportViewModel.clear() },
+        )
+    }
+}
+
+/** D1: the hub's two groups, with every gap owned by this column. */
+@Composable
+internal fun HubScreenContent(
+    building: Boolean,
+    onOpenScenes: () -> Unit,
+    onOpenLogs: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onOpenConnections: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenExport: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
+        Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
         // ---- Diagnostic tools ----------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.hub_group_tools))
-        StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
+        StarveilGroupHeader(
+            stringResource(R.string.hub_group_tools),
+            modifier = Modifier.testTag("hub-tools-label"),
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+        StarveilCard(modifier = Modifier.testTag("hub-tools-card").padding(horizontal = StarveilSpacing.pageMargin)) {
             HubRow(
                 icon = StarveilIcons.Activity,
                 title = stringResource(R.string.hub_diagnostics_title),
@@ -126,13 +169,18 @@ fun HubScreen(
                 } else {
                     stringResource(R.string.hub_export_sub)
                 },
-                onClick = { exportViewModel.build(BuildConfig.VERSION_NAME) },
+                onClick = onOpenExport,
             )
         }
 
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
         // ---- App -----------------------------------------------------------
-        StarveilGroupHeader(stringResource(R.string.hub_group_app))
-        StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
+        StarveilGroupHeader(
+            stringResource(R.string.hub_group_app),
+            modifier = Modifier.testTag("hub-app-label"),
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+        StarveilCard(modifier = Modifier.testTag("hub-app-card").padding(horizontal = StarveilSpacing.pageMargin)) {
             // Settings is the row people reach for most on this page, so it is
             // first: a hub that puts it last spends the eye's first look on
             // rows nobody taps.
@@ -157,19 +205,6 @@ fun HubScreen(
             )
         }
         Spacer(modifier = Modifier.size(StarveilSpacing.navContentInset))
-    }
-
-    // The preview, not a share sheet: nothing leaves until the text has been
-    // read. The row only builds; this dialog is where the decision is made.
-    bundle?.let { text ->
-        DiagnosticPreviewDialog(
-            text = text,
-            onCopy = {
-                writeClipboard(context, text, "Starveil diagnostics")
-                exportViewModel.clear()
-            },
-            onDismiss = { exportViewModel.clear() },
-        )
     }
 }
 

@@ -1097,7 +1097,7 @@ class ProfilesViewModelTest {
     }
 }
 
-private class FakeProfiles(private val all: MutableList<Profile>) : ProfileRepository {
+internal class FakeProfiles(private val all: MutableList<Profile>) : ProfileRepository {
 
     var upserted: Profile? = null
         private set
@@ -1145,7 +1145,7 @@ private class FakeProfiles(private val all: MutableList<Profile>) : ProfileRepos
     fun remainingIds(): List<Long> = all.map { it.id }
 }
 
-private class FakePreferences(
+internal class FakePreferences(
     initialId: Long,
     initialRoutes: Map<String, AppRoute> = emptyMap(),
     initialScenes: List<Scene> = emptyList(),
@@ -1221,7 +1221,7 @@ private class FakePreferences(
     override suspend fun setPerAppRoutes(routes: Map<String, AppRoute>) { this.routes.value = routes }
 }
 
-private class FakeGroups(
+internal class FakeGroups(
     private val all: List<ProxyGroup> = emptyList(),
     /** Stands in for the DAO's transactional delete of the group's nodes. */
     private val onDeleteProfiles: suspend (Long) -> Unit = {},
@@ -1264,7 +1264,7 @@ private class FakeGroups(
     }
 }
 
-private class FakeHealth : SubscriptionHealthSink {
+internal class FakeHealth : SubscriptionHealthSink {
     var lastSuccessAt: Long? = null
         private set
     var lastReason: String? = null
@@ -1279,7 +1279,7 @@ private class FakeHealth : SubscriptionHealthSink {
     }
 }
 
-private class FakeFetcher(
+internal class FakeFetcher(
     var body: String? = null,
     var error: Exception? = null,
 ) : SubscriptionFetcher {
@@ -1293,7 +1293,7 @@ private class FakeFetcher(
     }
 }
 
-private class FakeRefreshScheduler : SubscriptionRefreshScheduler {
+internal class FakeRefreshScheduler : SubscriptionRefreshScheduler {
     val scheduled = mutableListOf<Long>()
     val cancelled = mutableListOf<Long>()
     override fun schedule(groupId: Long) { scheduled += groupId }
@@ -1301,7 +1301,7 @@ private class FakeRefreshScheduler : SubscriptionRefreshScheduler {
 }
 
 /** No history: the list tests are about the list, not the curve. */
-private class FakeNodeHealth : NodeHealthRepository {
+internal class FakeNodeHealth : NodeHealthRepository {
     override fun observeAll(): Flow<Map<Long, List<LatencySample>>> = flowOf(emptyMap())
     override suspend fun record(
         profileId: Long,
@@ -1315,7 +1315,7 @@ private class FakeNodeHealth : NodeHealthRepository {
 private fun notUsed(): Nothing = throw NotImplementedError("not used by this test")
 
 /** Records the undo the view model offered, so the test can run it. */
-private class RecordingUndo : UndoBus {
+internal class RecordingUndo : UndoBus {
     var request: UndoRequest? = null
         private set
     var infoRequest: UndoRequest? = null
@@ -1331,6 +1331,6 @@ private class RecordingUndo : UndoBus {
 }
 
 /** Nothing is looked up in these tests; the list only has to render. */
-private object NoCountries : CountryResolver {
+internal object NoCountries : CountryResolver {
     override suspend fun countryOf(host: String): String? = null
 }
