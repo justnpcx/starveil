@@ -15,7 +15,7 @@
     <string name="font_large">Large</string>
     <string name="font_largest">Largest</string>
     <string name="appearance_pure_black">Pure black (OLED)</string>
-    <string name="appearance_pure_black_desc">Only applies in Night mode.</string>
+    <string name="appearance_pure_black_desc">Only applies in Night mode</string>
     <string name="appearance_mode_standard_dark">Standard dark</string>
     <string name="appearance_mode_pure_black">Pure black</string>
     <string name="appearance_system">Follow system</string>
@@ -34,11 +34,11 @@
     <string name="kill_switch_title">Kill Switch</string>
     <string name="kill_switch_card_desc">What happens to traffic when the tunnel is not up.</string>
     <string name="kill_switch_off">Off</string>
-    <string name="kill_switch_off_desc">Never block traffic.</string>
+    <string name="kill_switch_off_desc">Never block traffic</string>
     <string name="kill_switch_on_disconnect">Block on disconnect</string>
-    <string name="kill_switch_on_disconnect_desc">Allow traffic only while connected; block new connections the moment the tunnel drops.</string>
+    <string name="kill_switch_on_disconnect_desc">Allow traffic only while connected; block new connections the moment the tunnel drops</string>
     <string name="kill_switch_always">Always block</string>
-    <string name="kill_switch_always_desc">Block all traffic and show an explicit blocked state.</string>
+    <string name="kill_switch_always_desc">Block all traffic and show an explicit blocked state</string>
     <!-- The second lock: the system's always-on VPN, which survives a crash. -->
     <string name="kill_switch_system_link">Open system VPN settings</string>
     <string name="kill_switch_system_desc">Pauses with the process, resumes on the next start. For a lock that never pauses, use “Always-on VPN” in system settings.</string>
@@ -53,7 +53,8 @@
     <string name="per_app_entry_count">%1$d apps have their own route</string>
     <string name="per_app_manage">Manage</string>
     <string name="per_app_close">Close</string>
-    <string name="per_app_group_configured">Configured (%1$d)</string>
+    <string name="per_app_group_configured">Configured (%1$d apps)</string>
+    <string name="per_app_group_configured_one">Configured (%1$d app)</string>
     <string name="per_app_group_all">All apps</string>
     <string name="per_app_explainer">Each app can follow the tunnel, leave the device directly, or use a specific node. This is applied when the tunnel is built, so it takes effect from the next connection.</string>
     <string name="per_app_search">Search apps</string>
@@ -73,7 +74,7 @@
     <string name="backup_restore_title">Enter the passphrase</string>
     <string name="backup_passphrase">Passphrase</string>
     <string name="backup_passphrase_hint">scrypt + AES-256-GCM. The passphrase is never stored.</string>
-    <string name="backup_passphrase_min">At least %1$d characters.</string>
+    <string name="backup_passphrase_min">At least %1$d characters</string>
     <string name="backup_continue">Continue</string>
     <string name="backup_result_title">Backup</string>
     <string name="backup_exported">Backup written: %1$d bytes.</string>
@@ -164,17 +165,17 @@
     <string name="privacy_contact_body">Open an issue on the project’s GitHub repository.</string>
 
     <string name="keepalive_entry_title">Keep alive</string>
-    <string name="keepalive_entry_desc">Stop the system from killing the tunnel in the background.</string>
+    <string name="keepalive_entry_desc">Stop the system from killing the tunnel in the background</string>
     <string name="keepalive_intro">Chinese ROMs kill background apps on their own schedule. These are the three switches where they decide not to.</string>
     <string name="keepalive_battery_title">Battery optimisation</string>
-    <string name="keepalive_battery_body">Keeps the system from freezing the tunnel after the screen goes off.</string>
+    <string name="keepalive_battery_body">Keeps the system from freezing the tunnel after the screen goes off</string>
     <string name="keepalive_battery_on">Exempt</string>
     <string name="keepalive_battery_off">Not exempt</string>
     <string name="keepalive_autostart_title">Autostart</string>
-    <string name="keepalive_autostart_body">Lets the tunnel come back by itself after a reboot.</string>
-    <string name="keepalive_autostart_fallback">This ROM has no autostart page; the app settings page opens instead.</string>
+    <string name="keepalive_autostart_body">Lets the tunnel come back by itself after a reboot</string>
+    <string name="keepalive_autostart_fallback">This ROM has no autostart page; the app settings page opens instead</string>
     <string name="keepalive_details_title">App settings</string>
-    <string name="keepalive_details_body">Where most ROMs keep the background and power switches for one app.</string>
+    <string name="keepalive_details_body">Where most ROMs keep the background and power switches for one app</string>
     <string name="keepalive_action_open">Open</string>
     <string name="settings_group_connection">Connection</string>
     <string name="settings_group_routing">Routing and background</string>
@@ -199,7 +200,7 @@
     <string name="settings_local_api_hide">Hide token</string>
     <string name="settings_privacy_policy_title">Privacy policy</string>
     <string name="settings_dns_metrics_desc">Times every lookup, keeps the last 512.</string>
-    <string name="settings_dns_metrics_empty">No samples yet.</string>
+    <string name="settings_dns_metrics_empty">No samples yet</string>
     <string name="settings_dns_metrics_stats">%1$d samples · 通常 %2$d ms · 慢时 %3$d ms · fallback %4$d%% · cache %5$d%%</string>
     <string name="settings_dns_metrics_clear">Clear samples</string>
     <string name="settings_link_failed">No app can open links on this device</string>
@@ -317,8 +318,8 @@
     <string name="diagnostics_preview_copy">Copy bundle</string>
     <string name="diagnostics_preview_cancel">Cancel</string>
 <string name="settings_dns_log_title">DNS log</string>
-    <string name="settings_dns_log_ok">通常 %1$d ms · within the 30 ms budget · %2$d samples</string>
-    <string name="settings_dns_log_slow">通常 %1$d ms · above the 30 ms budget · %2$d samples</string>
+    <string name="settings_dns_log_ok">Usually %1$d ms · within the 30 ms budget · %2$d samples</string>
+    <string name="settings_dns_log_slow">Usually %1$d ms · above the 30 ms budget · %2$d samples</string>
 <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_empty_title">No setting matches</string>
@@ -340,15 +341,19 @@
     <string name="diagnostics_hits_title">Rule hits</string>
     <string name="diagnostics_hits_since">Counting since %1$s</string>
     <string name="diagnostics_hits_top_title">Busiest</string>
+    <string name="diagnostics_hits_count">%1$d hits</string>
+    <string name="diagnostics_hits_count_one">%1$d hit</string>
     <string name="diagnostics_hits_top_empty">No rule has matched in this window.</string>
     <string name="diagnostics_hits_zero_title">Never matched</string>
     <string name="diagnostics_hits_zero_empty">Every enabled rule has matched at least once.</string>
     <string name="diagnostics_hits_unmapped_title">Counts with no matching rule</string>
-    <string name="diagnostics_hits_row">%1$s → %2$s · %3$d</string>
+    <string name="diagnostics_hits_row">%1$s → %2$s · %3$d hits</string>
+    <string name="diagnostics_hits_row_one">%1$s → %2$s · %3$d hit</string>
     <string name="diagnostics_hits_reset">Reset counters</string>
     <string name="diagnostics_hits_reset_confirm_title">Reset the counters?</string>
     <string name="diagnostics_hits_reset_confirm_body">All counts are cleared and the window starts again now.</string>
-    <string name="diagnostics_hits_summary">Busiest %1$s · %2$d</string>
+    <string name="diagnostics_hits_summary">Busiest %1$s · %2$d hits</string>
+    <string name="diagnostics_hits_summary_one">Busiest %1$s · %2$d hit</string>
     <string name="diagnostics_hits_summary_empty">No rule has matched yet</string>
     <string name="diagnostics_hits_scope">Only connections seen while this app was running are counted; destinations are not recorded.</string>
 
@@ -363,7 +368,8 @@
     <string name="doctor_status_issues">%1$d issues affect connection</string>
     <string name="doctor_action_fix">Fix</string>
     <string name="doctor_action_open">Open</string>
-    <string name="doctor_normal_checks">Other %1$d normal</string>
+    <string name="doctor_normal_checks">Other %1$d checks normal</string>
+    <string name="doctor_normal_checks_one">Other %1$d check normal</string>
     <string name="doctor_leak_title">Leak check failed</string>
     <string name="doctor_chain_title">Chain node is down</string>
     <string name="doctor_exit_probe_title">Exit probe failed</string>

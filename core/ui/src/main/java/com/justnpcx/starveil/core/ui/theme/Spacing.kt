@@ -275,8 +275,15 @@ object StarveilSpacing {
     val serviceStatusColumn = detailLabel
     val serviceLatencyColumn = pillWidth
 
-    /** The order column on a rule row: wide enough for three digits. */
-    val ruleOrderColumn = 34.dp
+    /** F2: the rule order disc — Ø28 at 1.0, growing with font scale up to Ø36. */
+    val ruleOrderDisc = 28.dp
+    val ruleOrderDiscMax = 36.dp
+
+    /** F2: the infinity disc's dashed rim (1dp, dash 3/2) and glyph ink height (8dp). */
+    val ruleOrderDiscStroke = 1.dp
+    val ruleOrderDashOn = 3.dp
+    val ruleOrderDashOff = 2.dp
+    val ruleOrderInfinityInk = 8.dp
 
     /** A doctor problem row: icon column 24dp, action column 88dp. */
     val diagnosisIconColumn = 24.dp

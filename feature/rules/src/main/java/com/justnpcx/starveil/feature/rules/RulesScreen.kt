@@ -217,41 +217,70 @@ private fun RuleIndexCard(
     StarveilCard(modifier = Modifier.testTag("rules-index-card")) {
         IndexEntry(
             title = stringResource(R.string.rules_market_title),
-            value = state.subscribedPacks.size.toString(),
+            value = indexCount(
+                state.subscribedPacks.size,
+                R.string.rules_index_market_count,
+                R.string.rules_index_market_count_one,
+            ),
             onClick = onOpenMarket,
         )
         StarveilDivider(startInset = StarveilSpacing.cardInset)
         IndexEntry(
             title = stringResource(R.string.rules_per_app_title),
-            value = breakdown.perAppApps.size.toString(),
+            value = indexCount(
+                breakdown.perAppApps.size,
+                R.string.rules_index_per_app_count,
+                R.string.rules_index_per_app_count_one,
+            ),
             onClick = onOpenPerApp,
         )
         StarveilDivider(startInset = StarveilSpacing.cardInset)
         IndexEntry(
             title = stringResource(R.string.rules_effective_count_title),
-            value = breakdown.totalCount.toString(),
+            value = indexCount(
+                breakdown.totalCount,
+                R.string.rules_index_effective_count,
+                R.string.rules_index_effective_count_one,
+            ),
             onClick = onOpenEffective,
         )
         StarveilDivider(startInset = StarveilSpacing.cardInset)
         IndexEntry(
             title = stringResource(R.string.rules_rules_group),
-            value = state.rules.size.toString(),
+            value = indexCount(
+                state.rules.size,
+                R.string.rules_index_custom_count,
+                R.string.rules_index_custom_count_one,
+            ),
             onClick = onOpenCustom,
         )
         StarveilDivider(startInset = StarveilSpacing.cardInset)
         IndexEntry(
             title = stringResource(R.string.site_lock_title),
-            value = state.siteLocks.size.toString(),
+            value = indexCount(
+                state.siteLocks.size,
+                R.string.rules_index_site_lock_count,
+                R.string.rules_index_site_lock_count_one,
+            ),
             onClick = onOpenSiteLocks,
         )
         StarveilDivider(startInset = StarveilSpacing.cardInset)
         IndexEntry(
             title = stringResource(R.string.rules_flow_title),
-            value = state.recentFlow.size.toString(),
+            value = indexCount(
+                state.recentFlow.size,
+                R.string.rules_index_flow_count,
+                R.string.rules_index_flow_count_one,
+            ),
             onClick = onOpenFlow,
         )
     }
 }
+
+/** F3: a count with its short unit (en singular/plural, zh 个/条). */
+@Composable
+private fun indexCount(count: Int, many: Int, one: Int): String =
+    stringResource(if (count == 1) one else many, count)
 
 @Composable
 internal fun IndexEntry(
@@ -265,6 +294,7 @@ internal fun IndexEntry(
         value = value,
         contentDescription = description,
         onClick = onClick,
+        valueTabular = true,
     )
 }
 

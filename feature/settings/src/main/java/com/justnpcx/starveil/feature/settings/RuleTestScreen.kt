@@ -897,7 +897,10 @@ fun RuleTestScreen(
                     }
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                     Text(
-                        text = stringResource(R.string.doctor_normal_checks, normalItems.size),
+                        text = stringResource(
+                            if (normalItems.size == 1) R.string.doctor_normal_checks_one else R.string.doctor_normal_checks,
+                            normalItems.size,
+                        ),
                         style = StarveilType.rowSub,
                         color = StarveilColors.ink,
                         maxLines = 1,
@@ -1141,7 +1144,11 @@ internal fun DiagnosticsSummaryEntryRows(
             height = StarveilSpacing.secondaryRowHeight,
             title = stringResource(R.string.diagnostics_hits_title),
             subtitle = hits.top.firstOrNull()?.let { hit ->
-                stringResource(R.string.diagnostics_hits_summary, hit.ruleText, hit.count)
+                stringResource(
+                    if (hit.count == 1L) R.string.diagnostics_hits_summary_one else R.string.diagnostics_hits_summary,
+                    hit.ruleText,
+                    hit.count,
+                )
             } ?: stringResource(R.string.diagnostics_hits_summary_empty),
             onClick = onOpenRuleHits,
         )

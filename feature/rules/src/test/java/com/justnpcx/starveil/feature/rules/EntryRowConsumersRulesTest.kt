@@ -54,7 +54,7 @@ class EntryRowConsumersRulesTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.14-b-20261225").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.14-f-20261225").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -125,7 +125,7 @@ class EntryRowConsumersRulesTest {
         val indexDesc = rule.activity.getString(
             R.string.rules_index_a11y,
             flowTitle,
-            "0",
+            rule.activity.getString(R.string.rules_index_flow_count, 0),
         )
         rule.onNode(hasContentDescription(indexDesc)).assertExists()
         capture("entryrow-consumer-rules-index-2.0-en")

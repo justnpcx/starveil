@@ -357,7 +357,10 @@ fun QrScannerScreen(
                         text = if (scanned.isEmpty()) {
                             stringResource(R.string.scan_cancel)
                         } else {
-                            stringResource(R.string.scan_done, scanned.size)
+                            stringResource(
+                                if (scanned.size == 1) R.string.scan_done_one else R.string.scan_done,
+                                scanned.size,
+                            )
                         },
                         onClick = {
                             if (scanned.isEmpty()) onCancel() else onDone(scanned)
@@ -373,7 +376,10 @@ fun QrScannerScreen(
 @Composable
 private fun CounterBadge(count: Int) {
     Text(
-        text = stringResource(R.string.scan_count, count),
+        text = stringResource(
+            if (count == 1) R.string.scan_count_one else R.string.scan_count,
+            count,
+        ),
         style = StarveilType.rowSub,
         color = Color.White,
         modifier = Modifier

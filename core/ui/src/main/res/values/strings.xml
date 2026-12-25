@@ -38,4 +38,6 @@
     <string name="core_deleted">Deleted %1$s</string>
     <string name="core_delete">Delete</string>
     <string name="core_undo_restored">References restored to the snapshot</string>
+    <string name="core_node_count">%1$d nodes</string>
+    <string name="core_node_count_one">%1$d node</string>
 </resources>

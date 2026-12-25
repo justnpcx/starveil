@@ -55,7 +55,6 @@ import com.justnpcx.starveil.feature.rules.FlowScreen
 import com.justnpcx.starveil.feature.rules.RuleEditorScreen
 import com.justnpcx.starveil.feature.rules.RulesCustomScreen
 import com.justnpcx.starveil.feature.rules.RulesEffectiveScreen
-import com.justnpcx.starveil.feature.rules.RulesFallbackScreen
 import com.justnpcx.starveil.feature.rules.RulesScreen
 import com.justnpcx.starveil.feature.rules.RulesSiteLocksScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -118,7 +117,6 @@ private const val FLOW_ROUTE = "flow"
 private const val RULES_EFFECTIVE_ROUTE = "rules/effective"
 private const val RULES_CUSTOM_ROUTE = "rules/custom"
 private const val RULES_SITE_LOCKS_ROUTE = "rules/site-locks"
-private const val RULES_FALLBACK_ROUTE = "rules/fallback"
 
 /** Also not a tab: the policy is read once, from the About page. */
 private const val PRIVACY_ROUTE = "privacy"
@@ -386,17 +384,12 @@ fun StarveilNavHost(
             val owner = remember(entry) { navController.getBackStackEntry("rules_tab") }
             RulesCustomScreen(
                 onOpenRuleEditor = { id -> navController.navigate("editor/rule?id=$id") },
-                onOpenFallback = { navController.navigate(RULES_FALLBACK_ROUTE) },
                 viewModel = hiltViewModel(owner),
             )
         }
         composable(RULES_SITE_LOCKS_ROUTE) { entry ->
             val owner = remember(entry) { navController.getBackStackEntry("rules_tab") }
             RulesSiteLocksScreen(viewModel = hiltViewModel(owner))
-        }
-        composable(RULES_FALLBACK_ROUTE) { entry ->
-            val owner = remember(entry) { navController.getBackStackEntry("rules_tab") }
-            RulesFallbackScreen(viewModel = hiltViewModel(owner))
         }
         composable(FLOW_ROUTE) { entry ->
             val owner = remember(entry) { navController.getBackStackEntry("rules_tab") }

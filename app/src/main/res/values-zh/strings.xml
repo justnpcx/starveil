@@ -105,5 +105,4 @@
     <string name="nav_rules_effective">已配置规则</string>
     <string name="nav_rules_custom">自建规则</string>
     <string name="nav_rules_site_locks">站点锁定</string>
-    <string name="nav_rules_fallback">其余流量</string>
 </resources>

@@ -14,7 +14,7 @@
     <string name="font_large">較大</string>
     <string name="font_largest">最大</string>
     <string name="appearance_pure_black">純黑（OLED）</string>
-    <string name="appearance_pure_black_desc">僅在夜間模式下生效。</string>
+    <string name="appearance_pure_black_desc">僅在夜間模式下生效</string>
     <string name="appearance_mode_standard_dark">標準深色</string>
     <string name="appearance_mode_pure_black">純黑</string>
     <string name="appearance_system">跟隨系統</string>
@@ -33,11 +33,11 @@
     <string name="kill_switch_title">斷網保護（Kill Switch）</string>
     <string name="kill_switch_card_desc">隧道沒起來時，流量依下面的方式處理。</string>
     <string name="kill_switch_off">關閉</string>
-    <string name="kill_switch_off_desc">從不阻斷流量。</string>
+    <string name="kill_switch_off_desc">從不阻斷流量</string>
     <string name="kill_switch_on_disconnect">斷開時阻斷</string>
-    <string name="kill_switch_on_disconnect_desc">只在連線期間放行流量；隧道一斷立即阻斷新連線。</string>
+    <string name="kill_switch_on_disconnect_desc">只在連線期間放行流量；隧道一斷立即阻斷新連線</string>
     <string name="kill_switch_always">始終阻斷</string>
-    <string name="kill_switch_always_desc">阻斷全部流量，並顯示明確的阻斷狀態。</string>
+    <string name="kill_switch_always_desc">阻斷全部流量，並顯示明確的阻斷狀態</string>
     <!-- 第二道锁：系统级“始终开启的 VPN”，进程被杀也有效 -->
     <string name="kill_switch_system_link">開啟系統 VPN 設定</string>
     <string name="kill_switch_system_desc">程式結束時暫停，下次啟動恢復。要全程不中斷，用系統設定裡的「始終開啟的 VPN」。</string>
@@ -52,7 +52,8 @@
     <string name="per_app_entry_count">%1$d 個應用使用獨立路由</string>
     <string name="per_app_manage">管理</string>
     <string name="per_app_close">關閉</string>
-    <string name="per_app_group_configured">已設定（%1$d）</string>
+    <string name="per_app_group_configured">已設定（%1$d 個）</string>
+    <string name="per_app_group_configured_one">已設定（%1$d 個）</string>
     <string name="per_app_group_all">全部應用</string>
     <string name="per_app_explainer">每個應用都可以跟隨隧道、直接出裝置，或使用指定節點。該設定在建隧道時應用，因此下次連線才生效。</string>
     <string name="per_app_search">搜尋應用</string>
@@ -72,7 +73,7 @@
     <string name="backup_restore_title">輸入口令</string>
     <string name="backup_passphrase">口令</string>
     <string name="backup_passphrase_hint">scrypt + AES-256-GCM。口令不會被儲存。</string>
-    <string name="backup_passphrase_min">至少 %1$d 個字元。</string>
+    <string name="backup_passphrase_min">至少 %1$d 個字元</string>
     <string name="backup_continue">繼續</string>
     <string name="backup_result_title">備份</string>
     <string name="backup_exported">備份已寫入：%1$d 位元組。</string>
@@ -152,17 +153,17 @@
     <string name="privacy_contact_body">在專案的 GitHub 儲存庫提 issue。</string>
 
     <string name="keepalive_entry_title">背景保持運作</string>
-    <string name="keepalive_entry_desc">防止系統在鎖定螢幕後終止隧道。</string>
+    <string name="keepalive_entry_desc">防止系統在鎖定螢幕後終止隧道</string>
     <string name="keepalive_intro">各家 ROM 會依自己的規則清背景。這三個開關是它決定「不清」的地方。</string>
     <string name="keepalive_battery_title">電池最佳化</string>
-    <string name="keepalive_battery_body">防止鎖定螢幕後系統凍結隧道。</string>
+    <string name="keepalive_battery_body">防止鎖定螢幕後系統凍結隧道</string>
     <string name="keepalive_battery_on">已加入</string>
     <string name="keepalive_battery_off">未加入</string>
     <string name="keepalive_autostart_title">自動啟動</string>
-    <string name="keepalive_autostart_body">重啟後讓隧道自己恢復。</string>
-    <string name="keepalive_autostart_fallback">這臺 ROM 沒有自動啟動頁，將開啟應用詳情頁。</string>
+    <string name="keepalive_autostart_body">重啟後讓隧道自己恢復</string>
+    <string name="keepalive_autostart_fallback">這臺 ROM 沒有自動啟動頁，將開啟應用詳情頁</string>
     <string name="keepalive_details_title">應用詳情</string>
-    <string name="keepalive_details_body">多數 ROM 把單個應用的背景與耗電開關放在這裡。</string>
+    <string name="keepalive_details_body">多數 ROM 把單個應用的背景與耗電開關放在這裡</string>
     <string name="keepalive_action_open">去設定</string>
     <string name="settings_group_connection">連線</string>
     <string name="settings_group_routing">路由與背景</string>
@@ -187,7 +188,7 @@
     <string name="settings_local_api_hide">隱藏權杖</string>
     <string name="settings_privacy_policy_title">隱私政策</string>
     <string name="settings_dns_metrics_desc">記錄每次解析耗時，保留最近 512 次。</string>
-    <string name="settings_dns_metrics_empty">暫無樣本。</string>
+    <string name="settings_dns_metrics_empty">暫無樣本</string>
     <string name="settings_dns_metrics_stats">%1$d 次 · 通常 %2$d ms · 慢时 %3$d ms · 回退 %4$d%% · 快取 %5$d%%</string>
     <string name="settings_dns_metrics_clear">清除樣本</string>
     <string name="settings_link_failed">這臺裝置上沒有能開啟連結的應用</string>
@@ -328,15 +329,19 @@
     <string name="diagnostics_hits_title">規則命中</string>
     <string name="diagnostics_hits_since">自 %1$s 起統計</string>
     <string name="diagnostics_hits_top_title">命中最多</string>
+    <string name="diagnostics_hits_count">%1$d 次</string>
+    <string name="diagnostics_hits_count_one">%1$d 次</string>
     <string name="diagnostics_hits_top_empty">本視窗內還沒有規則命中。</string>
     <string name="diagnostics_hits_zero_title">零命中</string>
     <string name="diagnostics_hits_zero_empty">所有已啟用規則都至少命中過一次。</string>
     <string name="diagnostics_hits_unmapped_title">未對應到規則的計數</string>
     <string name="diagnostics_hits_row">%1$s → %2$s · %3$d 次</string>
+    <string name="diagnostics_hits_row_one">%1$s → %2$s · %3$d 次</string>
     <string name="diagnostics_hits_reset">重設計數</string>
     <string name="diagnostics_hits_reset_confirm_title">重設計數？</string>
     <string name="diagnostics_hits_reset_confirm_body">所有計數歸零，統計視窗從現在重新開始。</string>
     <string name="diagnostics_hits_summary">命中最多 %1$s · %2$d 次</string>
+    <string name="diagnostics_hits_summary_one">命中最多 %1$s · %2$d 次</string>
     <string name="diagnostics_hits_summary_empty">尚無命中紀錄</string>
     <string name="diagnostics_hits_scope">僅統計本應用程式執行期間的連線；不記錄目標位址。</string>
 
@@ -353,6 +358,7 @@
     <string name="doctor_action_fix">修復</string>
     <string name="doctor_action_open">開啟</string>
     <string name="doctor_normal_checks">其餘 %1$d 項正常</string>
+    <string name="doctor_normal_checks_one">其餘 %1$d 項正常</string>
     <string name="doctor_leak_title">洩漏檢查未通過</string>
     <string name="doctor_chain_title">鏈式節點不可用</string>
     <string name="doctor_exit_probe_title">出口探測失敗</string>

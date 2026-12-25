@@ -222,7 +222,10 @@ private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
         if (count != null) {
             Spacer(modifier = Modifier.width(StarveilSpacing.md))
             Text(
-                text = count.toString(),
+                text = stringResource(
+                    if (count == 1L) R.string.diagnostics_hits_count_one else R.string.diagnostics_hits_count,
+                    count,
+                ),
                 style = StarveilType.rowSub.copy(fontFeatureSettings = "tnum"),
                 color = StarveilColors.ink,
                 maxLines = 1,

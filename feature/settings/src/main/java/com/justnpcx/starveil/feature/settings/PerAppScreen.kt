@@ -136,7 +136,7 @@ fun PerAppScreen(
                                     // The count is every configured package,
                                     // not just the ones this search shows.
                                     text = stringResource(
-                                        R.string.per_app_group_configured,
+                                        if (state.routes.size == 1) R.string.per_app_group_configured_one else R.string.per_app_group_configured,
                                         state.routes.size,
                                     ),
                                 )

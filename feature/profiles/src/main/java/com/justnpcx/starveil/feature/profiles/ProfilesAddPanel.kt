@@ -387,7 +387,10 @@ private fun ClipboardImportDialog(
                 }
                 if (detected > 0) {
                     Text(
-                        text = stringResource(R.string.add_detected, detected),
+                        text = stringResource(
+                            if (detected == 1) R.string.add_detected_one else R.string.add_detected,
+                            detected,
+                        ),
                         style = StarveilType.rowSub,
                         color = StarveilColors.selInk,
                     )

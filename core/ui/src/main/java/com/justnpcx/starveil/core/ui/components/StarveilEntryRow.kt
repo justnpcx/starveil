@@ -60,6 +60,8 @@ fun StarveilEntryRow(
     height: Dp = StarveilSpacing.rowHeight,
     /** Optional full sentence for TalkBack (title + value + destination). */
     contentDescription: String? = null,
+    /** F3: numeric values use tabular figures so the right column lines up. */
+    valueTabular: Boolean = false,
 ) {
     val click = onClick
     val description = contentDescription
@@ -136,7 +138,7 @@ fun StarveilEntryRow(
                 }
                 if (value != null) {
                     Spacer(modifier = Modifier.width(StarveilSpacing.md))
-                    EntryRowValue(value, valueWidth)
+                    EntryRowValue(value, valueWidth, valueTabular)
                 }
                 EntryRowTrailing(trailing)
             }
@@ -159,7 +161,7 @@ fun StarveilEntryRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    EntryRowValue(value, valueWidth)
+                    EntryRowValue(value, valueWidth, valueTabular)
                 }
             }
         }
@@ -188,14 +190,18 @@ private fun EntryRowTitle(title: String, subtitle: String?) {
 }
 
 @Composable
-private fun EntryRowValue(value: String, valueWidth: Dp) {
+private fun EntryRowValue(value: String, valueWidth: Dp, tabular: Boolean) {
     // The value is measured at its own width before the weighted title takes
     // what is left, so a numeric count is never ellipsized; when it is wider
     // than entryRowValueMaxWidth the number wins and the title gives up the
     // space (down to its own minimum).
     Text(
         text = value,
-        style = StarveilType.rowSub,
+        style = if (tabular) {
+            StarveilType.rowSub.copy(fontFeatureSettings = "tnum")
+        } else {
+            StarveilType.rowSub
+        },
         color = StarveilColors.ink2,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

@@ -31,4 +31,6 @@
     <string name="core_deleted">已刪除 %1$s</string>
     <string name="core_delete">刪除</string>
     <string name="core_undo_restored">已按快照恢復參照</string>
+    <string name="core_node_count">%1$d 個節點</string>
+    <string name="core_node_count_one">%1$d 個節點</string>
 </resources>

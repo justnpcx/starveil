@@ -338,7 +338,6 @@ private fun titleFor(route: String?): String = stringResource(
         "rules/effective" -> R.string.nav_rules_effective
         "rules/custom" -> R.string.nav_rules_custom
         "rules/site-locks" -> R.string.nav_rules_site_locks
-        "rules/fallback" -> R.string.nav_rules_fallback
         "rulehits" -> R.string.nav_rule_hits
         "privacy" -> R.string.nav_privacy
         "language" -> R.string.nav_language
