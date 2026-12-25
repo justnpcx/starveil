@@ -281,6 +281,12 @@ object StarveilSpacing {
     /** E3: a value in an entry row is capped so the title keeps >= 120dp. */
     val entryRowValueMaxWidth = 118.dp
 
+    /** A2: per-app target stays beside the package while it fits the 164dp half column. */
+    val perAppTargetInlineMaxWidth = 164.dp
+
+    /** A2: the package column keeps at least 120dp; the target sinks instead. */
+    val perAppPackageMinWidth = 120.dp
+
     /** E3: the log message column never gets narrower than this. */
     val logMessageColumnMin = 96.dp
 

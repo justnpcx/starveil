@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,10 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.components.StarveilBackground
 import com.justnpcx.starveil.core.ui.components.StarveilButton
@@ -55,8 +55,6 @@ fun WelcomeScreen(onStart: () -> Unit) {
         val intent = VpnService.prepare(context)
         if (intent == null) onStart() else consentLauncher.launch(intent)
     }
-    val largeFont = LocalDensity.current.fontScale >= 1.5f
-    val copyMaxLines = if (largeFont) 3 else 1
     StarveilBackground(showWash = true) {
         Column(
             modifier = Modifier
@@ -64,27 +62,38 @@ fun WelcomeScreen(onStart: () -> Unit) {
                 .safeDrawingPadding()
                 .padding(StarveilSpacing.pageMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
-            StarveilStar(size = StarveilSpacing.iconBed + StarveilSpacing.lg)
-            Spacer(modifier = Modifier.height(StarveilSpacing.xl))
-            Text(
-                text = stringResource(R.string.welcome_title),
-                style = StarveilType.pageTitle,
-                color = StarveilColors.ink,
-                textAlign = TextAlign.Center,
-                maxLines = copyMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            Text(
-                text = stringResource(R.string.welcome_body),
-                style = StarveilType.rowSub,
-                color = StarveilColors.ink2,
-                textAlign = TextAlign.Center,
-                maxLines = copyMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // A4: the copy scrolls instead of being capped at one line; the
+            // title and body wrap whole at every font scale and the CTA stays
+            // pinned to the bottom where it is always reachable.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                StarveilStar(size = StarveilSpacing.iconBed + StarveilSpacing.lg)
+                Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+                Text(
+                    text = stringResource(R.string.welcome_title),
+                    style = StarveilType.pageTitle,
+                    color = StarveilColors.ink,
+                    textAlign = TextAlign.Center,
+                    maxLines = Int.MAX_VALUE,
+                    softWrap = true,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                Text(
+                    text = stringResource(R.string.welcome_body),
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                    textAlign = TextAlign.Center,
+                    maxLines = Int.MAX_VALUE,
+                    softWrap = true,
+                )
+            }
             Spacer(modifier = Modifier.height(StarveilSpacing.xl))
             StarveilButton(
                 text = stringResource(R.string.welcome_start),

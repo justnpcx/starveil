@@ -230,14 +230,14 @@ internal fun HubRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Two lines each: at 2.0 "Export full bundle" and its subtitle
-            // both need to wrap rather than end in an ellipsis on the first
-            // line.
+            // A1: four lines, so every subtitle (including the 82-character
+            // export description) is whole at 1.0/1.3/1.5 and only the 2.0
+            // overflow ends in an ellipsis.
             Text(
                 text = subtitle,
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
-                maxLines = 2,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
         }
