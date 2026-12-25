@@ -26,12 +26,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.CoolShadow
 import com.justnpcx.starveil.core.ui.theme.Motion
@@ -68,7 +67,6 @@ fun StarveilSegmented(
     val total = weights.sum().coerceAtLeast(1f)
     val index = selectedIndex.coerceIn(0, options.lastIndex.coerceAtLeast(0))
     val isDark = StarveilColors.isDark
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val pillColor = if (isDark) StarveilColors.raised else StarveilColors.card
     val pillShadow = if (isDark) {
         Modifier
@@ -97,12 +95,14 @@ fun StarveilSegmented(
         // in it. The fill is the selection, and a selection may land instantly.
         val pillWidth = maxWidth * (weights.getOrElse(index) { 1f } / total)
         val pillStart = maxWidth * (weights.take(index).sum() / total)
-        val pillX = segmentedPillOffset(maxWidth, pillStart, pillWidth, isRtl)
         var rowHeightPx by remember { mutableStateOf(0) }
         val density = LocalDensity.current
         Box(
             modifier = Modifier
-                .offset(x = pillX)
+                // B3: offset is direction-aware (placeRelative), so pillStart is
+                // always the distance from the layout start; RTL mirrors it once.
+                .offset(x = pillStart)
+                .testTag("segmented-pill")
                 .width(pillWidth)
                 .height(with(density) { rowHeightPx.toDp() })
                 .then(pillShadow)
@@ -126,6 +126,7 @@ fun StarveilSegmented(
                     modifier = Modifier
                         .weight(weights[i])
                         .heightIn(min = 40.dp)
+                        .testTag("segmented-option-$i")
                         .clip(CircleShape)
                         .focusRing(24.dp, StarveilColors.accent)
                         .clickable(role = Role.Tab) { onSelect(i) }
@@ -140,16 +141,10 @@ fun StarveilSegmented(
                         style = StarveilType.rowSub,
                         color = tint,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
     }
 }
-
-/**
- * A3/E-A3: the pill's physical x offset. LTR starts at the segment's start;
- * RTL mirrors it to the opposite edge of the trough.
- */
-internal fun segmentedPillOffset(maxWidth: Dp, pillStart: Dp, pillWidth: Dp, isRtl: Boolean): Dp =
-    if (isRtl) maxWidth - pillStart - pillWidth else pillStart

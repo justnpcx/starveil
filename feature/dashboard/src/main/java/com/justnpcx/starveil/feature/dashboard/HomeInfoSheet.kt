@@ -522,6 +522,7 @@ private fun NodeInfoGroup(
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = " · ",
@@ -529,6 +530,7 @@ private fun NodeInfoGroup(
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 AdaptiveExitAddress(
@@ -687,6 +689,7 @@ private fun RateSlot(
             color = StarveilColors.ink2,
             maxLines = 1,
             softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.width(StarveilSpacing.xs))
         Text(
@@ -695,6 +698,7 @@ private fun RateSlot(
             color = StarveilColors.ink,
             maxLines = 1,
             softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -718,6 +722,7 @@ private fun SubscriptionInfoGroup(
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (hasSubscription) {
@@ -736,6 +741,7 @@ private fun SubscriptionInfoGroup(
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.xs))
                 RefreshAction(
@@ -919,6 +925,7 @@ private fun HistoryInfoGroup(
             color = StarveilColors.ink2,
             maxLines = 1,
             softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.sheetSublineGap))
         nodes.forEachIndexed { index, node ->
@@ -975,6 +982,7 @@ private fun HistoryInfoRow(
             color = StarveilColors.ink2,
             maxLines = 1,
             softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(StarveilSpacing.sheetCountryWidth),
         )
         MiddleEllipsisText(
@@ -991,6 +999,7 @@ private fun HistoryInfoRow(
             color = tone,
             maxLines = 1,
             softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

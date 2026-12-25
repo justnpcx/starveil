@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -153,6 +154,7 @@ fun StarveilNodeRow(
                         color = StarveilColors.ink2,
                         maxLines = 1,
                         softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -225,6 +227,7 @@ fun CountryCodeBadge(iso: String?, modifier: Modifier = Modifier) {
             ),
             color = StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

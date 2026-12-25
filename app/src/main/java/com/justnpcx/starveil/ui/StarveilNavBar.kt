@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.components.LocalOverlayState
@@ -94,15 +93,12 @@ fun StarveilNavBar(
             .height(StarveilSpacing.dockHeight),
     ) {
         val slotWidth = maxWidth / sections.size
-        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val indicatorLtr = slotWidth * selectedIndex +
+        val indicatorStart = slotWidth * selectedIndex +
             (slotWidth - StarveilSpacing.dockIndicatorWidth) / 2
         val indicatorX by animateDpAsState(
-            targetValue = if (isRtl) {
-                maxWidth - indicatorLtr - StarveilSpacing.dockIndicatorWidth
-            } else {
-                indicatorLtr
-            },
+            // B3: offset mirrors in RTL by itself; keep only the start-relative
+            // target so the line lands under the selected tab in both directions.
+            targetValue = indicatorStart,
             animationSpec = Motion.standard(Motion.short, motionScale),
             label = "dock-indicator",
         )
@@ -141,6 +137,7 @@ fun StarveilNavBar(
             Box(
                 modifier = Modifier
                     .offset(x = indicatorX, y = indicatorTop)
+                    .testTag("navbar-indicator")
                     .size(
                         width = StarveilSpacing.dockIndicatorWidth,
                         height = StarveilSpacing.dockIndicatorHeight,

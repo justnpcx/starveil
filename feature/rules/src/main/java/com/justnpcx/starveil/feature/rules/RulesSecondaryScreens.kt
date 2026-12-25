@@ -1028,6 +1028,7 @@ private fun SiteLockItem(
                         style = StarveilType.tech,
                         color = StarveilColors.ink2,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                     NodePill(
@@ -1290,6 +1291,7 @@ fun RulesFallbackScreen(
                     style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

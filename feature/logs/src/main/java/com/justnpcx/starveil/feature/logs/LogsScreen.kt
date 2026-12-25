@@ -381,6 +381,7 @@ private fun LogRow(
             style = StarveilType.mono,
             color = StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(timeColumnWidth),
         )
         Text(
@@ -390,6 +391,7 @@ private fun LogRow(
             style = StarveilType.mono,
             color = line.level.colour(),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(levelColumnWidth),
         )

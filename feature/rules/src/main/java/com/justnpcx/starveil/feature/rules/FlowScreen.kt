@@ -238,6 +238,7 @@ private fun FlowDetailRow(record: FlowRecord) {
             fontFamily = MonoFamily,
             color = StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -267,6 +268,7 @@ private fun FlowDetailRow(record: FlowRecord) {
             style = StarveilType.tech,
             color = record.outcome.colour(),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
             modifier = Modifier.widthIn(min = StarveilSpacing.touchTarget),
         )

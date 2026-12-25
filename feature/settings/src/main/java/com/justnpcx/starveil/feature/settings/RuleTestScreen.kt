@@ -859,6 +859,7 @@ fun RuleTestScreen(
                                     style = StarveilType.rowSub,
                                     color = StarveilColors.ink2,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
 
@@ -997,6 +998,7 @@ fun RuleTestScreen(
                         style = StarveilType.tech.copy(fontFeatureSettings = "tnum"),
                         color = StarveilColors.ink2,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.End,
                         modifier = Modifier.widthIn(min = StarveilSpacing.serviceLatencyColumn),
                     )
@@ -1033,33 +1035,12 @@ fun RuleTestScreen(
         }
         DiagnosticsFootnote(stringResource(R.string.doctor_body))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
-        // One summary row: the busiest rule and its count. The ranking, the
-        // rules that never fired and the reset live on their own page — an
-        // overview page carries entries, not tables.
-        StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            StarveilEntryRow(
-            height = StarveilSpacing.secondaryRowHeight,
-                title = stringResource(R.string.diagnostics_hits_title),
-                subtitle = hits.top.firstOrNull()?.let { hit ->
-                    stringResource(R.string.diagnostics_hits_summary, hit.ruleText, hit.count)
-                } ?: stringResource(R.string.diagnostics_hits_summary_empty),
-                onClick = onOpenRuleHits,
-            )
-        }
-        // ---- DNS -----------------------------------------------------------
-        StarveilGroupHeader(
-            text = stringResource(R.string.diagnostics_card_dns_title),
-            horizontalInset = StarveilSpacing.none,
+        DiagnosticsSummaryEntryRows(
+            hits = hits,
+            dnsStats = diagnostics.dnsStats,
+            onOpenRuleHits = onOpenRuleHits,
+            onOpenDnsLog = onOpenDnsLog,
         )
-        StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            StarveilEntryRow(
-            height = StarveilSpacing.secondaryRowHeight,
-                title = stringResource(R.string.settings_dns_log_title),
-                subtitle = dnsStatusLine(diagnostics.dnsStats),
-                onClick = onOpenDnsLog,
-            )
-        }
-        DiagnosticsFootnote(stringResource(R.string.settings_dns_metrics_desc))
 
         // ---- Session traffic + last kernel failure -------------------------
         StarveilGroupHeader(
@@ -1086,6 +1067,7 @@ fun RuleTestScreen(
                     color = StarveilColors.ink,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1126,6 +1108,47 @@ fun RuleTestScreen(
             }
         }
     }
+}
+
+/**
+ * The two summary entry rows (busiest rule + DNS log). Extracted so the same
+ * composable the diagnostics page renders can be exercised at 2.0 with fixture
+ * states; the rows and their order are unchanged.
+ */
+@Composable
+internal fun DiagnosticsSummaryEntryRows(
+    hits: RuleHitsState,
+    dnsStats: com.justnpcx.starveil.core.data.geo.DnsSnapshot,
+    onOpenRuleHits: () -> Unit,
+    onOpenDnsLog: () -> Unit,
+) {
+    // One summary row: the busiest rule and its count. The ranking, the
+    // rules that never fired and the reset live on their own page — an
+    // overview page carries entries, not tables.
+    StarveilCard(modifier = Modifier.fillMaxWidth()) {
+        StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
+            title = stringResource(R.string.diagnostics_hits_title),
+            subtitle = hits.top.firstOrNull()?.let { hit ->
+                stringResource(R.string.diagnostics_hits_summary, hit.ruleText, hit.count)
+            } ?: stringResource(R.string.diagnostics_hits_summary_empty),
+            onClick = onOpenRuleHits,
+        )
+    }
+    // ---- DNS -----------------------------------------------------------
+    StarveilGroupHeader(
+        text = stringResource(R.string.diagnostics_card_dns_title),
+        horizontalInset = StarveilSpacing.none,
+    )
+    StarveilCard(modifier = Modifier.fillMaxWidth()) {
+        StarveilEntryRow(
+            height = StarveilSpacing.secondaryRowHeight,
+            title = stringResource(R.string.settings_dns_log_title),
+            subtitle = dnsStatusLine(dnsStats),
+            onClick = onOpenDnsLog,
+        )
+    }
+    DiagnosticsFootnote(stringResource(R.string.settings_dns_metrics_desc))
 }
 
 private data class DoctorProblem(

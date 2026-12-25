@@ -434,6 +434,7 @@ private fun ConnectionRow(
                     ),
                     color = StarveilColors.ink2,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.End,
                     modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
                 )

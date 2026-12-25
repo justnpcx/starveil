@@ -1701,12 +1701,14 @@ private fun GroupTab(
             style = StarveilType.rowSub.withWeight(FontWeight(600)),
             color = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = count.toString(),
             style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
             color = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1739,6 +1741,7 @@ private fun ActiveGroupCaption(
                 style = StarveilType.tech.copy(letterSpacing = 0.6.sp),
                 color = StarveilColors.ink2,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
@@ -1746,6 +1749,7 @@ private fun ActiveGroupCaption(
             style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (group != null) {
             SmallAction(
@@ -1828,6 +1832,7 @@ private fun GroupSectionHeader(
                 style = StarveilType.tech.copy(letterSpacing = 0.6.sp),
                 color = StarveilColors.ink2,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
@@ -1835,6 +1840,7 @@ private fun GroupSectionHeader(
             style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (section.group != null) {
             SmallAction(
@@ -2155,6 +2161,7 @@ internal fun ProtocolAvatar(
             color = StarveilColors.ink,
             maxLines = 1,
             softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(
                 horizontal = StarveilSpacing.sm,
                 vertical = StarveilSpacing.xs,
@@ -2188,6 +2195,7 @@ private fun MetaBadge(
         style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
         color = ink,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         modifier = modifier
             .clip(RoundedCornerShape(StarveilSpacing.xs))
@@ -2551,6 +2559,7 @@ internal fun GroupKindBadge(subscription: Boolean, modifier: Modifier = Modifier
             style = StarveilType.rowSub,
             color = if (subscription) StarveilColors.selInk else StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(
                 horizontal = StarveilSpacing.sm,
                 vertical = StarveilSpacing.xs,

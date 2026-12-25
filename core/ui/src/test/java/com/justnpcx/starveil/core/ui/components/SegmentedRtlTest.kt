@@ -1,16 +1,109 @@
 package com.justnpcx.starveil.core.ui.components
 
-import androidx.compose.ui.unit.dp
-import org.junit.Assert.assertEquals
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilTheme
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
-/** A3/E-A3: the segmented pill's offset mirrors in RTL. */
+/**
+ * B3: the segmented pill is positioned with a direction-aware offset only — no
+ * manual mirror. In RTL the pill must sit under the selected option at both
+ * ends (first and last), and LTR must be unchanged.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "en-rUS-w360dp-h800dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SegmentedRtlTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val outDir: File by lazy {
+        val root = System.getProperty("starveil.rootDir")
+            ?: error("starveil.rootDir is not set")
+        File(root, "docs/recordings/1.0.14-b-20261225").apply { mkdirs() }
+    }
+
+    private fun capture(name: String) {
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val width = view.width.takeIf { it > 0 } ?: 1080
+        val height = view.height.takeIf { it > 0 } ?: 2400
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        File(outDir, "$name.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
     @Test
-    fun `pill offset mirrors in RTL`() {
-        assertEquals(10.dp, segmentedPillOffset(100.dp, 10.dp, 30.dp, isRtl = false))
-        assertEquals(60.dp, segmentedPillOffset(100.dp, 10.dp, 30.dp, isRtl = true))
-        assertEquals(70.dp, segmentedPillOffset(100.dp, 70.dp, 30.dp, isRtl = false))
-        assertEquals(0.dp, segmentedPillOffset(100.dp, 70.dp, 30.dp, isRtl = true))
+    fun `pill aligns with the selected option at both ends in RTL and LTR`() {
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        var selected by mutableIntStateOf(0)
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                StarveilTheme(darkTheme = false) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(StarveilColors.bg)
+                            .padding(StarveilSpacing.pageMargin),
+                    ) {
+                        StarveilSegmented(
+                            options = listOf("Direct", "Rule", "Global"),
+                            selectedIndex = selected,
+                            onSelect = {},
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        for ((dir, tag) in listOf(LayoutDirection.Ltr to "ltr", LayoutDirection.Rtl to "rtl")) {
+            direction = dir
+            for (index in listOf(0, 2)) {
+                selected = index
+                rule.waitForIdle()
+                val pill = rule.onNodeWithTag("segmented-pill", useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                val option = rule.onNodeWithTag("segmented-option-$index", useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                val pillCenter = (pill.left + pill.right) / 2
+                val optionCenter = (option.left + option.right) / 2
+                val delta = kotlin.math.abs((pillCenter - optionCenter).value)
+                assertTrue(
+                    "$tag selected=$index pill centre $pillCenter vs option $optionCenter (delta $delta)",
+                    delta <= 2f,
+                )
+                capture("segmented-$tag-selected-$index")
+            }
+        }
     }
 }

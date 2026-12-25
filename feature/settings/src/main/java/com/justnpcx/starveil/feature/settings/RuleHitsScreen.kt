@@ -224,6 +224,7 @@ private fun HitDataRow(ruleText: String, sub: String?, count: Long?) {
                 style = StarveilType.rowSub.copy(fontFeatureSettings = "tnum"),
                 color = StarveilColors.ink,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.End,
                 modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
             )
