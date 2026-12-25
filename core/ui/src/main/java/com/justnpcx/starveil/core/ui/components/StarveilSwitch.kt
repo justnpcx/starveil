@@ -2,7 +2,6 @@ package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,10 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -40,12 +37,12 @@ internal val StarveilSwitchShape = CircleShape
  * is always [StarveilColors.accentSolid] (the deep light value, including a
  * custom corrected colour — never a bright dark variant) and the thumb is
  * always white, in the dark too. Off: a solid grey track (light #E9E9EA, dark
- * #39393D) with the same white ball; no hollow outline and no checkmark.
- * F1: the off track carries a 1dp inner edge in [StarveilColors.swOffEdge]
- * (drawn inside the track, not riding its edge) so it reads on white; the
- * edge fades with the track animation and disappears when on. Disabled keeps
- * the track colour for its edge (invisible) and the ball shadow. Every switch
- * in the app uses this component.
+ * #39393D, pure black #39393D) with the same white ball; no outline, no
+ * border and no checkmark (C1: the 1dp inner edge was removed by user
+ * decision — a ring on light read as a black circle). The ball shadow layer
+ * sits outside the ripple clip so its 32.5dp bottom is not cut by the 32dp
+ * capsule; the ripple still clips to the capsule. Disabled keeps the track
+ * colour and the ball shadow. Every switch in the app uses this component.
  */
 @Composable
 fun StarveilSwitch(
@@ -63,79 +60,65 @@ fun StarveilSwitch(
         animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-track",
     )
-    val edgeProgress by animateFloatAsState(
-        targetValue = if (checked) 0f else 1f,
-        animationSpec = Motion.standard(Motion.short, motionScale),
-        label = "sw-edge",
-    )
     val centerX by animateDpAsState(
         targetValue = if (checked) 36.dp else 16.dp,
         animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-x",
     )
     val trackColor = if (enabled) track else StarveilColors.disabled
-    val edgeColor = if (enabled) StarveilColors.swOffEdge else trackColor
     val ballColor = Color.White
     val shadowAlpha = if (enabled) 1f else 0.5f
     val shadow = StarveilColors.shadowTint
 
-    Box(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .size(52.dp, 32.dp)
-            .focusRing(16.dp, StarveilColors.accent)
-            // R-08: clip the press ripple to the 52×32 capsule. The focus ring
-            // (outer draw node) and the ball shadow (inside the capsule) are
-            // not clipped.
-            .clip(StarveilSwitchShape)
-            .then(
-                if (onCheckedChange != null) {
-                    Modifier.toggleable(
-                        value = checked,
-                        enabled = enabled,
-                        role = Role.Switch,
-                        onValueChange = { next ->
-                            if (animations) {
-                                haptics.performHapticFeedback(
-                                    if (next) {
-                                        HapticFeedbackType.Confirm
-                                    } else {
-                                        HapticFeedbackType.ToggleOff
-                                    },
-                                )
-                            }
-                            onCheckedChange(next)
-                        },
-                    )
-                } else {
-                    Modifier
-                },
-            )
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val trackHeight = size.height
-            val corner = CornerRadius(trackHeight / 2f, trackHeight / 2f)
-            drawRoundRect(
-                color = trackColor,
-                cornerRadius = corner,
-            )
-            if (edgeProgress > 0f) {
-                val stroke = 1.dp.toPx()
-                val inset = stroke / 2f
+    Box {
+        // R-08: the ripple is clipped to the 52×32 capsule; focusRing stays
+        // outside the clip (before clip in the chain) and toggleable sits
+        // after clip. The semantics node keeps the 48dp layout bounds.
+        Box(
+            modifier = modifier
+                .minimumInteractiveComponentSize()
+                .size(52.dp, 32.dp)
+                .focusRing(16.dp, StarveilColors.accent)
+                .clip(StarveilSwitchShape)
+                .then(
+                    if (onCheckedChange != null) {
+                        Modifier.toggleable(
+                            value = checked,
+                            enabled = enabled,
+                            role = Role.Switch,
+                            onValueChange = { next ->
+                                if (animations) {
+                                    haptics.performHapticFeedback(
+                                        if (next) {
+                                            HapticFeedbackType.Confirm
+                                        } else {
+                                            HapticFeedbackType.ToggleOff
+                                        },
+                                    )
+                                }
+                                onCheckedChange(next)
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val trackHeight = size.height
+                val corner = CornerRadius(trackHeight / 2f, trackHeight / 2f)
                 drawRoundRect(
-                    color = edgeColor.copy(alpha = edgeProgress),
-                    topLeft = Offset(inset, inset),
-                    size = Size(size.width - stroke, size.height - stroke),
-                    cornerRadius = CornerRadius(
-                        (trackHeight - stroke) / 2f,
-                        (trackHeight - stroke) / 2f,
-                    ),
-                    style = Stroke(width = stroke),
+                    color = trackColor,
+                    cornerRadius = corner,
                 )
             }
+        }
+        // C1: the shadow + ball live outside the ripple clip in a sibling
+        // layer (same outer bounds), so the shadow's bottom (32.5dp) is drawn
+        // whole and is not cut by the 32dp capsule.
+        Canvas(modifier = Modifier.matchParentSize()) {
             val thumbCenter = Offset(centerX.toPx(), size.height / 2f)
             val thumbRadius = 13.dp.toPx()
-            // Soft shadow under the white ball, drawn before the ball itself.
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(

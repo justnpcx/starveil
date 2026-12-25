@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** F1: the off switch's 1dp inner edge across the five theme presets and three modes. */
+/** C1: the off switch without a border across the five theme presets and three modes. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "zh-rCN-w360dp-h800dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,7 +42,7 @@ class SwitchEdgeCaptureTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.12-f-2026-12-24").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.14-c-20261225").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -56,7 +56,7 @@ class SwitchEdgeCaptureTest {
     }
 
     @Test
-    fun `five theme switches show the off edge in light dark and pure black`() {
+    fun `five theme switches render without an off edge in light dark and pure black`() {
         var theme by mutableStateOf(ThemeColor.entries.first())
         rule.setContent {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -67,7 +67,7 @@ class SwitchEdgeCaptureTest {
         }
         for (t in ThemeColor.entries) {
             theme = t
-            capture("f1-switch-" + t.name.lowercase())
+            capture("c1-switch-grid-" + t.name.lowercase())
         }
     }
 

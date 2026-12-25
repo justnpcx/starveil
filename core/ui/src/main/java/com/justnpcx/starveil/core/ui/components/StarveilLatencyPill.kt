@@ -15,7 +15,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -111,6 +116,8 @@ fun StarveilLatencyPill(
     val lineHeight = (16f / fontScale).sp
     val tightVertical = fontScale > 1.5f
     val clickable = onClick != null && !measuring
+    val density = LocalDensity.current
+    var visualHeight by remember { mutableStateOf(PILL_MIN_HEIGHT) }
     Box(
         modifier = modifier
             .width(width)
@@ -119,6 +126,9 @@ fun StarveilLatencyPill(
                 if (clickable) {
                     Modifier
                         .focusRing(12.dp, StarveilColors.accent)
+                        // C2: clip the ripple to the visual capsule, not the
+                        // taller hit box (e.g. 48dp in a node row).
+                        .visualRippleClip(visualHeight = visualHeight, touchHeight = hitHeight)
                         .clickable(role = Role.Button, onClick = onClick!!)
                 } else {
                     Modifier
@@ -130,6 +140,7 @@ fun StarveilLatencyPill(
             modifier = Modifier
                 .width(width)
                 .heightIn(min = PILL_MIN_HEIGHT, max = PILL_MAX_HEIGHT)
+                .onSizeChanged { visualHeight = with(density) { it.height.toDp() } }
                 .clip(CircleShape)
                 .background(background)
                 .border(

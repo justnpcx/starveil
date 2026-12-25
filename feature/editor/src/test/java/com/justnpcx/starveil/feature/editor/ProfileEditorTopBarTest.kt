@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -156,6 +158,25 @@ class ProfileEditorTopBarTest {
             assertTrue(
                 "at $s Cancel sits below the title: title=$titleBounds cancel=$cancelBounds",
                 cancelBounds.top.value >= titleBounds.bottom.value - 0.5f,
+            )
+            // C3: the fixed action row starts on the content column's page margin.
+            val clickableCancels = rule.onAllNodes(hasText(cancel) and hasClickAction())
+            val cancelPillCount = clickableCancels.fetchSemanticsNodes().size
+            var topPill = 0
+            var topPillTop = Float.MAX_VALUE
+            for (i in 0 until cancelPillCount) {
+                val top = clickableCancels[i].getUnclippedBoundsInRoot().top.value
+                if (top < topPillTop) {
+                    topPillTop = top
+                    topPill = i
+                }
+            }
+            val cancelPill = clickableCancels[topPill].getUnclippedBoundsInRoot()
+            assertEquals(
+                "at $s Cancel starts on the page margin",
+                com.justnpcx.starveil.core.ui.theme.StarveilSpacing.pageMargin.value,
+                cancelPill.left.value,
+                1.0f,
             )
             val quickBounds = rule.onNodeWithText(quick.uppercase(), useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertTrue(
