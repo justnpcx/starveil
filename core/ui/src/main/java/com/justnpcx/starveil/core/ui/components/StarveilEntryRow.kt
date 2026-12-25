@@ -1,6 +1,8 @@
 package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,14 +15,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,10 +63,28 @@ fun StarveilEntryRow(
 ) {
     val click = onClick
     val description = contentDescription
-    Row(
+    // B2: the value's minimum width is its measured text width, so an 8-digit
+    // number or a long localised label is never ellipsized at 2.0; the title
+    // yields width but keeps entryRowTitleMinWidth.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val valueWidth = remember(value, density) {
+        if (value == null) {
+            0.dp
+        } else {
+            with(density) {
+                measurer.measure(
+                    text = value,
+                    style = StarveilType.rowSub,
+                    maxLines = 1,
+                    softWrap = false,
+                ).size.width.toDp()
+            }
+        }
+    }
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = height)
             .focusRing(16.dp, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onClick)
             .then(
@@ -83,53 +107,119 @@ fun StarveilEntryRow(
                 top = StarveilSpacing.xs,
                 bottom = StarveilSpacing.xs,
             ),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = StarveilType.rowTitle,
-                color = StarveilColors.ink,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle != null) {
-                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
-                Text(
-                    text = subtitle,
-                    style = StarveilType.rowSub,
-                    color = StarveilColors.ink2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        // The outer padding is applied above this BoxWithConstraints, so the
+        // inner rows carry the remaining minimum height; this keeps the 1.0
+        // geometry identical to the pre-B2 Row (56dp total including 4dp
+        // vertical padding, content centred in 48dp).
+        val contentMinHeight = (height - StarveilSpacing.xs * 2).coerceAtLeast(0.dp)
+        val trailingGap = if (trailing != null) StarveilSpacing.xs else StarveilSpacing.sm
+        val trailingWidth = if (trailing != null) StarveilSpacing.touchTarget else 18.dp
+        val valueGap = if (value != null) StarveilSpacing.md else 0.dp
+        // B2: a value wider than entryRowValueMaxWidth wins the width, the
+        // title yields down to entryRowTitleMinWidth; when both cannot share
+        // one line the value sinks to a second line aligned to the end, so
+        // neither the number nor the title's minimum is ever clipped.
+        val valueFitsInline = value == null ||
+            valueWidth + valueGap + trailingGap + trailingWidth + StarveilSpacing.entryRowTitleMinWidth <= maxWidth
+        if (valueFitsInline) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = contentMinHeight),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("entry-row-title"),
+                ) {
+                    EntryRowTitle(title, subtitle)
+                }
+                if (value != null) {
+                    Spacer(modifier = Modifier.width(StarveilSpacing.md))
+                    EntryRowValue(value, valueWidth)
+                }
+                EntryRowTrailing(trailing)
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxWidth().heightIn(min = contentMinHeight)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("entry-row-title"),
+                    ) {
+                        EntryRowTitle(title, subtitle)
+                    }
+                    EntryRowTrailing(trailing)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    EntryRowValue(value, valueWidth)
+                }
             }
         }
-        if (value != null) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.md))
-            // The value is measured at its own width (up to the same cap as
-            // before) before the weighted title takes what is left, so a
-            // numeric count is never ellipsized; the title gets the second
-            // line instead.
-            Text(
-                text = value,
-                style = StarveilType.rowSub,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = StarveilSpacing.entryRowValueMaxWidth),
+    }
+}
+
+@Composable
+private fun EntryRowTitle(title: String, subtitle: String?) {
+    Text(
+        text = title,
+        style = StarveilType.rowTitle,
+        color = StarveilColors.ink,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (subtitle != null) {
+        Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+        Text(
+            text = subtitle,
+            style = StarveilType.rowSub,
+            color = StarveilColors.ink2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun EntryRowValue(value: String, valueWidth: Dp) {
+    // The value is measured at its own width before the weighted title takes
+    // what is left, so a numeric count is never ellipsized; when it is wider
+    // than entryRowValueMaxWidth the number wins and the title gives up the
+    // space (down to its own minimum).
+    Text(
+        text = value,
+        style = StarveilType.rowSub,
+        color = StarveilColors.ink2,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .widthIn(
+                min = valueWidth,
+                max = maxOf(StarveilSpacing.entryRowValueMaxWidth, valueWidth),
             )
-        }
-        if (trailing != null) {
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-            trailing()
-        } else {
-            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            StarveilAutoMirroredIcon(
-                imageVector = StarveilIcons.Chevron,
-                contentDescription = null,
-                tint = StarveilColors.ink2,
-                modifier = Modifier.size(18.dp),
-            )
-        }
+            .testTag("entry-row-value"),
+    )
+}
+
+@Composable
+private fun EntryRowTrailing(trailing: (@Composable () -> Unit)?) {
+    if (trailing != null) {
+        Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+        trailing()
+    } else {
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+        StarveilAutoMirroredIcon(
+            imageVector = StarveilIcons.Chevron,
+            contentDescription = null,
+            tint = StarveilColors.ink2,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }

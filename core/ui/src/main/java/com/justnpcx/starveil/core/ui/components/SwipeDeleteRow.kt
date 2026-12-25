@@ -39,7 +39,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import com.justnpcx.starveil.core.ui.R
@@ -235,8 +237,11 @@ fun SwipeDeleteRow(
     ) {
         if (offsetX != 0f && !deleting) {
             Box(
-                modifier = Modifier.matchParentSize().background(StarveilColors.err),
-                contentAlignment = if (isRtl) Alignment.CenterStart else Alignment.CenterEnd,
+                modifier = Modifier.matchParentSize().background(StarveilColors.err).testTag("swipe-delete-zone"),
+                // B3: the revealed side is always the layout's end side — right
+                // in LTR (row slides left) and left in RTL (row slides right).
+                // CenterStart flipped to the covered side in RTL.
+                contentAlignment = Alignment.CenterEnd,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = StarveilSpacing.lg),
@@ -247,13 +252,15 @@ fun SwipeDeleteRow(
                         imageVector = StarveilIcons.Delete,
                         contentDescription = null,
                         tint = zoneInk,
-                        modifier = Modifier.size(StarveilSpacing.stateIconSize),
+                        modifier = Modifier.size(StarveilSpacing.stateIconSize).testTag("swipe-delete-icon"),
                     )
                     Text(
                         text = deleteLabel,
                         style = StarveilType.rowSub,
                         color = zoneInk,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("swipe-delete-label"),
                     )
                 }
             }

@@ -71,6 +71,7 @@ fun StarveilAutoRow(
                 style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,

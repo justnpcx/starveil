@@ -349,6 +349,7 @@ internal fun RuleMarketDialog(
                         style = StarveilType.tech,
                         color = StarveilColors.ink2,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                     // The whole row is the switch target; the switch is a readout.

@@ -250,6 +250,7 @@ private fun EntryRow(entry: DnsEntry) {
                 fontFamily = MonoFamily,
                 color = StarveilColors.ink2,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
             )
             Text(
@@ -265,6 +266,7 @@ private fun EntryRow(entry: DnsEntry) {
                 style = StarveilType.numInline.copy(fontFeatureSettings = "tnum"),
                 color = StarveilColors.ink,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.End,
                 modifier = Modifier.widthIn(min = StarveilSpacing.pillWidth),
             )
@@ -289,6 +291,7 @@ private fun EntryRow(entry: DnsEntry) {
                     DnsOutcome.FAILED -> StarveilColors.err
                 },
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.End,
                 modifier = Modifier.widthIn(min = StarveilSpacing.outcomeColumn),
             )

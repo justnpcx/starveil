@@ -281,6 +281,9 @@ object StarveilSpacing {
     /** E3: a value in an entry row is capped so the title keeps >= 120dp. */
     val entryRowValueMaxWidth = 118.dp
 
+    /** B2: the entry row title never shrinks below this; a wide value yields. */
+    val entryRowTitleMinWidth = 120.dp
+
     /** A2: per-app target stays beside the package while it fits the 164dp half column. */
     val perAppTargetInlineMaxWidth = 164.dp
 

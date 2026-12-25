@@ -407,6 +407,7 @@ private fun PickerSection(title: String, count: Int) {
             style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink2,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
