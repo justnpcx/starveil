@@ -148,17 +148,23 @@ internal fun LogsContent(
             }
         }
 
-        StarveilSearchField(
-            value = state.query,
-            onValueChange = onQueryChange,
-            placeholder = stringResource(R.string.logs_search_hint),
-            modifier = Modifier.padding(
-                start = StarveilSpacing.pageMargin,
-                end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.sm,
-                bottom = StarveilSpacing.sm,
-            ),
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.sm,
+                    bottom = StarveilSpacing.sm,
+                ),
+        ) {
+            StarveilSearchField(
+                value = state.query,
+                onValueChange = onQueryChange,
+                placeholder = stringResource(R.string.logs_search_hint),
+                modifier = Modifier.testTag("logs-search"),
+            )
+        }
 
         // Five chips: at fontScale 1.0 they share one equal-width row (328dp
         // available, 4dp gaps, 62.4dp each). From fontScale 1.3 they scroll
@@ -446,7 +452,7 @@ private fun LogLevelChipsScrolling(
     Box(modifier = Modifier.fillMaxWidth().testTag("logs-chips")) {
         LazyRow(
             state = listState,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("logs-chips-row"),
             contentPadding = PaddingValues(
                 horizontal = StarveilSpacing.pageMargin,
                 vertical = StarveilSpacing.sm,

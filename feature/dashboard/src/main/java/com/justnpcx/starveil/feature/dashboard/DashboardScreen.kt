@@ -71,6 +71,7 @@ import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.ui.components.ConnectionCore
+import com.justnpcx.starveil.core.ui.components.visualRippleClip
 import com.justnpcx.starveil.core.ui.components.ConnectionCoreGeometry
 import com.justnpcx.starveil.core.ui.components.HomeRingDefaults
 import com.justnpcx.starveil.core.ui.components.homeRingLayout
@@ -559,6 +560,12 @@ private fun HomeNodeNameRow(
             .heightIn(min = StarveilSpacing.touchTarget)
             .graphicsLayer { alpha = nameAlpha.value }
             .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+            // C2: the ripple clips to the 44dp visual row inside the 48dp
+            // hit box.
+            .visualRippleClip(
+                visualHeight = StarveilSpacing.homeNodeNameRowHeight,
+                cornerRadius = StarveilSpacing.none,
+            )
             .clickable(role = Role.Button, onClick = onOpenInfo)
             .semantics { contentDescription = openInfoDesc }
             .testTag("home-node-row"),
@@ -750,13 +757,23 @@ private fun HomeHandle(
         modifier = modifier
             .padding(bottom = StarveilSpacing.homeHandleBottomInset)
             .width(StarveilSpacing.touchTarget)
-            .height(StarveilSpacing.homeHandleTouchHeight)
-            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
-            .clickable(role = Role.Button, onClick = onOpenInfo)
-            .semantics { contentDescription = openInfoDesc }
-            .testTag("home-handle"),
+            .height(StarveilSpacing.homeHandleTouchHeight),
         contentAlignment = Alignment.Center,
     ) {
+        // C2: the ripple clips to the 36x4dp visual handle inside the 48dp
+        // target; the visual handle is a sibling so the clip never touches it.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+                .visualRippleClip(
+                    visualHeight = StarveilSpacing.homeHandleHeight,
+                    visualWidth = StarveilSpacing.homeHandleWidth,
+                )
+                .clickable(role = Role.Button, onClick = onOpenInfo)
+                .semantics { contentDescription = openInfoDesc }
+                .testTag("home-handle"),
+        )
         Box(
             modifier = Modifier
                 .width(StarveilSpacing.homeHandleWidth)

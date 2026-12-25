@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
+import com.justnpcx.starveil.core.ui.components.visualRippleClip
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
@@ -1675,12 +1676,18 @@ private fun GroupTab(
     onClick: () -> Unit,
 ) {
     val shape = CircleShape
+    val verticalInset = 7.dp
     Row(
         modifier = Modifier
             .heightIn(min = StarveilSpacing.touchTarget)
             .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+            // C2: the ripple clips to the visual pill (48 - 2*7 = 34dp)
+            // inside the 48dp target.
+            .visualRippleClip(
+                visualHeight = StarveilSpacing.touchTarget - verticalInset * 2,
+            )
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(vertical = 7.dp)
+            .padding(vertical = verticalInset)
             .clip(shape)
             // A2: the selected group is the strongest container on the row:
             // accentStrong fill with white name and white count (alpha 1.0 —

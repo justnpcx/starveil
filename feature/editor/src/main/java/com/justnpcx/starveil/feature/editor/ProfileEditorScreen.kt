@@ -190,7 +190,12 @@ internal fun ProfileEditorScreenContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = StarveilSpacing.touchTarget)
-                            .padding(horizontal = StarveilSpacing.xs),
+                            // C3: the fixed action row sits on the content
+                            // column's page margin (A3 Cancel same law).
+                            .padding(
+                                start = StarveilSpacing.pageMargin - StarveilSpacing.xs,
+                                end = StarveilSpacing.xs,
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         StarveilPillAction(

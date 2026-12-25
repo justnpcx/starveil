@@ -217,7 +217,10 @@ internal fun StarveilTopBar(
                 .background(StarveilColors.bg)
                 .statusBarsPadding()
                 .height(StarveilSpacing.topBarHeight)
-                .padding(horizontal = StarveilSpacing.xs),
+                // C3: start keeps the old 4dp inset so the back arrow and the
+                // title's left edge do not move; end is the page margin so
+                // actions' end edge lines up with the content column.
+                .padding(start = StarveilSpacing.xs, end = StarveilSpacing.pageMargin),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBack) {
@@ -257,11 +260,14 @@ internal fun StarveilTopBar(
             .fillMaxWidth()
             .background(StarveilColors.bg)
             .statusBarsPadding()
-            .padding(horizontal = StarveilSpacing.xs),
+            // C3: start keeps the old 4dp inset; end padding lives on the
+            // rows below so the action row's end edge is exactly pageMargin.
+            .padding(start = StarveilSpacing.xs),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(end = StarveilSpacing.xs)
                 .heightIn(min = StarveilSpacing.topBarHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -294,7 +300,8 @@ internal fun StarveilTopBar(
                     .fillMaxWidth()
                     .testTag("topbar-actions")
                     .heightIn(min = StarveilSpacing.touchTarget)
-                    .padding(horizontal = StarveilSpacing.xs),
+                    // C3: same end line as the content column.
+                    .padding(end = StarveilSpacing.pageMargin),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
                 content = actions,

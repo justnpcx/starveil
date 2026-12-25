@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
  *   the between-cards step.
  * - card inset: 14dp — the card's horizontal text inset; group title to card
  *   8dp, group gap 16dp, card gap 12dp, page margin 16dp.
- * - bento tile: 72dp fixed, two rows; history row 48dp; button 52dp; chip 36dp.
+ * - bento tile: 72dp fixed, two rows; history row 48dp; button 52dp; chip 40dp.
  *
  * Scale: 2 / 4 / 8 / 12 / 16 / 24 / 32 dp. 2dp and 4dp are internal row gaps
  * (main-to-sub line is 4dp); the page rhythm itself stays on 8/12/16.
@@ -208,8 +208,8 @@ object StarveilSpacing {
     /** The compact diagnostics input is 52dp tall (Material field tightened). */
     val inputFieldHeight = 52.dp
 
-    /** A chip's visual capsule is 36dp; its touch target stays 48dp. */
-    val chipHeight = 36.dp
+    /** A chip's visual capsule is 40dp; its touch target stays 48dp. */
+    val chipHeight = 40.dp
 
     /** The one radio glyph: a 20dp ring with a 1.5dp stroke and a 10dp dot. */
     val radioSize = 20.dp

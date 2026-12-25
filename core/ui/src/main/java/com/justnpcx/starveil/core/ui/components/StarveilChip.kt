@@ -29,18 +29,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
@@ -54,6 +62,44 @@ private val MIN_TOUCH_TARGET = StarveilSpacing.touchTarget
 
 /** The capsule's visual height, the same on every page. */
 private val CHIP_HEIGHT = StarveilSpacing.chipHeight
+
+/**
+ * C2: the ripple clip is the visual capsule (40dp), not the 48dp touch target.
+ * The node keeps the 48dp layout bounds; the clip outline is the chip shape
+ * inset vertically to the capsule height (using the chip corner token).
+ */
+private val ChipRippleShape = object : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val touch = with(density) { MIN_TOUCH_TARGET.toPx() }
+        val visual = if (size.height > touch + 0.5f) {
+            size.height
+        } else {
+            with(density) { CHIP_HEIGHT.toPx() }
+        }
+        val inset = ((size.height - visual) / 2f).coerceAtLeast(0f)
+        val inner = Size(size.width, (size.height - inset * 2f).coerceAtLeast(0f))
+        val base = StarveilShapes.chip.createOutline(inner, layoutDirection, density)
+        return when (base) {
+            is Outline.Rounded -> {
+                val r = base.roundRect
+                Outline.Rounded(
+                    RoundRect(
+                        left = r.left,
+                        top = r.top + inset,
+                        right = r.right,
+                        bottom = r.bottom + inset,
+                        cornerRadius = r.topLeftCornerRadius,
+                    ),
+                )
+            }
+            else -> base
+        }
+    }
+}
 
 /**
  * What a chip is sitting on.
@@ -132,19 +178,17 @@ fun StarveilChip(
     )
 
     // The touch target and the chip are two sizes on purpose: the capsule is
-    // 36dp (the ruler every chip on every page follows), and the target is the
-    // 48dp a finger needs. The outer box owns the click and the 48dp, the
-    // Surface draws the 36dp capsule inside it — a Surface whose own modifier
-    // carried both would paint 48dp of colour and read as a button.
+    // 40dp (C2), and the target is the 48dp a finger needs. The outer box owns
+    // the 48dp target; the clipped clickable node is the visual capsule, so
+    // the press ripple is clipped to the capsule bounds (not the 48dp target).
+    // Order: focusRing → clip → combinedClickable; minimumInteractiveComponentSize
+    // wraps it so the 48dp target is kept without growing the visual capsule.
     Box(
         modifier = modifier
             .heightIn(min = MIN_TOUCH_TARGET)
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-            // Clip before the click, or the ripple is drawn into the bounds
-            // rectangle: the target is a capsule, but the press indicator is
-            // not, and its four corners show as a grey block wider than the
-            // chip.
-            .clip(CircleShape)
+            .focusRing(focused, 24.dp, StarveilColors.accent)
+            .clip(ChipRippleShape)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -153,7 +197,6 @@ fun StarveilChip(
                 onLongClick = onLongClick,
                 role = Role.Button,
             )
-            .focusRing(focused, 24.dp, StarveilColors.accent)
             .semantics {
                 this.selected = isSelected
                 if (description != null) this.stateDescription = description
@@ -163,8 +206,9 @@ fun StarveilChip(
         Surface(
             modifier = Modifier
                 .heightIn(min = CHIP_HEIGHT)
-                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
-            shape = CircleShape,
+                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+                .testTag("chip-capsule"),
+            shape = StarveilShapes.chip,
             color = fill,
             border = BorderStroke(1.dp, edge),
         ) {

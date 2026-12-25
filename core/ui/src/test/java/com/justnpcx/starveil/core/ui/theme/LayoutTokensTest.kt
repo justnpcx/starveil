@@ -23,7 +23,7 @@ class LayoutTokensTest {
         assertEquals(8f, StarveilSpacing.nodeCardGap.value)
         assertEquals(4f, StarveilSpacing.dataMainSubGap.value)
         assertEquals(52f, StarveilSpacing.buttonHeight.value)
-        assertEquals(36f, StarveilSpacing.chipHeight.value)
+        assertEquals(40f, StarveilSpacing.chipHeight.value)
         assertEquals(66f, StarveilSpacing.dockHeight.value)
         assertEquals(56f, StarveilSpacing.topBarHeight.value)
     }

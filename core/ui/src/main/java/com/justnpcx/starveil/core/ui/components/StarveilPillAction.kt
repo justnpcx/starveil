@@ -44,7 +44,9 @@ fun StarveilPillAction(
     Box(
         modifier = modifier
             .heightIn(min = StarveilSpacing.touchTarget)
-            .clip(CircleShape)
+            // C2: the ripple clips to the visual pill (chipHeight) inside
+            // the 48dp target, not to the target itself.
+            .visualRippleClip(visualHeight = StarveilSpacing.chipHeight)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
