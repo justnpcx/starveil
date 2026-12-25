@@ -264,6 +264,9 @@ object StarveilSpacing {
     /** A connection's status word column. */
     val statusColumn = 44.dp
 
+    /** E1: the conclusion bar and group row chevron glyph: 18dp. */
+    val dnsChevronSize = 18.dp
+
     /** A DNS outcome column. */
     val outcomeColumn = 88.dp
 
