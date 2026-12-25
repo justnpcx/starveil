@@ -51,6 +51,7 @@ fun PrivacyScreen() {
                     .padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.titleToContent,
                         bottom = StarveilSpacing.xl,
                     ),
                 verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),

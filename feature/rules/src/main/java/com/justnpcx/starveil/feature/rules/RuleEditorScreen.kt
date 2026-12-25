@@ -190,14 +190,18 @@ fun RuleEditorScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = StarveilSpacing.pageMargin),
+                .padding(
+                    start = StarveilSpacing.pageMargin,
+                    end = StarveilSpacing.pageMargin,
+                    top = StarveilSpacing.titleToContent,
+                ),
         ) {
             if (unavailable) {
                 Text(
                     text = stringResource(R.string.rules_editor_unavailable),
                     style = StarveilType.rowSub,
                     color = StarveilColors.err,
-                    modifier = Modifier.padding(vertical = StarveilSpacing.md),
+                    modifier = Modifier.padding(bottom = StarveilSpacing.md),
                 )
             }
             SectionLabel(stringResource(R.string.rules_match_label))
@@ -306,7 +310,7 @@ private fun SectionLabel(text: String) {
         text = text,
         style = StarveilType.rowSub.withWeight(FontWeight(600)),
         color = StarveilColors.ink2,
-        modifier = Modifier.padding(top = StarveilSpacing.md, bottom = StarveilSpacing.sm),
+        modifier = Modifier.padding(bottom = StarveilSpacing.sm),
     )
 }
 

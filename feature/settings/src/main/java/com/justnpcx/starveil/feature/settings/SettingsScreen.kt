@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
@@ -66,6 +67,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -341,6 +343,27 @@ fun SettingsScreen(
         ThemeMode.DARK -> true
     }
 
+    // D1: every group's top gap is owned by this column. A group after a
+    // footnote sits 16dp below it; a group after a plain card sits 24dp
+    // (groupGap). The first group follows the search field's 12dp control
+    // stack gap.
+    val groupVisible = listOf(
+        showAppearance, showGeneral, showConnection, showReconnect, showDns,
+        showRouting, showBackup, showAdvanced, showCrash, showPrivacy,
+    )
+    val groupHasFootnote = listOf(
+        false, false, true, true, true, false, true, true, true, false,
+    )
+    fun groupTopGap(index: Int): Dp {
+        var previous = index - 1
+        while (previous >= 0 && !groupVisible[previous]) previous--
+        return when {
+            previous < 0 -> StarveilSpacing.none
+            groupHasFootnote[previous] -> StarveilSpacing.lg
+            else -> StarveilSpacing.groupGap
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -356,8 +379,9 @@ fun SettingsScreen(
             modifier = Modifier.padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                bottom = StarveilSpacing.sm,
-            ),
+                top = StarveilSpacing.titleToContent,
+                bottom = StarveilSpacing.controlStack,
+            ).testTag("settings-search"),
         )
 
         if (nothingMatches) {
@@ -376,8 +400,13 @@ fun SettingsScreen(
 
         // ---- Appearance ----------------------------------------------------
         if (showAppearance) {
-            StarveilGroupHeader(stringResource(R.string.appearance_title))
-            SettingsCard {
+            Spacer(modifier = Modifier.height(groupTopGap(0)))
+            StarveilGroupHeader(
+                stringResource(R.string.appearance_title),
+                modifier = Modifier.testTag("settings-appearance-label"),
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+            SettingsCard(modifier = Modifier.testTag("settings-appearance-card")) {
                 Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                     val lightPalette = appearancePalette(
                         dark = false,
@@ -498,8 +527,13 @@ fun SettingsScreen(
         // The one row here is used twice a year; it sits below the appearance
         // card, which is what people open this page for.
         if (showGeneral) {
-            StarveilGroupHeader(stringResource(R.string.settings_group_general))
-            SettingsCard {
+            Spacer(modifier = Modifier.height(groupTopGap(1)))
+            StarveilGroupHeader(
+                stringResource(R.string.settings_group_general),
+                modifier = Modifier.testTag("settings-general-label"),
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+            SettingsCard(modifier = Modifier.testTag("settings-general-card")) {
                 StarveilEntryRow(
             height = StarveilSpacing.secondaryRowHeight,
                     title = stringResource(R.string.settings_language_title),
@@ -511,8 +545,13 @@ fun SettingsScreen(
 
         // ---- Connection ----------------------------------------------------
         if (showConnection) {
-        StarveilGroupHeader(stringResource(R.string.settings_group_connection))
-        SettingsCard {
+        Spacer(modifier = Modifier.height(groupTopGap(2)))
+        StarveilGroupHeader(
+            stringResource(R.string.settings_group_connection),
+            modifier = Modifier.testTag("settings-connection-label"),
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+        SettingsCard(modifier = Modifier.testTag("settings-connection-card")) {
             // The card used to start with "Off", which is an answer to a
             // question the card never asked.
             CardHeader(title = stringResource(R.string.kill_switch_title))
@@ -555,7 +594,11 @@ fun SettingsScreen(
                 )
             }
         }
-            GroupFootnote(stringResource(R.string.kill_switch_card_desc))
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            GroupFootnote(
+                stringResource(R.string.kill_switch_card_desc),
+                modifier = Modifier.testTag("settings-connection-footnote"),
+            )
         }
 
         // ---- Reconnect -----------------------------------------------------
@@ -563,8 +606,13 @@ fun SettingsScreen(
         // One card, three switches: the question is "what should the app do
         // when the tunnel falls over", and the Kill Switch card asks a
         // different one.
-        StarveilGroupHeader(stringResource(R.string.settings_group_reconnect))
-        SettingsCard {
+        Spacer(modifier = Modifier.height(groupTopGap(3)))
+        StarveilGroupHeader(
+            stringResource(R.string.settings_group_reconnect),
+            modifier = Modifier.testTag("settings-reconnect-label"),
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+        SettingsCard(modifier = Modifier.testTag("settings-reconnect-card")) {
             SwitchRow(
                 title = stringResource(R.string.auto_reconnect_title),
                                 checked = state.autoReconnect,
@@ -586,7 +634,11 @@ fun SettingsScreen(
                 onCheckedChange = viewModel::setInterruptOnNodeSwitch,
             )
         }
-            GroupFootnote(stringResource(R.string.settings_group_reconnect_note))
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            GroupFootnote(
+                stringResource(R.string.settings_group_reconnect_note),
+                modifier = Modifier.testTag("settings-reconnect-footnote"),
+            )
         }
 
         // ---- DNS -----------------------------------------------------------
@@ -596,7 +648,7 @@ fun SettingsScreen(
         // about answers, and this one about choices.
         // A single row whose own title is the subject: the caption would
         // only say "DNS" above a row that already says "DNS sampling".
-        Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+        Spacer(modifier = Modifier.height(groupTopGap(4)))
         SettingsCard {
             SwitchRow(
                 title = stringResource(R.string.settings_dns_metrics_title),
@@ -604,6 +656,7 @@ fun SettingsScreen(
                 onCheckedChange = viewModel::setDnsMetricsEnabled,
             )
         }
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             GroupFootnote(stringResource(R.string.settings_dns_metrics_desc))
         }
 
@@ -611,7 +664,9 @@ fun SettingsScreen(
         // Per-app routing lives on the rules page, which is where routing
         // lives; this group is only about keeping the tunnel alive.
         if (showRouting) {
+        Spacer(modifier = Modifier.height(groupTopGap(5)))
         StarveilGroupHeader(stringResource(R.string.settings_group_background))
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         SettingsCard {
             StarveilEntryRow(
             height = StarveilSpacing.secondaryRowHeight,
@@ -630,7 +685,9 @@ fun SettingsScreen(
             // Its own group, with rows rather than a card that repeats its
             // own title: export and restore open a dialog or a file picker,
             // they are not switches inside a settings card.
+            Spacer(modifier = Modifier.height(groupTopGap(6)))
             StarveilGroupHeader(stringResource(R.string.backup_title))
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             SettingsCard {
                 StarveilEntryRow(
             height = StarveilSpacing.secondaryRowHeight,
@@ -646,16 +703,8 @@ fun SettingsScreen(
             }
             // The one-line explanation, as the group's footnote rather than
             // a second title inside the card.
-            Text(
-                text = stringResource(R.string.backup_explainer),
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.xs,
-                ),
-            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            GroupFootnote(stringResource(R.string.backup_explainer))
         }
 
         // ---- Advanced ------------------------------------------------------
@@ -668,7 +717,9 @@ fun SettingsScreen(
             // subscription, and how it is driven from outside. The group is
             // "Advanced" — a category — rather than repeating the name of the
             // first row it happens to contain.
+            Spacer(modifier = Modifier.height(groupTopGap(7)))
             StarveilGroupHeader(stringResource(R.string.settings_group_advanced))
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             SettingsCard {
                 // A preference, not a diagnostic: it changes how the app reaches
                 // the network. Off by default — the common subscription is
@@ -680,6 +731,7 @@ fun SettingsScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             GroupFootnote(stringResource(R.string.settings_subscription_proxy_desc))
             Spacer(modifier = Modifier.height(StarveilSpacing.cardGap))
 
@@ -754,12 +806,15 @@ fun SettingsScreen(
             }
             // The address is already on the card; the footnote only says what
             // the API is, not where it listens a second time.
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             GroupFootnote(stringResource(R.string.settings_local_api_desc))
         }
 
         // ---- Crash reports -------------------------------------------------
         if (showCrash) {
+            Spacer(modifier = Modifier.height(groupTopGap(8)))
             StarveilGroupHeader(stringResource(R.string.settings_group_diagnostics))
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             SettingsCard {
                 // The switch the privacy policy promises: "off means nothing
                 // is sent" has to be reachable from the page that says it.
@@ -769,13 +824,14 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::setCrashReports,
                 )
             }
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             GroupFootnote(stringResource(R.string.crash_reports_desc))
         }
 
         // ---- Privacy -------------------------------------------------------
         if (showPrivacy) {
             // Same rule: one row, and its title is the subject.
-            Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+            Spacer(modifier = Modifier.height(groupTopGap(9)))
             SettingsCard {
                 StarveilEntryRow(
             height = StarveilSpacing.secondaryRowHeight,
@@ -931,9 +987,12 @@ private fun defaultBackupFileName(): String {
 
 /** A glass card with the page's own side margin. */
 @Composable
-private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun SettingsCard(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     StarveilCard(
-        modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+        modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin).then(modifier),
         content = content,
     )
 }
@@ -945,15 +1004,14 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
  * stated once, in the small grey line under it, not repeated on every row.
  */
 @Composable
-private fun GroupFootnote(text: String) {
+private fun GroupFootnote(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = StarveilType.tech,
         color = StarveilColors.ink2,
-        modifier = Modifier.padding(
+        modifier = modifier.padding(
             start = StarveilSpacing.pageMargin,
             end = StarveilSpacing.pageMargin,
-            top = StarveilSpacing.sm,
         ),
     )
 }

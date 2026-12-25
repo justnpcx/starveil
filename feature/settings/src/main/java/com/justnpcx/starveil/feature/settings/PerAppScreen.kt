@@ -85,8 +85,8 @@ fun PerAppScreen(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.sm,
-                    bottom = StarveilSpacing.sm,
+                    top = StarveilSpacing.titleToContent,
+                    bottom = StarveilSpacing.controlStack,
                 ),
             )
             StarveilTextField(
@@ -95,7 +95,11 @@ fun PerAppScreen(
                 label = stringResource(R.string.per_app_search),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = StarveilSpacing.pageMargin),
+                    .padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        bottom = StarveilSpacing.controlStack,
+                    ),
             )
 
             when {
@@ -138,7 +142,14 @@ fun PerAppScreen(
                                 )
                             }
                             item(key = "configured") {
-                                StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
+                                StarveilCard(
+                                    modifier = Modifier
+                                        .padding(
+                                            start = StarveilSpacing.pageMargin,
+                                            end = StarveilSpacing.pageMargin,
+                                            top = StarveilSpacing.groupLabelToCard,
+                                        ),
+                                ) {
                                     configured.forEachIndexed { index, app ->
                                         if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                                         AppRow(
@@ -151,10 +162,19 @@ fun PerAppScreen(
                             }
                         }
                         item(key = "h-all") {
+                            if (configured.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+                            }
                             GroupLabel(text = stringResource(R.string.per_app_group_all))
                         }
                         item(key = "all") {
-                            StarveilCard(modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin)) {
+                            StarveilCard(
+                                modifier = Modifier.padding(
+                                    start = StarveilSpacing.pageMargin,
+                                    end = StarveilSpacing.pageMargin,
+                                    top = StarveilSpacing.groupLabelToCard,
+                                ),
+                            ) {
                                 others.forEachIndexed { index, app ->
                                     if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                                     AppRow(
@@ -193,8 +213,8 @@ private fun PerAppLoadingState() {
                 modifier = Modifier
                     .padding(
                         start = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.groupGap,
-                        bottom = StarveilSpacing.groupTitleToCard,
+                        top = if (group == 0) StarveilSpacing.none else StarveilSpacing.groupGap,
+                        bottom = StarveilSpacing.groupLabelToCard,
                     )
                     .width(StarveilSpacing.detailLabel)
                     .height(StarveilSpacing.skeletonLineHeight),
@@ -246,8 +266,6 @@ private fun GroupLabel(text: String) {
         modifier = Modifier.padding(
             start = StarveilSpacing.pageMargin,
             end = StarveilSpacing.pageMargin,
-            top = StarveilSpacing.groupGap,
-            bottom = StarveilSpacing.groupTitleToCard,
         ),
     )
 }

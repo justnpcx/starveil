@@ -204,9 +204,9 @@ class EntryRowConsumersSettingsTest {
     }
 }
 
-private fun notUsedB2(): Nothing = throw NotImplementedError("not used by this test")
+internal fun notUsedB2(): Nothing = throw NotImplementedError("not used by this test")
 
-private class B2Kernel : KernelBridge {
+internal class B2Kernel : KernelBridge {
     override suspend fun closeConnection(id: String): Result<Unit> = Result.success(Unit)
     override suspend fun closeConnections(): Result<Unit> = Result.success(Unit)
     override val state: StateFlow<KernelState> = MutableStateFlow(KernelState.Stopped)
@@ -221,7 +221,7 @@ private class B2Kernel : KernelBridge {
     override suspend fun version(): String = ""
 }
 
-private class B2Prefs : PreferencesRepository {
+internal class B2Prefs : PreferencesRepository {
     override val autoReconnect: Flow<Boolean> = flowOf(true)
     override val autoSwitchOnDrop: Flow<Boolean> = flowOf(true)
     override val bypassMainland: Flow<Boolean> = flowOf(false)
@@ -267,21 +267,21 @@ private class B2Prefs : PreferencesRepository {
     override suspend fun setPerAppRoutes(routes: Map<String, AppRoute>) = notUsedB2()
 }
 
-private object B2Tokens : LocalApiTokenStore {
+internal object B2Tokens : LocalApiTokenStore {
     override fun token(): String = "test-token"
     override fun reset(): String = "reset-token"
 }
 
-private object B2Transaction : com.justnpcx.starveil.core.data.backup.RestoreTransaction {
+internal object B2Transaction : com.justnpcx.starveil.core.data.backup.RestoreTransaction {
     override suspend fun <T> run(block: suspend () -> T): T = block()
 }
 
-private class B2Files : BackupFileStore {
+internal class B2Files : BackupFileStore {
     override suspend fun write(uri: Uri, bytes: ByteArray) = notUsedB2()
     override suspend fun read(uri: Uri): ByteArray = notUsedB2()
 }
 
-private class B2Profiles : ProfileRepository {
+internal class B2Profiles : ProfileRepository {
     override fun observeAll(): Flow<List<Profile>> = flowOf(emptyList())
     override fun observeByGroup(groupId: Long): Flow<List<Profile>> = flowOf(emptyList())
     override suspend fun getById(id: Long): Profile? = notUsedB2()
@@ -291,7 +291,7 @@ private class B2Profiles : ProfileRepository {
     override suspend fun replaceGroupProfiles(groupId: Long, profiles: List<Profile>) = notUsedB2()
 }
 
-private class B2Groups : GroupRepository {
+internal class B2Groups : GroupRepository {
     override fun observeAll(): Flow<List<ProxyGroup>> = flowOf(emptyList())
     override suspend fun getById(id: Long): ProxyGroup? = notUsedB2()
     override suspend fun findBySubscriptionUrl(url: String): ProxyGroup? = notUsedB2()
@@ -301,18 +301,18 @@ private class B2Groups : GroupRepository {
     override suspend fun deleteWithProfiles(id: Long, deleteProfiles: Boolean) = notUsedB2()
 }
 
-private class B2Rules : RuleRepository {
+internal class B2Rules : RuleRepository {
     override fun observeAllOrdered(): Flow<List<RoutingRule>> = flowOf(emptyList())
     override suspend fun getById(id: Long): RoutingRule? = notUsedB2()
     override suspend fun upsert(rule: RoutingRule): Long = notUsedB2()
     override suspend fun deleteById(id: Long) = notUsedB2()
 }
 
-private class B2Crash : CrashReportingSwitch {
+internal class B2Crash : CrashReportingSwitch {
     override fun isEnabled(): Boolean = false
     override fun setEnabled(enabled: Boolean) {}
 }
 
-private class B2Downloads : UpdateDownloadPort {
+internal class B2Downloads : UpdateDownloadPort {
     override suspend fun download(info: UpdateInfo): UpdateDownloadPort.Result = notUsedB2()
 }

@@ -28,6 +28,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +47,7 @@ class E3TypographyCaptureTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.12-e-2026-12-24").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.14-d-20261225").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -60,7 +61,7 @@ class E3TypographyCaptureTest {
     }
 
     @Test
-    fun `group header is exactly 46dp at fontScale 1 and grows with the caption`() {
+    fun `group header row is a 14dp title slot at 1_0 and grows with the caption`() {
         var scale by mutableStateOf(1f)
         rule.setContent {
             val base = LocalDensity.current
@@ -126,11 +127,22 @@ class E3TypographyCaptureTest {
         }
         rule.waitForIdle()
         val header = rule.onNodeWithTag("group-header").getUnclippedBoundsInRoot()
-        assertEquals(46f, (header.bottom - header.top).value, 0.5f)
+        // D1: the component carries no outer vertical margin; the page owns
+        // the 20/8/24 gaps. Its own row is the 14dp title slot at 1.0.
+        assertEquals(14f, (header.bottom - header.top).value, 0.5f)
         capture("e3-group-header-entryrow-1.0")
         scale = 1.3f
+        rule.waitForIdle()
+        val header13 = rule.onNodeWithTag("group-header").getUnclippedBoundsInRoot()
+        assertEquals(18.8f, (header13.bottom - header13.top).value, 0.8f)
         capture("e3-group-header-entryrow-1.3")
         scale = 2f
+        rule.waitForIdle()
+        val header20 = rule.onNodeWithTag("group-header").getUnclippedBoundsInRoot()
+        assertTrue(
+            "header grows with the caption at 2.0",
+            (header20.bottom - header20.top).value > 14f,
+        )
         capture("e3-group-header-entryrow-2.0")
     }
 }

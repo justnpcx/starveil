@@ -72,7 +72,7 @@ fun KeepAliveScreen() {
                 .padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.lg,
+                    top = StarveilSpacing.titleToContent,
                     bottom = StarveilSpacing.lg,
                 ),
             verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),

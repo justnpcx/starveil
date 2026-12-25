@@ -78,7 +78,7 @@ fun LanguageScreen() {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = StarveilSpacing.pageMargin),
     ) {
-        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
         // In a card, like every other group on a settings page: four bare rows
         // on a page of slabs read as an unfinished screen.
         StarveilCard {

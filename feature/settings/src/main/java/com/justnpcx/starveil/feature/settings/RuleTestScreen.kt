@@ -635,6 +635,7 @@ fun RuleTestScreen(
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.titleToContent,
                 bottom = StarveilSpacing.navContentInset,
             ),
     ) {
@@ -645,6 +646,7 @@ fun RuleTestScreen(
             text = stringResource(R.string.diagnostics_card_check_title),
             horizontalInset = StarveilSpacing.none,
         )
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                 Row(
@@ -697,7 +699,9 @@ fun RuleTestScreen(
         }
         // The card holds the control and the answer; what the answer is made
         // from is the group's footnote, said once.
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
         DiagnosticsFootnote(stringResource(R.string.rule_test_intro))
+        Spacer(modifier = Modifier.height(StarveilSpacing.lg))
 
         // ---- Doctor + services: one card, two sections ---------------------
         StarveilGroupHeader(
@@ -772,6 +776,7 @@ fun RuleTestScreen(
                 if (!chainDown && chainText != null) add(chainText)
             }
         }
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             // The problem rows are the conclusion. Only a clean run gets a
             // single sentence; running/idle are quiet status lines.
@@ -1033,20 +1038,24 @@ fun RuleTestScreen(
                 )
             }
         }
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
         DiagnosticsFootnote(stringResource(R.string.doctor_body))
-        Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+        // D1: a footnote leads into the next group 16dp below it.
+        Spacer(modifier = Modifier.height(StarveilSpacing.lg))
         DiagnosticsSummaryEntryRows(
             hits = hits,
             dnsStats = diagnostics.dnsStats,
             onOpenRuleHits = onOpenRuleHits,
             onOpenDnsLog = onOpenDnsLog,
         )
+        Spacer(modifier = Modifier.height(StarveilSpacing.lg))
 
         // ---- Session traffic + last kernel failure -------------------------
         StarveilGroupHeader(
             text = stringResource(R.string.diagnostics_session_title),
             horizontalInset = StarveilSpacing.none,
         )
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
@@ -1072,10 +1081,12 @@ fun RuleTestScreen(
             }
         }
         lastFailure?.let { reason ->
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
             StarveilGroupHeader(
                 text = stringResource(R.string.diagnostics_last_failure_title),
                 horizontalInset = StarveilSpacing.none,
             )
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             StarveilCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                     Text(
@@ -1136,10 +1147,12 @@ internal fun DiagnosticsSummaryEntryRows(
         )
     }
     // ---- DNS -----------------------------------------------------------
+    Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
     StarveilGroupHeader(
         text = stringResource(R.string.diagnostics_card_dns_title),
         horizontalInset = StarveilSpacing.none,
     )
+    Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
     StarveilCard(modifier = Modifier.fillMaxWidth()) {
         StarveilEntryRow(
             height = StarveilSpacing.secondaryRowHeight,
@@ -1148,6 +1161,7 @@ internal fun DiagnosticsSummaryEntryRows(
             onClick = onOpenDnsLog,
         )
     }
+    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
     DiagnosticsFootnote(stringResource(R.string.settings_dns_metrics_desc))
 }
 
@@ -1287,7 +1301,6 @@ private fun DiagnosticsFootnote(text: String) {
         text = text,
         style = StarveilType.tech,
         color = StarveilColors.ink2,
-        modifier = Modifier.padding(top = StarveilSpacing.sm),
     )
 }
 

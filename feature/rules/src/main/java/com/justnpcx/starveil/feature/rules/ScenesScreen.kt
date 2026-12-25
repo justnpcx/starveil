@@ -206,7 +206,12 @@ fun ScenesScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(top = StarveilSpacing.titleToContent),
+        ) {
             if (!ssidReadable) {
                 // The rationale, in the place the feature lives: what the
                 // permission is for, what happens without it, and no claim that
@@ -241,6 +246,7 @@ fun ScenesScreen(
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
             }
 
             StarveilGroupHeader(
@@ -248,14 +254,16 @@ fun ScenesScreen(
                 actionLabel = stringResource(R.string.scenes_add),
                 onAction = openNewScene,
             )
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
 
             lastError?.let { failure ->
                 StarveilInlineError(
                     message = stringResource(failure.messageRes),
                     onRetry = viewModel::retryFailed,
                     modifier = Modifier.padding(
-                        horizontal = StarveilSpacing.pageMargin,
-                        vertical = StarveilSpacing.sm,
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        bottom = StarveilSpacing.sm,
                     ),
                 )
             }

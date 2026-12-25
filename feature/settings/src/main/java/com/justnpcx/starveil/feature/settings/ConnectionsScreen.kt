@@ -523,7 +523,8 @@ internal fun ConnectionsFiltersSection(
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.sm,
+                // The 2dp progress slot above is part of the top bar's 20dp.
+                top = StarveilSpacing.titleToContent - StarveilSpacing.topProgressHeight,
             ),
     ) {
         StarveilSegmented(
@@ -534,7 +535,7 @@ internal fun ConnectionsFiltersSection(
             selectedIndex = if (state.filters.onlyActive) 0 else 1,
             onSelect = { index -> onOnlyActive(index == 0) },
         )
-        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
         val appMenu: @Composable (Modifier, Boolean) -> Unit = { m, fill ->
             FilterMenu(
                 label = stringResource(R.string.connections_filter_app),

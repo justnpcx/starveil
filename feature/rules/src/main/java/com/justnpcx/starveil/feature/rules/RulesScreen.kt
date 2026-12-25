@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -111,19 +112,22 @@ fun RulesScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().testTag("rules-list"),
             contentPadding = PaddingValues(
                 start = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.none,
+                top = StarveilSpacing.titleToContent,
                 end = StarveilSpacing.pageMargin,
                 bottom = StarveilSpacing.navContentInset,
             ),
             verticalArrangement = Arrangement.spacedBy(StarveilSpacing.none),
         ) {
             item(key = "mode") {
-                Column {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
+                ) {
                     StarveilGroupHeader(
                         text = stringResource(R.string.rules_mode_group),
+                        modifier = Modifier.testTag("rules-mode-label"),
                         horizontalInset = StarveilSpacing.none,
                     )
                     ModeCard(
@@ -135,35 +139,49 @@ fun RulesScreen(
             }
             item(key = "rulesets") {
                 Column {
-                    StarveilGroupHeader(
-                        text = stringResource(R.string.rules_ruleset_group),
-                        horizontalInset = StarveilSpacing.none,
-                    )
-                    RuleSetsCard(
-                        failed = state.ruleSetFailure != null,
-                        blockAds = state.blockAds,
-                        onToggleAds = viewModel::setBlockAds,
-                        ruleSetStatus = ruleSetStatus,
-                        onCheckRuleSets = viewModel::checkRuleSets,
-                    )
+                    // D1: the mode group's footnote sits 16dp above this label.
+                    Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
+                    ) {
+                        StarveilGroupHeader(
+                            text = stringResource(R.string.rules_ruleset_group),
+                            modifier = Modifier.testTag("rules-rulesets-label"),
+                            horizontalInset = StarveilSpacing.none,
+                        )
+                        RuleSetsCard(
+                            failed = state.ruleSetFailure != null,
+                            blockAds = state.blockAds,
+                            onToggleAds = viewModel::setBlockAds,
+                            ruleSetStatus = ruleSetStatus,
+                            onCheckRuleSets = viewModel::checkRuleSets,
+                        )
+                    }
                 }
             }
             item(key = "index") {
                 Column {
-                    StarveilGroupHeader(
-                        text = stringResource(R.string.rules_more),
-                        horizontalInset = StarveilSpacing.none,
-                    )
-                    RuleIndexCard(
-                        state = state,
-                        breakdown = breakdown,
-                        onOpenMarket = { showMarket = true },
-                        onOpenPerApp = onOpenPerApp,
-                        onOpenEffective = onOpenEffective,
-                        onOpenCustom = onOpenCustom,
-                        onOpenSiteLocks = onOpenSiteLocks,
-                        onOpenFlow = onOpenFlow,
-                    )
+                    // D1: the rule-set group's footnote sits 16dp above this label.
+                    Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
+                    ) {
+                        StarveilGroupHeader(
+                            text = stringResource(R.string.rules_more),
+                            modifier = Modifier.testTag("rules-more-label"),
+                            horizontalInset = StarveilSpacing.none,
+                        )
+                        RuleIndexCard(
+                            state = state,
+                            breakdown = breakdown,
+                            onOpenMarket = { showMarket = true },
+                            onOpenPerApp = onOpenPerApp,
+                            onOpenEffective = onOpenEffective,
+                            onOpenCustom = onOpenCustom,
+                            onOpenSiteLocks = onOpenSiteLocks,
+                            onOpenFlow = onOpenFlow,
+                        )
+                    }
                 }
             }
         }
@@ -196,7 +214,7 @@ private fun RuleIndexCard(
     onOpenSiteLocks: () -> Unit,
     onOpenFlow: () -> Unit,
 ) {
-    StarveilCard {
+    StarveilCard(modifier = Modifier.testTag("rules-index-card")) {
         IndexEntry(
             title = stringResource(R.string.rules_market_title),
             value = state.subscribedPacks.size.toString(),
@@ -462,7 +480,7 @@ private fun ModeCard(
     failed: Boolean,
     onSelect: (RoutePreset) -> Unit,
 ) {
-    StarveilCard {
+    StarveilCard(modifier = Modifier.testTag("rules-mode-card")) {
         if (failed) {
             Text(
                 text = stringResource(R.string.rules_mode_not_in_force),
@@ -503,7 +521,7 @@ private fun ModeCard(
         text = stringResource(R.string.rules_lan_footnote),
         style = StarveilType.tech,
         color = StarveilColors.ink2,
-        modifier = Modifier.padding(top = StarveilSpacing.sm),
+        modifier = Modifier.testTag("rules-mode-footnote"),
     )
 }
 
@@ -516,7 +534,7 @@ private fun RuleSetsCard(
     ruleSetStatus: RulesViewModel.RuleSetStatus,
     onCheckRuleSets: () -> Unit,
 ) {
-    StarveilCard {
+    StarveilCard(modifier = Modifier.testTag("rules-rulesets-card")) {
         RuleSetVersionRow(status = ruleSetStatus, onCheck = onCheckRuleSets)
         // Persistent, not only the Snackbar: the condition lasts until a
         // verified download succeeds, and the counts would otherwise go on
@@ -566,7 +584,7 @@ private fun RuleSetsCard(
         text = stringResource(R.string.rules_block_ads_desc),
         style = StarveilType.tech,
         color = StarveilColors.ink2,
-        modifier = Modifier.padding(top = StarveilSpacing.sm),
+        modifier = Modifier.testTag("rules-rulesets-footnote"),
     )
 }
 

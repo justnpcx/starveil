@@ -58,6 +58,7 @@ fun RuleHitsScreen(
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.titleToContent,
                 bottom = StarveilSpacing.navContentInset,
             ),
     ) {
@@ -65,6 +66,7 @@ fun RuleHitsScreen(
             text = stringResource(R.string.diagnostics_hits_title),
             horizontalInset = StarveilSpacing.none,
         )
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             if (state.hits.isEmpty()) {
                 Text(
@@ -138,12 +140,12 @@ fun RuleHitsScreen(
         }
 
         state.windowStart?.let { start ->
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             Text(
                 text = stringResource(R.string.diagnostics_hits_scope) + " " +
                     stringResource(R.string.diagnostics_hits_since, windowLabel(start)),
                 style = StarveilType.tech,
                 color = StarveilColors.ink2,
-                modifier = Modifier.padding(top = StarveilSpacing.sm),
             )
         }
     }

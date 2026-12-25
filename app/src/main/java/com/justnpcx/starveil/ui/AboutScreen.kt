@@ -108,7 +108,7 @@ fun AboutScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = StarveilSpacing.pageMargin),
     ) {
-        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+        Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
 
         // The brand: the mark at 84dp, then the name as one lock-up. The two
         // words are one brand, so they are one string and one line.

@@ -17,8 +17,9 @@ import androidx.compose.ui.unit.dp
  *   line and 72dp two-line card; about ten cards fit a phone screen.
  * - gaps: 8 / 12 / 16dp — 8pt grid shared by Material and HIG, with 12dp as
  *   the between-cards step.
- * - card inset: 14dp — the card's horizontal text inset; group title to card
- *   8dp, group gap 16dp, card gap 12dp, page margin 16dp.
+ * - card inset: 14dp — the card's horizontal text inset; group label to card
+ *   8dp, group gap 24dp, card gap 12dp, title slot to content 20dp, control
+ *   stack 12dp, page margin 16dp.
  * - bento tile: 72dp fixed, two rows; history row 48dp; button 52dp; chip 40dp.
  *
  * Scale: 2 / 4 / 8 / 12 / 16 / 24 / 32 dp. 2dp and 4dp are internal row gaps
@@ -119,8 +120,17 @@ object StarveilSpacing {
     /** A card's own inset: text starts 16dp inside it (Z13 §8.7). */
     val cardInset = lg
 
-    /** From a group's caption to its first card. */
-    val groupTitleToCard = sm
+    /** D1: title slot bottom → first element top, on every titled page: 20dp. */
+    val titleToContent = 20.dp
+
+    /** D1: a group label's bottom → its card's top: 8dp. */
+    val groupLabelToCard = sm
+
+    /** D2: a profile group name never shrinks below this while the count stays whole: 96dp. */
+    val groupNameMinWidth = 96.dp
+
+    /** D1: between adjacent controls in a control stack (search → chips → first group label): 12dp. */
+    val controlStack = md
 
     /**
      * The only two gaps allowed between cards.

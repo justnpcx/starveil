@@ -149,7 +149,12 @@ fun RulesEffectiveScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = StarveilSpacing.pageMargin),
+            .padding(
+                start = StarveilSpacing.pageMargin,
+                end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.titleToContent,
+            ),
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupGap),
     ) {
         if (breakdown.presetRules.isNotEmpty()) {
             EffectiveSection(
@@ -265,6 +270,9 @@ private fun EffectiveSection(
     lines: List<EffectiveLine>,
     notCountedLabel: String,
 ) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
+    ) {
     StarveilGroupHeader(
         text = title,
         horizontalInset = StarveilSpacing.none,
@@ -288,6 +296,7 @@ private fun EffectiveSection(
                     ),
             )
         }
+    }
     }
 }
 
@@ -369,7 +378,7 @@ fun RulesCustomScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.none,
+                top = StarveilSpacing.titleToContent,
                 end = StarveilSpacing.pageMargin,
                 bottom = StarveilSpacing.navContentInset,
             ),
@@ -846,7 +855,7 @@ fun RulesSiteLocksScreen(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = StarveilSpacing.pageMargin,
-            top = StarveilSpacing.none,
+            top = StarveilSpacing.titleToContent,
             end = StarveilSpacing.pageMargin,
             bottom = StarveilSpacing.navContentInset,
         ),
@@ -1270,9 +1279,12 @@ fun RulesFallbackScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = StarveilSpacing.pageMargin),
+            .padding(
+                start = StarveilSpacing.pageMargin,
+                end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.titleToContent,
+            ),
     ) {
-        Spacer(modifier = Modifier.height(StarveilSpacing.lg))
         StarveilCard {
             Row(
                 modifier = Modifier
