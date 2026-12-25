@@ -8,6 +8,82 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.14] — 2026-12-25
+
+### Added
+
+- **DNS log grouped into five views (E1, E0 branch ③).** The DNS log page now
+  groups lookups by hostname in the last hour across five views (All, Anomaly,
+  Recent, Most, Slowest), with an expandable summary bar (left conclusion, right
+  weighted average, chevron) and a two-line row (host + average; count ·
+  slowest · last time) that expands in place to the three non-cached cells and
+  the latest ten samples. Copy / clear / export (text and JSON) live in the top
+  bar ⋯ menu; the five labels are plain text with a theme underline and 48dp
+  targets, scrolling horizontally at 2.0. Because the kernel exposes no
+  structured query records (resolver, cache, fallback, misrouting are not
+  recorded), the page states “Probe sampling — not real queries.” and
+  “Resolver, cache, fallback and misrouting are not recorded.”, hides the
+  missing fields and judges anomalies by slow (≥400 ms) alone.
+- **Rule order discs and the fallback ∞ disc (F2).** Custom rules drop the `#`
+  prefix: the match-priority number sits in a neutral Ø28dp disc (13sp
+  SemiBold tabular, 11sp at three digits, scaling with font size up to Ø36).
+  Unmatched traffic occupies the same column with a transparent dashed ∞ disc
+  (8dp ink, `ink2`, 1dp dash 3/2) and announces “Fallback” / “兜底” to TalkBack.
+- **Short units on every count (F3, D2).** The six rules index rows read
+  `N packs / N apps / N rules / N rules / N sites / N entries` (zh `个/条`,
+  zh-Hant `個/條`, singular at 1), right-aligned with tabular figures and never
+  ellipsized; node group headers and chips, scan counters, per-app headers,
+  diagnostics summary, batch latency and flow footer counts carry their units
+  too (102 count strings audited in `f-count-audit.tsv`).
+
+### Changed
+
+- **Spacing ruler (D1).** Four tokens now own the vertical rhythm on every
+  secondary page and Hub: title slot → content 20dp, group label → card 8dp,
+  card → footnote 8dp, footnote → next group label 16dp (no-footnote 24dp),
+  control stack 12dp; `StarveilGroupHeader` no longer carries outer margins.
+- **Group counts beside the name with units (D2).** Subscription and local
+  group headers keep their count on the same line with a unit and a 96dp
+  minimum name width; node chips read `All 3 nodes` / `<domain> 2 nodes`.
+- **Rules fallback is a read-only card (F1).** The unmatched-traffic dead page
+  and its chevron are gone: the fallback is a standalone card with no switch
+  and no tap target, its value follows the active mode (Proxy / Direct), its
+  subtitle reads “Matches no rule”, and a footnote names the current mode and
+  the one place to change it (the Mode group on Rules).
+- **Period law across the app (F4).** Inline row subtitles no longer end with a
+  full stop; group footnotes always do. All 1,244 production string call sites
+  were classified (47 subtitles, 30 footnotes, 1,167 others) in
+  `f-strings-audit.tsv`; the mode subtitles read uniformly without periods and
+  the three fallback footnotes with them.
+- **Switch off state is borderless (C1, real device).** The 1dp inner stroke is
+  removed; the off track is a solid `#E9E9EA` / `#39393D` fill with the white
+  ball and its shadow no longer clipped by the 32dp capsule (shadow bottom
+  32.5dp; P2 shadow fix).
+- **Chip ripples clip to the visual capsule (C2, real device).** Ripples stay
+  inside the chip's rounded bounds (40dp visual height, 48dp touch target)
+  instead of filling the whole touch target.
+- **Top bar actions align to the content edge (C3, real device).** Back, pills,
+  icons and the ⋯ menu end on the same 16dp content edge on every page.
+- **Large-type fixes (A1–A4).** Hub row subtitles keep four lines at 1.0/1.3/
+  1.5; per-app targets wrap in full (third row when wider than 164dp) while the
+  package column keeps 120dp; ProfileEditor's own top bar moves Cancel below the
+  title at ≥1.5; Welcome body and title wrap in full at 1.3 and 2.0 with the CTA
+  pinned at the bottom.
+- **RTL double mirroring fixed (B3).** Segmented, NavBar and SwipeDeleteRow keep
+  a single direction-aware offset; the delete action and label sit inside the
+  revealed zone in RTL. Back (4) and Chevron (7) auto-mirroring sites recounted
+  unchanged.
+- **EntryRow value min width (B2, P2).** EntryRow measures its value text so an
+  8-digit or long localised value is never ellipsized at 2.0, while the title
+  yields width but keeps 120dp.
+
+### Fixed
+
+- **Silent single-line clipping (B1).** Every visible `maxLines = 1` text now
+  carries `TextOverflow.Ellipsis` (or is one of the documented measurement /
+  Glance / numeric-pill exemptions); the full 96-site final audit is in the
+  1.0.14-g evidence.
+
 ## [1.0.13] — 2026-12-25
 
 ### Fixed
