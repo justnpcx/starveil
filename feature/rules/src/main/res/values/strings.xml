@@ -36,10 +36,10 @@
     <string name="rules_effective_count_title">Rules configured</string>
     <string name="rules_flow_title">Recent flow</string>
     <string name="rules_flow_empty_title">No connections yet</string>
-    <string name="rules_flow_summary">Direct %1$d · Proxy %2$d of %3$d</string>
+    <string name="rules_flow_summary">Direct %1$d · Proxy %2$d of %3$d entries</string>
     <string name="rules_flow_summary_empty">Nothing routed yet</string>
     <string name="rules_flow_empty">Nothing routed yet. Decisions appear here as the kernel makes them.</string>
-    <string name="rules_flow_view_all">View all (%1$d)</string>
+    <string name="rules_flow_view_all">View all (%1$d entries)</string>
     <string name="rules_flow_group">→ %1$s × %2$d</string>
     <string name="rules_flow_default_rule">Default rule</string>
     <string name="rules_flow_expand">Show all %1$d groups</string>
@@ -69,8 +69,26 @@
     <string name="rules_beginner_abroad">Everything else goes through the tunnel</string>
     <string name="rules_beginner_ads">Ads and trackers are blocked</string>
     <string name="rules_beginner_customize">Customize</string>
+    <string name="rules_fallback_subtitle">Matches no rule</string>
+    <string name="rules_fallback_a11y">%1$s, %2$s</string>
+    <string name="rules_fallback_footnote_bypass">Current mode is Bypass mainland China. Change it in Rules under Mode.</string>
+    <string name="rules_fallback_footnote_proxy">Current mode is Global proxy. Change it in Rules under Mode.</string>
+    <string name="rules_fallback_footnote_direct">Current mode is Global direct. Change it in Rules under Mode.</string>
+    <string name="rules_order_a11y">Rule %1$d</string>
+    <string name="rules_order_fallback_a11y">Fallback</string>
+    <string name="rules_index_market_count">%1$d packs</string>
+    <string name="rules_index_market_count_one">%1$d pack</string>
+    <string name="rules_index_per_app_count">%1$d apps</string>
+    <string name="rules_index_per_app_count_one">%1$d app</string>
+    <string name="rules_index_effective_count">%1$d rules</string>
+    <string name="rules_index_effective_count_one">%1$d rule</string>
+    <string name="rules_index_custom_count">%1$d rules</string>
+    <string name="rules_index_custom_count_one">%1$d rule</string>
+    <string name="rules_index_site_lock_count">%1$d sites</string>
+    <string name="rules_index_site_lock_count_one">%1$d site</string>
+    <string name="rules_index_flow_count">%1$d entries</string>
+    <string name="rules_index_flow_count_one">%1$d entry</string>
     <string name="rules_fallback_title">Everything else</string>
-    <string name="rules_fallback_explanation">Unmatched traffic currently uses %1$s. Change it on the Rules page under Mode.</string>
     <string name="rules_actions">Rule actions</string>
     <string name="rules_edit">Edit</string>
     <string name="rules_switch_a11y">%1$s, enabled</string>
@@ -81,12 +99,12 @@
          "direct" and "proxy" mean is already on every rule row above. -->
     <string name="rules_preset_title">Bypass mainland China</string>
     <string name="rules_mode_not_in_force">The rule set failed, so this mode is not in force.</string>
-    <string name="rules_preset_desc">Domestic direct, the rest proxied.</string>
+    <string name="rules_preset_desc">Domestic direct, the rest proxied</string>
     <string name="rules_preset_unavailable">Rule files not ready; the preset stays off at connect.</string>
     <string name="rules_preset_proxy_title">Global proxy</string>
-    <string name="rules_preset_proxy_desc">Everything through the tunnel.</string>
+    <string name="rules_preset_proxy_desc">Everything through the tunnel</string>
     <string name="rules_preset_direct_title">Global direct</string>
-    <string name="rules_preset_direct_desc">Everything direct; nothing forwarded.</string>
+    <string name="rules_preset_direct_desc">Everything direct; nothing forwarded</string>
     <string name="rules_block_ads_title">Block ads</string>
     <string name="rules_block_ads_desc">Advertising domains only; the Ads pack adds analytics.</string>
     <string name="rules_lan_footnote">Local network stays direct in every preset.</string>
@@ -116,7 +134,7 @@
     <string name="rules_version_failed">Could not check — the sets in use are unchanged</string>
     <string name="rules_market_title">Rule market</string>
     <string name="rules_market_desc">Curated packs, pinned and hash-checked</string>
-    <string name="rules_market_subscribed">%1$d subscribed</string>
+    <string name="rules_market_subscribed">%1$d subscribed packs</string>
     <string name="rules_market_failed">Pack “%1$s” failed verification and is not in force.</string>
     <string name="rules_market_close">Close</string>
     <string name="rules_pack_action_reject">Block</string>
@@ -218,8 +236,9 @@
     <string name="rules_index_a11y">%1$s, %2$s, opens</string>
     <string name="rules_flow_filter_all">All</string>
     <string name="rules_flow_clear_filters">Clear search and filters</string>
-    <string name="rules_flow_limit_footer">Showing the latest %1$d only</string>
+    <string name="rules_flow_limit_footer">Showing the latest %1$d entries only.</string>
+    <string name="rules_flow_limit_footer_one">Showing the latest %1$d entry only.</string>
     <string name="site_lock_empty_title">No site locks</string>
-    <string name="rules_notation_footnote">\u2066*.\u2069\u00A0includes the domain itself</string>
+    <string name="rules_notation_footnote">\u2066*.\u2069\u00A0includes the domain itself.</string>
     <string name="rules_notation_preview">Preview: %1$s</string>
 </resources>

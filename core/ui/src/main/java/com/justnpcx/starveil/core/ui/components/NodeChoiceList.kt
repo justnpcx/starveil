@@ -375,7 +375,14 @@ private fun SectionLabel(title: String, count: Int) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Text(text = count.toString(), style = StarveilType.tech, color = StarveilColors.ink2)
+        Text(
+            text = stringResource(
+                if (count == 1) R.string.core_node_count_one else R.string.core_node_count,
+                count,
+            ),
+            style = StarveilType.tech,
+            color = StarveilColors.ink2,
+        )
     }
 }
 

@@ -70,7 +70,7 @@ class RtlNotationTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.13-c-2026-12-24").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.14-f-20261225").apply { mkdirs() }
     }
 
     private val packId = "ads-enhanced"
@@ -324,7 +324,7 @@ class RtlNotationTest {
             useUnmergedTree = true,
         ).onFirst()
         val footnoteText = textOf(footnote)
-        assertEquals("\u2066*.\u2069\u00A0含本域", footnoteText)
+        assertEquals("\u2066*.\u2069\u00A0含本域。", footnoteText)
         assertEquals(1, footnoteText.count { it == '\u2066' })
         assertEquals(1, footnoteText.count { it == '\u2069' })
 
@@ -584,7 +584,7 @@ class RtlNotationTest {
     @Config(qualifiers = "en-rUS-w360dp-h800dp-xxhdpi")
     fun `footnote english embeds isolation and non-breaking space once`() {
         val text = rule.activity.getString(R.string.rules_notation_footnote)
-        assertEquals("\u2066*.\u2069\u00A0includes the domain itself", text)
+        assertEquals("\u2066*.\u2069\u00A0includes the domain itself.", text)
         assertEquals(1, text.count { it == '\u2066' })
         assertEquals(1, text.count { it == '\u2069' })
     }
@@ -593,7 +593,7 @@ class RtlNotationTest {
     @Config(qualifiers = "zh-rTW-w360dp-h800dp-xxhdpi")
     fun `footnote traditional chinese embeds isolation and non-breaking space once`() {
         val text = rule.activity.getString(R.string.rules_notation_footnote)
-        assertEquals("\u2066*.\u2069\u00A0含本域", text)
+        assertEquals("\u2066*.\u2069\u00A0含本域。", text)
         assertEquals(1, text.count { it == '\u2066' })
         assertEquals(1, text.count { it == '\u2069' })
     }

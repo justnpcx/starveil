@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.rules
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +62,14 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -72,7 +80,10 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -86,6 +97,7 @@ import com.justnpcx.starveil.core.model.notation
 import com.justnpcx.starveil.core.model.notationEllipsis
 import com.justnpcx.starveil.core.model.ruleNotation
 import com.justnpcx.starveil.core.model.Profile
+import com.justnpcx.starveil.core.model.RoutePreset
 import com.justnpcx.starveil.core.model.Rule
 import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.SiteLock
@@ -311,7 +323,6 @@ private fun EffectiveSection(
 @Composable
 fun RulesCustomScreen(
     onOpenRuleEditor: (Long) -> Unit = {},
-    onOpenFallback: () -> Unit = {},
     viewModel: RulesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -415,13 +426,13 @@ fun RulesCustomScreen(
                                 },
                             )
                         }
-                        Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                        StarveilCard {
-                            FallbackRow(
-                                action = state.fallbackAction(),
-                                onOpen = onOpenFallback,
-                            )
-                        }
+                        Spacer(modifier = Modifier.height(StarveilSpacing.cardGap))
+                        FallbackCard(
+                            preset = state.preset,
+                            action = state.fallbackAction(),
+                        )
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        FallbackFootnote(preset = state.preset)
                     }
                 } else {
                     // One card for the user's rules. The rows are plain
@@ -471,12 +482,14 @@ fun RulesCustomScreen(
                                 }
                             }
                         }
-                        StarveilDivider(startInset = StarveilSpacing.cardInset)
-                        FallbackRow(
-                            action = state.fallbackAction(),
-                            onOpen = onOpenFallback,
-                        )
                     }
+                    Spacer(modifier = Modifier.height(StarveilSpacing.cardGap))
+                    FallbackCard(
+                        preset = state.preset,
+                        action = state.fallbackAction(),
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    FallbackFootnote(preset = state.preset)
                 }
             }
             item(key = "notation-footnote") {
@@ -486,7 +499,7 @@ fun RulesCustomScreen(
                     color = StarveilColors.ink2,
                     modifier = Modifier.padding(
                         start = StarveilSpacing.cardInset,
-                        top = StarveilSpacing.sm,
+                        top = StarveilSpacing.lg,
                         bottom = StarveilSpacing.sm,
                     ),
                 )
@@ -541,21 +554,174 @@ internal fun ruleFullTitle(rule: Rule): String =
     kindLabel(rule.matcher.kind) + ": " + rule.matcher.value
 
 /**
- * The fallback row at the end of the custom list: title + current action on
- * the right, opening the read-only explanation page. No number, no swipe, no
- * expand chevron.
+ * F1: the fallback is a read-only card of its own — no chevron, no switch,
+ * no tap target. The right column reports the action the preset derives, and
+ * the footnote names the one place that changes it.
  */
 @Composable
-internal fun FallbackRow(
+internal fun FallbackCard(
+    preset: RoutePreset,
     action: RuleAction,
-    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    StarveilEntryRow(
-        title = stringResource(R.string.rules_fallback_title),
-        value = actionLabel(action),
-        onClick = onOpen,
-        height = StarveilSpacing.rowHeight,
+    val title = stringResource(R.string.rules_fallback_title)
+    val value = actionLabel(action)
+    val subtitle = stringResource(R.string.rules_fallback_subtitle)
+    val a11y = stringResource(R.string.rules_fallback_a11y, title, value)
+    StarveilCard(modifier = modifier.testTag("rules-fallback-card")) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = StarveilSpacing.rowHeight)
+                .semantics(mergeDescendants = true) { contentDescription = a11y }
+                .padding(
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.md,
+                    top = StarveilSpacing.xs,
+                    bottom = StarveilSpacing.xs,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FallbackOrderDisc()
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = StarveilType.rowTitle,
+                    color = StarveilColors.ink,
+                    modifier = Modifier.testTag("rules-fallback-title"),
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+                Text(
+                    text = subtitle,
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                )
+            }
+            Spacer(modifier = Modifier.width(StarveilSpacing.md))
+            Text(
+                text = value,
+                style = StarveilType.rowSub.copy(fontFeatureSettings = "tnum"),
+                color = StarveilColors.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("rules-fallback-value"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FallbackFootnote(preset: RoutePreset, modifier: Modifier = Modifier) {
+    val text = stringResource(
+        when (preset) {
+            RoutePreset.BYPASS_MAINLAND -> R.string.rules_fallback_footnote_bypass
+            RoutePreset.GLOBAL_PROXY -> R.string.rules_fallback_footnote_proxy
+            RoutePreset.GLOBAL_DIRECT -> R.string.rules_fallback_footnote_direct
+        },
     )
+    Text(
+        text = text,
+        style = StarveilType.footnote,
+        color = StarveilColors.ink2,
+        modifier = modifier
+            .testTag("rules-fallback-footnote")
+            .padding(start = StarveilSpacing.cardInset),
+    )
+}
+
+/** F2: the disc grows with the font scale up to the Ø36 cap. */
+@Composable
+private fun ruleOrderDiscSize(): Dp {
+    val fontScale = LocalDensity.current.fontScale
+    return (StarveilSpacing.ruleOrderDisc * fontScale)
+        .coerceAtMost(StarveilSpacing.ruleOrderDiscMax)
+}
+
+/** F2: the match-priority disc — Ø28, 13sp SemiBold tabular (11sp at 3 digits). */
+@Composable
+private fun RuleOrderDisc(position: Int) {
+    val discSize = ruleOrderDiscSize()
+    val fontScale = LocalDensity.current.fontScale
+    val base = if (position >= 100) 11f else 13f
+    val maxVisual = base * (StarveilSpacing.ruleOrderDiscMax.value / StarveilSpacing.ruleOrderDisc.value)
+    val visual = minOf(base * fontScale, maxVisual)
+    val fontSize = (visual / fontScale).sp
+    val a11y = stringResource(R.string.rules_order_a11y, position)
+    Box(
+        modifier = Modifier
+            .size(discSize)
+            .clip(CircleShape)
+            .background(StarveilColors.sunken)
+            .semantics { contentDescription = a11y }
+            .testTag("rule-order-disc-$position"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = position.toString(),
+            style = StarveilType.rowSub.copy(
+                fontSize = fontSize,
+                lineHeight = fontSize,
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum",
+            ),
+            color = StarveilColors.ink,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** F2: the fallback's dashed infinity disc — same column, same size, no number. */
+@Composable
+private fun FallbackOrderDisc() {
+    val discSize = ruleOrderDiscSize()
+    val a11y = stringResource(R.string.rules_order_fallback_a11y)
+    val inkColor = StarveilColors.ink2
+    Canvas(
+        modifier = Modifier
+            .size(discSize)
+            .semantics { contentDescription = a11y }
+            .testTag("rule-order-disc-fallback"),
+    ) {
+        val stroke = StarveilSpacing.ruleOrderDiscStroke.toPx()
+        drawCircle(
+            color = inkColor,
+            radius = (size.minDimension - stroke) / 2f,
+            style = Stroke(
+                width = stroke,
+                pathEffect = PathEffect.dashPathEffect(
+                    floatArrayOf(
+                        StarveilSpacing.ruleOrderDashOn.toPx(),
+                        StarveilSpacing.ruleOrderDashOff.toPx(),
+                    ),
+                ),
+            ),
+        )
+        val ink = StarveilSpacing.ruleOrderInfinityInk.toPx()
+        val loopStroke = ink * 0.22f
+        // Ink box height = 8dp including the stroke: the curve's centre line
+        // peaks at (ink - stroke) / 2 from the middle, which is 0.75 of the
+        // cubic control offset for a symmetric two-loop lemniscate.
+        val half = (ink - loopStroke) / 2f
+        val control = half / 0.75f
+        val w = ink * 1.75f
+        val cy = size.height / 2f
+        val cx = size.width / 2f
+        val path = Path().apply {
+            moveTo(cx, cy)
+            cubicTo(cx - w * 0.15f, cy - control, cx - w * 0.5f, cy - control, cx - w * 0.5f, cy)
+            cubicTo(cx - w * 0.5f, cy + control, cx - w * 0.15f, cy + control, cx, cy)
+            cubicTo(cx + w * 0.15f, cy - control, cx + w * 0.5f, cy - control, cx + w * 0.5f, cy)
+            cubicTo(cx + w * 0.5f, cy + control, cx + w * 0.15f, cy + control, cx, cy)
+            close()
+        }
+        drawPath(
+            path = path,
+            color = inkColor,
+            style = Stroke(width = loopStroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -680,18 +846,14 @@ private fun RuleRow(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "#$position",
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                modifier = Modifier.widthIn(min = StarveilSpacing.ruleOrderColumn),
-            )
+            RuleOrderDisc(position)
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
                 MiddleEllipsisText(
                     text = display,
                     style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("rule-title-$position"),
                     ellipsis = { value, keep -> notationEllipsis(value, keep) },
                     // R-05: measured/truncated on the logical string, then
                     // isolated; TalkBack contentDescription stays clean.
@@ -1260,61 +1422,5 @@ private fun NewSiteLockDialog(
                 )
             }
         }
-    }
-}
-
-/**
- * C2: read-only explanation of the fallback action.
- *
- * The fallback is derived from the preset, not stored: this page only shows
- * the current value, what it means, and where to change it.
- */
-@Composable
-fun RulesFallbackScreen(
-    viewModel: RulesViewModel = hiltViewModel(),
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val action = state.fallbackAction()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = StarveilSpacing.pageMargin,
-                end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.titleToContent,
-            ),
-    ) {
-        StarveilCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(StarveilSpacing.cardInset),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.rules_fallback_title),
-                    style = StarveilType.rowTitle,
-                    color = StarveilColors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = actionLabel(action),
-                    style = StarveilType.rowSub,
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(StarveilSpacing.md))
-        Text(
-            text = stringResource(
-                R.string.rules_fallback_explanation,
-                actionLabel(action),
-            ),
-            style = StarveilType.rowSub,
-            color = StarveilColors.ink2,
-        )
     }
 }

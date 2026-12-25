@@ -1,0 +1,103 @@
+module	key	en	used	has_unit	decision
+core/probe	latency_measured	Latency: %1$d ms	是	是	已有单位
+core/probe	latency_batch	Tested %1$d nodes · %2$d reachable	是	是	已有单位
+core/probe	latency_batch_one	Tested %1$d node · %2$d reachable	是	是	已有单位
+core/ui	core_chain_latency	%1$d ms	是	是	已有单位
+core/ui	core_node_count	%1$d nodes	是	是	已有单位
+core/ui	core_node_count_one	%1$d node	是	是	已有单位
+feature/dashboard	dashboard_reason_health	latency %1$d ms	否	是	未引用遗留串（不计渲染面）
+feature/dashboard	dashboard_reason_cooling_down	every node is cooling down, %1$d min left	否	是	未引用遗留串（不计渲染面）
+feature/dashboard	dashboard_recent_health	%1$d ms	是	是	已有单位
+feature/dashboard	dashboard_fresh_minutes	%1$d min ago	否	否	未引用遗留串（不计渲染面）
+feature/dashboard	dashboard_picker_auto_sub_named	Picked by latency — %1$s · %2$d ms	是	是	已有单位
+feature/dashboard	dashboard_sub_days_left	%1$d days left	是	是	已有单位
+feature/dashboard	dashboard_fresh_hours	%1$d h ago	否	否	未引用遗留串（不计渲染面）
+feature/dashboard	dashboard_fresh_days	%1$d d ago	否	是	未引用遗留串（不计渲染面）
+feature/dashboard	dashboard_history_minutes	%1$dm ago	否	是	未引用遗留串（不计渲染面）
+feature/dashboard	dashboard_history_hours	%1$dh ago	否	否	未引用遗留串（不计渲染面）
+feature/dashboard	dashboard_history_days	%1$dd ago	否	是	未引用遗留串（不计渲染面）
+feature/profiles	profiles_latency_ms	%1$d ms	否	是	未引用遗留串（不计渲染面）
+feature/profiles	scan_done	Done (%1$d nodes)	是	是	已有单位
+feature/profiles	scan_done_one	Done (%1$d node)	是	是	已有单位
+feature/profiles	scan_count	Scanned %1$d nodes	是	是	已有单位
+feature/profiles	scan_count_one	Scanned %1$d node	是	是	已有单位
+feature/profiles	add_detected	Detected %1$d nodes	是	是	已有单位
+feature/profiles	add_detected_one	Detected %1$d node	是	是	已有单位
+feature/profiles	add_clipboard_title	%1$d node links on the clipboard	是	是	已有单位
+feature/profiles	add_subscription_done	Imported %1$s · %2$d new nodes	是	是	已有单位
+feature/profiles	add_links_done	Imported %1$d nodes	是	是	已有单位
+feature/profiles	profiles_failure_http	HTTP %1$d	是	否	豁免（时间/状态码/序号/乘号）
+feature/profiles	profiles_failure_yaml_line	Malformed YAML at line %1$d	是	是	已有单位
+feature/profiles	profiles_failure_json_line	Malformed JSON at line %1$d	是	是	已有单位
+feature/profiles	profiles_msg_imported	Imported %1$d nodes	是	是	已有单位
+feature/profiles	profiles_msg_imported_skipped	Imported %1$d nodes, %2$d skipped	是	是	已有单位
+feature/profiles	profiles_msg_imported_partial	Added %1$d nodes, %2$d lines failed	是	是	已有单位
+feature/profiles	profiles_msg_refreshed	Refreshed: %1$d nodes	是	是	已有单位
+feature/profiles	profiles_msg_refreshed_skipped	Refreshed: %1$d nodes, %2$d skipped	是	是	已有单位
+feature/profiles	profiles_msg_grouped	Grouped by region: %1$d groups	是	是	已有单位
+feature/profiles	profiles_timed_out_hidden	%1$d timed out · show	是	是	已有单位
+feature/profiles	profiles_timed_out_shown	Hide %1$d timed out	是	是	已有单位
+feature/profiles	profiles_group_menu_body	%1$d nodes	是	是	已有单位
+feature/profiles	profiles_group_delete_with_nodes	Delete group and %1$d nodes	是	是	已有单位
+feature/profiles	profiles_group_delete_body_count	%1$d nodes are in this group. Delete the group only to keep them in your list, or delete both.	是	是	已有单位
+feature/profiles	profiles_group_node_count	%1$d nodes	是	是	已有单位
+feature/profiles	profiles_group_node_count_one	%1$d node	是	是	已有单位
+feature/profiles	profiles_probe_ok	passed · %1$d ms	是	是	已有单位
+feature/profiles	profiles_delete_front_dependents	%1$d nodes use this as their front and will connect directly after deletion.	是	是	已有单位
+feature/profiles	profiles_auto_current	Now: %1$s · %2$d ms	是	是	已有单位
+feature/profiles	profiles_tab_count	%1$d nodes	是	是	已有单位
+feature/profiles	profiles_tab_count_one	%1$d node	是	是	已有单位
+feature/rules	rules_flow_summary	Direct %1$d · Proxy %2$d of %3$d entries	否	是	未引用遗留串（不计渲染面）
+feature/rules	rules_flow_view_all	View all (%1$d entries)	否	是	未引用遗留串（不计渲染面）
+feature/rules	rules_flow_group	→ %1$s × %2$d	否	是	未引用遗留串（不计渲染面）
+feature/rules	rules_flow_expand	Show all %1$d groups	否	是	未引用遗留串（不计渲染面）
+feature/rules	rules_order_a11y	Rule %1$d	是	否	豁免（时间/状态码/序号/乘号）
+feature/rules	rules_index_market_count	%1$d packs	是	是	已有单位
+feature/rules	rules_index_market_count_one	%1$d pack	是	是	已有单位
+feature/rules	rules_index_per_app_count	%1$d apps	是	是	已有单位
+feature/rules	rules_index_per_app_count_one	%1$d app	是	是	已有单位
+feature/rules	rules_index_effective_count	%1$d rules	是	是	已有单位
+feature/rules	rules_index_effective_count_one	%1$d rule	是	是	已有单位
+feature/rules	rules_index_custom_count	%1$d rules	是	是	已有单位
+feature/rules	rules_index_custom_count_one	%1$d rule	是	是	已有单位
+feature/rules	rules_index_site_lock_count	%1$d sites	是	是	已有单位
+feature/rules	rules_index_site_lock_count_one	%1$d site	是	是	已有单位
+feature/rules	rules_index_flow_count	%1$d entries	是	是	已有单位
+feature/rules	rules_index_flow_count_one	%1$d entry	是	是	已有单位
+feature/rules	rules_effective_count_system	%1$d system rules	否	是	未引用遗留串（不计渲染面）
+feature/rules	rules_effective_count_breakdown	%1$d system · %2$d of yours	否	否	未引用遗留串（不计渲染面）
+feature/rules	rules_effective_user	%1$d of your own rules	否	是	未引用遗留串（不计渲染面）
+feature/rules	rules_market_subscribed	%1$d subscribed packs	否	是	未引用遗留串（不计渲染面）
+feature/rules	site_lock_ranges	+%1$d ranges	是	是	已有单位
+feature/rules	rules_flow_limit_footer	Showing the latest %1$d entries only.	是	是	已有单位
+feature/rules	rules_flow_limit_footer_one	Showing the latest %1$d entry only.	否	是	未引用遗留串（不计渲染面）
+feature/settings	per_app_entry_count	%1$d apps have their own route	否	是	未引用遗留串（不计渲染面）
+feature/settings	per_app_group_configured	Configured (%1$d apps)	是	是	已有单位
+feature/settings	per_app_group_configured_one	Configured (%1$d app)	是	是	已有单位
+feature/settings	backup_passphrase_min	At least %1$d characters	是	是	已有单位
+feature/settings	backup_exported	Backup written: %1$d bytes.	是	是	已有单位
+feature/settings	backup_restored	Restored %1$d nodes, %2$d groups, %3$d rules.	是	是	已有单位
+feature/settings	update_error_http	GitHub answered HTTP %1$d	否	否	未引用遗留串（不计渲染面）
+feature/settings	settings_dns_metrics_stats	%1$d samples · 通常 %2$d ms · 慢时 %3$d ms · fallback %4$d%% · cache %5$d%%	否	是	未引用遗留串（不计渲染面）
+feature/settings	dns_log_duration	%1$d ms	是	是	已有单位
+feature/settings	dns_log_conclusion_queries	Last hour: %1$d queries.	是	是	已有单位
+feature/settings	dns_log_avg	avg %1$d ms	是	是	已有单位
+feature/settings	dns_log_count_times	%1$d times	是	是	已有单位
+feature/settings	dns_log_slowest	slowest %1$d ms	是	是	已有单位
+feature/settings	dns_log_copied_domains	Copied %1$d domains	是	是	已有单位
+feature/settings	dns_log_copied_entries	Copied %1$d entries	是	是	已有单位
+feature/settings	settings_dns_log_ok	Usually %1$d ms · within the 30 ms budget · %2$d samples	是	是	已有单位
+feature/settings	settings_dns_log_slow	Usually %1$d ms · above the 30 ms budget · %2$d samples	是	是	已有单位
+feature/settings	diagnostics_hits_count	%1$d hits	是	是	已有单位
+feature/settings	diagnostics_hits_count_one	%1$d hit	是	是	已有单位
+feature/settings	diagnostics_hits_row	%1$s → %2$s · %3$d hits	否	是	未引用遗留串（不计渲染面）
+feature/settings	diagnostics_hits_row_one	%1$s → %2$s · %3$d hit	否	是	未引用遗留串（不计渲染面）
+feature/settings	diagnostics_hits_summary	Busiest %1$s · %2$d hits	是	是	已有单位
+feature/settings	diagnostics_hits_summary_one	Busiest %1$s · %2$d hit	是	是	已有单位
+feature/settings	doctor_status_issues	%1$d issues affect connection	否	是	未引用遗留串（不计渲染面）
+feature/settings	doctor_normal_checks	Other %1$d checks normal	是	是	已有单位
+feature/settings	doctor_normal_checks_one	Other %1$d check normal	是	是	已有单位
+feature/settings	doctor_fixed	Applied %1$d fix(es); the tunnel verifies.	是	是	已有单位
+feature/settings	doctor_fix_broken	Applied %1$d fix(es); traffic still does not pass.	是	是	已有单位
+feature/settings	doctor_findings_more	Show all %1$d findings	否	是	未引用遗留串（不计渲染面）
+feature/settings	diagnostics_hits_more	Never matched or unmapped (%1$d)	否	是	未引用遗留串（不计渲染面）

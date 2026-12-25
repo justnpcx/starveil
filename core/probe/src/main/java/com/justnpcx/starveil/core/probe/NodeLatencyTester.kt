@@ -145,7 +145,11 @@ class NodeLatencyTester @Inject constructor(
             }
             reachable += results.count { it.measured }
         }
-        return context.getString(R.string.latency_batch, ids.size, reachable)
+        return context.getString(
+            if (ids.size == 1) R.string.latency_batch_one else R.string.latency_batch,
+            ids.size,
+            reachable,
+        )
     }
 
     private companion object {

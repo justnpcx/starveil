@@ -403,7 +403,14 @@ private fun PickerSection(title: String, count: Int) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = count.toString(),
+            text = stringResource(
+                if (count == 1) {
+                    com.justnpcx.starveil.core.ui.R.string.core_node_count_one
+                } else {
+                    com.justnpcx.starveil.core.ui.R.string.core_node_count
+                },
+                count,
+            ),
             style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
             color = StarveilColors.ink2,
             maxLines = 1,

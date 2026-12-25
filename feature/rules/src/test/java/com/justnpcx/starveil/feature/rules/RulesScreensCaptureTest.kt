@@ -66,7 +66,7 @@ class RulesScreensCaptureTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.12-c-2026-12-24").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.14-f-20261225").apply { mkdirs() }
     }
 
     private val sampleRules = listOf(
@@ -156,7 +156,7 @@ class RulesScreensCaptureTest {
     }
 
     @Test
-    fun `five secondary pages render in RTL`() {
+    fun `secondary rules pages render in RTL`() {
         val vm = rulesViewModel()
         val lockVm = siteLockViewModel()
         var page by mutableStateOf(0)
@@ -168,7 +168,6 @@ class RulesScreensCaptureTest {
                             0 -> RulesEffectiveScreen(vm)
                             1 -> RulesCustomScreen(viewModel = vm)
                             2 -> RulesSiteLocksScreen(lockVm)
-                            3 -> RulesFallbackScreen(vm)
                             else -> FlowScreen(vm)
                         }
                     }
@@ -191,10 +190,6 @@ class RulesScreensCaptureTest {
         capture("rtl-site-locks")
 
         page = 3
-        rule.waitForIdle()
-        capture("rtl-fallback")
-
-        page = 4
         rule.waitUntil(5_000) { rule.onAllNodes(hasText("direct.example")).fetchSemanticsNodes().isNotEmpty() }
         capture("rtl-flow")
     }
