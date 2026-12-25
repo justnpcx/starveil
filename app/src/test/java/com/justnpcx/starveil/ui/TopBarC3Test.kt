@@ -211,8 +211,8 @@ class TopBarC3Test {
         BarFixture(
             "dnslog",
             rule.activity.getString(R.string.nav_dns_log),
-            rule.activity.getString(SettingsR.string.dns_log_export),
             null,
+            rule.activity.getString(SettingsR.string.dns_log_more),
         ),
         BarFixture(
             "nodes",

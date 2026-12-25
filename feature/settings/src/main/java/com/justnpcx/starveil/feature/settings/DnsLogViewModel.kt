@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.justnpcx.starveil.core.data.geo.DnsEntry
 import com.justnpcx.starveil.core.data.geo.DnsMetrics
-import com.justnpcx.starveil.core.data.geo.DnsSnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -14,11 +13,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/**
+ * E1: the raw ring plus the clock the views filter against. The 1-hour window
+ * is applied in [dnsQueries] so the conclusion bar, every view and the
+ * expanded statistics all read the same slice.
+ */
 data class DnsLogUiState(
     val entries: List<DnsEntry> = emptyList(),
-    val snapshot: DnsSnapshot = DnsSnapshot.EMPTY,
-    /** Exactly what the copy button would put on the clipboard. */
-    val exportText: String = "",
+    val nowMs: Long = 0L,
 )
 
 /**
@@ -29,27 +31,35 @@ data class DnsLogUiState(
  * current without making every lookup on the DNS path wake the UI.
  */
 @HiltViewModel
-class DnsLogViewModel @Inject constructor(
+class DnsLogViewModel internal constructor(
     private val metrics: DnsMetrics,
+    private val clock: () -> Long,
+    private val autoTick: Boolean,
 ) : ViewModel() {
+
+    @Inject
+    constructor(metrics: DnsMetrics) : this(metrics, { System.currentTimeMillis() }, true)
 
     private val _state = MutableStateFlow(DnsLogUiState())
     val state: StateFlow<DnsLogUiState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            while (isActive) {
-                refresh()
-                delay(TICK_MS)
+        if (autoTick) {
+            viewModelScope.launch {
+                while (isActive) {
+                    refresh()
+                    delay(TICK_MS)
+                }
             }
+        } else {
+            refresh()
         }
     }
 
     fun refresh() {
         _state.value = DnsLogUiState(
             entries = metrics.recentEntries(),
-            snapshot = metrics.snapshot(),
-            exportText = metrics.exportText(),
+            nowMs = clock(),
         )
     }
 
