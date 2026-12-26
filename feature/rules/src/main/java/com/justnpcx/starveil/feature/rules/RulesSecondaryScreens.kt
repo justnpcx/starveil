@@ -634,8 +634,8 @@ private fun FallbackFootnote(preset: RoutePreset, modifier: Modifier = Modifier)
 @Composable
 private fun ruleOrderDiscSize(): Dp {
     val fontScale = LocalDensity.current.fontScale
-    return (StarveilSpacing.ruleOrderDisc * fontScale)
-        .coerceAtMost(StarveilSpacing.ruleOrderDiscMax)
+    return (StarveilSpacing.ruleOrderDiscSize * fontScale)
+        .coerceAtMost(StarveilSpacing.ruleOrderDiscMaxSize)
 }
 
 /** F2: the match-priority disc — Ø28, 13sp SemiBold tabular (11sp at 3 digits). */
@@ -644,7 +644,7 @@ private fun RuleOrderDisc(position: Int) {
     val discSize = ruleOrderDiscSize()
     val fontScale = LocalDensity.current.fontScale
     val base = if (position >= 100) 11f else 13f
-    val maxVisual = base * (StarveilSpacing.ruleOrderDiscMax.value / StarveilSpacing.ruleOrderDisc.value)
+    val maxVisual = base * (StarveilSpacing.ruleOrderDiscMaxSize.value / StarveilSpacing.ruleOrderDiscSize.value)
     val visual = minOf(base * fontScale, maxVisual)
     val fontSize = (visual / fontScale).sp
     val a11y = stringResource(R.string.rules_order_a11y, position)
@@ -692,13 +692,13 @@ private fun FallbackOrderDisc() {
                 width = stroke,
                 pathEffect = PathEffect.dashPathEffect(
                     floatArrayOf(
-                        StarveilSpacing.ruleOrderDashOn.toPx(),
-                        StarveilSpacing.ruleOrderDashOff.toPx(),
+                        StarveilSpacing.ruleOrderDiscDashOn.toPx(),
+                        StarveilSpacing.ruleOrderDiscDashOff.toPx(),
                     ),
                 ),
             ),
         )
-        val ink = StarveilSpacing.ruleOrderInfinityInk.toPx()
+        val ink = StarveilSpacing.ruleOrderDiscInfinityInk.toPx()
         val loopStroke = ink * 0.22f
         // Ink box height = 8dp including the stroke: the curve's centre line
         // peaks at (ink - stroke) / 2 from the middle, which is 0.75 of the

@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -168,6 +169,8 @@ fun StarveilSnackbarHost(
                             .heightIn(min = StarveilSpacing.touchTarget)
                             .widthIn(min = StarveilSpacing.touchTarget)
                             .focusRing(12.dp, StarveilColors.accent)
+                            // P2: ripple stays inside the snackbar shape.
+                            .clip(StarveilShapes.snackbar)
                             .clickable(role = Role.Button) { data.performAction() },
                         contentAlignment = Alignment.Center,
                     ) {

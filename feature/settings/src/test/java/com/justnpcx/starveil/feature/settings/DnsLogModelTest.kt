@@ -83,8 +83,9 @@ class DnsLogModelTest {
             listOf("fast.example.com", "fail.example.com", "slow.example.com"),
             dnsViewGroups(DnsView.ALL, groups).map { it.host },
         )
+        // E1 P2: anomalies include failures; slowest single descending.
         assertEquals(
-            listOf("slow.example.com"),
+            listOf("slow.example.com", "fail.example.com"),
             dnsViewGroups(DnsView.ANOMALY, groups).map { it.host },
         )
         assertEquals(
@@ -125,5 +126,26 @@ class DnsLogModelTest {
         val nextDay = java.time.Instant.parse("2023-11-15T00:00:01Z").toEpochMilli()
         assertEquals("10:05", dnsStamp(at, sameDay, zone))
         assertEquals("11-14 10:05", dnsStamp(at, nextDay, zone))
+    }
+
+    @Test
+    fun `anomaly sort pins failures without a duration and orders by slowest single query`() {
+        val queries = listOf(
+            entry("mid.example.com", 450, atMs = now - 5_000),
+            entry("fast-fail.example.com", 0, DnsOutcome.FAILED, atMs = now - 4_000),
+            entry("slow.example.com", 900, atMs = now - 3_000),
+            entry("slow.example.com", 100, atMs = now - 2_000),
+            entry("fail-with-duration.example.com", 500, DnsOutcome.FAILED, atMs = now - 1_000),
+        )
+        val groups = dnsGroups(queries)
+        assertEquals(
+            listOf(
+                "fast-fail.example.com",
+                "slow.example.com",
+                "fail-with-duration.example.com",
+                "mid.example.com",
+            ),
+            dnsViewGroups(DnsView.ANOMALY, groups).map { it.host },
+        )
     }
 }

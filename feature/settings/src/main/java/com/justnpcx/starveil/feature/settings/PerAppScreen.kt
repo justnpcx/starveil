@@ -3,6 +3,7 @@ package com.justnpcx.starveil.feature.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -291,16 +292,26 @@ internal fun AppRow(
             softWrap = false,
         ).size.width.toDp()
     }
-    val inlineTarget = targetWidth <= StarveilSpacing.perAppTargetInlineMaxWidth
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = StarveilSpacing.secondaryRowHeight)
-            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
-            .clickable(onClick = onEdit, role = Role.Button)
-            .padding(horizontal = StarveilSpacing.cardInset),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // A2/P2: the inline decision uses the actual content column width,
+        // not just the 164dp intrinsic cap: on a narrow screen the target
+        // sinks once the package can no longer keep its 120dp minimum.
+        val available = (maxWidth - StarveilSpacing.cardInset * 2).coerceAtLeast(StarveilSpacing.none)
+        val inlineLimit = minOf(
+            StarveilSpacing.perAppTargetInlineMaxWidth,
+            (available - StarveilSpacing.sm - StarveilSpacing.perAppPackageMinWidth)
+                .coerceAtLeast(StarveilSpacing.none),
+        )
+        val inlineTarget = targetWidth <= inlineLimit
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = StarveilSpacing.secondaryRowHeight)
+                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                .clickable(onClick = onEdit, role = Role.Button)
+                .padding(horizontal = StarveilSpacing.cardInset),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = app.label,
@@ -332,6 +343,7 @@ internal fun AppRow(
                         color = StarveilColors.selInk,
                         maxLines = 2,
                         softWrap = true,
+                        overflow = TextOverflow.Ellipsis,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     )
                 }
@@ -348,10 +360,12 @@ internal fun AppRow(
                     color = StarveilColors.selInk,
                     maxLines = 3,
                     softWrap = true,
+                    overflow = TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
         }
     }
 }

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -534,6 +535,8 @@ private fun HomeNodeNameRow(
 ) {
     val openInfoDesc = stringResource(R.string.dashboard_open_info)
     val motionScale = effectiveMotionScale()
+    val density = LocalDensity.current
+    var visualHeight by remember { mutableStateOf(StarveilSpacing.homeNodeNameRowHeight) }
     val nameAlpha = remember { Animatable(1f) }
     val selectedName = state.selectedNodeName
     LaunchedEffect(selectedName, motionScale) {
@@ -560,10 +563,10 @@ private fun HomeNodeNameRow(
             .heightIn(min = StarveilSpacing.touchTarget)
             .graphicsLayer { alpha = nameAlpha.value }
             .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
-            // C2: the ripple clips to the 44dp visual row inside the 48dp
-            // hit box.
+            // C2/P1-3: the ripple clips to the measured visual row (44dp at
+            // 1.0, grows with font scale) inside the 48dp hit box.
             .visualRippleClip(
-                visualHeight = StarveilSpacing.homeNodeNameRowHeight,
+                visualHeight = visualHeight,
                 cornerRadius = StarveilSpacing.none,
             )
             .clickable(role = Role.Button, onClick = onOpenInfo)
@@ -575,6 +578,7 @@ private fun HomeNodeNameRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = StarveilSpacing.homeNodeNameRowHeight)
+                .onSizeChanged { visualHeight = with(density) { it.height.toDp() } }
                 .testTag("home-node-row-visual"),
             contentAlignment = Alignment.Center,
         ) {

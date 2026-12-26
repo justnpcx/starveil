@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -333,5 +334,64 @@ class TopBarC3Test {
                 capture("c3-topbar-${fixture.key}-1.0-en-rtl-light")
             }
         }
+    }
+
+    @Test
+    fun `node page two-icon fixture aligns both icons and keeps the full title`() {
+        val title = rule.activity.getString(R.string.nav_nodes)
+        val add = rule.activity.getString(ProfilesR.string.profiles_add_or_import)
+        val testAll = rule.activity.getString(ProfilesR.string.profiles_test_all)
+        rule.setContent {
+            StarveilTheme(darkTheme = false) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(StarveilColors.bg),
+                ) {
+                    StarveilTopBar(
+                        title = title,
+                        topLevelTitle = false,
+                        showBack = true,
+                        onBack = {},
+                        actions = {
+                            StarveilIconAction(
+                                icon = StarveilIcons.Add,
+                                contentDescription = add,
+                                onClick = {},
+                            )
+                            StarveilIconAction(
+                                icon = StarveilIcons.Check,
+                                contentDescription = testAll,
+                                onClick = {},
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val titleNode = rule.onNodeWithTag("topbar-title").getUnclippedBoundsInRoot()
+        val addBounds = rule.onNodeWithContentDescription(add).getUnclippedBoundsInRoot()
+        val testBounds = rule.onNodeWithContentDescription(testAll).getUnclippedBoundsInRoot()
+        assertNear("rightmost icon end at page margin", root.right.value - margin, testBounds.right.value)
+        assertNear("first icon width 48dp", 48f, (addBounds.right - addBounds.left).value)
+        assertNear("second icon width 48dp", 48f, (testBounds.right - testBounds.left).value)
+        assertTrue(
+            "two icons sit side by side without overlap: add=$addBounds test=$testBounds",
+            addBounds.right.value <= testBounds.left.value + 1f,
+        )
+        assertNear("title left unchanged with two icons", 56f, titleNode.left.value)
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        rule.onNodeWithTag("topbar-title")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(results) }
+        val layout = results.first()
+        assertEquals("title full text", title.length, layout.getLineEnd(layout.lineCount - 1))
+        assertTrue("title not ellipsized", !layout.isLineEllipsized(layout.lineCount - 1))
+        assertTrue(
+            "title does not run under the two icons: title=$titleNode add=$addBounds",
+            titleNode.right.value <= addBounds.left.value + 1f,
+        )
+        capture("c3-topbar-nodes-two-icons-1.0-en-ltr-light")
     }
 }

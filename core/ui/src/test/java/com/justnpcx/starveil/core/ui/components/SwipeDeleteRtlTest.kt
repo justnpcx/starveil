@@ -125,6 +125,8 @@ class SwipeDeleteRtlTest {
             "RTL label sits on the left (end) half",
             (labelRtl.left + labelRtl.right) / 2 < (zoneRtl.left + zoneRtl.right) / 2,
         )
+        assertTrue("RTL label sits in the revealed left area", labelRtl.right.value <= contentRtl.left.value + 1f)
+        assertTrue("RTL icon sits in the revealed left area", iconRtl.right.value <= contentRtl.left.value + 1f)
         capture("swipedel-rtl-revealed")
         rule.onNodeWithTag("row-content").performTouchInput { cancel() }
         rule.waitForIdle()
@@ -158,6 +160,8 @@ class SwipeDeleteRtlTest {
             "LTR label sits on the right (end) half",
             (labelLtr.left + labelLtr.right) / 2 > (zoneLtr.left + zoneLtr.right) / 2,
         )
+        assertTrue("LTR label sits in the revealed right area", labelLtr.left.value >= contentLtr.right.value - 1f)
+        assertTrue("LTR icon sits in the revealed right area", iconLtr.left.value >= contentLtr.right.value - 1f)
         capture("swipedel-ltr-revealed")
     }
 }

@@ -128,7 +128,7 @@ fun StarveilLatencyPill(
                         .focusRing(12.dp, StarveilColors.accent)
                         // C2: clip the ripple to the visual capsule, not the
                         // taller hit box (e.g. 48dp in a node row).
-                        .visualRippleClip(visualHeight = visualHeight, touchHeight = hitHeight)
+                        .visualRippleClip(visualHeight = visualHeight)
                         .clickable(role = Role.Button, onClick = onClick!!)
                 } else {
                     Modifier

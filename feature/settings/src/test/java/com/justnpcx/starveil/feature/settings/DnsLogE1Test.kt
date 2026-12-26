@@ -235,14 +235,20 @@ class DnsLogE1Test {
         rule.onNodeWithTag("dns-expanded-fast.example.com").assertDoesNotExist()
         rule.onNodeWithTag("dns-expanded-slow.example.com").assertExists()
 
-        // ANOMALY: E0 branch 3 — only slow (>=400 ms) domains.
+        // ANOMALY: E0 branch 3 + E1 P2 — slow (>=400 ms) or failed domains,
+        // slowest single descending (slow 900 before fail 80).
         rule.onNodeWithTag("dns-tab-ANOMALY").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("dns-tab-ANOMALY").assertIsSelected()
         rule.onNodeWithTag("dns-tab-ALL").assertIsNotSelected()
         rule.onNodeWithTag("dns-domain-slow.example.com").assertExists()
+        rule.onNodeWithTag("dns-domain-fail.example.com").assertExists()
         rule.onNodeWithTag("dns-domain-fast.example.com").assertDoesNotExist()
-        rule.onNodeWithTag("dns-domain-fail.example.com").assertDoesNotExist()
+        assertTrue(
+            "anomaly sorts by slowest single query descending",
+            rule.onNodeWithTag("dns-domain-slow.example.com").getUnclippedBoundsInRoot().top <
+                rule.onNodeWithTag("dns-domain-fail.example.com").getUnclippedBoundsInRoot().top,
+        )
         capture("dns-e1-1.0-en-light-anomaly")
 
         // RECENT: flat, time descending, all seven queries.

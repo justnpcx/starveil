@@ -11,6 +11,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,8 +33,9 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
- * A5: a standalone action in a pill container — segBg fill, ink label, 36dp
- * capsule, 48dp touch target, 14dp side padding, 64dp minimum width. Long
+ * A5/P1-1: a standalone action in a pill container — segBg fill, ink label,
+ * 36dp capsule (pillActionHeight), 48dp touch target, 14dp side padding,
+ * 64dp minimum width. Long
  * labels stay on one line and ellipsize; disabled keeps the segBg container
  * and drops the label to the disabled token.
  */
@@ -41,29 +48,34 @@ fun StarveilPillAction(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val density = LocalDensity.current
+    var visualHeight by remember { mutableStateOf(StarveilSpacing.pillActionHeight) }
     Box(
         modifier = modifier
             .heightIn(min = StarveilSpacing.touchTarget)
-            // C2: the ripple clips to the visual pill (chipHeight) inside
-            // the 48dp target, not to the target itself.
-            .visualRippleClip(visualHeight = StarveilSpacing.chipHeight)
+            // P1-3: focus ring wraps the clip so the ring is not clipped;
+            // C2/P1-3: the ripple clips to the measured visual pill
+            // (pillActionHeight at 1.0, grown at large font scales).
+            .focusRing(focused, 24.dp, StarveilColors.accent)
+            .visualRippleClip(visualHeight = visualHeight)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .focusRing(focused, 24.dp, StarveilColors.accent),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .heightIn(min = StarveilSpacing.chipHeight)
+                .heightIn(min = StarveilSpacing.pillActionHeight)
+                .onSizeChanged { visualHeight = with(density) { it.height.toDp() } }
                 .widthIn(min = 64.dp)
                 .clip(CircleShape)
                 .background(StarveilColors.segBg)
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 14.dp)
+                .testTag("pill-capsule"),
             contentAlignment = Alignment.Center,
         ) {
             Text(

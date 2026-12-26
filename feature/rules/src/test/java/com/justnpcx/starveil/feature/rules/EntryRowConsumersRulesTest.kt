@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -152,5 +153,27 @@ class EntryRowConsumersRulesTest {
             fallbackTitleLayout.isLineEllipsized(fallbackTitleLayout.lineCount - 1),
         )
         capture("entryrow-consumer-rules-fallback-2.0-en")
+    }
+
+    @Test
+    fun `rules index entry passes its title and value directly into the shared row`() {
+        val title = "Rules"
+        val value = "12345678"
+        var clicks by mutableFloatStateOf(0f)
+        rule.setContent {
+            StarveilTheme(darkTheme = false) {
+                Box(modifier = Modifier.fillMaxSize().background(StarveilColors.bg)) {
+                    IndexEntry(title = title, value = value, onClick = { clicks += 1f })
+                }
+            }
+        }
+        rule.waitForIdle()
+        val desc = rule.activity.getString(R.string.rules_index_a11y, title, value)
+        rule.onNode(hasContentDescription(desc)).assertExists()
+        val row = rule.onNode(hasContentDescription(desc)).getUnclippedBoundsInRoot()
+        assertTrue("index row visible: $row", row.bottom.value > row.top.value)
+        rule.onNode(hasContentDescription(desc)).performClick()
+        rule.waitForIdle()
+        assertEquals(1f, clicks, 0.01f)
     }
 }
