@@ -5,7 +5,7 @@
   - 体积基线用同一新基线 `db4094d9` 在独立 worktree（`/root/starveil-base`）构建，未用本地旧 `main`。
 - spike 分支：`feat/ssh-s0-spike` @ `c6727b790f04fcc3d6f2ee1a62f18a85600e9ebb`（只含 spike 代码/测试工程/依赖声明，**永不合并 main**；远程同名分支留档，不开合并 PR）。
 - 证据 PR 分支：`feat/ssh-s0`（自 `db4094d9` 切出，只含本文件 + `docs/evidence/ssh/S0/fixtures/**`；不含生产代码与生产依赖声明）。
-- 环境：Linux 4 核 / 12GiB RAM；JDK 17（`/opt/jdk17`）；Android SDK `/opt/android-sdk`（platforms 35/36，build-tools 36.0.0）；Gradle 8.13，AGP 8.13.0；无 `/dev/kvm`、无模拟器；sing-box fork 源码 `/root/sing-box`（分支 `starveil-1.14.10`，`v1.14.10-6-g458f501d7`），Go 1.27.2 构建探针二进制。
+- 环境：Linux 4 核 / 12GiB RAM；JDK 17；Android SDK（platforms 35/36，build-tools 36.0.0）；Gradle 8.13，AGP 8.13.0；无 `/dev/kvm`、无模拟器；sing-box fork 源码（本地源码树，分支 `starveil-1.14.10`，`v1.14.10-6-g458f501d7`），Go 1.27.2 构建探针二进制。
 - S0 时限：S0a 全部项在同一工作日内完成；无超时止损。止损切换：**未触发**（见文末 S0-6）。
 
 ## 依赖坐标与许可证（新增部分）
@@ -207,7 +207,7 @@ IME 矩阵（S0b，真机由用户在 vivo 上执行并回填，本证据只交�
 
 - Fixtures（本目录）：`fixtures/sshd/{run-fixture.sh,sshd_config.template}`、`fixtures/kbd/{run-fixture.sh,server.py}`、`fixtures/singbox/singbox-probe.py`、`fixtures/webdav/{server.py,probe.py}`、`fixtures/crypto/CryptoProbe.java`。
 - 门 1：spike 分支 `:spike-jvm:test`（9 tests）；`bash docs/evidence/ssh/S0/fixtures/sshd/run-fixture.sh`、`bash docs/evidence/ssh/S0/fixtures/kbd/run-fixture.sh`。
-- 门 4：`SING_BOX=/path/to/sing-box python3 docs/evidence/ssh/S0/fixtures/singbox/singbox-probe.py`（需用 `/root/sing-box` `starveil-1.14.10` 构建的二进制；本机探针 `/tmp/sing-box-probe`）。
+- 门 4：`SING_BOX=/path/to/sing-box python3 docs/evidence/ssh/S0/fixtures/singbox/singbox-probe.py`（需用 sing-box fork `starveil-1.14.10` 本地源码构建的二进制；本机探针在 `/tmp/sing-box-probe`）。
 - 门 5：`python3 docs/evidence/ssh/S0/fixtures/webdav/probe.py`；`javac/java ... CryptoProbe`（见上）；SQLCipher instrumented 命令见门 5④。
 - 门 3：基线 worktree `db4094d9` 与 spike 分支分别执行 `./gradlew :app:assembleRelease --no-daemon`；`/opt/android-sdk/build-tools/36.0.0/zipalign -c -P 16 -v 4 <apk>`；ELF LOAD 对齐由解析 APK 内 .so 的 PT_LOAD `p_align` 得到（全部 0x4000，基线 armv7 libbox 0x1000 例外）。
 - S0b：APK 与清单在网盘 `/mnt/pssd/netdisk/ssh-task/`（不入仓）。
