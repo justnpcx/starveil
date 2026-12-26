@@ -388,7 +388,9 @@ private fun TextDialog(title: String, body: String, onDismiss: () -> Unit) {
         title = { Text(text = title, style = StarveilType.dialogTitle, color = StarveilColors.ink) },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
             ) {
                 Text(text = body, style = StarveilType.rowSub, color = StarveilColors.ink2)

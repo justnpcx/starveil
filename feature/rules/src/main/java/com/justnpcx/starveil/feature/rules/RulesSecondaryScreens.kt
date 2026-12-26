@@ -520,7 +520,15 @@ fun RulesCustomScreen(
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.rules_delete)) },
             text = {
-                Text(isolateBidiToken(ruleNotation(rule.matcher.kind, rule.matcher.value)))
+                // D (z45④): long matcher values scroll inside a capped block
+                // so the confirm row never leaves the dialog.
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(isolateBidiToken(ruleNotation(rule.matcher.kind, rule.matcher.value)))
+                }
             },
             confirmButton = {
                 StarveilDialogActions(
@@ -957,7 +965,11 @@ private fun RuleRow(
                     )
                 },
                 text = {
-                    Column {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
                         Text(
                             text = fullTitle,
                             style = StarveilType.rowTitle,

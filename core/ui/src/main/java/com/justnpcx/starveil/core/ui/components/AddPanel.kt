@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.core.ui.components
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -90,6 +91,7 @@ fun StarveilAddSheet(
     ) {
         Column(
             modifier = Modifier
+                .testTag("sheet-add-panel")
                 .fillMaxWidth()
                 .heightIn(max = maxHeight)
                 .verticalScroll(rememberScrollState())

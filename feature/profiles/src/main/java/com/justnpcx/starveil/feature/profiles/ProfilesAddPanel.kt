@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
@@ -356,7 +358,12 @@ private fun ClipboardImportDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
                 StarveilTextField(
                     value = text,
                     onValueChange = { text = it },

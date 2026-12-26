@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -253,16 +254,18 @@ fun ConnectionsScreen(
         androidx.compose.material3.ModalBottomSheet(
             onDismissRequest = { detail = null },
             sheetState = androidx.compose.material3.rememberModalBottomSheetState(
-                skipPartiallyExpanded = false,
+                skipPartiallyExpanded = true,
             ),
             containerColor = StarveilColors.card,
             shape = com.justnpcx.starveil.core.ui.theme.StarveilShapes.sheet,
         ) {
             Column(
                 modifier = Modifier
+                    .testTag("sheet-connection-detail")
                     .navigationBarsPadding()
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
                     .padding(horizontal = StarveilSpacing.pageMargin)
-                    .padding(bottom = StarveilSpacing.xl),
+                    .padding(bottom = StarveilSpacing.lg)
             ) {
                 Text(
                     text = ConnectionsFormat.hostText(

@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -324,87 +326,97 @@ internal fun RuleMarketDialog(
     ) {
         Column(
             modifier = Modifier
+                .testTag("sheet-market")
                 .fillMaxWidth()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .padding(bottom = StarveilSpacing.lg)
         ) {
-            Text(
-                text = stringResource(R.string.rules_market_title),
-                style = StarveilType.rowTitle,
-                color = StarveilColors.ink,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.lg,
-                ),
-            )
-            Text(
-                text = stringResource(R.string.rules_market_desc),
-                style = StarveilType.rowSub,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(
-                    start = StarveilSpacing.pageMargin,
-                    end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.xs,
-                ),
-            )
-            if (failure != null) {
-                StarveilInlineError(
-                    message = stringResource(
-                        R.string.rules_market_failed,
-                        packTitle(LocalContext.current, failure.id),
-                    ),
-                    onRetry = onRetry,
+            // D (z45④): the pack list scrolls in the middle; Close stays
+            // pinned as the last row above the bottom inset+16dp.
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.rules_market_title),
+                    style = StarveilType.rowTitle,
+                    color = StarveilColors.ink,
                     modifier = Modifier.padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.sm,
+                        top = StarveilSpacing.lg,
                     ),
                 )
-            }
-            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-            packs.forEach { pack ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = StarveilSpacing.rowHeight)
-                        .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
-                        .toggleable(
-                            value = pack.id in subscribed,
-                            role = Role.Switch,
-                            onValueChange = { next -> onToggle(pack.id, next) },
-                        )
-                        .padding(horizontal = StarveilSpacing.pageMargin),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = packTitle(LocalContext.current, pack.id),
-                        style = StarveilType.rowTitle,
-                        color = StarveilColors.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(
-                            if (pack.action == RulePackAction.REJECT) {
-                                R.string.rules_pack_action_reject
-                            } else {
-                                R.string.rules_pack_action_proxy
-                            },
+                Text(
+                    text = stringResource(R.string.rules_market_desc),
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.xs,
+                    ),
+                )
+                if (failure != null) {
+                    StarveilInlineError(
+                        message = stringResource(
+                            R.string.rules_market_failed,
+                            packTitle(LocalContext.current, failure.id),
                         ),
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        onRetry = onRetry,
+                        modifier = Modifier.padding(
+                            start = StarveilSpacing.pageMargin,
+                            end = StarveilSpacing.pageMargin,
+                            top = StarveilSpacing.sm,
+                        ),
                     )
-                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    // The whole row is the switch target; the switch is a readout.
-                    StarveilSwitch(
-                        checked = pack.id in subscribed,
-                        onCheckedChange = null,
-                    )
+                }
+                Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                packs.forEach { pack ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = StarveilSpacing.rowHeight)
+                            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                            .toggleable(
+                                value = pack.id in subscribed,
+                                role = Role.Switch,
+                                onValueChange = { next -> onToggle(pack.id, next) },
+                            )
+                            .padding(horizontal = StarveilSpacing.pageMargin),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = packTitle(LocalContext.current, pack.id),
+                            style = StarveilType.rowTitle,
+                            color = StarveilColors.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(
+                                if (pack.action == RulePackAction.REJECT) {
+                                    R.string.rules_pack_action_reject
+                                } else {
+                                    R.string.rules_pack_action_proxy
+                                },
+                            ),
+                            style = StarveilType.tech,
+                            color = StarveilColors.ink2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                        // The whole row is the switch target; the switch is a readout.
+                        StarveilSwitch(
+                            checked = pack.id in subscribed,
+                            onCheckedChange = null,
+                        )
+                    }
                 }
             }
             // Close sits 16dp under the last switch row.
@@ -412,9 +424,10 @@ internal fun RuleMarketDialog(
             StarveilDialogCloseButton(
                 label = stringResource(R.string.rules_market_close),
                 onClick = onDismiss,
-                modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+                modifier = Modifier
+                    .padding(horizontal = StarveilSpacing.pageMargin)
+                    .testTag("market-close"),
             )
-            Spacer(modifier = Modifier.height(StarveilSpacing.lg))
         }
     }
 }

@@ -390,7 +390,7 @@ private fun TargetDialog(
     // "pick one of these", and it opens at the partial anchor so the list is
     // reachable without covering the page it belongs to.
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(
-        skipPartiallyExpanded = false,
+        skipPartiallyExpanded = true,
     )
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -400,9 +400,11 @@ private fun TargetDialog(
     ) {
         Column(
             modifier = Modifier
+                .testTag("sheet-per-app")
                 .fillMaxWidth()
                 .fillMaxHeight(0.94f)
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .padding(bottom = StarveilSpacing.lg)
         ) {
             Text(
                 text = title,

@@ -1030,9 +1030,9 @@ fun ProfilesScreen(
         ) {
             Column(
                 modifier = Modifier
+                    .testTag("sheet-capsule-menu")
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = StarveilSpacing.lg),
+                    .padding(bottom = StarveilSpacing.lg)
             ) {
                 Text(
                     text = stringResource(R.string.profiles_group_menu_title),
@@ -1045,49 +1045,58 @@ fun ProfilesScreen(
                         bottom = StarveilSpacing.sm,
                     ),
                 )
-                GroupMenuRow(
-                    name = stringResource(R.string.profiles_tab_all),
-                    count = state.allProfiles.size,
-                    current = state.filter is NodeFilter.All,
-                    modifier = Modifier.testTag("group-menu-all"),
-                    onClick = {
-                        capsuleMenu = false
-                        viewModel.filterByGroup(null)
-                    },
-                )
-                tabGroups.forEach { group ->
+                // D (z45④): the group rows scroll; "New group" stays pinned
+                // at the bottom so a long list never hides the last row.
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                ) {
                     GroupMenuRow(
-                        name = group.name,
-                        count = groupCounts[group.id] ?: 0,
-                        current = state.filter == NodeFilter.Group(group.id),
-                        modifier = Modifier.testTag("group-menu-${group.id}"),
+                        name = stringResource(R.string.profiles_tab_all),
+                        count = state.allProfiles.size,
+                        current = state.filter is NodeFilter.All,
+                        modifier = Modifier.testTag("group-menu-all"),
                         onClick = {
-                            // Selecting a group switches the list to it (the
-                            // capsule's primary job) and opens that group's
-                            // sheet for its modes and connection.
                             capsuleMenu = false
-                            viewModel.filterByGroup(group.id)
-                            groupMenu = group
+                            viewModel.filterByGroup(null)
                         },
-                        onActions = {
+                    )
+                    tabGroups.forEach { group ->
+                        GroupMenuRow(
+                            name = group.name,
+                            count = groupCounts[group.id] ?: 0,
+                            current = state.filter == NodeFilter.Group(group.id),
+                            modifier = Modifier.testTag("group-menu-${group.id}"),
+                            onClick = {
+                                // Selecting a group switches the list to it (the
+                                // capsule's primary job) and opens that group's
+                                // sheet for its modes and connection.
+                                capsuleMenu = false
+                                viewModel.filterByGroup(group.id)
+                                groupMenu = group
+                            },
+                            onActions = {
+                                capsuleMenu = false
+                                groupActionMenu = group
+                            },
+                        )
+                    }
+                    GroupMenuRow(
+                        name = stringResource(R.string.profiles_group_none),
+                        count = looseCount,
+                        current = state.filter is NodeFilter.Ungrouped,
+                        modifier = Modifier.testTag("group-menu-ungrouped"),
+                        onClick = {
                             capsuleMenu = false
-                            groupActionMenu = group
+                            viewModel.filterUngrouped()
                         },
                     )
                 }
-                GroupMenuRow(
-                    name = stringResource(R.string.profiles_group_none),
-                    count = looseCount,
-                    current = state.filter is NodeFilter.Ungrouped,
-                    modifier = Modifier.testTag("group-menu-ungrouped"),
-                    onClick = {
-                        capsuleMenu = false
-                        viewModel.filterUngrouped()
-                    },
-                )
                 StarveilSheetRow(
                     text = stringResource(R.string.profiles_group_new),
                     icon = StarveilIcons.Add,
+                    modifier = Modifier.testTag("group-menu-new"),
                 ) {
                     capsuleMenu = false
                     creatingGroup = true
@@ -1110,8 +1119,9 @@ fun ProfilesScreen(
         ) {
             Column(
                 modifier = Modifier
+                    .testTag("sheet-group-actions")
                     .navigationBarsPadding()
-                    .padding(bottom = StarveilSpacing.lg),
+                    .padding(bottom = StarveilSpacing.lg)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1133,30 +1143,40 @@ fun ProfilesScreen(
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                     GroupKindBadge(subscription = subscription)
                 }
-                if (subscription) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    if (subscription) {
+                        StarveilSheetRow(
+                            text = stringResource(R.string.profiles_group_refresh),
+                            icon = StarveilIcons.Refresh,
+                            showDivider = false,
+                        ) {
+                            groupActionMenu = null
+                            viewModel.refreshSubscription(group)
+                        }
+                    }
                     StarveilSheetRow(
-                        text = stringResource(R.string.profiles_group_refresh),
-                        icon = StarveilIcons.Refresh,
-                        showDivider = false,
+                        text = stringResource(R.string.profiles_group_rename),
+                        icon = StarveilIcons.Pencil,
+                        showDivider = subscription,
                     ) {
                         groupActionMenu = null
-                        viewModel.refreshSubscription(group)
+                        groupToRename = group
                     }
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 }
-                StarveilSheetRow(
-                    text = stringResource(R.string.profiles_group_rename),
-                    icon = StarveilIcons.Pencil,
-                    showDivider = subscription,
-                ) {
-                    groupActionMenu = null
-                    groupToRename = group
-                }
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                // D (z45④): the delete row stays pinned above the bottom
+                // inset+16dp; only the middle (header + rename/refresh) can
+                // scroll if it ever outgrows the sheet.
                 StarveilSheetRow(
                     text = stringResource(R.string.profiles_group_delete),
                     icon = StarveilIcons.Close,
                     destructive = true,
                     showDivider = false,
+                    modifier = Modifier.testTag("group-action-delete"),
                 ) {
                     groupActionMenu = null
                     groupToDelete = group
@@ -1183,8 +1203,9 @@ fun ProfilesScreen(
         ) {
             Column(
                 modifier = Modifier
+                    .testTag("sheet-group-menu")
                     .navigationBarsPadding()
-                    .padding(bottom = StarveilSpacing.lg),
+                    .padding(bottom = StarveilSpacing.lg)
             ) {
                 // Identity: the name, what kind of group it is, how many nodes
                 // it holds. A domain-shaped name wraps rather than pushing the
@@ -1306,79 +1327,89 @@ fun ProfilesScreen(
         ) {
             Column(
                 modifier = Modifier
+                    .testTag("sheet-row-menu")
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState()),
+                    .padding(bottom = StarveilSpacing.lg)
             ) {
-                NodeDetailHeader(
-                    profile = profile,
-                    groupLabel = groupNames[profile.groupId]
-                        ?: stringResource(R.string.profiles_group_none),
-                    health = state.health[profile.id],
-                )
-                NodeMenuSectionTitle(stringResource(R.string.profiles_menu_operations))
-                NodeMenuRow(
-                    text = stringResource(R.string.profiles_row_edit),
-                    icon = StarveilIcons.Pencil,
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
                 ) {
-                    rowMenu = null
-                    onEditNode(profile.type, profile.id)
+                    NodeDetailHeader(
+                        profile = profile,
+                        groupLabel = groupNames[profile.groupId]
+                            ?: stringResource(R.string.profiles_group_none),
+                        health = state.health[profile.id],
+                    )
+                    NodeMenuSectionTitle(stringResource(R.string.profiles_menu_operations))
+                    NodeMenuRow(
+                        text = stringResource(R.string.profiles_row_edit),
+                        icon = StarveilIcons.Pencil,
+                    ) {
+                        rowMenu = null
+                        onEditNode(profile.type, profile.id)
+                    }
+                    NodeMenuRow(
+                        text = stringResource(R.string.profiles_row_probe),
+                        icon = StarveilIcons.Bolt,
+                    ) {
+                        rowMenu = null
+                        probeViewModel.run(profile)
+                    }
+                    NodeMenuSectionTitle(stringResource(R.string.profiles_menu_manage))
+                    NodeMenuRow(
+                        text = stringResource(
+                            if (profile.favorite) R.string.profiles_favorite_remove else R.string.profiles_favorite_add,
+                        ),
+                        icon = if (profile.favorite) StarveilIcons.StarFilled else StarveilIcons.StarOutline,
+                    ) {
+                        rowMenu = null
+                        viewModel.toggleFavorite(profile)
+                        favoriteFollowId = profile.id
+                        favoriteFollowToken++
+                    }
+                    NodeMenuRow(
+                        text = stringResource(R.string.profiles_row_share),
+                        icon = StarveilIcons.External,
+                    ) {
+                        rowMenu = null
+                        viewModel.shareNode(profile)
+                    }
+                    NodeMenuRow(
+                        text = stringResource(R.string.profiles_row_chain),
+                        icon = StarveilIcons.Link,
+                        trailing = {
+                            Text(
+                                text = chainState,
+                                style = StarveilType.rowSub,
+                                color = StarveilColors.ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                    ) {
+                        rowMenu = null
+                        chainingProfile = profile
+                    }
+                    NodeMenuRow(
+                        text = stringResource(R.string.profiles_row_move),
+                        icon = StarveilIcons.Swap,
+                    ) {
+                        rowMenu = null
+                        movingProfile = profile
+                    }
+                    // No second "Manage" heading: the one above already covers
+                    // this group, and a repeated heading reads as a new section.
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 }
-                NodeMenuRow(
-                    text = stringResource(R.string.profiles_row_probe),
-                    icon = StarveilIcons.Bolt,
-                ) {
-                    rowMenu = null
-                    probeViewModel.run(profile)
-                }
-                NodeMenuSectionTitle(stringResource(R.string.profiles_menu_manage))
-                NodeMenuRow(
-                    text = stringResource(
-                        if (profile.favorite) R.string.profiles_favorite_remove else R.string.profiles_favorite_add,
-                    ),
-                    icon = if (profile.favorite) StarveilIcons.StarFilled else StarveilIcons.StarOutline,
-                ) {
-                    rowMenu = null
-                    viewModel.toggleFavorite(profile)
-                    favoriteFollowId = profile.id
-                    favoriteFollowToken++
-                }
-                NodeMenuRow(
-                    text = stringResource(R.string.profiles_row_share),
-                    icon = StarveilIcons.External,
-                ) {
-                    rowMenu = null
-                    viewModel.shareNode(profile)
-                }
-                NodeMenuRow(
-                    text = stringResource(R.string.profiles_row_chain),
-                    icon = StarveilIcons.Link,
-                    trailing = {
-                        Text(
-                            text = chainState,
-                            style = StarveilType.rowSub,
-                            color = StarveilColors.ink2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                ) {
-                    rowMenu = null
-                    chainingProfile = profile
-                }
-                NodeMenuRow(
-                    text = stringResource(R.string.profiles_row_move),
-                    icon = StarveilIcons.Swap,
-                ) {
-                    rowMenu = null
-                    movingProfile = profile
-                }
-                // No second "Manage" heading: the one above already covers
-                // this group, and a repeated heading reads as a new section.
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                // D (z45④): delete stays pinned above inset+16dp; the long
+                // middle scrolls when the natural content exceeds the sheet.
                 NodeMenuRow(
                     text = stringResource(R.string.profiles_delete_node),
                     icon = StarveilIcons.Close,
                     destructive = true,
+                    modifier = Modifier.testTag("row-menu-delete"),
                 ) {
                     rowMenu = null
                     nodeToDelete = profile
@@ -1396,7 +1427,12 @@ fun ProfilesScreen(
             onDismissRequest = { nodeToDelete = null },
             title = { Text(stringResource(R.string.profiles_node_delete_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                ) {
                     Text(stringResource(R.string.profiles_node_delete_body, profile.name))
                     val dependents = state.allProfiles.count { it.frontNodeKey == profile.nodeKey }
                     if (dependents > 0) {
@@ -1543,7 +1579,14 @@ fun ProfilesScreen(
             onDismissRequest = { movingProfile = null },
             title = { Text(stringResource(R.string.profiles_group_move_title, profile.name)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+                // D (z45④): a long group list scrolls inside a capped text
+                // block; the dialog itself stays on screen at every scale.
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                ) {
                     // "No group" first: taking a node back out is as common as
                     // putting it in, and a node from a share link starts there.
                     StarveilButton(
@@ -1634,7 +1677,9 @@ private fun ShareDialog(target: ShareTarget, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.profiles_share_title, target.name)) },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -2509,9 +2554,10 @@ private fun FilterSheet(
     ) {
         Column(
             modifier = Modifier
+                .testTag("sheet-filter")
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = StarveilSpacing.lg),
+                .padding(bottom = StarveilSpacing.lg)
         ) {
             Row(
                 modifier = Modifier
@@ -2769,6 +2815,7 @@ private fun GroupMenuRow(
 internal fun StarveilSheetRow(
     text: String,
     destructive: Boolean = false,
+    modifier: Modifier = Modifier,
     /**
      * A glyph that says what the row does before the label does.
      *
@@ -2787,7 +2834,7 @@ internal fun StarveilSheetRow(
             StarveilDivider(startInset = StarveilSpacing.pageMargin, endInset = StarveilSpacing.pageMargin)
         }
         Row(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = StarveilSpacing.menuRowHeight)
                 .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
@@ -2826,6 +2873,7 @@ private fun NodeMenuRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     destructive: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     StarveilSheetRow(
@@ -2834,6 +2882,7 @@ private fun NodeMenuRow(
         destructive = destructive,
         showDivider = false,
         trailing = trailing,
+        modifier = modifier,
         onClick = onClick,
     )
 }
@@ -2897,7 +2946,12 @@ private fun StagedProbeDialog(state: StagedProbeUiState, onDismiss: () -> Unit) 
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
                 when (state) {
                     StagedProbeUiState.Idle -> Unit
 

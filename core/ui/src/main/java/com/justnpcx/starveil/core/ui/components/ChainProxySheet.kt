@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.core.ui.components
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,12 +61,21 @@ fun ChainProxySheet(
 ) {
     val current = exit.frontNodeKey?.let { key -> all.firstOrNull { it.nodeKey == key } }
     val candidates = chainFrontCandidates(exit, all)
+    // D (z45④): every sheet opens fully expanded, never at the half anchor.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sheet,
     ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
+        Column(
+            modifier = Modifier
+                .testTag("sheet-chain")
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = StarveilSpacing.lg)
+        ) {
             Text(
                 text = stringResource(R.string.core_chain_title),
                 style = StarveilType.rowTitle,
@@ -123,7 +134,7 @@ fun ChainProxySheet(
                     ),
                 )
             }
-            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+            LazyColumn(modifier = Modifier.weight(1f, fill = false).testTag("sheet-chain-list")) {
                 items(candidates) { candidate ->
                     ChainRow(
                         title = candidate.name,

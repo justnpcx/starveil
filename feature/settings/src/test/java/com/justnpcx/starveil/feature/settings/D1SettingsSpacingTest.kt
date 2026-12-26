@@ -2,6 +2,8 @@ package com.justnpcx.starveil.feature.settings
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,22 +19,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.data.backup.BackupManager
 import com.justnpcx.starveil.core.data.update.UpdateChecker
+import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * D1 on Settings: search → first group label 12 (control stack), label →
@@ -138,5 +146,66 @@ class D1SettingsSpacingTest {
             gap("reconnect card→footnote at $label", 8f, (reconnectFootnote.top - reconnectCard.bottom).value)
             capture("a-settings-$label-en-light")
         }
+    }
+
+    private fun captureDialog(name: String) {
+        rule.waitForIdle()
+        val dialog = ShadowDialog.getLatestDialog()
+        requireNotNull(dialog) { "no dialog shown for $name" }
+        val base = rule.activity.window.decorView
+        val width = base.width.takeIf { it > 0 } ?: 1080
+        val height = base.height.takeIf { it > 0 } ?: 2400
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        base.draw(canvas)
+        val decor = dialog.window!!.decorView
+        val metrics = rule.activity.resources.displayMetrics
+        decor.measure(
+            View.MeasureSpec.makeMeasureSpec(metrics.widthPixels, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(metrics.heightPixels, View.MeasureSpec.EXACTLY),
+        )
+        decor.layout(0, 0, metrics.widthPixels, metrics.heightPixels)
+        val scrim = Paint().apply {
+            color = android.graphics.Color.BLACK
+            alpha = (Motion.scrim * 255).toInt()
+        }
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrim)
+        decor.draw(canvas)
+        File(outDir, "$name.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun `custom theme sheet opens complete at 1_0 and 2_0`() {
+        val vm = viewModel()
+        var scale by mutableFloatStateOf(1f)
+        rule.setContent {
+            val base = LocalDensity.current
+            StarveilTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides Density(base.density, scale)) {
+                    Column(modifier = Modifier.fillMaxSize().background(StarveilColors.bg)) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            SettingsScreen(viewModel = vm)
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onAllNodes(hasContentDescription("Custom")).onFirst().performClick()
+        rule.waitForIdle()
+        val sheet10 = rule.onNodeWithTag("sheet-theme-custom", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        println("D_SHEET theme-custom 1.0 sheet=$sheet10")
+        assertEquals("custom theme sheet bottom at screen bottom", 800f, sheet10.bottom.value, 1f)
+        assertTrue("custom theme sheet complete, not half (h=${sheet10.bottom.value - sheet10.top.value})", sheet10.bottom.value - sheet10.top.value > 600f)
+        captureDialog("d-sheet-theme-custom-1.0-en")
+
+        scale = 2.0f
+        rule.waitForIdle()
+        val sheet20 = rule.onNodeWithTag("sheet-theme-custom", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        println("D_SHEET theme-custom 2.0 sheet=$sheet20")
+        assertEquals("2.0 custom theme sheet bottom at screen bottom", 800f, sheet20.bottom.value, 1f)
+        captureDialog("d-sheet-theme-custom-2.0-en")
     }
 }

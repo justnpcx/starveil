@@ -167,6 +167,9 @@ object StarveilSpacing {
     /** An anchored overflow menu's width: fits the longest action label. */
     val menuWidth = 160.dp
 
+    /** D (z45④): tallest a scrollable dialog text block grows before scrolling. */
+    val dialogTextMaxHeight = 320.dp
+
     /** A node row/card is 72dp tall; the gap between cards is 8dp. */
     val nodeCardHeight = 72.dp
     val nodeCardGap = sm
