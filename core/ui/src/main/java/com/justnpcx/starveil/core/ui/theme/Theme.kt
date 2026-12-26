@@ -117,6 +117,12 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.shadowTint
     val disabled: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.disabled
+    val iconBedBg: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.iconBedBg
+    val iconBedInk: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.iconBedInk
+    val errInk: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.errInk
 
     val curveFillAlpha: Float
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.curveFillAlpha
@@ -270,6 +276,25 @@ object StarveilShapes {
 
     /** A snackbar: 14dp. */
     val snackbar = RoundedCornerShape(14.dp)
+
+    /** More-page icon bed: 9dp. */
+    val hubIconBed = RoundedCornerShape(StarveilSpacing.hubIconBedCorner)
+
+    /** SSH cards: 18dp (task book §设计律 line 44). */
+    val sshCard = RoundedCornerShape(StarveilSpacing.sshCardCorner)
+
+    /** SSH primary/secondary buttons: 16dp. */
+    val sshButton = RoundedCornerShape(StarveilSpacing.sshButtonCorner)
+
+    /** SSH dialogs: 24dp. */
+    val sshDialog = RoundedCornerShape(StarveilSpacing.sshDialogCorner)
+
+    /** SSH search box: 14dp. */
+    val sshSearch = RoundedCornerShape(StarveilSpacing.sshSearchCorner)
+
+    /** SSH route segmented control: container 14dp, selected thumb 11dp. */
+    val sshSegmentContainer = RoundedCornerShape(StarveilSpacing.sshSegmentContainerCorner)
+    val sshSegmentThumb = RoundedCornerShape(StarveilSpacing.sshSegmentThumbCorner)
 
     /** Material's slots, so a stock component lands on the same corners. */
     val material = androidx.compose.material3.Shapes(

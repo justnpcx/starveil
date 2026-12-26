@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -54,8 +53,11 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.util.writeClipboard
 import com.justnpcx.starveil.core.ui.util.focusRing
+import com.justnpcx.starveil.SSH_FEATURE_ENABLED
 import com.justnpcx.starveil.feature.settings.DiagnosticExportViewModel
 import com.justnpcx.starveil.feature.settings.DiagnosticPreviewDialog
+import com.justnpcx.starveil.feature.ssh.ui.RemoteToolsViewModel
+import com.justnpcx.starveil.feature.ssh.ui.SshSyncBadge
 
 /**
  * The hub: two groups, seven ways out.
@@ -78,11 +80,42 @@ fun HubScreen(
     onOpenConnections: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenSsh: () -> Unit = {},
+    onOpenSshSync: () -> Unit = {},
+    sshEnabled: Boolean = SSH_FEATURE_ENABLED,
     exportViewModel: DiagnosticExportViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val bundle by exportViewModel.bundle.collectAsStateWithLifecycle()
     val building by exportViewModel.building.collectAsStateWithLifecycle()
+
+    var sshSubtitle = ""
+    var syncSubtitle = ""
+    if (sshEnabled) {
+        val remote: RemoteToolsViewModel = hiltViewModel()
+        val hostCount by remote.hostCount.collectAsStateWithLifecycle()
+        val sessions by remote.activeSessionCount.collectAsStateWithLifecycle()
+        val badge by remote.syncBadge.collectAsStateWithLifecycle()
+        sshSubtitle = when {
+            hostCount <= 0 -> stringResource(R.string.hub_ssh_sub_zero)
+            sessions > 0 -> stringResource(R.string.hub_ssh_sub_active, hostCount, sessions)
+            else -> stringResource(R.string.hub_ssh_sub_hosts, hostCount)
+        }
+        syncSubtitle = when (val b = badge) {
+            SshSyncBadge.Paused -> stringResource(R.string.hub_sync_sub_paused)
+            SshSyncBadge.Failed -> stringResource(R.string.hub_sync_sub_failed)
+            SshSyncBadge.Locked -> stringResource(R.string.hub_sync_sub_locked)
+            is SshSyncBadge.Synced -> stringResource(
+                R.string.hub_sync_sub_last,
+                java.text.DateFormat.getDateTimeInstance(
+                    java.text.DateFormat.SHORT,
+                    java.text.DateFormat.SHORT,
+                ).format(java.util.Date(b.time)),
+                b.rev,
+            )
+            SshSyncBadge.Unset -> stringResource(R.string.hub_sync_sub_unset)
+        }
+    }
 
     HubScreenContent(
         building = building,
@@ -93,6 +126,11 @@ fun HubScreen(
         onOpenSettings = onOpenSettings,
         onOpenAbout = onOpenAbout,
         onOpenExport = { exportViewModel.build(BuildConfig.VERSION_NAME) },
+        sshEnabled = sshEnabled,
+        sshHostSubtitle = sshSubtitle,
+        sshSyncSubtitle = syncSubtitle,
+        onOpenSsh = onOpenSsh,
+        onOpenSshSync = onOpenSshSync,
     )
 
     // The preview, not a share sheet: nothing leaves until the text has been
@@ -120,6 +158,11 @@ internal fun HubScreenContent(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenExport: () -> Unit,
+    sshEnabled: Boolean = false,
+    sshHostSubtitle: String = "",
+    sshSyncSubtitle: String = "",
+    onOpenSsh: () -> Unit = {},
+    onOpenSshSync: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -127,6 +170,34 @@ internal fun HubScreenContent(
             .verticalScroll(rememberScrollState()),
     ) {
         Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
+        if (sshEnabled) {
+            // ---- Remote tools (first group; flag-gated) --------------------
+            StarveilGroupHeader(
+                stringResource(R.string.hub_group_remote),
+                modifier = Modifier.testTag("hub-remote-label"),
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+            StarveilCard(
+                modifier = Modifier
+                    .testTag("hub-remote-card")
+                    .padding(horizontal = StarveilSpacing.pageMargin),
+            ) {
+                HubRow(
+                    icon = StarveilIcons.SshTerminal,
+                    title = stringResource(R.string.hub_ssh_title),
+                    subtitle = sshHostSubtitle,
+                    onClick = onOpenSsh,
+                )
+                StarveilDivider(startInset = HUB_DIVIDER_INSET)
+                HubRow(
+                    icon = StarveilIcons.Refresh,
+                    title = stringResource(R.string.hub_sync_title),
+                    subtitle = sshSyncSubtitle,
+                    onClick = onOpenSshSync,
+                )
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+        }
         // ---- Diagnostic tools ----------------------------------------------
         StarveilGroupHeader(
             stringResource(R.string.hub_group_tools),
@@ -208,9 +279,16 @@ internal fun HubScreenContent(
     }
 }
 
-/** The row's text starts after 16dp padding, the 40dp bed and 12dp spacer. */
+/** The row's text starts after 16dp padding, the 30dp bed and 12dp spacer. */
 private val HUB_DIVIDER_INSET =
-    StarveilSpacing.cardInset + StarveilSpacing.iconBed + StarveilSpacing.md
+    StarveilSpacing.cardInset + StarveilSpacing.hubIconBed + StarveilSpacing.md
+
+/** More-page icon bed: 30×30, radius 9; ink #636366 light / #AEAEB2 dark. */
+@Composable
+private fun hubBedBg(): Color = StarveilColors.iconBedBg
+
+@Composable
+private fun hubBedInk(): Color = StarveilColors.iconBedInk
 
 /** One destination: a tinted square, its name, what is behind it, a chevron. */
 @Composable
@@ -252,7 +330,7 @@ internal fun HubRow(
             StarveilAutoMirroredIcon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = StarveilColors.ink2,
+                tint = hubBedInk(),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -337,7 +415,7 @@ internal fun HubAboutRow(
             Icon(
                 imageVector = StarveilIcons.Star,
                 contentDescription = null,
-                tint = StarveilColors.ink2,
+                tint = hubBedInk(),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -370,7 +448,7 @@ internal fun HubAboutRow(
     }
 }
 
-/** The 40dp bed every row's glyph sits on. */
+/** The 30dp bed every row's glyph sits on. */
 @Composable
 private fun IconBed(
     modifier: Modifier = Modifier,
@@ -378,9 +456,9 @@ private fun IconBed(
 ) {
     Box(
         modifier = modifier
-            .size(StarveilSpacing.iconBed)
-            .clip(StarveilShapes.field)
-            .background(StarveilColors.sunken),
+            .size(StarveilSpacing.hubIconBed)
+            .clip(StarveilShapes.hubIconBed)
+            .background(hubBedBg()),
         contentAlignment = Alignment.Center,
     ) {
         content()

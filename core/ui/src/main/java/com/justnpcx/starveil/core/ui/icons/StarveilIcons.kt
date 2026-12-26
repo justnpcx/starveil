@@ -272,6 +272,34 @@ object StarveilIcons {
         }
     }
 
+    /**
+     * SSH terminal: `>_` drawn for this set. Viewport 18×16, 20dp box, stroke
+     * 2.2 round caps; path extents 13×10 units render about 14.4×11.1dp.
+     */
+    val SshTerminal: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Line.SshTerminal",
+            defaultWidth = 20.dp,
+            defaultHeight = 20.dp,
+            viewportWidth = 18f,
+            viewportHeight = 16f,
+        ).apply {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(2f, 3f)
+                lineTo(7.5f, 8f)
+                lineTo(2f, 13f)
+                moveTo(9.5f, 13f)
+                horizontalLineTo(15f)
+            }
+        }.build()
+    }
+
     /** Refresh: a circular arrow. */
     val Refresh: ImageVector by lazy {
         strokeIcon("Line.Refresh") {

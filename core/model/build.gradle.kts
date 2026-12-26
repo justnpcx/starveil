@@ -25,6 +25,7 @@ kotlin {
 }
 
 dependencies {
-    // Pure data classes. Zero dependencies on purpose.
+    // StateFlow is part of the SSH contracts (§契约).
+    implementation(libs.coroutines.core)
     testImplementation(libs.junit)
 }

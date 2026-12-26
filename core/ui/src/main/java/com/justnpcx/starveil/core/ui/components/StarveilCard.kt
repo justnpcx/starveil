@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -80,6 +81,8 @@ fun StarveilCard(
     block: Boolean = false,
     /** The home page's 24dp bento corner. */
     tile: Boolean = false,
+    /** Explicit shape override (e.g. the SSH pages' 18dp card corner). */
+    shape: Shape? = null,
     /** The hairline. A selected card passes its accent here. */
     border: Color = StarveilColors.line,
     /** The hairline's weight; a selected card may sit a little heavier. */
@@ -92,7 +95,7 @@ fun StarveilCard(
         CardTone.HIGHLIGHT -> StarveilColors.selBg
         CardTone.ACCENT -> StarveilColors.accentSoft
     }
-    val shape = when {
+    val cardShape = shape ?: when {
         tile -> StarveilShapes.tile
         block -> StarveilShapes.block
         else -> StarveilShapes.card
@@ -120,9 +123,9 @@ fun StarveilCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(shape)
+            .clip(cardShape)
             .background(face)
-            .border(borderWidth, border, shape)
+            .border(borderWidth, border, cardShape)
             .then(
                 when {
                     onClick == null -> Modifier
@@ -148,7 +151,11 @@ fun StarveilCard(
                 if (onClick != null) {
                     Modifier.focusRing(
                         focused = focused,
-                        radius = if (block || tile) 20.dp else 28.dp,
+                        radius = when {
+                            shape != null -> StarveilSpacing.sshCardCorner
+                            block || tile -> 20.dp
+                            else -> 28.dp
+                        },
                         color = StarveilColors.accent,
                     )
                 } else {

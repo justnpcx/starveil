@@ -1,0 +1,60 @@
+package com.justnpcx.starveil.feature.ssh.di
+
+import android.content.Context
+import android.os.Build
+import com.justnpcx.starveil.feature.ssh.crypto.KeystoreSecretCipher
+import com.justnpcx.starveil.feature.ssh.crypto.SecretCipher
+import com.justnpcx.starveil.feature.ssh.crypto.SshKeystoreSecretStore
+import com.justnpcx.starveil.feature.ssh.data.SshDatabase
+import com.justnpcx.starveil.feature.ssh.data.SshStore
+import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import java.io.File
+import javax.inject.Singleton
+
+/**
+ * SSH database and crypto bindings. Every provider is lazy: when the feature
+ * flag is off nothing injects them, so `starveil-ssh.db` is never created.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object SshModule {
+
+    @Provides
+    @Singleton
+    fun providePassphraseStore(@ApplicationContext context: Context): SshKeystoreSecretStore =
+        SshKeystoreSecretStore(context)
+
+    @Provides
+    @Singleton
+    fun provideSecretCipher(): SecretCipher = KeystoreSecretCipher()
+
+    @Provides
+    @Singleton
+    fun provideSshDatabase(
+        @ApplicationContext context: Context,
+        passphraseStore: SshKeystoreSecretStore,
+    ): SshDatabase = SshDatabase.build(
+        context = context,
+        passphrase = passphraseStore.getOrCreatePassphrase(),
+        deviceName = Build.MODEL ?: "Android",
+    )
+
+    @Provides
+    @Singleton
+    fun provideSshStore(
+        database: SshDatabase,
+        cipher: SecretCipher,
+    ): SshStore = SshStore(database, cipher)
+
+    @Provides
+    @Singleton
+    fun provideTerminalPrefsStore(@ApplicationContext context: Context): TerminalPrefsStore =
+        TerminalPrefsStore(
+            File(context.filesDir, "ssh_prefs.preferences_pb"),
+        )
+}

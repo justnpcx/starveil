@@ -115,6 +115,12 @@ data class StarveilPalette(
      * clearly quieter than ink2. Declared as the disabled role in ContrastTest.
      */
     val disabled: Color,
+    /** More-page icon bed: #E9E9EA light, #3A3A3C dark/pure black. */
+    val iconBedBg: Color,
+    /** Ink on the icon bed and SSH group headers: #636366 light, #AEAEB2 dark/pure black. */
+    val iconBedInk: Color,
+    /** SSH field/status error ink: #B3261E light, #FF9D94 dark/pure black. */
+    val errInk: Color,
 ) {
     /** A hairline is one pixel at every density. */
     val hairlineWidth = 1f
@@ -169,6 +175,9 @@ val LightPalette = StarveilPalette(
     wash = Color(0x0D7868A4),
     shadowTint = CoolShadow,
     disabled = Color(0xFF7A7A80),
+    iconBedBg = Color(0xFFE9E9EA),
+    iconBedInk = Color(0xFF636366),
+    errInk = Color(0xFFB3261E),
 )
 
 /** Dark table (§8.2): page #121214, card #1C1C1E, raised #2C2C2E. */
@@ -209,6 +218,9 @@ val DarkPalette = StarveilPalette(
     wash = Color(0x12AEA4C8),
     shadowTint = CoolShadow,
     disabled = Color(0xFF8E8E93),
+    iconBedBg = Color(0xFF3A3A3C),
+    iconBedInk = Color(0xFFAEAEB2),
+    errInk = Color(0xFFFF9D94),
 )
 
 /** Pure black, for an OLED panel (§8.2). */
