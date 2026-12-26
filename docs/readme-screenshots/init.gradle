@@ -1,0 +1,21 @@
+// Adds the README screenshot generator under docs/ to the :app unit-test
+// source set at run time, so the generator never lives in app/test sources.
+// The generator runs on the release unit-test variant (so the connections
+// table has no debug-only rows), which needs the ui-test-manifest activity
+// declaration at run time; it is added only when this init script is used.
+gradle.beforeProject { proj ->
+    if (proj.path == ':app') {
+        proj.plugins.withId('com.android.application') {
+            def dir = new File(proj.rootDir, 'docs/readme-screenshots/src')
+            proj.android.sourceSets.getByName('test').java.srcDir(dir)
+            try {
+                proj.android.sourceSets.getByName('test').kotlin.srcDir(dir)
+            } catch (Throwable ignored) {
+            }
+            proj.dependencies.add(
+                'releaseImplementation',
+                'androidx.compose.ui:ui-test-manifest:1.9.3',
+            )
+        }
+    }
+}

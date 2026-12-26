@@ -28,35 +28,46 @@
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="200" alt="首页：实体连接按钮与两行磁贴"></a><br>
-      <sub>首页：实体连接按钮与两行磁贴</sub>
+      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="200" alt="首页：已连接的连接圆环、节点名 Tokyo-01 与 317 ms 延迟、底部导航栏"></a><br>
+      <sub>首页：已连接的连接圆环、节点名 Tokyo-01 与 317 ms 延迟、底部导航栏</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/nodes.png"><img src="docs/screenshots/nodes.png" width="200" alt="节点：节点列表、协议与地址"></a><br>
-      <sub>节点：节点列表、协议与地址</sub>
+      <a href="docs/screenshots/nodes.png"><img src="docs/screenshots/nodes.png" width="200" alt="节点：分组胶囊与手动/自动最快控件条，订阅组下三张节点卡"></a><br>
+      <sub>节点：分组胶囊与手动/自动最快控件条，订阅组下三张节点卡</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/rules.png"><img src="docs/screenshots/rules.png" width="200" alt="规则：规则集、自建规则与站点锁定组标题贴卡"></a><br>
-      <sub>规则：规则集、自建规则与站点锁定组标题贴卡</sub>
+      <a href="docs/screenshots/rules.png"><img src="docs/screenshots/rules.png" width="200" alt="规则：路由模式、规则集与去广告开关，更多设置中的带单位计数"></a><br>
+      <sub>规则：路由模式、规则集与去广告开关，更多设置中的带单位计数</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" width="200" alt="诊断：医生结论、问题行一键修复与服务可用性同卡"></a><br>
-      <sub>诊断：医生结论、问题行一键修复与服务可用性同卡</sub>
+      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" width="200" alt="诊断自检：baidu.com 的直连结果与命中规则、诊断医生问题行与复制自检报告按钮"></a><br>
+      <sub>诊断自检：baidu.com 的直连结果与命中规则、诊断医生问题行与复制自检报告按钮</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/connections.png"><img src="docs/screenshots/connections.png" width="200" alt="连接明细：实时连接、命中规则与节点"></a><br>
-      <sub>连接明细：实时连接、命中规则与节点</sub>
+      <a href="docs/screenshots/dns.png"><img src="docs/screenshots/dns.png" width="200" alt="DNS 日志：全部/异常/最近/最常/最慢五视图条与按域名分组的列表"></a><br>
+      <sub>DNS 日志：全部/异常/最近/最常/最慢五视图条与按域名分组的列表</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="200" alt="首页深色：实体连接按钮与两行磁贴"></a><br>
-      <sub>首页深色：实体连接按钮与两行磁贴</sub>
+      <a href="docs/screenshots/connections.png"><img src="docs/screenshots/connections.png" width="200" alt="连接明细：筛选条与五条演示连接（域名、应用包名、节点、流量）"></a><br>
+      <sub>连接明细：筛选条与五条演示连接（域名、应用包名、节点、流量）</sub>
     </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/more.png"><img src="docs/screenshots/more.png" width="200" alt="更多：诊断工具与功能与系统两张入口卡"></a><br>
+      <sub>更多：诊断工具与功能与系统两张入口卡</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="200" alt="首页深色：与浅色同构图的已连接圆环与节点名行"></a><br>
+      <sub>首页深色：与浅色同构图的已连接圆环与节点名行</sub>
+    </td>
+    <td align="center" width="33%"></td>
   </tr>
 </table>
 
-<sub>截图取自 1.0.2 页面基线（1080×2400 手机视口生成，非真机照片；图中节点与连接为演示数据）。</sub>
+<sub>截图取自 1.0.15 页面（1080×2400 视口生成，非真机照片；图中节点与连接为演示数据）。</sub>
 
 ## 特性
 
