@@ -1,13 +1,20 @@
 package com.justnpcx.starveil.spike
 
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.view.Window
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.graphics.Typeface
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -30,9 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -59,8 +70,18 @@ class SshSpikeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContent { MaterialTheme { SpikeScreen() } }
+        setContent { MaterialTheme { SpikeScreen(window) } }
     }
+}
+
+private fun findImeInputView(view: View): View? {
+    if (view.javaClass.name.endsWith(".ImeInputView")) return view
+    if (view is ViewGroup) {
+        for (i in 0 until view.childCount) {
+            findImeInputView(view.getChildAt(i))?.let { return it }
+        }
+    }
+    return null
 }
 
 private fun hexPreview(bytes: ByteArray): String {
@@ -128,7 +149,11 @@ private suspend fun sshlibSelfTest(): String {
 }
 
 @Composable
-private fun SpikeScreen() {
+private fun SpikeScreen(window: Window) {
+    val view = LocalView.current
+    val imm = remember(view) {
+        view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+    }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val logs = remember { mutableStateListOf<String>() }
     var composeActive by remember { mutableStateOf(false) }
@@ -146,6 +171,47 @@ private fun SpikeScreen() {
             logs.add(line)
             if (logs.size > 200) logs.removeAt(0)
         }
+    }
+
+    // termlib 0.1.0 calls showSoftInput once right after composition and never
+    // retries; on a cold start the window often has no focus yet, so the IME
+    // never appears and taps cannot bring it back. Drive it from the host:
+    // wait for attach/size/window focus, focus the ImeInputView, then show.
+    fun showKeyboard(attempt: Int = 0) {
+        val root = view.rootView
+        val imeView = findImeInputView(root)
+        val ready = imeView != null && imeView.isAttachedToWindow &&
+            imeView.width > 0 && imeView.height > 0 && root.hasWindowFocus()
+        if (!ready) {
+            if (attempt < 30) {
+                mainHandler.postDelayed({ showKeyboard(attempt + 1) }, 100)
+            } else if (attempt == 30) {
+                addLog("SHOW IME give-up attached=${imeView?.isAttachedToWindow} size=${imeView?.width}x${imeView?.height} winFocus=${root.hasWindowFocus()}")
+            }
+            return
+        }
+        val alreadyFocused = imeView!!.isFocused
+        if (!alreadyFocused) imeView.requestFocus()
+        mainHandler.postDelayed({
+            val immShown = runCatching {
+                imm.showSoftInput(imeView, InputMethodManager.SHOW_IMPLICIT)
+            }.getOrDefault(false)
+            val ctrlOk = runCatching {
+                WindowCompat.getInsetsController(window, imeView).show(WindowInsetsCompat.Type.ime())
+            }.isSuccess
+            addLog("SHOW IME #$attempt focus=${imeView.isFocused} imm=$immShown ctrl=$ctrlOk winFocus=${root.hasWindowFocus()}")
+        }, if (alreadyFocused) 0L else 80L)
+    }
+
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus) {
+                addLog("window focus gained")
+                mainHandler.postDelayed({ showKeyboard() }, 350)
+            }
+        }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
     }
 
     val createdEmulator = remember {
@@ -172,7 +238,8 @@ private fun SpikeScreen() {
             "5) 切后台/切输入法后回来继续输入，观察是否丢字或重复。\r\n" +
             "\r\nspike$ "
         createdEmulator.writeInput(welcome.toByteArray(Charsets.UTF_8), 0, welcome.toByteArray(Charsets.UTF_8).size)
-        focusRequester.requestFocus()
+        // Fallback trigger in case the window was already focused before the listener attached.
+        mainHandler.postDelayed({ showKeyboard() }, 500)
     }
 
     LaunchedEffect(Unit) {
@@ -180,6 +247,14 @@ private fun SpikeScreen() {
             val cc = composeController
             composeActive = cc?.isComposeModeActive == true
             composedText = cc?.getComposedText() ?: ""
+            val insets = view.rootWindowInsets
+            val visible = insets != null &&
+                WindowInsetsCompat.toWindowInsetsCompat(insets, view)
+                    .isVisible(WindowInsetsCompat.Type.ime())
+            if (visible != imeVisible) {
+                imeVisible = visible
+                addLog("IME visible=$visible")
+            }
             delay(200)
         }
     }
@@ -196,9 +271,13 @@ private fun SpikeScreen() {
                     Text("组合中: $composedText", color = Color(0xFFFFD54F), fontSize = 13.sp)
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    Button(onClick = { showKeyboard() }) { Text("显示键盘", fontSize = 12.sp) }
                     Button(onClick = {
                         val cc = composeController
                         cc?.toggleComposeMode()
@@ -232,8 +311,11 @@ private fun SpikeScreen() {
                 selectionBackgroundColor = Color(0xFF3A4A5A),
                 selectionForegroundColor = Color.White,
                 keyboardEnabled = true,
-                showSoftKeyboard = true,
+                // Disable termlib's one-shot auto-show (it races window focus and
+                // calls hideIme once); the host drives the IME instead.
+                showSoftKeyboard = false,
                 focusRequester = focusRequester,
+                onTerminalTap = { showKeyboard() },
                 onImeVisibilityChanged = { visible ->
                     imeVisible = visible
                     addLog("IME visible=$visible")
