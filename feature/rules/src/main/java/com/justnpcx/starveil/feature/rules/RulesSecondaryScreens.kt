@@ -164,7 +164,7 @@ fun RulesEffectiveScreen(
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.titleToContent,
+                top = StarveilSpacing.secondaryTitleToContent,
             ),
         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupGap),
     ) {
@@ -283,6 +283,7 @@ private fun EffectiveSection(
     notCountedLabel: String,
 ) {
     Column(
+        modifier = Modifier.testTag("effective-section"),
         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
     ) {
     StarveilGroupHeader(
@@ -389,7 +390,7 @@ fun RulesCustomScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.titleToContent,
+                top = StarveilSpacing.secondaryTitleToContent,
                 end = StarveilSpacing.pageMargin,
                 bottom = StarveilSpacing.navContentInset,
             ),
@@ -398,7 +399,7 @@ fun RulesCustomScreen(
             item(key = "custom-content") {
                 if (state.isEmpty) {
                     Column {
-                        StarveilCard {
+                        StarveilCard(modifier = Modifier.testTag("rules-custom-first-card")) {
                             EmptyState(
                                 modifier = Modifier
                                     .focusRequester(emptyFocus)
@@ -439,7 +440,7 @@ fun RulesCustomScreen(
                     // children of the card's Column: animateBounds inside
                     // a LazyColumn item rewrote row placement during
                     // scroll and made the whole card vanish mid-fling.
-                    StarveilCard {
+                    StarveilCard(modifier = Modifier.testTag("rules-custom-first-card")) {
                         state.rules.forEachIndexed { index, rule ->
                             if (index > 0) {
                                 StarveilDivider(startInset = StarveilSpacing.cardInset)
@@ -1017,13 +1018,13 @@ fun RulesSiteLocksScreen(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = StarveilSpacing.pageMargin,
-            top = StarveilSpacing.titleToContent,
+            top = StarveilSpacing.secondaryTitleToContent,
             end = StarveilSpacing.pageMargin,
             bottom = StarveilSpacing.navContentInset,
         ),
     ) {
         item(key = "locks") {
-            StarveilCard {
+            StarveilCard(modifier = Modifier.testTag("sitelocks-card")) {
                 if (ui.applying) {
                     Text(
                         text = stringResource(R.string.site_lock_applying),

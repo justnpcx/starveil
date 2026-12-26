@@ -171,7 +171,8 @@ fun RuleEditorScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .heightIn(min = 56.dp)
+                .heightIn(min = StarveilSpacing.secondaryTopBarHeight)
+                .testTag("rule-editor-topbar")
                 .padding(horizontal = StarveilSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -202,7 +203,7 @@ fun RuleEditorScreen(
                 .padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.titleToContent,
+                    top = StarveilSpacing.secondaryTitleToContent,
                 ),
         ) {
             if (unavailable) {
@@ -213,7 +214,10 @@ fun RuleEditorScreen(
                     modifier = Modifier.padding(bottom = StarveilSpacing.md),
                 )
             }
-            SectionLabel(stringResource(R.string.rules_match_label))
+            SectionLabel(
+                text = stringResource(R.string.rules_match_label),
+                modifier = Modifier.testTag("rule-editor-first-label"),
+            )
             MatcherGrid(selected = kind, onSelect = { kind = it })
 
             Spacer(modifier = Modifier.height(StarveilSpacing.lg))
@@ -314,12 +318,12 @@ fun RuleEditorScreen(
 
 /** A heading above a block of the form. */
 @Composable
-private fun SectionLabel(text: String) {
+private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = StarveilType.rowSub.withWeight(FontWeight(600)),
         color = StarveilColors.ink2,
-        modifier = Modifier.padding(bottom = StarveilSpacing.sm),
+        modifier = modifier.padding(bottom = StarveilSpacing.sm),
     )
 }
 

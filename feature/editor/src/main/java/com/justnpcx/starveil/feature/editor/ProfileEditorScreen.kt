@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.editor
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -147,11 +148,13 @@ internal fun ProfileEditorScreenContent(
         topBar = {
             if (!largeFont) {
                 StarveilTopAppBar(
+                    modifier = Modifier.testTag("profile-editor-topbar"),
                     title = { Text(titleText) },
                     navigationIcon = {
                         StarveilPillAction(
                             text = cancelText,
                             onClick = onDone,
+                            modifier = Modifier.testTag("profile-editor-cancel"),
                         )
                     },
                 )
@@ -164,12 +167,14 @@ internal fun ProfileEditorScreenContent(
                         .fillMaxWidth()
                         .background(StarveilColors.bg)
                         .statusBarsPadding()
+                        .testTag("profile-editor-topbar")
                         .padding(horizontal = StarveilSpacing.xs),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = StarveilSpacing.topBarHeight),
+                            .heightIn(min = StarveilSpacing.secondaryTopBarHeight)
+                            .testTag("profile-editor-title-row"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
@@ -186,9 +191,15 @@ internal fun ProfileEditorScreenContent(
                             )
                         }
                     }
-                    // D1: the fixed Cancel row is the first element under the
-                    // title slot, 20dp below it.
-                    Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
+                    // A (z45①): Cancel is the first element under the title
+                    // slot; its 36dp capsule sits 6dp inside the 48dp touch
+                    // row, so a 6dp spacer puts the visual edge at 12dp.
+                    Spacer(
+                        modifier = Modifier.height(
+                            StarveilSpacing.secondaryTitleToContent -
+                                (StarveilSpacing.touchTarget - StarveilSpacing.pillActionHeight) / 2,
+                        ),
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -204,6 +215,7 @@ internal fun ProfileEditorScreenContent(
                         StarveilPillAction(
                             text = cancelText,
                             onClick = onDone,
+                            modifier = Modifier.testTag("profile-editor-cancel"),
                         )
                     }
                 }
@@ -217,7 +229,14 @@ internal fun ProfileEditorScreenContent(
                     type.displayName(),
                 ),
                 color = StarveilColors.ink,
-                modifier = Modifier.padding(padding).padding(StarveilSpacing.pageMargin),
+                modifier = Modifier
+                    .padding(padding)
+                    .padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.secondaryTitleToContent,
+                    )
+                    .testTag("editor-missing"),
             )
             return@Scaffold
         }
@@ -237,13 +256,7 @@ internal fun ProfileEditorScreenContent(
                         .padding(
                             start = StarveilSpacing.pageMargin,
                             end = StarveilSpacing.pageMargin,
-                            top = if (largeFont) {
-                                // D1: under the fixed Cancel row the form
-                                // starts 12dp down (control stack).
-                                StarveilSpacing.controlStack
-                            } else {
-                                StarveilSpacing.titleToContent
-                            },
+                            top = StarveilSpacing.secondaryTitleToContent,
                             bottom = StarveilSpacing.pageMargin,
                         ),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
@@ -251,7 +264,10 @@ internal fun ProfileEditorScreenContent(
                     // One card per question, like the rest of the app: quick
                     // fill, the shared fields, the protocol's own fields, the
                     // chain, then security and transport behind the fold.
-                    EditorCard(stringResource(R.string.editor_section_quick)) {
+                    EditorCard(
+                        title = stringResource(R.string.editor_section_quick),
+                        modifier = Modifier.testTag("editor-first-card"),
+                    ) {
                         // The protocol is a chip in a row, not a page: switching
                         // it swaps the field set and leaves the shared fields
                         // alone.
@@ -739,8 +755,12 @@ private fun PasswordField(
  * in one column, which read as a different product from every other screen.
  */
 @Composable
-private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    StarveilCard(modifier = Modifier.fillMaxWidth()) {
+private fun EditorCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    StarveilCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(StarveilSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),

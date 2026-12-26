@@ -123,6 +123,19 @@ object StarveilSpacing {
     /** D1: title slot bottom → first element top, on every titled page: 20dp. */
     val titleToContent = 20.dp
 
+    /**
+     * A (z45①): a secondary page's top bar is 52dp; the four tab pages keep
+     * the 56dp [topBarHeight]. Split so the secondary rule never shrinks the
+     * top-level bar.
+     */
+    val secondaryTopBarHeight = 52.dp
+
+    /**
+     * A (z45①): on a secondary page the title slot bottom → first element's
+     * container visual edge is 12dp. Top-level pages keep [titleToContent] 20.
+     */
+    val secondaryTitleToContent = 12.dp
+
     /** D1: a group label's bottom → its card's top: 8dp. */
     val groupLabelToCard = sm
 

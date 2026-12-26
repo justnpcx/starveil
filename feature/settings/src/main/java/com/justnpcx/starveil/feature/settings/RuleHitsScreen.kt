@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,13 +59,14 @@ fun RuleHitsScreen(
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.titleToContent,
+                top = StarveilSpacing.secondaryTitleToContent,
                 bottom = StarveilSpacing.navContentInset,
             ),
     ) {
         StarveilGroupHeader(
             text = stringResource(R.string.diagnostics_hits_title),
             horizontalInset = StarveilSpacing.none,
+            modifier = Modifier.testTag("rulehits-first-group"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {

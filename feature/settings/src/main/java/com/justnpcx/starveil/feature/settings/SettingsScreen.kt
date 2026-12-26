@@ -379,7 +379,7 @@ fun SettingsScreen(
             modifier = Modifier.padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.titleToContent,
+                top = StarveilSpacing.secondaryTitleToContent,
                 bottom = StarveilSpacing.controlStack,
             ).testTag("settings-search"),
         )
