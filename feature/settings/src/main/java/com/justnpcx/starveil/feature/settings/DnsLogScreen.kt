@@ -87,6 +87,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.util.writeClipboard
 import kotlinx.coroutines.launch
 
@@ -599,6 +600,7 @@ private fun DnsViewTabs(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(scrollState)
+                    .selectableGroup()
                     .testTag("dns-tabs-scroll"),
             ) {
                 labels.forEachIndexed { index, (view, label) ->
@@ -618,7 +620,7 @@ private fun DnsViewTabs(
             }
         } else {
             Row(
-                modifier = Modifier.fillMaxWidth().testTag("dns-tabs-row"),
+                modifier = Modifier.fillMaxWidth().selectableGroup().testTag("dns-tabs-row"),
             ) {
                 labels.forEachIndexed { index, (view, label) ->
                     DnsViewTab(
@@ -660,6 +662,7 @@ private fun DnsViewTab(
         modifier = Modifier
             .width(slotWidth + leftPad + rightPad)
             .height(StarveilSpacing.touchTarget)
+            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .selectable(
                 selected = selected,
                 interactionSource = interaction,
@@ -722,6 +725,7 @@ private fun DomainGroupRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = StarveilSpacing.secondaryRowHeight)
+                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
                 .clickable(
                     role = Role.Button,
                     onClick = onToggle,

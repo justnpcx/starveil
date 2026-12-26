@@ -1,0 +1,18 @@
+# Self-drawn Canvas / drawText inventory (grep Canvas(|drawText(|drawIntoCanvas, production)
+no	file:line	kind	purpose	verdict
+1	core/ui/.../ConnectionCore.kt:320	Canvas	自绘连接环/流量弧	非文本绘制，无省略问题；既有 ConnectionCoreGoldenTest/ConnectionCoreTest
+2	core/ui/.../ConnectionCore.kt:437	Canvas	自绘连接环	同上
+3	core/ui/.../ConnectionCore.kt:594	Canvas	自绘弧段	同上
+4	core/ui/.../NodeHealthChart.kt:114	Canvas	延迟折线图	非文本；NodeHealthChartTest
+5	core/ui/.../NodeHealthChart.kt:59	Canvas	延迟折线图	同上
+6	core/ui/.../StarveilBackground.kt:86	Canvas(bitmap)	背景位图生成	非 UI 文本
+7	core/ui/.../StarveilSpinner.kt:35	Canvas	旋转加载指示	非文本；StarveilSpinnerTest
+8	core/ui/.../StarveilStar.kt:38	Canvas	星标绘制	非文本；RtlCallSitesTest
+9	core/ui/.../StarveilStar.kt:67	Canvas	星标绘制	同上
+10	core/ui/.../StarveilSwitch.kt:111	Canvas	开关轨道/滑块	非文本；SwitchC1Test/SwitchRippleShapeTest
+11	core/ui/.../StarveilSwitch.kt:123	Canvas	开关滑块	同上
+12	core/ui/.../ThemeColorEditor.kt:138	Canvas	主题色点色块	非文本；P1TokensAndRipplesTest
+13	core/ui/.../ThemeColorEditor.kt:216	Canvas	饱和度/明度色盘	非文本；ThemeSatLightPadTest
+14	core/ui/.../ThemeColorEditor.kt:287	Canvas	色相条	同上
+15	feature/rules/.../RulesSecondaryScreens.kt:690	Canvas	F2 规则顺序圆盘（自绘数字/∞）	自绘数字用 drawText？见 F2 测试；F2 圆盘 token 名统一，既有 RulesF1F2Test
+16	feature/settings/.../DnsLogScreen.kt:455	Canvas(offscreen)+drawText:458	C 段墨盒测量用离屏位图（不绘制到屏幕）	非可见文本；DnsLogCTest 墨盒像素断言

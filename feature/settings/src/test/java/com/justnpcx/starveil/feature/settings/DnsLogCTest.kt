@@ -17,15 +17,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -749,5 +758,188 @@ class DnsLogCTest {
     @Config(qualifiers = "zh-rTW-w360dp-h800dp-xxhdpi")
     fun `zh-Hant matrix captures`() {
         captureMatrix("zh-hant", rowScales = setOf(1.0f, 1.3f, 1.5f, 2.0f), scrollScales = emptySet())
+    }
+
+    // ---- rescan (1.0.15 final-HEAD sweep) ---------------------------------
+
+    private val rescanKeyboard = object : InputModeManager {
+        override val inputMode: InputMode get() = InputMode.Keyboard
+        override fun requestInputMode(inputMode: InputMode): Boolean = true
+    }
+
+    private fun isAccent(argb: Int, accent: Int): Boolean {
+        val dr = abs(((argb shr 16) and 0xFF) - ((accent shr 16) and 0xFF))
+        val dg = abs(((argb shr 8) and 0xFF) - ((accent shr 8) and 0xFF))
+        val db = abs((argb and 0xFF) - (accent and 0xFF))
+        return dr + dg + db <= 60
+    }
+
+    private fun ringPixels(bitmap: Bitmap, tag: String, accent: Int): Int {
+        val b = rule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val density = rule.density.density
+        val left = (b.left.value * density).toInt()
+        val right = (b.right.value * density).toInt()
+        val top = (b.top.value * density).toInt()
+        val bottom = (b.bottom.value * density).toInt()
+        val strip = (2 * density).toInt().coerceAtLeast(2)
+        var hits = 0
+        for (y in top until minOf(top + strip, bitmap.height)) {
+            for (x in left until minOf(right, bitmap.width)) {
+                if (isAccent(bitmap.getPixel(x, y), accent)) hits++
+            }
+        }
+        for (y in maxOf(bottom - strip, 0) until minOf(bottom, bitmap.height)) {
+            for (x in left until minOf(right, bitmap.width)) {
+                if (isAccent(bitmap.getPixel(x, y), accent)) hits++
+            }
+        }
+        return hits
+    }
+
+    private fun rescanMatrix(locale: String, rowScales: Set<Float>, scrollScales: Set<Float>) {
+        val vm = viewModel()
+        var scale by mutableFloatStateOf(1f)
+        var dark by mutableStateOf(false)
+        var black by mutableStateOf(false)
+        rule.setContent {
+            Harness(vm, scale, dark, black, rtl = false, actions = TopBarActionsState())
+        }
+        rule.waitForIdle()
+        val densityPx = rule.density.density
+        listOf(1.0f, 1.3f, 1.5f, 2.0f).forEach { s ->
+            val label = when (s) {
+                1.0f -> "1.0"
+                1.3f -> "1.3"
+                1.5f -> "1.5"
+                else -> "2.0"
+            }
+            scale = s
+            rule.waitForIdle()
+            val row = rule.onAllNodesWithTag("dns-tabs-row").fetchSemanticsNodes().isNotEmpty()
+            val scroll = rule.onAllNodesWithTag("dns-tabs-scroll").fetchSemanticsNodes().isNotEmpty()
+            if (s in rowScales) assertTrue("rescan $locale $label row", row && !scroll)
+            if (s in scrollScales) assertTrue("rescan $locale $label scroll", scroll && !row)
+            if (s == 1.0f) {
+                assertGapGeometry("rescan-$locale-1.0", scanInk(decorBitmap(), densityPx))
+                assertExactlyOneSelected()
+            }
+            listOf("light", "dark", "black").forEach { theme ->
+                dark = theme != "light"
+                black = theme == "black"
+                rule.waitForIdle()
+                capture("rescan-dns-$locale-$label-$theme")
+            }
+            dark = false
+            black = false
+        }
+    }
+
+    @Test
+    fun `rescan en matrix`() {
+        rescanMatrix("en", rowScales = setOf(1.0f, 1.3f), scrollScales = setOf(1.5f, 2.0f))
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h800dp-xxhdpi")
+    fun `rescan zh matrix`() {
+        rescanMatrix("zh", rowScales = setOf(1.0f, 1.3f, 1.5f, 2.0f), scrollScales = emptySet())
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w360dp-h800dp-xxhdpi")
+    fun `rescan zh-Hant matrix`() {
+        rescanMatrix("zh-hant", rowScales = setOf(1.0f, 1.3f, 1.5f, 2.0f), scrollScales = emptySet())
+    }
+
+    @Test
+    fun `rescan tabs form a selectable group with role tabs and a visible focus ring`() {
+        val vm = viewModel()
+        var accentArgb by mutableIntStateOf(0)
+        rule.setContent {
+            StarveilTheme(darkTheme = false, pureBlack = false) {
+                accentArgb = StarveilColors.accent.toArgb()
+                CompositionLocalProvider(
+                    LocalInputModeManager provides rescanKeyboard,
+                    LocalTopBarActions provides TopBarActionsState(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(StarveilColors.bg),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(StarveilSpacing.secondaryTopBarHeight)
+                                .testTag("title-slot"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_dns_log_title),
+                                style = StarveilType.subPageTitle,
+                                color = StarveilColors.ink,
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .padding(start = StarveilSpacing.pageMargin),
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            DnsLogScreen(viewModel = vm)
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("dns-tabs-row")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        views.forEach { view ->
+            rule.onNodeWithTag("dns-tab-$view")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        }
+        assertExactlyOneSelected()
+        val before = decorBitmap()
+        assertTrue("no ring before focus", ringPixels(before, "dns-tab-ALL", accentArgb) == 0)
+        rule.onNodeWithTag("dns-tab-RECENT").performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        val focused = decorBitmap()
+        val hits = ringPixels(focused, "dns-tab-RECENT", accentArgb)
+        assertTrue("focused DNS tab draws accent ring (hits=$hits)", hits > 10)
+        assertTrue("unfocused tab has no ring", ringPixels(focused, "dns-tab-ALL", accentArgb) == 0)
+        File(outDir, "rescan-dns-focus-1.0-en.png").outputStream().use {
+            focused.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        rule.onNodeWithTag("dns-domain-fast.example.com")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        val rowFocused = decorBitmap()
+        val rowHits = ringPixels(rowFocused, "dns-domain-fast.example.com", accentArgb)
+        assertTrue("focused DNS domain row draws accent ring (hits=$rowHits)", rowHits > 10)
+        assertTrue(
+            "tab ring cleared when row holds focus",
+            ringPixels(rowFocused, "dns-tab-RECENT", accentArgb) == 0,
+        )
+        File(outDir, "rescan-dns-focus-row-1.0-en.png").outputStream().use {
+            rowFocused.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun `rescan rtl keeps the widened gap between anomaly and recent`() {
+        val vm = viewModel()
+        rule.setContent {
+            Harness(vm, 1f, dark = false, black = false, rtl = true, actions = TopBarActionsState())
+        }
+        rule.waitForIdle()
+        val scan = scanInk(decorBitmap(), rule.density.density)
+        assertTrue("rescan rtl: all five ink boxes found", scan.boxes.all { it != null })
+        val spatial = listOf(4, 3, 2, 1, 0)
+        val gaps = (0..3).map { k ->
+            scan.boxes[spatial[k + 1]]!!.first - scan.boxes[spatial[k]]!!.second
+        }
+        assertTrue("rescan rtl wide gap 36±2: ${gaps[2]}", abs(gaps[2] - 36f) <= 2.0f + 0.001f)
+        listOf(gaps[0], gaps[1], gaps[3]).forEach { g ->
+            assertTrue("rescan rtl base gap $g within 16±1", abs(g - 16f) <= 1.0f + 0.001f)
+        }
+        capture("rescan-dns-rtl-1.0-en")
     }
 }

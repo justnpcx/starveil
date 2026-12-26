@@ -119,6 +119,7 @@ class SecondaryScaffoldEditorTest {
             val card = rule.onNodeWithTag("editor-first-card").getUnclippedBoundsInRoot()
             gap("profile-editor first card below bar at $label", (card.top - bar.bottom).value)
             capture("a-profile-editor-$label-en-light")
+            capture("rescan-profile-editor-$label-en-light")
         }
         for (value in listOf(1.5f, 2.0f)) {
             scale = value
@@ -144,6 +145,7 @@ class SecondaryScaffoldEditorTest {
                 (card.top - cancelRow.bottom).value,
             )
             capture("a-profile-editor-$label-en-light")
+            capture("rescan-profile-editor-$label-en-light")
         }
     }
 
@@ -177,6 +179,7 @@ class SecondaryScaffoldEditorTest {
             val missing = rule.onNodeWithTag("editor-missing").getUnclippedBoundsInRoot()
             gap("profile-editor missing state below bar at $label", (missing.top - bar.bottom).value)
             capture("a-profile-editor-missing-$label-en-light")
+            capture("rescan-profile-editor-missing-$label-en-light")
         }
     }
 }

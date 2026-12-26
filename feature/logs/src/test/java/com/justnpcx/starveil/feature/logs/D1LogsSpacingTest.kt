@@ -124,6 +124,7 @@ class D1LogsSpacingTest {
                 gap("chips→first log line text at $label", 16f, (firstLine.top - chips.bottom).value)
             }
             capture("a-logs-$label-en-light")
+            capture("rescan-route-logs-$label-en-light")
         }
     }
 }

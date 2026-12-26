@@ -322,6 +322,7 @@ class DSheetFirstFrameTest {
         assertTrue("sheet content is not half-expanded (h=${sheet10.h()})", sheet10.h() < 500f)
         assertTrue("delete label exists", rule.onAllNodesWithText(deleteLabel).fetchSemanticsNodes().isNotEmpty())
         captureDialog("d-sheet-group-actions-1.0-en")
+        captureDialog("rescan-sheet-group-actions-1.0-en")
         // Centre-point hit on the delete row opens the confirm dialog.
         rule.onNodeWithTag("group-action-delete", useUnmergedTree = true).performTouchInput { down(center); up() }
         rule.waitForIdle()
@@ -340,6 +341,7 @@ class DSheetFirstFrameTest {
         assertTrue("2.0 delete row visible on first frame (${delete20.top.value}..${delete20.bottom.value})", delete20.top.value >= 0f && delete20.bottom.value <= 800f)
         assertTrue("2.0 delete row above bottom inset+16: gap=${sheet20.bottom.value - delete20.bottom.value}", sheet20.bottom.value - delete20.bottom.value >= 15.5f)
         captureDialog("d-sheet-group-actions-2.0-en")
+        captureDialog("rescan-sheet-group-actions-2.0-en")
     }
 
     @Test
@@ -358,6 +360,7 @@ class DSheetFirstFrameTest {
         assertTrue("new group pinned above bottom inset+16: gap=${sheet.bottom.value - newRow.bottom.value}", sheet.bottom.value - newRow.bottom.value >= 15.5f)
         assertTrue("new group fully visible (${newRow.top.value}..${newRow.bottom.value})", newRow.top.value >= 0f && newRow.bottom.value <= 800f)
         captureDialog("d-sheet-capsule-long-1.0-en")
+        captureDialog("rescan-sheet-capsule-long-1.0-en")
 
         val middleTag = "group-menu-112"
         rule.onNodeWithTag(middleTag).performScrollTo()
@@ -404,6 +407,7 @@ class DSheetFirstFrameTest {
         assertTrue("delete row above bottom inset+16: gap=${sheet10.bottom.value - delete10.bottom.value}", sheet10.bottom.value - delete10.bottom.value >= 15.5f)
         assertTrue("delete node label exists", rule.onAllNodesWithText(deleteLabel).fetchSemanticsNodes().isNotEmpty())
         captureDialog("d-sheet-row-menu-1.0-en")
+        captureDialog("rescan-sheet-row-menu-1.0-en")
         rule.onNodeWithTag("row-menu-delete", useUnmergedTree = true).performTouchInput { down(center); up() }
         rule.waitForIdle()
         rule.onNodeWithText(rule.activity.getString(R.string.profiles_node_delete_title)).assertExists()
@@ -420,6 +424,7 @@ class DSheetFirstFrameTest {
         assertTrue("2.0 delete row visible on first frame (${delete20.top.value}..${delete20.bottom.value})", delete20.top.value >= 0f && delete20.bottom.value <= 800f)
         assertTrue("2.0 delete row above bottom inset+16: gap=${sheet20.bottom.value - delete20.bottom.value}", sheet20.bottom.value - delete20.bottom.value >= 15.5f)
         captureDialog("d-sheet-row-menu-2.0-en")
+        captureDialog("rescan-sheet-row-menu-2.0-en")
     }
 
     @Test

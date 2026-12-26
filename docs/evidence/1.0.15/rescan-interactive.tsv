@@ -1,0 +1,67 @@
+# Interactive surface denominator (union): 54 clickable/selectable/toggleable + 6 combinedClickable = 60 modifier sites + 5 custom gesture sites (grep .clickable|.selectable|.toggleable|.combinedClickable + pointerInput)
+no	file:line	modifier	role	component	decision	bounds/evidence
+1	app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:327	clickable	Button	AboutRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+2	app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:237	clickable	Button	HubRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+3	app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:317	clickable	Button	HubAboutRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+4	app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:188	clickable	Tab	StarveilNavBar	独立动作/行点击（Tab 语义，见控件条全扫）	NavBarRtlTest
+5	app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt:131	clickable	-	WidgetContent	独立动作/行点击	existing module suite (re-run at final HEAD)
+6	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:150	clickable	Button	AddTile	独立动作/行点击	existing module suite (re-run at final HEAD)
+7	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:203	clickable	Button	AddActionRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+8	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:218	combinedClickable	Button	ChainRow	独立动作/行（含长按动作）	existing module suite (re-run at final HEAD)
+9	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ConnectionCore.kt:307	combinedClickable	-	ConnectionCore	独立动作/行（含长按动作）	existing module suite (re-run at final HEAD)
+10	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:191	clickable	Button	GroupCapsule	两维双容器（左胶囊）/ 单维单选连体分段（右分段）	BControlBarTest.rescan*; rescan-controls-*
+11	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:322	selectable	RadioButton	Segment	两维双容器（左胶囊）/ 单维单选连体分段（右分段）	BControlBarTest.rescan*; rescan-controls-*
+12	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:316	clickable	Button	NodeRowAction	独立动作/行点击	existing module suite (re-run at final HEAD)
+13	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilCard.kt:129	combinedClickable	Button	StarveilCard	独立动作/行（含长按动作）	existing module suite (re-run at final HEAD)
+14	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilCard.kt:139	clickable	Button	StarveilCard	独立动作/行点击	existing module suite (re-run at final HEAD)
+15	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:156	combinedClickable	Button	StarveilChip	独立动作/行（含长按动作）	P1TokensAndRipplesTest; ChipRippleClipTest
+16	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:110	clickable	Button	StarveilIconAction	独立动作/行点击	existing module suite (re-run at final HEAD)
+17	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:98	clickable	Button	StarveilEntryRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+18	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:132	clickable	Button	StarveilLatencyPill	独立动作/行点击	existing module suite (re-run at final HEAD)
+19	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:61	clickable	Button	StarveilPillAction	独立动作/行点击	existing module suite (re-run at final HEAD)
+20	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:101	selectable	RadioButton	StarveilRadioRow	单维单选（互斥 RadioButton）	existing module suite (re-run at final HEAD)
+21	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:134	clickable	Tab	StarveilSegmented	单维单选 → 连体分段（rescan 补 selectableGroup）	SegmentedRtlTest; ConnectionsFiltersLayoutTest
+22	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSnackbarHost.kt:174	clickable	Button	StarveilSnackbarHost	独立动作/行点击	existing module suite (re-run at final HEAD)
+23	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:89	toggleable	Switch	StarveilSwitch	独立布尔开关	SwitchC1Test; SwitchRippleShapeTest
+24	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextAction.kt:50	clickable	Button	StarveilTextAction	独立动作/行点击	existing module suite (re-run at final HEAD)
+25	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextButton.kt:49	clickable	Button	StarveilTextButton	独立动作/行点击	existing module suite (re-run at final HEAD)
+26	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:75	selectable	RadioButton	ThemeColorDot	单维单选（互斥 RadioButton）	existing module suite (re-run at final HEAD)
+27	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:134	clickable	Button	AddThemeColorDot	独立动作/行点击	existing module suite (re-run at final HEAD)
+28	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:572	clickable	Button	HomeNodeNameRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+29	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:777	clickable	Button	HomeHandle	独立动作/行点击	existing module suite (re-run at final HEAD)
+30	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:354	clickable	Button	applyInitialFocus	独立动作/行点击	existing module suite (re-run at final HEAD)
+31	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:514	clickable	Button	NodeInfoGroup	独立动作/行点击	existing module suite (re-run at final HEAD)
+32	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:885	clickable	Button	RefreshAction	独立动作/行点击	existing module suite (re-run at final HEAD)
+33	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:975	clickable	Button	HistoryInfoRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+34	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:278	clickable	Button	PickerContent	独立动作/行点击	existing module suite (re-run at final HEAD)
+35	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:366	clickable	Button	AutoRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+36	feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:293	clickable	Button	ProfileEditorScreenContent	独立动作/行点击	existing module suite (re-run at final HEAD)
+37	feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1041	clickable	Button	AdvancedHeader	独立动作/行点击	existing module suite (re-run at final HEAD)
+38	feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1157	toggleable	Switch	Toggle	独立布尔开关	existing module suite (re-run at final HEAD)
+39	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:246	clickable	Button	ProfilesAddPanel	独立动作/行点击	existing module suite (re-run at final HEAD)
+40	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:894	clickable	Button	deleteNode	独立动作/行点击	existing module suite (re-run at final HEAD)
+41	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2187	clickable	Button	SmallAction	独立动作/行点击	DSheetFirstFrameTest; BControlBarTest; rescan-sheet-*
+42	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2591	toggleable	Switch	FilterSheet	独立布尔开关	existing module suite (re-run at final HEAD)
+43	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2756	clickable	Button	GroupMenuRow	独立动作/行点击	DSheetFirstFrameTest; BControlBarTest; rescan-sheet-*
+44	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2841	clickable	Button	StarveilSheetRow	独立动作/行点击	DSheetFirstFrameTest; BControlBarTest; rescan-sheet-*
+45	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:406	clickable	Button	RoundAction	独立动作/行点击	existing module suite (re-run at final HEAD)
+46	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:385	selectable	RadioButton	MatcherTile	单维单选（互斥 RadioButton）	existing module suite (re-run at final HEAD)
+47	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:384	toggleable	Switch	RuleMarketDialog	独立布尔开关	existing module suite (re-run at final HEAD)
+48	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:605	toggleable	Switch	RuleSetsCard	独立布尔开关	existing module suite (re-run at final HEAD)
+49	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:647	selectable	RadioButton	PresetRow	单维单选（互斥 RadioButton）	existing module suite (re-run at final HEAD)
+50	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:717	clickable	Button	RuleSetVersionRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+51	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:840	combinedClickable	Button	RuleRow	独立动作/行（含长按动作）	existing module suite (re-run at final HEAD)
+52	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1159	combinedClickable	Button	SiteLockItem	独立动作/行（含长按动作）	existing module suite (re-run at final HEAD)
+53	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:390	clickable	Button	ConnectionRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+54	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:666	selectable	Tab	DnsViewTab	单维单选+语义分界 → 统一纯文字+加宽留白（rescan 补 selectableGroup+focusRing）	DnsLogCTest.rescan*; rescan-dns-*
+55	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:729	clickable	Button	DomainGroupRow	独立动作/行点击	DnsLogCTest; rescan-dns-focus-row-1.0-en.png
+56	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:312	clickable	Button	AppRow	独立动作/行点击	existing module suite (re-run at final HEAD)
+57	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:885	clickable	Button	RuleTestScreen	独立动作/行点击	existing module suite (re-run at final HEAD)
+58	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1051	toggleable	Switch	SwitchRow	独立布尔开关	existing module suite (re-run at final HEAD)
+59	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1193	selectable	RadioButton	ModePreviewOption	单维单选（互斥 RadioButton）	existing module suite (re-run at final HEAD)
+60	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1376	selectable	RadioButton	PureBlackOptionPreview	单维单选（互斥 RadioButton）	existing module suite (re-run at final HEAD)
+61	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SwipeDeleteRow.kt	pointerInput(ghost.token)	-	SwipeDeleteRow	横滑删除手势（自绘行，独立动作）	SwipeDeleteRtlTest; SwipeDeleteGhostTest
+62	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SwipeDeleteRow.kt	pointerInput(enabled,isRtl,motionScale)	-	SwipeDeleteRow	横滑删除手势（自绘行，独立动作）	SwipeDeleteRtlTest; SwipeDeleteGhostTest
+63	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt	pointerInput+detectTapGestures (saturation/hue Canvas)	-	SaturationValueArea/HueBar	自绘 Canvas 色盘手势（单维连续值）	P1TokensAndRipplesTest; ThemeSatLightPadTest
+64	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt	pointerInput(thresholdPx)	-	HomeScreen pull	首页下拉手势	HomeZ12Test
+65	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt	pointerInput(dismissPx,scrollState)	-	HomeInfoSheet	弹层下滑关闭手势	HomeInfoSheetScrimTest
