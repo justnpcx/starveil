@@ -19,7 +19,7 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 
 </div>
 
-> **Current release: 1.0.14 — feature-complete and ready for daily use.** Export an encrypted backup from the in-app **Backup & restore** before changing important settings.
+> **Current release: 1.0.15 — feature-complete and ready for daily use.** Export an encrypted backup from the in-app **Backup & restore** before changing important settings.
 >
 > **Disclaimer**: This is an open-source tool for network debugging and study. Follow the laws and network terms of your jurisdiction; you are responsible for any consequences of using it.
 

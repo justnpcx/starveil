@@ -8,6 +8,57 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.15] — 2026-12-26
+
+### Added
+
+- **Unified secondary-page scaffold (A).** All secondary routes now share a
+  52 dp top bar with the first element 12 dp below the title slot (measured
+  1.0/2.0), while primary pages keep their 56 dp bar and 20/8/24/12 rhythm.
+  The profile editor's Cancel action and large-font title row follow the same
+  spacing, with new layout tokens `secondaryTopBarHeight` and
+  `secondaryTitleToContent`.
+- **Compressed node page header with one control bar (B).** The node page
+  header is down to ~96 dp at 1.0: search moved into the top-bar magnifier
+  (expanding keeps the filter button), and one two-container control bar
+  replaces the old group tabs, caption and auto card — a light group capsule
+  (name + unit count + 12 dp arrow) on the left and a joined, equal-width
+  Manual / Auto fastest segmented control on the right, 40 dp visual height
+  in 48 dp targets, 12 dp minimum gap, no dividers. Group management
+  (rename, delete, refresh, new group) lives in the capsule menu and per-row
+  ⋮ menu; deleting the current group falls back to Ungrouped + Manual. Three
+  nodes fit fully above the dock at 360×800.
+- **DNS log grouped into five views (C).** All, Anomaly, Recent, Most and
+  Slowest share the same by-domain grouping (only filter and sort differ);
+  Recent is the same grouping by latest time and expands to the latest five
+  raw rows only. The five plain-text tabs use 16 dp ink gaps with a 20 dp
+  wider split between Anomaly and Recent, a 2 dp theme underline equal to the
+  selected label's ink width, 48 dp non-overlapping targets, and horizontal
+  scrolling when needed. Copy, clear and export stay in the top-bar ⋮ menu.
+- **Subscription sheets open fully expanded (D).** The group ⋮ sheet and the
+  other bottom sheets skip the half-expanded state, pad by the navigation
+  bar inset plus 16 dp, and pin destructive/last rows above the gesture area;
+  long content scrolls while dropdowns and dialogs scroll their body instead
+  of clipping.
+- **README screenshots for 1.0.15 (G).** All six existing screenshots were
+  regenerated from the current UI and two new ones added (DNS log and More),
+  with updated captions, alts and version note; the generator lives under
+  `docs/readme-screenshots/`.
+
+### Fixed
+
+- **Action height, ripple clipping and ellipsis audit (E).** `PillAction`
+  now has its own 36 dp token while chips stay at 40 dp; `visualRippleClip`
+  clips drawing only to each control's real visual height so the 48 dp touch
+  target is never cut; the Glance widget ellipsizes long lines itself; and
+  the P1/P2 sweep fixes per-app target wrapping (including zh-Hant at 2.0
+  and narrow screens), the rule-editor large-font title, entry-row value
+  measurement with tabular digits, and the anomaly sort order.
+- **Accessibility rescan fixes.** DNS view tabs and domain rows plus the
+  segmented control now expose a selectable group and a visible focus ring,
+  with the custom-rule order disc naming unified and the TalkBack/hardcoded
+  string denominators reconciled in the final rescan.
+
 ## [1.0.14] — 2026-12-25
 
 ### Added
