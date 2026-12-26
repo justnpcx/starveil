@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.dashboard
 
+import androidx.compose.ui.platform.testTag
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -163,8 +164,10 @@ fun NodePickerSheet(
             onRetest = onRetest,
             onFavorite = onFavorite,
             modifier = Modifier
+                .testTag("sheet-picker")
                 .heightIn(max = maxHeight)
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .padding(bottom = StarveilSpacing.lg)
         )
     }
 }

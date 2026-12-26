@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -353,7 +354,16 @@ fun ScenesScreen(
             shape = StarveilShapes.dialog,
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.scenes_delete_title)) },
-            text = { Text(stringResource(R.string.scenes_delete_body, scene.name)) },
+            text = {
+                // D (z45④): a long scene name scrolls inside a capped block.
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(stringResource(R.string.scenes_delete_body, scene.name))
+                }
+            },
             confirmButton = {
                 StarveilDialogActions(
                     confirmLabel = stringResource(R.string.scenes_delete),
@@ -634,7 +644,7 @@ private fun ColumnScope.SceneEmptyState(
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
 )
 @Composable
-private fun SceneSheet(
+internal fun SceneSheet(
     initial: Scene?,
     profiles: List<Profile>,
     groups: List<ProxyGroup>,
@@ -677,10 +687,11 @@ private fun SceneSheet(
     ) {
         Column(
             modifier = Modifier
+                .testTag("sheet-scene")
                 .fillMaxWidth()
                 .fillMaxHeight(0.94f)
                 .imePadding()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
         ) {
             Text(
                 text = stringResource(if (initial == null) R.string.scenes_new else R.string.scenes_edit),

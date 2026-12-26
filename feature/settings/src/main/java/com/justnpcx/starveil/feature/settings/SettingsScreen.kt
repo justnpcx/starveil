@@ -877,7 +877,15 @@ fun SettingsScreen(
                 shape = StarveilShapes.dialog,
                 onDismissRequest = viewModel::clearBackupMessage,
                 title = { Text(stringResource(R.string.backup_result_title)) },
-                text = { Text(message.text()) },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        Text(message.text())
+                    }
+                },
                 confirmButton = {
                     StarveilDialogCloseButton(
                         label = stringResource(R.string.per_app_close),
@@ -893,7 +901,15 @@ fun SettingsScreen(
                 shape = StarveilShapes.dialog,
                 onDismissRequest = { confirmingTokenReset = false },
                 title = { Text(stringResource(R.string.settings_local_api_reset_title)) },
-                text = { Text(stringResource(R.string.settings_local_api_reset_body)) },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        Text(stringResource(R.string.settings_local_api_reset_body))
+                    }
+                },
                 confirmButton = {
                     StarveilDialogActions(
                         confirmLabel = stringResource(R.string.settings_local_api_reset),
@@ -939,7 +955,11 @@ private fun PassphraseDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = StarveilSpacing.dialogTextMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     text = stringResource(R.string.backup_passphrase_hint),
                     style = StarveilType.rowSub,
@@ -1454,10 +1474,11 @@ private fun CustomThemeSheet(
     ) {
         Column(
             modifier = Modifier
+                .testTag("sheet-theme-custom")
                 .fillMaxWidth()
                 .fillMaxHeight(0.94f)
                 .imePadding()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
         ) {
             Text(
                 text = stringResource(R.string.appearance_theme_custom_title),
