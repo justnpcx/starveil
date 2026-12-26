@@ -333,6 +333,7 @@ private fun SpikeScreen(window: Window) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(0.35f)
                     .background(Color(0xFF1B2027))
                     .padding(6.dp)
                     .verticalScroll(rememberScrollState()),
