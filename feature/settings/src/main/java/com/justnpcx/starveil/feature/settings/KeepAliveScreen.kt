@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,7 +73,7 @@ fun KeepAliveScreen() {
                 .padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.titleToContent,
+                    top = StarveilSpacing.secondaryTitleToContent,
                     bottom = StarveilSpacing.lg,
                 ),
             verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
@@ -81,6 +82,7 @@ fun KeepAliveScreen() {
                 text = stringResource(R.string.keepalive_intro),
                 style = StarveilType.rowSub,
                 color = StarveilColors.ink2,
+                modifier = Modifier.testTag("keepalive-intro"),
             )
 
             StarveilCard(modifier = Modifier.fillMaxWidth()) {

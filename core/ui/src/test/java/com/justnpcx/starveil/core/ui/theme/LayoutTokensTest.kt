@@ -36,6 +36,10 @@ class LayoutTokensTest {
         assertEquals(8f, StarveilSpacing.ruleOrderDiscInfinityInk.value)
         assertEquals(66f, StarveilSpacing.dockHeight.value)
         assertEquals(56f, StarveilSpacing.topBarHeight.value)
+        // A (z45①): secondary pages get the 52dp bar + 12dp gap; top-level
+        // keeps 56/20 untouched.
+        assertEquals(52f, StarveilSpacing.secondaryTopBarHeight.value)
+        assertEquals(12f, StarveilSpacing.secondaryTitleToContent.value)
     }
 
     @Test

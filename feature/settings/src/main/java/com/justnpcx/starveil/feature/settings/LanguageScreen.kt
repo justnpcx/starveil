@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import androidx.compose.ui.platform.testTag
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -78,10 +79,10 @@ fun LanguageScreen() {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = StarveilSpacing.pageMargin),
     ) {
-        Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
+        Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
         // In a card, like every other group on a settings page: four bare rows
         // on a page of slabs read as an unfinished screen.
-        StarveilCard {
+        StarveilCard(modifier = Modifier.testTag("language-card")) {
             AppLanguage.entries.forEachIndexed { index, language ->
                 if (index > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
                 LanguageRow(

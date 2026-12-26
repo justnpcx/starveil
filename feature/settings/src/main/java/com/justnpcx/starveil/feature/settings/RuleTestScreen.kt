@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import androidx.compose.ui.platform.testTag
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -635,7 +636,7 @@ fun RuleTestScreen(
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.titleToContent,
+                top = StarveilSpacing.secondaryTitleToContent,
                 bottom = StarveilSpacing.navContentInset,
             ),
     ) {
@@ -645,6 +646,7 @@ fun RuleTestScreen(
         StarveilGroupHeader(
             text = stringResource(R.string.diagnostics_card_check_title),
             horizontalInset = StarveilSpacing.none,
+            modifier = Modifier.testTag("ruletest-first-group"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {

@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.ui
 
+import androidx.compose.ui.platform.testTag
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -108,7 +109,7 @@ fun AboutScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = StarveilSpacing.pageMargin),
     ) {
-        Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
+        Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
 
         // The brand: the mark at 84dp, then the name as one lock-up. The two
         // words are one brand, so they are one string and one line.
@@ -125,7 +126,8 @@ fun AboutScreen(
                 // so that instance is left alone.
                 modifier = Modifier
                     .size(84.dp)
-                    .clip(RoundedCornerShape(18.9.dp)),
+                    .clip(RoundedCornerShape(18.9.dp))
+                    .testTag("about-brand"),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.md))
             Text(

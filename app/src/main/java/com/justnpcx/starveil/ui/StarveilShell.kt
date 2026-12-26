@@ -204,6 +204,12 @@ internal fun StarveilTopBar(
     actions: (@Composable RowScope.() -> Unit)?,
 ) {
     val titleStyle = if (topLevelTitle) StarveilType.pageTitle else StarveilType.subPageTitle
+    // A (z45①): secondary pages use the 52dp bar; the four tab pages keep 56.
+    val barHeight = if (topLevelTitle) {
+        StarveilSpacing.topBarHeight
+    } else {
+        StarveilSpacing.secondaryTopBarHeight
+    }
     val titleStart = if (showBack) {
         StarveilSpacing.xs
     } else {
@@ -216,7 +222,8 @@ internal fun StarveilTopBar(
                 .fillMaxWidth()
                 .background(StarveilColors.bg)
                 .statusBarsPadding()
-                .height(StarveilSpacing.topBarHeight)
+                .height(barHeight)
+                .testTag("topbar")
                 // C3: start keeps the old 4dp inset so the back arrow and the
                 // title's left edge do not move; end is the page margin so
                 // actions' end edge lines up with the content column.
@@ -260,6 +267,7 @@ internal fun StarveilTopBar(
             .fillMaxWidth()
             .background(StarveilColors.bg)
             .statusBarsPadding()
+            .testTag("topbar")
             // C3: start keeps the old 4dp inset; end padding lives on the
             // rows below so the action row's end edge is exactly pageMargin.
             .padding(start = StarveilSpacing.xs),
@@ -268,7 +276,7 @@ internal fun StarveilTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(end = StarveilSpacing.xs)
-                .heightIn(min = StarveilSpacing.topBarHeight),
+                .heightIn(min = barHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBack) {

@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.rules
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -210,7 +211,7 @@ fun ScenesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(top = StarveilSpacing.titleToContent),
+                .padding(top = StarveilSpacing.secondaryTitleToContent),
         ) {
             if (!ssidReadable) {
                 // The rationale, in the place the feature lives: what the
@@ -219,7 +220,8 @@ fun ScenesScreen(
                 StarveilCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = StarveilSpacing.pageMargin),
+                        .padding(horizontal = StarveilSpacing.pageMargin)
+                        .testTag("scenes-permission-card"),
                 ) {
                     Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
                         Text(
@@ -253,6 +255,7 @@ fun ScenesScreen(
                 text = stringResource(R.string.scenes_group),
                 actionLabel = stringResource(R.string.scenes_add),
                 onAction = openNewScene,
+                modifier = Modifier.testTag("scenes-group-header"),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
 

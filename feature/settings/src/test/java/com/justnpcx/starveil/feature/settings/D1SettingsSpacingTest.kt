@@ -51,7 +51,7 @@ class D1SettingsSpacingTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.14-d-20261225").apply { mkdirs() }
+        File(root, "docs/evidence/1.0.15").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -97,7 +97,7 @@ class D1SettingsSpacingTest {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.topBarHeight)
+                                .height(StarveilSpacing.secondaryTopBarHeight)
                                 .testTag("title-slot"),
                         )
                         Box(modifier = Modifier.weight(1f)) {
@@ -125,7 +125,7 @@ class D1SettingsSpacingTest {
             val reconnectCard = rule.onNodeWithTag("settings-reconnect-card").getUnclippedBoundsInRoot()
             val reconnectFootnote = rule.onNodeWithTag("settings-reconnect-footnote").getUnclippedBoundsInRoot()
 
-            gap("title→search at $label", 20f, (search.top - title.bottom).value)
+            gap("title→search at $label", 12f, (search.top - title.bottom).value)
             gap("search→first group label at $label", 12f, (appearanceLabel.top - search.bottom).value)
             gap("appearance label→card at $label", 8f, (appearanceCard.top - appearanceLabel.bottom).value)
             gap("appearance card→general label at $label", 24f, (generalLabel.top - appearanceCard.bottom).value)
@@ -136,7 +136,7 @@ class D1SettingsSpacingTest {
             gap("connection footnote→reconnect label at $label", 16f, (reconnectLabel.top - connectionFootnote.bottom).value)
             gap("reconnect label→card at $label", 8f, (reconnectCard.top - reconnectLabel.bottom).value)
             gap("reconnect card→footnote at $label", 8f, (reconnectFootnote.top - reconnectCard.bottom).value)
-            capture("d1-settings-$label-en-light")
+            capture("a-settings-$label-en-light")
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,9 +87,9 @@ fun PerAppScreen(
                 modifier = Modifier.padding(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
-                    top = StarveilSpacing.titleToContent,
+                    top = StarveilSpacing.secondaryTitleToContent,
                     bottom = StarveilSpacing.controlStack,
-                ),
+                ).testTag("perapp-explainer"),
             )
             StarveilTextField(
                 value = state.query,

@@ -219,7 +219,7 @@ fun DnsLogScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(top = StarveilSpacing.titleToContent),
+                .padding(top = StarveilSpacing.secondaryTitleToContent),
         ) {
             ConclusionBar(
                 queryCount = queries.size,

@@ -83,7 +83,7 @@ class DnsLogE1Test {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.14-e-20261225").apply { mkdirs() }
+        File(root, "docs/evidence/1.0.15").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -157,7 +157,7 @@ class DnsLogE1Test {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.topBarHeight)
+                                .height(StarveilSpacing.secondaryTopBarHeight)
                                 .testTag("title-slot"),
                         ) {
                             if (actions != null) {
@@ -189,13 +189,13 @@ class DnsLogE1Test {
         val conclusion = rule.onNodeWithTag("dns-conclusion").getUnclippedBoundsInRoot()
         val tabs = rule.onNodeWithTag("dns-tabs").getUnclippedBoundsInRoot()
         val listCard = rule.onNodeWithTag("dns-list-card").getUnclippedBoundsInRoot()
-        gap("title slot→conclusion", 20f, (conclusion.top - title.bottom).value)
+        gap("title slot→conclusion", 12f, (conclusion.top - title.bottom).value)
         gap("conclusion→views", 12f, (tabs.top - conclusion.bottom).value)
         gap("views→list card", 12f, (listCard.top - tabs.bottom).value)
         assertTrue("summary height <= 120dp at 1.0", conclusion.h() <= 120f)
         gap("views touch height", 48f, tabs.h())
         gap("tab visual height", 40f, rule.onNodeWithTag("dns-tab-visual-ALL", useUnmergedTree = true).getUnclippedBoundsInRoot().h())
-        gap("conclusion top at 20", 20f, (conclusion.top - title.bottom).value)
+        gap("conclusion top at 12", 12f, (conclusion.top - title.bottom).value)
 
         rule.onNodeWithTag("dns-conclusion-text", useUnmergedTree = true).assertTextEquals("Last hour: 7 queries.")
         rule.onNodeWithTag("dns-conclusion-avg", useUnmergedTree = true).assertTextEquals("avg 314 ms")
@@ -323,7 +323,7 @@ class DnsLogE1Test {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.topBarHeight)
+                                .height(StarveilSpacing.secondaryTopBarHeight)
                                 .testTag("title-slot"),
                         )
                         Box(modifier = Modifier.weight(1f)) {

@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -523,8 +524,9 @@ internal fun ConnectionsFiltersSection(
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                // The 2dp progress slot above is part of the top bar's 20dp.
-                top = StarveilSpacing.titleToContent - StarveilSpacing.topProgressHeight,
+                // The 2dp progress slot above is part of the secondary 12dp
+                // title-to-content gap (A z45①).
+                top = StarveilSpacing.secondaryTitleToContent - StarveilSpacing.topProgressHeight,
             ),
     ) {
         StarveilSegmented(
@@ -534,6 +536,7 @@ internal fun ConnectionsFiltersSection(
             ),
             selectedIndex = if (state.filters.onlyActive) 0 else 1,
             onSelect = { index -> onOnlyActive(index == 0) },
+            modifier = Modifier.testTag("connections-filter-segmented"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
         val appMenu: @Composable (Modifier, Boolean) -> Unit = { m, fill ->

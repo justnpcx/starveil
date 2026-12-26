@@ -155,8 +155,9 @@ internal fun LogsContent(
                     start = StarveilSpacing.pageMargin,
                     end = StarveilSpacing.pageMargin,
                     // The 2dp progress slot above already sits at the top of
-                    // the page; the search field's top lands on the 20dp line.
-                    top = StarveilSpacing.titleToContent - StarveilSpacing.topProgressHeight,
+                    // the page; the search field's top lands on the secondary
+                    // 12dp line (A z45①).
+                    top = StarveilSpacing.secondaryTitleToContent - StarveilSpacing.topProgressHeight,
                     bottom = StarveilSpacing.controlStack,
                 ),
         ) {

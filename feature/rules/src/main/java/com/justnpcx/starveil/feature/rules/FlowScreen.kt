@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.rules
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,9 +92,9 @@ fun FlowScreen(
             modifier = Modifier.padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
-                top = StarveilSpacing.titleToContent,
+                top = StarveilSpacing.secondaryTitleToContent,
                 bottom = StarveilSpacing.controlStack,
-            ),
+            ).testTag("flow-search"),
         )
 
         Row(

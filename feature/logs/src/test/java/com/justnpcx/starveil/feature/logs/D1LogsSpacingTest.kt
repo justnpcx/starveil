@@ -38,9 +38,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * D1 on Logs: title slot → search 20 (the 2dp progress slot counts toward
- * it), search → chip row 12 and chip row → first log line 12 — the control
- * stack runs at one 12dp step.
+ * Logs is a secondary page (A z45①): 52dp bar, title slot → search 12 (the
+ * 2dp progress slot counts toward it), search → chip row 12 and chip row →
+ * first log line 12 — the control stack runs at one 12dp step.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "en-rUS-w360dp-h800dp-xxhdpi")
@@ -53,7 +53,7 @@ class D1LogsSpacingTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.14-d-20261225").apply { mkdirs() }
+        File(root, "docs/evidence/1.0.15").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -96,7 +96,7 @@ class D1LogsSpacingTest {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.topBarHeight)
+                                .height(StarveilSpacing.secondaryTopBarHeight)
                                 .testTag("title-slot"),
                         )
                         Box(modifier = Modifier.weight(1f)) {
@@ -106,19 +106,24 @@ class D1LogsSpacingTest {
                 }
             }
         }
-        rule.waitForIdle()
-        val title = rule.onNodeWithTag("title-slot").getUnclippedBoundsInRoot()
-        val search = rule.onNodeWithTag("logs-search").getUnclippedBoundsInRoot()
-        val chips = rule.onNodeWithTag("logs-chips").getUnclippedBoundsInRoot()
-        val list = rule.onNodeWithTag("logs-list").getUnclippedBoundsInRoot()
-        val firstLine = rule.onNodeWithText("proxy handshake failed", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+        for ((value, label) in listOf(1f to "1.0", 2f to "2.0")) {
+            scale = value
+            rule.waitForIdle()
+            val title = rule.onNodeWithTag("title-slot").getUnclippedBoundsInRoot()
+            val search = rule.onNodeWithTag("logs-search").getUnclippedBoundsInRoot()
+            val chips = rule.onNodeWithTag("logs-chips").getUnclippedBoundsInRoot()
+            val list = rule.onNodeWithTag("logs-list").getUnclippedBoundsInRoot()
+            val firstLine = rule.onNodeWithText("proxy handshake failed", useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
 
-        gap("title→search", 20f, (search.top - title.bottom).value)
-        gap("search→chips", 12f, (chips.top - search.bottom).value)
-        gap("chips→list top", 0f, (list.top - chips.bottom).value)
-        // 12dp list content padding + 4dp row vertical padding above the text.
-        gap("chips→first log line text", 16f, (firstLine.top - chips.bottom).value)
-        capture("d1-logs-1.0-en-light")
+            gap("title→search at $label", 12f, (search.top - title.bottom).value)
+            if (value == 1f) {
+                gap("search→chips at $label", 12f, (chips.top - search.bottom).value)
+                gap("chips→list top at $label", 0f, (list.top - chips.bottom).value)
+                // 12dp list content padding + 4dp row vertical padding above the text.
+                gap("chips→first log line text at $label", 16f, (firstLine.top - chips.bottom).value)
+            }
+            capture("a-logs-$label-en-light")
+        }
     }
 }

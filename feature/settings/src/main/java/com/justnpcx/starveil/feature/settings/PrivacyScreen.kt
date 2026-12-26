@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +52,7 @@ fun PrivacyScreen() {
                     .padding(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.titleToContent,
+                        top = StarveilSpacing.secondaryTitleToContent,
                         bottom = StarveilSpacing.xl,
                     ),
                 verticalArrangement = Arrangement.spacedBy(StarveilSpacing.md),
@@ -60,6 +61,7 @@ fun PrivacyScreen() {
                     text = stringResource(R.string.privacy_intro),
                     style = StarveilType.rowSub,
                     color = StarveilColors.ink,
+                    modifier = Modifier.testTag("privacy-intro"),
                 )
                 PolicySection(R.string.privacy_data_title, R.string.privacy_data_body)
                 PolicySection(R.string.privacy_crash_title, R.string.privacy_crash_body)
