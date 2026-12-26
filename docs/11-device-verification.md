@@ -2057,3 +2057,23 @@ DNS p50：设备上这次采样是 193 ms（`b8-settings-dns-row.png`），远�
 | 长按圆环打开节点选择器 | `04-picker-long-press.png`；长按不触发连接/断开 |
 | 深色 | `05-home-dark.png`、`06-info-layer-dark.png` |
 | 几何测量 | 圆环外框 704px=256dp（环盘 Ø220），圆心 y=1008px/2400px=42.0%；节点名行距圆盘下沿 88px=32.2dp、行高 28dp、最大宽 902px=328dp；把手触控区 132px=48dp |
+
+## 1.0.15 README 截图真机对照 — 2026-12-26
+
+**设备**：Fire TV Stick 4K Max（AFTKRT，SDK 30，armeabi-v7a）。临时 `wm size 1080x2400`、
+`wm density 480`（360×800dp），验证完已 reset。
+**包**：GitHub Release `v1.0.15` 正式包 `starveil-v1.0.15-armeabi-v7a.apk`（`versionName=1.0.15`、
+`versionCode=10015`；arm64 包在本机 `INSTALL_FAILED_NO_MATCHING_ABIS`）。App 内切简体中文与日/夜间主题；
+注入 3 个 `vless://` 脱敏演示节点（example 域）。验证后已停止隧道、`pm clear` 清空数据。
+
+8 张真机帧与完整对照记录在 `docs/recordings/1.0.15-readme-2026-12-26/`（文件名对应 `docs/screenshots/`）。
+
+| README 图 | 真机对照结论 |
+|---|---|
+| `home.png` / `home-dark.png` | 一致：圆环 +「已连接」+ `Tokyo-01` + 延迟（真机 511/501 ms，演示值 317 ms）+ 四 tab；Fire TV 无系统状态栏 |
+| `nodes.png` | 一致：放大镜/+/刷新、左胶囊「全部 · 3 个节点」、右连体「手动 / 自动最快」、3 卡完整；真机为不分组 + 手动选中（数据态差异） |
+| `rules.png` | 一致：模式卡、规则集、去广告开关、更多设置 6 行带单位计数（真机 0/0/4/0/0/2） |
+| `diagnostics.png` | 一致：baidu.com → 直连 / `rule_set=geosite-cn` / 预设兜底；诊断医生电池优化问题行；复制自检报告 |
+| `connections.png` | 结构一致：Live/All 分段 + 三筛选 chip；假节点无流量故为空态（README 5 行为演示数据） |
+| `dns.png` | 一致：五视图「全部/异常/最近/最常/最慢」、异常—最近加宽、选中下划线（同样被胶囊裁成弧角）、3 域名分组 |
+| `more.png` | 一致：诊断工具 4 行 + 功能与系统 3 行；确认 1.0.15 更多页无计数/开关 |
