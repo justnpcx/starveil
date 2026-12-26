@@ -28,35 +28,46 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="200" alt="Home: solid connection button and two-row tiles"></a><br>
-      <sub>Home: solid connection button and two-row tiles</sub>
+      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="200" alt="Home: connected ring, node name Tokyo-01 with 317 ms latency, and the bottom navigation bar"></a><br>
+      <sub>Home: connected ring, node name Tokyo-01 with 317 ms latency, and the bottom navigation bar</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/nodes.png"><img src="docs/screenshots/nodes.png" width="200" alt="Nodes: node list with protocol and address"></a><br>
-      <sub>Nodes: node list with protocol and address</sub>
+      <a href="docs/screenshots/nodes.png"><img src="docs/screenshots/nodes.png" width="200" alt="Nodes: group capsule and manual/auto-fastest control bar, three node cards under the subscription group"></a><br>
+      <sub>Nodes: group capsule and manual/auto-fastest control bar, three node cards under the subscription group</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/rules.png"><img src="docs/screenshots/rules.png" width="200" alt="Rules: rule sets, custom rules and site locks grouped next to their cards"></a><br>
-      <sub>Rules: rule sets, custom rules and site locks grouped next to their cards</sub>
+      <a href="docs/screenshots/rules.png"><img src="docs/screenshots/rules.png" width="200" alt="Rules: routing mode, rule sets and ad blocking switch, plus unit-labelled counts under More settings"></a><br>
+      <sub>Rules: routing mode, rule sets and ad blocking switch, plus unit-labelled counts under More settings</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" width="200" alt="Diagnostics: doctor verdict, one-tap fix rows and service availability in one card"></a><br>
-      <sub>Diagnostics: doctor verdict, one-tap fix rows and service availability in one card</sub>
+      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" width="200" alt="Diagnostics: direct result and matched rule for baidu.com, doctor issue row and copy-report button"></a><br>
+      <sub>Diagnostics: direct result and matched rule for baidu.com, doctor issue row and copy-report button</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/connections.png"><img src="docs/screenshots/connections.png" width="200" alt="Connections: live connections with matched rule and node"></a><br>
-      <sub>Connections: live connections with matched rule and node</sub>
+      <a href="docs/screenshots/dns.png"><img src="docs/screenshots/dns.png" width="200" alt="DNS log: five plain-text views (All/Anomaly/Recent/Most/Slowest) and a list grouped by domain"></a><br>
+      <sub>DNS log: five plain-text views (All/Anomaly/Recent/Most/Slowest) and a list grouped by domain</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="200" alt="Home in dark theme: solid connection button and two-row tiles"></a><br>
-      <sub>Home in dark theme: solid connection button and two-row tiles</sub>
+      <a href="docs/screenshots/connections.png"><img src="docs/screenshots/connections.png" width="200" alt="Connections: filter bar and five demo connections (domain, app package, node, traffic)"></a><br>
+      <sub>Connections: filter bar and five demo connections (domain, app package, node, traffic)</sub>
     </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/more.png"><img src="docs/screenshots/more.png" width="200" alt="More: two cards for diagnostics tools and features &amp; system"></a><br>
+      <sub>More: two cards for diagnostics tools and features &amp; system</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="200" alt="Home in dark theme: the same connected ring and node name row as the light capture"></a><br>
+      <sub>Home in dark theme: the same connected ring and node name row as the light capture</sub>
+    </td>
+    <td align="center" width="33%"></td>
   </tr>
 </table>
 
-<sub>Captures from the 1.0.2 page baselines (rendered in a 1080×2400 phone viewport; not real-device photographs; nodes and connections are demo data).</sub>
+<sub>Screenshots are from the 1.0.15 UI (rendered in a 1080×2400 viewport; not real-device photographs; nodes and connections are demo data).</sub>
 
 ## Features
 
