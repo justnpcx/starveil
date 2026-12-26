@@ -83,7 +83,9 @@ class DnsLogE1Test {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/evidence/1.0.15").apply { mkdirs() }
+        // C: E1 captures are local scratch now; the 1.0.15 evidence lives in
+        // DnsLogCTest (c-*.png).
+        File(root, "feature/settings/build/dns-e1-captures").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -251,12 +253,28 @@ class DnsLogE1Test {
         )
         capture("dns-e1-1.0-en-light-anomaly")
 
-        // RECENT: flat, time descending, all seven queries.
+        // RECENT: grouped like ALL (most recent first), the most recent group
+        // (fast) expanded by default, raw queries only inside the expansion.
         rule.onNodeWithTag("dns-tab-RECENT").performClick()
         rule.waitForIdle()
-        rule.onAllNodesWithTag("dns-recent-host-fast.example.com").assertCountEquals(3)
-        rule.onAllNodesWithTag("dns-recent-host-fail.example.com").assertCountEquals(1)
-        rule.onAllNodesWithTag("dns-recent-host-slow.example.com").assertCountEquals(3)
+        rule.onNodeWithTag("dns-tab-RECENT").assertIsSelected()
+        rule.onAllNodesWithTag("dns-domain-fast.example.com").assertCountEquals(1)
+        rule.onAllNodesWithTag("dns-domain-fail.example.com").assertCountEquals(1)
+        rule.onAllNodesWithTag("dns-domain-slow.example.com").assertCountEquals(1)
+        assertTrue(
+            "recent groups by latest activity",
+            rule.onNodeWithTag("dns-domain-fast.example.com").getUnclippedBoundsInRoot().top <
+                rule.onNodeWithTag("dns-domain-fail.example.com").getUnclippedBoundsInRoot().top &&
+                rule.onNodeWithTag("dns-domain-fail.example.com").getUnclippedBoundsInRoot().top <
+                rule.onNodeWithTag("dns-domain-slow.example.com").getUnclippedBoundsInRoot().top,
+        )
+        rule.onNodeWithTag("dns-expanded-fast.example.com").assertExists()
+        rule.onNodeWithTag("dns-expanded-recent-label-fast.example.com", useUnmergedTree = true)
+            .assertTextEquals("Last 5")
+        rule.onNodeWithTag("dns-expanded-row-fast.example.com-0", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("dns-expanded-row-fast.example.com-2", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("dns-expanded-row-fast.example.com-3", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("dns-expanded-slow.example.com").assertDoesNotExist()
         rule.onAllNodesWithText("200 ms").fetchSemanticsNodes().isNotEmpty()
         capture("dns-e1-1.0-en-light-recent")
 
@@ -335,25 +353,31 @@ class DnsLogE1Test {
         }
         rule.waitForIdle()
 
-        // 1.0: five equal slots across the content width (328dp / 5).
-        val tabWidths = listOf("ALL", "ANOMALY", "RECENT", "MOST", "SLOWEST").map {
-            rule.onNodeWithTag("dns-tab-$it").getUnclippedBoundsInRoot().w()
+        // 1.0: five plain-text tabs on one row, all inside the content column.
+        rule.onNodeWithTag("dns-tabs-row").assertExists()
+        rule.onNodeWithTag("dns-tabs-scroll").assertDoesNotExist()
+        val tabs10 = listOf("ALL", "ANOMALY", "RECENT", "MOST", "SLOWEST").map {
+            rule.onNodeWithTag("dns-tab-$it").getUnclippedBoundsInRoot()
         }
-        tabWidths.forEach { gap("equal tab width at 1.0", 65.6f, it) }
+        tabs10.forEach { tab ->
+            assertTrue("1.0 tab inside content column", tab.left.value >= 15.5f && tab.right.value <= 344.5f)
+        }
+        (0..3).forEach { i -> assertTrue("1.0 tabs never overlap", tabs10[i].right.value <= tabs10[i + 1].left.value + 0.5f) }
 
         scale = 1.3f
         rule.waitForIdle()
+        rule.onNodeWithTag("dns-tabs-row").assertExists()
         val conclusion13 = rule.onNodeWithTag("dns-conclusion").getUnclippedBoundsInRoot()
         val list13 = rule.onNodeWithTag("dns-list-card").getUnclippedBoundsInRoot()
         assertTrue("1.3 conclusion stays usable", conclusion13.h() > 0f)
         assertTrue("1.3 list stays usable", list13.h() > 100f)
+        val last13 = rule.onNodeWithTag("dns-tab-SLOWEST").getUnclippedBoundsInRoot()
+        assertTrue("1.3 all five tabs stay on screen", last13.right.value <= 344.5f)
         capture("dns-e1-1.3-en-light")
 
         scale = 2.0f
         rule.waitForIdle()
-        rule.onNodeWithTag("dns-tabs-scroll")
-            .performScrollToNode(hasTestTag("dns-tab-SLOWEST"))
-        rule.waitForIdle()
+        rule.onNodeWithTag("dns-tabs-scroll").assertExists()
         val slowestLabel = rule.onNodeWithTag("dns-tab-label-SLOWEST", useUnmergedTree = true)
         val results = mutableListOf<TextLayoutResult>()
         slowestLabel.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
@@ -361,20 +385,19 @@ class DnsLogE1Test {
         assertEquals(1, layout.lineCount)
         assertEquals("Slowest".length, layout.getLineEnd(0))
         assertTrue("2.0 label is not ellipsized", !layout.isLineEllipsized(0))
-        val slowestTab = rule.onNodeWithTag("dns-tab-SLOWEST").getUnclippedBoundsInRoot()
-        val labelWidthDp = with(rule.density) { layout.size.width.toDp().value }
-        assertTrue("2.0 tab min width = label + 16", slowestTab.w() >= labelWidthDp + 16f - 2f)
-        capture("dns-e1-2.0-en-light-scroll-end")
         // Selecting the first view scrolls it into the viewport.
-        rule.onNodeWithTag("dns-tabs-scroll").performScrollToIndex(0)
-        rule.waitForIdle()
-        rule.onNodeWithTag("dns-tab-ALL").performClick()
+        rule.onNodeWithTag("dns-tab-ALL").performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         val root = rule.onRoot().getUnclippedBoundsInRoot()
         val selected = rule.onNodeWithTag("dns-tab-ALL").getUnclippedBoundsInRoot()
         assertTrue("selected tab visible after scroll", selected.right.value <= root.right.value + 1f)
         assertTrue("selected tab inside viewport", selected.left.value >= root.left.value - 1f)
         capture("dns-e1-2.0-en-light")
+        rule.onNodeWithTag("dns-tab-SLOWEST").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        val slowestTab = rule.onNodeWithTag("dns-tab-SLOWEST").getUnclippedBoundsInRoot()
+        assertTrue("slowest visible after scroll", slowestTab.left.value >= 15.5f && slowestTab.right.value <= 344.5f)
+        capture("dns-e1-2.0-en-light-scroll-end")
     }
 
     @Test

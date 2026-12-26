@@ -295,7 +295,7 @@
     <string name="dns_log_cell_fastest">Fastest</string>
     <string name="dns_log_cell_slowest">Slowest</string>
     <string name="dns_log_all_cached">all cached</string>
-    <string name="dns_log_recent_10">Last 10</string>
+    <string name="dns_log_recent_5">Last 5</string>
     <string name="dns_log_more">More actions</string>
     <string name="dns_log_copy_view">Copy this view</string>
     <string name="dns_log_copied_domains">Copied %1$d domains</string>

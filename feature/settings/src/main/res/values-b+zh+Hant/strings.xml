@@ -283,7 +283,7 @@
     <string name="dns_log_cell_fastest">最快</string>
     <string name="dns_log_cell_slowest">最慢</string>
     <string name="dns_log_all_cached">均為快取</string>
-    <string name="dns_log_recent_10">最近 10 條</string>
+    <string name="dns_log_recent_5">最近 5 條</string>
     <string name="dns_log_more">更多操作</string>
     <string name="dns_log_copy_view">複製目前檢視</string>
     <string name="dns_log_copied_domains">已複製 %1$d 個網域</string>

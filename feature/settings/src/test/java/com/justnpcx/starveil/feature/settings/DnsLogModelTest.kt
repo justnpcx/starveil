@@ -96,8 +96,13 @@ class DnsLogModelTest {
             listOf("slow.example.com", "fast.example.com", "fail.example.com"),
             dnsViewGroups(DnsView.SLOWEST, groups).map { it.host },
         )
-        assertEquals(7, dnsViewEntries(DnsView.RECENT, queries).size)
-        assertEquals("fast.example.com", dnsViewEntries(DnsView.RECENT, queries).first().host)
+        // C (z45③): Recent is the same grouped order as All (most recent
+        // first); raw queries live only in the expanded area (max 5).
+        assertEquals(
+            listOf("fast.example.com", "fail.example.com", "slow.example.com"),
+            dnsViewGroups(DnsView.RECENT, groups).map { it.host },
+        )
+        assertEquals(3, dnsViewGroups(DnsView.RECENT, groups).first().entries.size)
         assertEquals(314L, dnsAverage(queries))
     }
 
