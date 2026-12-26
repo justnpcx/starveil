@@ -270,6 +270,15 @@ dependencies {
     // Crash reporting. Opt-out, and redacted before it leaves the device.
     implementation(libs.sentry.android)
 
+    // S0 spike: SSH + terminal libraries
+    implementation(libs.sshlib)
+    implementation(libs.termlib) {
+        exclude(group = "androidx.compose")
+        exclude(group = "androidx.core")
+        exclude(group = "androidx.appcompat")
+        exclude(group = "com.google.android.material")
+    }
+
     // The profile generator lives with the benchmarks: both need a device and
     // both describe the same build.
     baselineProfile(project(":benchmark"))

@@ -34,3 +34,4 @@ include(":feature:settings")
 // app's benchmark variant and never shipped — kept out of the release path on
 // purpose, since its dependencies (macrobenchmark, uiautomator) are large.
 include(":benchmark")
+include(":spike-jvm") // S0 spike only; never merged to main

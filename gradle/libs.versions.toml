@@ -1,9 +1,9 @@
 [versions]
 # Pinned 2026-10-13. Bump deliberately; every bump is a decision, not a habit.
 agp = "8.13.0"
-kotlin = "2.2.20"
-ksp = "2.2.20-2.0.4"
-hilt = "2.57.2"
+kotlin = "2.3.21"
+ksp = "2.3.16"
+hilt = "2.58"
 composeBom = "2025.10.00"
 navigationCompose = "2.9.5"
 room = "2.8.3"
@@ -35,6 +35,8 @@ robolectric = "4.14.1"
 benchmark = "1.5.0"
 profileinstaller = "1.4.1"
 uiautomator = "2.4.0"
+sshlib = "0.4.0"
+termlib = "0.1.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -108,6 +110,8 @@ camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "
 sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
 ip2region = { group = "org.lionsoul", name = "ip2region", version.ref = "ip2region" }
 bouncycastle-prov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
+sshlib = { group = "org.connectbot.sshlib", name = "sshlib", version.ref = "sshlib" }
+termlib = { group = "org.connectbot", name = "termlib", version.ref = "termlib" }
 
 # Test
 junit = { group = "junit", name = "junit", version.ref = "junit" }

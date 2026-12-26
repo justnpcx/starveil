@@ -92,6 +92,18 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/update_paths" />
         </provider>
+        <!-- S0 spike only (spike branch, never merged): termlib IME harness. -->
+        <activity
+            android:name=".spike.SshSpikeActivity"
+            android:exported="true"
+            android:label="SSH Spike"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".MainActivity"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|density|keyboardHidden"
