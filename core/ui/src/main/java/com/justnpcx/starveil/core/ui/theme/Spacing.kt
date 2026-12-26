@@ -233,6 +233,15 @@ object StarveilSpacing {
 
     /** A chip's visual capsule is 40dp; its touch target stays 48dp. */
     val chipHeight = 40.dp
+    /** B (z45②): the 12×12 ink box of the control-bar group capsule's down arrow. */
+    val controlArrowSize = 12.dp
+    /**
+     * B (z45②): horizontal inset inside the control-bar capsules. Six rather
+     * than twelve: at 360dp/en the 14sp "Auto fastest" segments plus a
+     * four-character group name and its unit count only fit with this inset
+     * (see the width ledger in NodeControlBar).
+     */
+    val controlInset = 6.dp
 
     /** A standalone pill action's visual capsule is 36dp; its touch target stays 48dp. */
     val pillActionHeight = 36.dp

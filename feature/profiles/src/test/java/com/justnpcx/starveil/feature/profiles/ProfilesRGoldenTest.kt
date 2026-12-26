@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.model.NodeSelectionMode
+import com.justnpcx.starveil.core.ui.components.NodeControlBar
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -100,17 +101,25 @@ class ProfilesRGoldenTest {
                                 interactionSource = source,
                             )
                         }
-                        AutoCard(
+                        NodeControlBar(
+                            groupName = "订阅组",
+                            groupCountText = "2 个节点",
+                            groupA11y = "订阅组, 2 个节点",
+                            onGroupClick = {},
                             mode = NodeSelectionMode.AUTO,
-                            currentLabel = "Osaka-02",
-                            currentMs = 142L,
-                            onClick = {},
+                            onModeChange = {},
+                            manualLabel = "手动",
+                            autoLabel = "自动最快",
                         )
-                        AutoCard(
+                        NodeControlBar(
+                            groupName = "全部",
+                            groupCountText = "3 个节点",
+                            groupA11y = "全部, 3 个节点",
+                            onGroupClick = {},
                             mode = NodeSelectionMode.MANUAL,
-                            currentLabel = null,
-                            currentMs = null,
-                            onClick = {},
+                            onModeChange = {},
+                            manualLabel = "手动",
+                            autoLabel = "自动最快",
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
                             LatencyPill(LatencyReading.Value(185L), false, false) {}

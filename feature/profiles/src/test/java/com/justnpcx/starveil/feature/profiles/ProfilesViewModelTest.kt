@@ -17,6 +17,7 @@ import com.justnpcx.starveil.core.model.LeakCheckRecord
 import com.justnpcx.starveil.core.model.GroupMode
 import com.justnpcx.starveil.core.model.LatencySample
 import com.justnpcx.starveil.core.model.NodeRegion
+import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.ProxyGroup
@@ -444,8 +445,9 @@ class ProfilesViewModelTest {
         assertEquals(listOf(TWO), profiles.remainingIds())
         // The refresh work must not outlive the group it refreshes.
         assertEquals(listOf(SUB), scheduler.cancelled)
-        // The filter pointed at a group that no longer exists.
-        assertEquals(NodeFilter.All, viewModel.uiState.value.filter)
+        // B: the filter pointed at a group that no longer exists; it lands on
+        // the No group bucket and the mode returns to manual.
+        assertEquals(NodeFilter.Ungrouped, viewModel.uiState.value.filter)
         job.cancel()
     }
 
@@ -1020,6 +1022,185 @@ class ProfilesViewModelTest {
         )
     }
 
+    // --- B (z45②): capsule control bar semantics ---
+
+    @Test
+    fun `filter ungrouped shows only nodes outside every group`() = runBlocking {
+        val profiles = FakeProfiles(
+            mutableListOf(
+                profile(ONE, "one").copy(groupId = SUB),
+                profile(TWO, "two").copy(groupId = 0L),
+            ),
+        )
+        val viewModel = viewModel(profiles, FakePreferences(ONE), groupsWithSub())
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+
+        viewModel.filterUngrouped()
+        yield()
+
+        assertEquals(NodeFilter.Ungrouped, viewModel.uiState.value.filter)
+        assertEquals(listOf(TWO), viewModel.uiState.value.profiles.map { it.id })
+        job.cancel()
+    }
+
+    @Test
+    fun `deleting the current group lands on no group and manual mode`() = runBlocking {
+        val profiles = FakeProfiles(
+            mutableListOf(
+                profile(ONE, "one").copy(groupId = SUB),
+                profile(TWO, "two").copy(groupId = 0L),
+            ),
+        )
+        val sub = ProxyGroup(
+            id = SUB,
+            name = "sub",
+            mode = GroupMode.SELECTOR,
+            profileIds = listOf(ONE),
+            subscriptionUrl = "https://sub.example.com/x",
+        )
+        val groups = FakeGroups(listOf(sub)) { id -> profiles.deleteByGroup(id) }
+        val preferences = FakePreferences(TWO)
+        val viewModel = viewModel(profiles, preferences, groups)
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+
+        viewModel.filterByGroup(SUB)
+        yield()
+        assertEquals(listOf(ONE), viewModel.uiState.value.profiles.map { it.id })
+
+        viewModel.deleteGroup(sub, deleteProfiles = true)
+        yield()
+
+        assertEquals(NodeFilter.Ungrouped, viewModel.uiState.value.filter)
+        assertEquals(listOf(TWO), viewModel.uiState.value.profiles.map { it.id })
+        assertEquals(NodeSelectionMode.MANUAL, preferences.nodeSelectionMode.first())
+        job.cancel()
+    }
+
+    @Test
+    fun `deleting a non-current group keeps the current filter and mode`() = runBlocking {
+        val folder = ProxyGroup(id = 9L, name = "folder", mode = GroupMode.MANUAL)
+        val profiles = FakeProfiles(
+            mutableListOf(
+                profile(ONE, "one").copy(groupId = SUB),
+                profile(TWO, "two").copy(groupId = 9L),
+            ),
+        )
+        val groups = FakeGroups(listOf(ProxyGroup(id = SUB, name = "sub", profileIds = listOf(ONE)), folder))
+        val preferences = FakePreferences(ONE)
+        val viewModel = viewModel(profiles, preferences, groups)
+        val job = launch { viewModel.uiState.collect {} }
+        yield()
+
+        viewModel.setSelectionMode(NodeSelectionMode.AUTO)
+        yield()
+        viewModel.filterByGroup(SUB)
+        yield()
+        viewModel.deleteGroup(folder, deleteProfiles = false)
+        yield()
+
+        assertEquals(NodeFilter.Group(SUB), viewModel.uiState.value.filter)
+        assertEquals(NodeSelectionMode.AUTO, preferences.nodeSelectionMode.first())
+        job.cancel()
+    }
+
+    @Test
+    fun `auto fastest runs the picker - picks when nothing selected, switches only past the margin`() =
+        runBlocking {
+            val now = System.currentTimeMillis()
+            fun ok(ms: Long) = List(5) { i ->
+                LatencySample(atMs = now - (5 - i) * 1_000L, latencyMs = ms)
+            }
+            val profiles = FakeProfiles(
+                mutableListOf(profile(ONE, "fast"), profile(TWO, "slow")),
+            )
+            val health = FixedNodeHealth(
+                mapOf(ONE to ok(100L), TWO to ok(300L)),
+            )
+            val preferences = FakePreferences(0L)
+            val viewModel = viewModel(profiles, preferences, nodeHealth = health)
+
+            // Nothing selected -> the picker decides and writes the selection.
+            viewModel.setSelectionMode(NodeSelectionMode.AUTO)
+            yield()
+            assertEquals(NodeSelectionMode.AUTO, preferences.nodeSelectionMode.first())
+            assertEquals(ONE, preferences.selectedProfileId.first())
+
+            // Current node is much worse -> switches to the faster one.
+            preferences.setSelectedProfileId(TWO)
+            viewModel.setSelectionMode(NodeSelectionMode.AUTO)
+            yield()
+            assertEquals(ONE, preferences.selectedProfileId.first())
+
+            // Repeating the tap while already AUTO still runs the picker: a
+            // stale slow selection is moved again.
+            preferences.setSelectedProfileId(TWO)
+            viewModel.setSelectionMode(NodeSelectionMode.AUTO)
+            yield()
+            assertEquals(ONE, preferences.selectedProfileId.first())
+
+            // A challenger inside the stickiness margin does not move it.
+            val close = FixedNodeHealth(
+                mapOf(ONE to ok(100L), TWO to ok(105L)),
+            )
+            val closeVm = viewModel(profiles, preferences, nodeHealth = close)
+            preferences.setSelectedProfileId(TWO)
+            closeVm.setSelectionMode(NodeSelectionMode.AUTO)
+            yield()
+            assertEquals(TWO, preferences.selectedProfileId.first())
+        }
+
+    @Test
+    fun `auto fastest handles no nodes, failed nodes, disconnected group target and manual keeps current`() =
+        runBlocking {
+            // No nodes: the picker returns null, mode still changes, nothing crashes.
+            val empty = FakeProfiles(mutableListOf())
+            val emptyPrefs = FakePreferences(0L)
+            val emptyVm = viewModel(empty, emptyPrefs)
+            emptyVm.setSelectionMode(NodeSelectionMode.AUTO)
+            yield()
+            assertEquals(NodeSelectionMode.AUTO, emptyPrefs.nodeSelectionMode.first())
+            assertEquals(0L, emptyPrefs.selectedProfileId.first())
+
+            val now = System.currentTimeMillis()
+            fun failed() = List(3) { i ->
+                LatencySample(atMs = now - (3 - i) * 1_000L, latencyMs = -1L)
+            }
+            fun ok(ms: Long) = List(5) { i ->
+                LatencySample(atMs = now - (5 - i) * 1_000L, latencyMs = ms)
+            }
+            val profiles = FakeProfiles(mutableListOf(profile(ONE, "one"), profile(TWO, "two")))
+            // All nodes failing: still picks one (soonest to recover), not a no-op.
+            val failing = FixedNodeHealth(mapOf(ONE to failed(), TWO to failed()))
+            val failingPrefs = FakePreferences(0L)
+            val failingVm = viewModel(profiles, failingPrefs, nodeHealth = failing)
+            failingVm.setSelectionMode(NodeSelectionMode.AUTO)
+            yield()
+            assertEquals(ONE, failingPrefs.selectedProfileId.first())
+
+            // A group was the connection target (no node selected): auto picks a node.
+            val groupPrefs = FakePreferences(0L)
+            groupPrefs.setSelectedGroupId(SUB)
+            val groupVm = viewModel(
+                profiles,
+                groupPrefs,
+                groupsWithSub(),
+                nodeHealth = FixedNodeHealth(mapOf(ONE to ok(100L), TWO to ok(300L))),
+            )
+            groupVm.setSelectionMode(NodeSelectionMode.AUTO)
+            yield()
+            assertEquals(ONE, groupPrefs.selectedProfileId.first())
+
+            // Manual cancels AUTO without touching the current node.
+            val manualPrefs = FakePreferences(TWO)
+            val manualVm = viewModel(profiles, manualPrefs)
+            manualVm.setSelectionMode(NodeSelectionMode.MANUAL)
+            yield()
+            assertEquals(NodeSelectionMode.MANUAL, manualPrefs.nodeSelectionMode.first())
+            assertEquals(TWO, manualPrefs.selectedProfileId.first())
+        }
+
     private fun viewModel(
         profiles: ProfileRepository,
         preferences: PreferencesRepository,
@@ -1156,6 +1337,12 @@ internal class FakePreferences(
     )
     private val routes = MutableStateFlow(initialRoutes)
     private val sceneList = MutableStateFlow(initialScenes)
+    private val mode = MutableStateFlow(NodeSelectionMode.AUTO)
+
+    override val nodeSelectionMode: Flow<NodeSelectionMode> = mode
+    override suspend fun setNodeSelectionMode(mode: NodeSelectionMode) {
+        this.mode.value = mode
+    }
 
     override val selectedProfileId: Flow<Long> =
         target.map { (it as? ConnectionTarget.Node)?.id ?: 0L }
@@ -1301,6 +1488,15 @@ internal class FakeRefreshScheduler : SubscriptionRefreshScheduler {
 }
 
 /** No history: the list tests are about the list, not the curve. */
+internal class FixedNodeHealth(
+    private val samples: Map<Long, List<LatencySample>>,
+) : NodeHealthRepository {
+    override fun observeAll(): Flow<Map<Long, List<LatencySample>>> = flowOf(samples)
+    override suspend fun record(profileId: Long, latencyMs: Long, atMs: Long, weightTenths: Int) =
+        notUsed()
+    override suspend fun forget(profileId: Long) = notUsed()
+}
+
 internal class FakeNodeHealth : NodeHealthRepository {
     override fun observeAll(): Flow<Map<Long, List<LatencySample>>> = flowOf(emptyMap())
     override suspend fun record(

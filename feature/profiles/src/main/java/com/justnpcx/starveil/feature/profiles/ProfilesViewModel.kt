@@ -63,6 +63,8 @@ sealed interface NodeFilter {
     data object Favorites : NodeFilter
     /** One group — a folder, a subscription, or a derived region. */
     data class Group(val id: Long) : NodeFilter
+    /** Nodes that belong to no group — the "No group" bucket. */
+    data object Ungrouped : NodeFilter
     /** One country, by ISO-3166 alpha-2 — the code the flag is drawn from. */
     data class Country(val iso: String) : NodeFilter
 }
@@ -349,6 +351,10 @@ class ProfilesViewModel @Inject constructor(
         val inGroup = when (filter) {
             NodeFilter.All -> list
             NodeFilter.Favorites -> list.filter { it.favorite }
+            NodeFilter.Ungrouped -> {
+                val known = groupList.mapTo(mutableSetOf()) { it.id }
+                list.filter { it.groupId !in known }
+            }
             is NodeFilter.Group -> {
                 val group = groupList.firstOrNull { it.id == filter.id }
                 if (group?.region != null) {
@@ -540,6 +546,11 @@ class ProfilesViewModel @Inject constructor(
         nodeFilter.value = groupId?.let { NodeFilter.Group(it) } ?: NodeFilter.All
     }
 
+    /** B: the capsule menu's "No group" row — only nodes outside every group. */
+    fun filterUngrouped() {
+        nodeFilter.value = NodeFilter.Ungrouped
+    }
+
     /**
      * Narrow the list to what matches [query].
      *
@@ -628,8 +639,14 @@ class ProfilesViewModel @Inject constructor(
             if (preferences.selectedGroupId.first() == group.id) {
                 preferences.setSelectedGroupId(0L)
             }
-            // Stop filtering by something that no longer exists.
-            if (nodeFilter.value == NodeFilter.Group(group.id)) nodeFilter.value = NodeFilter.All
+            // Stop filtering by something that no longer exists. B: deleting
+            // the group the capsule is currently showing lands on "No group"
+            // (the surviving loose nodes) and returns the mode to manual, so
+            // the header never keeps pointing at a deleted container.
+            if (nodeFilter.value == NodeFilter.Group(group.id)) {
+                nodeFilter.value = NodeFilter.Ungrouped
+                preferences.setNodeSelectionMode(NodeSelectionMode.MANUAL)
+            }
             // Same rule as deleting one node: the selection must not outlive
             // the node it points at. Only ordinary groups removed nodes.
             if (group.region == null && preferences.selectedProfileId.first() in removedIds) {

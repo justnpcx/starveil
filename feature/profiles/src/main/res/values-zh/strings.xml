@@ -243,6 +243,11 @@
     <string name="profiles_add_or_import">添加或导入</string>
     <string name="profiles_node_current">当前节点</string>
     <string name="profiles_auto_title">自动选最快</string>
+    <string name="profiles_control_manual">手动</string>
+    <string name="profiles_control_auto">自动最快</string>
+    <string name="profiles_search_open">搜索节点</string>
+    <string name="profiles_search_cancel">取消</string>
+    <string name="profiles_group_menu_title">分组</string>
     <string name="profiles_auto_manual">当前：手动选择</string>
     <string name="profiles_auto_current_none">尚未选中节点</string>
     <string name="profiles_auto_picking">当前：正在挑选最快的节点</string>

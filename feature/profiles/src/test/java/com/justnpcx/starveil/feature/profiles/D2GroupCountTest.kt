@@ -193,11 +193,10 @@ class D2GroupCountTest {
         val subA11y = activity.getString(R.string.profiles_group_a11y, "订阅组", "2 个节点")
         val noneA11y = activity.getString(R.string.profiles_group_a11y, "不分组", "1 个节点")
 
-        // D1 spacing.
+        // B (z45②): title slot -> 20 -> control bar (48dp touch, 40dp visual)
+        // -> first group header -> 8 -> card = 96dp to the first card top.
         val title = rule.onNodeWithTag("title-slot").getUnclippedBoundsInRoot()
-        val search = rule.onNodeWithTag("profiles-search").getUnclippedBoundsInRoot()
-        val tabs = rule.onNodeWithTag("profiles-tabs").getUnclippedBoundsInRoot()
-        val auto = rule.onNodeWithTag("profiles-auto").getUnclippedBoundsInRoot()
+        val controls = rule.onNodeWithTag("profiles-controls").getUnclippedBoundsInRoot()
         val headers = rule.onAllNodesWithTag("profile-group-header").fetchSemanticsNodes()
         assertEquals("two group headers", 2, headers.size)
         val headerBounds = (0..1).map {
@@ -207,10 +206,10 @@ class D2GroupCountTest {
         val card2 = rule.onNodeWithTag("node-card-2").getUnclippedBoundsInRoot()
         val card3 = rule.onNodeWithTag("node-card-3").getUnclippedBoundsInRoot()
 
-        gap("title→search", 20f, (search.top - title.bottom).value)
-        gap("search→tabs", 12f, (tabs.top - search.bottom).value)
-        gap("tabs→auto", 12f, (auto.top - tabs.bottom).value)
-        gap("auto→first group header", 12f, (headerBounds[0].top - auto.bottom).value)
+        gap("title→controls", 20f, (controls.top - title.bottom).value)
+        gap("controls touch height", 48f, (controls.bottom - controls.top).value)
+        gap("controls→first group header", 0f, (headerBounds[0].top - controls.bottom).value)
+        gap("title→first card (B header budget)", 96f, (card1.top - title.bottom).value)
         gap("group header→card", 8f, (card1.top - headerBounds[0].bottom).value)
         gap("card→card", 8f, (card2.top - card1.bottom).value)
         gap("card→next group header", 24f, (headerBounds[1].top - card2.bottom).value)
@@ -257,18 +256,14 @@ class D2GroupCountTest {
             "menu sits at the right end, not beside the count: ${menu.left.value} vs ${subCount.right.value}",
             menu.left.value >= subCount.right.value - 1f,
         )
-        // D2/F3: chip counts carry the unit too.
+        // B: the capsule carries the current group's unit count.
+        rule.onNodeWithContentDescription(
+            activity.getString(R.string.profiles_group_a11y, "全部", "3 个节点"),
+        ).assertExists()
         assertTrue(
-            "all-chip count carries the unit",
+            "capsule count carries the unit",
             rule.onAllNodes(
-                androidx.compose.ui.test.hasText(activity.getString(R.string.profiles_tab_count, 3)),
-                useUnmergedTree = true,
-            ).fetchSemanticsNodes().isNotEmpty(),
-        )
-        assertTrue(
-            "group-chip count carries the unit",
-            rule.onAllNodes(
-                androidx.compose.ui.test.hasText(activity.getString(R.string.profiles_tab_count, 2)),
+                androidx.compose.ui.test.hasText("· 3 个节点"),
                 useUnmergedTree = true,
             ).fetchSemanticsNodes().isNotEmpty(),
         )
@@ -290,16 +285,9 @@ class D2GroupCountTest {
             activity.getString(R.string.profiles_group_a11y, "No group", "1 node"),
         ).assertExists()
         assertTrue(
-            "all-chip count carries the unit",
+            "capsule count carries the unit",
             rule.onAllNodes(
-                androidx.compose.ui.test.hasText(activity.getString(R.string.profiles_tab_count, 3)),
-                useUnmergedTree = true,
-            ).fetchSemanticsNodes().isNotEmpty(),
-        )
-        assertTrue(
-            "group-chip count carries the unit",
-            rule.onAllNodes(
-                androidx.compose.ui.test.hasText(activity.getString(R.string.profiles_tab_count, 2)),
+                androidx.compose.ui.test.hasText("· 3 nodes"),
                 useUnmergedTree = true,
             ).fetchSemanticsNodes().isNotEmpty(),
         )
@@ -317,16 +305,9 @@ class D2GroupCountTest {
             activity.getString(R.string.profiles_group_a11y, "订阅组", "2 個節點"),
         ).assertExists()
         assertTrue(
-            "all-chip count carries the unit",
+            "capsule count carries the Traditional Chinese unit",
             rule.onAllNodes(
-                androidx.compose.ui.test.hasText(activity.getString(R.string.profiles_tab_count, 3)),
-                useUnmergedTree = true,
-            ).fetchSemanticsNodes().isNotEmpty(),
-        )
-        assertTrue(
-            "group-chip count carries the unit",
-            rule.onAllNodes(
-                androidx.compose.ui.test.hasText(activity.getString(R.string.profiles_tab_count, 2)),
+                androidx.compose.ui.test.hasText("· 3 個節點"),
                 useUnmergedTree = true,
             ).fetchSemanticsNodes().isNotEmpty(),
         )
