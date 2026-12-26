@@ -1766,23 +1766,34 @@ class SshConnectionManager @Inject constructor(
         publish(rt)
     }
 
+    private val stateLock = Any()
+
     private fun publish(rt: Runtime) {
-        val ui = rt.toUi()
-        _sessions.value = _sessions.value.filterNot { it.uuid == rt.uuid } + ui
-        _sessions.value = _sessions.value.sortedWith(compareBy<SessionUi> { it.createdAt }.thenBy { it.uuid })
+        synchronized(stateLock) {
+            // A late publish (e.g. resolveInteraction racing abortInitial on
+            // another thread) must not resurrect a removed/ended session.
+            if (rt.ended || runtimes[rt.uuid] !== rt) return
+            val ui = rt.toUi()
+            _sessions.value = (_sessions.value.filterNot { it.uuid == rt.uuid } + ui)
+                .sortedWith(compareBy<SessionUi> { it.createdAt }.thenBy { it.uuid })
+        }
     }
 
     private fun publishAll() {
-        _sessions.value = runtimes.values.map { it.toUi() }
-            .sortedWith(compareBy<SessionUi> { it.createdAt }.thenBy { it.uuid })
+        synchronized(stateLock) {
+            _sessions.value = runtimes.values.map { it.toUi() }
+                .sortedWith(compareBy<SessionUi> { it.createdAt }.thenBy { it.uuid })
+        }
     }
 
     private fun publishInteractions() {
-        val map = LinkedHashMap<String, PendingInteraction>()
-        for (rt in runtimes.values) {
-            rt.pending?.let { map[rt.uuid] = it }
+        synchronized(stateLock) {
+            val map = LinkedHashMap<String, PendingInteraction>()
+            for (rt in runtimes.values) {
+                rt.pending?.let { map[rt.uuid] = it }
+            }
+            _interactions.value = map
         }
-        _interactions.value = map
     }
 
     private fun Runtime.pendingInteractionVisible(visible: Boolean) {
