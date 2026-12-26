@@ -96,7 +96,7 @@ internal fun dnsGroups(queries: List<DnsEntry>): List<DnsDomainGroup> =
 
 /** E1: each view is its own ordering; ties fall back to the most recent. */
 internal fun dnsViewGroups(view: DnsView, groups: List<DnsDomainGroup>): List<DnsDomainGroup> = when (view) {
-    DnsView.ALL -> groups.sortedWith(
+    DnsView.ALL, DnsView.RECENT -> groups.sortedWith(
         compareByDescending<DnsDomainGroup> { it.lastAtMs }.thenBy { it.host },
     )
     DnsView.ANOMALY -> groups
@@ -119,11 +119,7 @@ internal fun dnsViewGroups(view: DnsView, groups: List<DnsDomainGroup>): List<Dn
             .thenByDescending { it.lastAtMs }
             .thenBy { it.host },
     )
-    DnsView.RECENT -> emptyList()
 }
-
-internal fun dnsViewEntries(view: DnsView, queries: List<DnsEntry>): List<DnsEntry> =
-    if (view == DnsView.RECENT) queries.sortedByDescending { it.atMs } else emptyList()
 
 /** Weighted mean over non-cache queries; null when there is nothing measured. */
 internal fun dnsAverage(queries: List<DnsEntry>): Long? {

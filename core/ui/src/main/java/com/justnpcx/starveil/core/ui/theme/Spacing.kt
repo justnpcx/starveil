@@ -235,6 +235,12 @@ object StarveilSpacing {
     val chipHeight = 40.dp
     /** B (z45②): the 12×12 ink box of the control-bar group capsule's down arrow. */
     val controlArrowSize = 12.dp
+    /** C (z45③): baseline pixel ink gap between adjacent DNS view tabs (14sp). */
+    val dnsTabInkGap = 16.dp
+    /** C (z45③): extra whitespace between the filter pair and the sort triple (ink gap +20). */
+    val dnsTabWideExtra = 20.dp
+    /** C (z45③): smallest base ink gap when all five tabs must still fit without scrolling. */
+    val dnsTabGapMin = 8.dp
     /**
      * B (z45②): horizontal inset inside the control-bar capsules. Six rather
      * than twelve: at 360dp/en the 14sp "Auto fastest" segments plus a

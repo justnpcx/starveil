@@ -74,8 +74,11 @@ fun StarveilPillAction(
                 .widthIn(min = 64.dp)
                 .clip(CircleShape)
                 .background(StarveilColors.segBg)
-                .padding(horizontal = 14.dp)
-                .testTag("pill-capsule"),
+                // C (z45③): the tag sits on the visual capsule (before the
+                // label padding), so its bounds are the drawn pill, not the
+                // text content box.
+                .testTag("pill-capsule")
+                .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
