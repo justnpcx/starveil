@@ -1,0 +1,19 @@
+# S0 gate 1 fixture: local OpenSSH server (desensitised; loopback only).
+# Rendered by run-fixture.sh, replacing /tmp/starveil-sshd with $STARVEIL_SSHD_FIXTURE.
+Port 2222
+ListenAddress 127.0.0.1
+HostKey /tmp/starveil-sshd/host_ed25519
+HostKey /tmp/starveil-sshd/host_ecdsa
+HostKey /tmp/starveil-sshd/host_rsa
+PidFile /tmp/starveil-sshd/sshd.pid
+LogLevel VERBOSE
+PasswordAuthentication yes
+KbdInteractiveAuthentication yes
+PubkeyAuthentication yes
+UsePAM yes
+PermitRootLogin no
+AllowUsers svtest
+AuthorizedKeysFile /tmp/starveil-sshd/authorized_keys
+StrictModes no
+Subsystem sftp internal-sftp
+MaxStartups 20:30:60
