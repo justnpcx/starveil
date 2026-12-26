@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SSH data is never backed up or transferred: the database passphrase and
+     per-secret ciphertext are Keystore-wrapped and cannot leave the device. -->
+<full-backup-content>
+    <exclude domain="database" path="starveil-ssh.db" />
+    <exclude domain="database" path="starveil-ssh.db-wal" />
+    <exclude domain="database" path="starveil-ssh.db-shm" />
+    <exclude domain="database" path="starveil-ssh.db-journal" />
+    <exclude domain="file" path="starveil.ssh.db.passphrase" />
+    <exclude domain="file" path="ssh_prefs.preferences_pb" />
+</full-backup-content>

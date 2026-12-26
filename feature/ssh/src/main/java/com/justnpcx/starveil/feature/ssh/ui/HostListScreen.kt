@@ -1,0 +1,576 @@
+package com.justnpcx.starveil.feature.ssh.ui
+
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
+import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
+import com.justnpcx.starveil.core.ui.components.StarveilButton
+import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
+import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
+import com.justnpcx.starveil.core.ui.components.StarveilTextAction
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.util.writeClipboard
+import com.justnpcx.starveil.feature.ssh.R
+import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
+import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.launch
+
+@Composable
+fun HostListScreen(
+    onOpenEdit: (String?) -> Unit,
+    onOpenKeyvault: () -> Unit,
+    onConnect: (String) -> Unit,
+    onOpenKeepAlive: () -> Unit,
+    onOpenHelp: () -> Unit,
+    viewModel: HostListViewModel = hiltViewModel(),
+) {
+    val hosts by viewModel.hosts.collectAsStateWithLifecycle()
+    val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val keyCount by viewModel.keyCount.collectAsStateWithLifecycle()
+    var query by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val actions = LocalTopBarActions.current
+    var menuOpen by remember { mutableStateOf(false) }
+
+    DisposableEffect(actions) {
+        actions?.content = {
+            Box {
+                StarveilIconAction(
+                    icon = StarveilIcons.More,
+                    contentDescription = stringResource(R.string.ssh_more),
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.testTag("ssh-hosts-more"),
+                )
+                StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    StarveilDropdownMenuItem(
+                        text = { Text(stringResource(R.string.ssh_menu_keepalive)) },
+                        onClick = {
+                            menuOpen = false
+                            onOpenKeepAlive()
+                        },
+                    )
+                    StarveilDropdownMenuItem(
+                        text = { Text(stringResource(R.string.ssh_menu_help)) },
+                        onClick = {
+                            menuOpen = false
+                            onOpenHelp()
+                        },
+                    )
+                }
+            }
+        }
+        onDispose { actions?.content = null }
+    }
+
+    HostListContent(
+        hosts = hosts,
+        groups = groups,
+        keyCount = keyCount,
+        query = query,
+        onQueryChange = { query = it },
+        onOpenKeyvault = onOpenKeyvault,
+        onOpenEdit = onOpenEdit,
+        onConnect = onConnect,
+        onDeleteHost = { uuid -> scope.launch { viewModel.deleteHost(uuid) } },
+        onCreateGroup = { name, onDone ->
+            scope.launch {
+                val r = viewModel.createGroup(name)
+                onDone(r.isSuccess)
+            }
+        },
+        onRenameGroup = { uuid, name, onDone ->
+            scope.launch {
+                val r = viewModel.renameGroup(uuid, name)
+                onDone(r.isSuccess)
+            }
+        },
+        onDeleteGroup = { uuid ->
+            scope.launch { viewModel.deleteGroup(uuid) }
+        },
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun HostListContent(
+    hosts: List<SshHostEntity>,
+    groups: List<SshGroupEntity>,
+    keyCount: Int,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onOpenKeyvault: () -> Unit,
+    onOpenEdit: (String?) -> Unit,
+    onConnect: (String) -> Unit,
+    onDeleteHost: (String) -> Unit,
+    onCreateGroup: (String, (Boolean) -> Unit) -> Unit,
+    onRenameGroup: (String, String, (Boolean) -> Unit) -> Unit,
+    onDeleteGroup: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    var pendingDeleteHost by remember { mutableStateOf<SshHostEntity?>(null) }
+    var groupMenuFor by remember { mutableStateOf<SshGroupEntity?>(null) }
+    var renameGroup by remember { mutableStateOf<SshGroupEntity?>(null) }
+    var deleteGroup by remember { mutableStateOf<SshGroupEntity?>(null) }
+    var newGroupRequested by remember { mutableStateOf(false) }
+
+    val recentLabel = stringResource(R.string.ssh_group_recent)
+    val ungroupedLabel = stringResource(R.string.ssh_group_ungrouped)
+    val sections = remember(hosts, groups, query, recentLabel, ungroupedLabel) {
+        HostListLogic.build(hosts, groups, query, recentLabel, ungroupedLabel)
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = StarveilSpacing.pageMargin),
+        ) {
+            Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
+            SshSearchField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = stringResource(R.string.ssh_search_placeholder),
+                modifier = Modifier.testTag("ssh-hosts-search"),
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
+            StarveilCard(
+                shape = StarveilShapes.sshCard,
+                modifier = Modifier.testTag("ssh-keyvault-entry-card"),
+            ) {
+                SshValueRow(
+                    title = stringResource(R.string.ssh_keyvault_entry, keyCount),
+                    value = null,
+                    onClick = onOpenKeyvault,
+                    modifier = Modifier.testTag("ssh-keyvault-entry"),
+                )
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+
+            when {
+                sections.any { it is HostListSection.EmptySearch } -> {
+                    EmptyState(
+                        title = stringResource(R.string.ssh_search_empty_title),
+                        body = stringResource(R.string.ssh_search_empty_body),
+                        modifier = Modifier.testTag("ssh-search-empty"),
+                    )
+                }
+
+                hosts.isEmpty() -> {
+                    EmptyState(
+                        title = stringResource(R.string.ssh_empty_title),
+                        body = stringResource(R.string.ssh_empty_body),
+                        modifier = Modifier.testTag("ssh-hosts-empty"),
+                    )
+                }
+
+                else -> {
+                    sections.forEachIndexed { index, section ->
+                        if (index > 0) Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+                        when (section) {
+                            is HostListSection.Flat -> {
+                                StarveilCard(
+                                    shape = StarveilShapes.sshCard,
+                                    modifier = Modifier.testTag("ssh-flat-list"),
+                                ) {
+                                    section.hosts.forEachIndexed { i, host ->
+                                        if (i > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
+                                        HostRow(
+                                            host = host,
+                                            onClick = { onConnect(host.uuid) },
+                                            onEdit = { onOpenEdit(host.uuid) },
+                                            onDelete = { pendingDeleteHost = host },
+                                            onCopyAddress = {
+                                                writeClipboard(context, host.address, "SSH host address")
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.ssh_copied_address),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+
+                            is HostListSection.Group -> {
+                                GroupHeaderRow(
+                                    label = stringResource(
+                                        R.string.ssh_group_header,
+                                        section.label,
+                                        section.hosts.size,
+                                    ),
+                                    canManage = !section.isRecent && !section.isUngrouped,
+                                    onClick = {},
+                                    onLongClick = {
+                                        val group = groups.firstOrNull { it.uuid == section.groupUuid }
+                                        if (group != null) groupMenuFor = group
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+                                StarveilCard(
+                                    shape = StarveilShapes.sshCard,
+                                    modifier = Modifier.testTag("ssh-group-${section.key}"),
+                                ) {
+                                    section.hosts.forEachIndexed { i, host ->
+                                        if (i > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
+                                        HostRow(
+                                            host = host,
+                                            onClick = { onConnect(host.uuid) },
+                                            onEdit = { onOpenEdit(host.uuid) },
+                                            onDelete = { pendingDeleteHost = host },
+                                            onCopyAddress = {
+                                                writeClipboard(context, host.address, "SSH host address")
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.ssh_copied_address),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+
+                            HostListSection.EmptySearch -> Unit
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                    Text(
+                        text = stringResource(R.string.ssh_footnote),
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.ink2,
+                        modifier = Modifier.testTag("ssh-hosts-footnote"),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+            StarveilTextAction(
+                text = stringResource(R.string.ssh_new_group_title),
+                onClick = { newGroupRequested = true },
+                modifier = Modifier.testTag("ssh-new-group"),
+            )
+            Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+        }
+        StarveilButton(
+            text = stringResource(R.string.ssh_add_host),
+            onClick = { onOpenEdit(null) },
+            confirm = true,
+            shape = StarveilShapes.sshButton,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.md)
+                .height(StarveilSpacing.buttonHeight)
+                .testTag("ssh-add-host"),
+        )
+    }
+
+    pendingDeleteHost?.let { host ->
+        SshConfirmDialog(
+            title = stringResource(R.string.ssh_delete_host),
+            text = stringResource(R.string.ssh_delete_host_confirm),
+            confirmLabel = stringResource(R.string.ssh_delete),
+            destructive = true,
+            onConfirm = {
+                pendingDeleteHost = null
+                onDeleteHost(host.uuid)
+            },
+            onDismiss = { pendingDeleteHost = null },
+        )
+    }
+
+    groupMenuFor?.let { group ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { groupMenuFor = null },
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.sshDialog,
+            title = { Text(group.name, style = StarveilType.dialogTitle, color = StarveilColors.ink) },
+            text = {
+                Column {
+                    SshValueRow(
+                        title = stringResource(R.string.ssh_group_menu_rename),
+                        value = null,
+                        onClick = {
+                            groupMenuFor = null
+                            renameGroup = group
+                        },
+                    )
+                    StarveilDivider(startInset = StarveilSpacing.cardInset)
+                    SshValueRow(
+                        title = stringResource(R.string.ssh_group_menu_delete),
+                        value = null,
+                        onClick = {
+                            groupMenuFor = null
+                            deleteGroup = group
+                        },
+                    )
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                StarveilButton(
+                    text = stringResource(R.string.ssh_close),
+                    onClick = { groupMenuFor = null },
+                    secondary = true,
+                    wide = true,
+                    shape = StarveilShapes.sshButton,
+                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                )
+            },
+        )
+    }
+
+    renameGroup?.let { group ->
+        var name by remember(group.uuid) { mutableStateOf(group.name) }
+        var error by remember(group.uuid) { mutableStateOf<String?>(null) }
+        val requiredMsg = stringResource(R.string.ssh_group_name_required)
+        val duplicateMsg = stringResource(R.string.ssh_group_name_duplicate)
+        SshPromptDialog(
+            title = stringResource(R.string.ssh_rename_group_title),
+            label = stringResource(R.string.ssh_group_name_label),
+            value = name,
+            onValueChange = {
+                name = it
+                error = null
+            },
+            error = error,
+            confirmLabel = stringResource(R.string.ssh_save),
+            onConfirm = {
+                val trimmed = name.trim()
+                when {
+                    trimmed.isEmpty() -> error = requiredMsg
+                    groups.any {
+                        it.uuid != group.uuid && it.name.equals(trimmed, ignoreCase = true)
+                    } -> error = duplicateMsg
+                    else -> onRenameGroup(group.uuid, trimmed) { ok ->
+                        if (ok) renameGroup = null else error = duplicateMsg
+                    }
+                }
+            },
+            onDismiss = { renameGroup = null },
+        )
+    }
+
+    deleteGroup?.let { group ->
+        val count = hosts.count { it.groupUuid == group.uuid }
+        SshConfirmDialog(
+            title = stringResource(R.string.ssh_group_menu_delete),
+            text = stringResource(R.string.ssh_delete_group_confirm, count),
+            confirmLabel = stringResource(R.string.ssh_delete),
+            destructive = true,
+            onConfirm = {
+                deleteGroup = null
+                onDeleteGroup(group.uuid)
+            },
+            onDismiss = { deleteGroup = null },
+        )
+    }
+
+    if (newGroupRequested) {
+        var name by remember { mutableStateOf("") }
+        var error by remember { mutableStateOf<String?>(null) }
+        val requiredMsg = stringResource(R.string.ssh_group_name_required)
+        val duplicateMsg = stringResource(R.string.ssh_group_name_duplicate)
+        SshPromptDialog(
+            title = stringResource(R.string.ssh_new_group_title),
+            label = stringResource(R.string.ssh_group_name_label),
+            value = name,
+            onValueChange = {
+                name = it
+                error = null
+            },
+            error = error,
+            confirmLabel = stringResource(R.string.ssh_save),
+            onConfirm = {
+                val trimmed = name.trim()
+                when {
+                    trimmed.isEmpty() -> error = requiredMsg
+                    groups.any { it.name.equals(trimmed, ignoreCase = true) } -> error = duplicateMsg
+                    else -> onCreateGroup(trimmed) { ok ->
+                        if (ok) newGroupRequested = false else error = duplicateMsg
+                    }
+                }
+            },
+            onDismiss = { newGroupRequested = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun GroupHeaderRow(
+    label: String,
+    canManage: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = StarveilSpacing.sshGroupHeaderMinHeight)
+            .then(
+                if (canManage) {
+                    Modifier.combinedClickable(
+                        role = Role.Button,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .testTag("ssh-group-header"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = androidx.compose.ui.text.TextStyle(
+                fontSize = 12.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight(700),
+                lineHeight = 16.sp,
+            ),
+            color = StarveilColors.iconBedInk,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HostRow(
+    host: SshHostEntity,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onCopyAddress: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = StarveilSpacing.sshRowMinHeight)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = onClick,
+                    onLongClick = { menuOpen = true },
+                )
+                .testTag("ssh-host-row-${host.uuid}")
+                .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = host.name,
+                    style = StarveilType.rowTitle,
+                    color = StarveilColors.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+                Text(
+                    text = hostSubtitle(host),
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            StarveilAutoMirroredIcon(
+                imageVector = StarveilIcons.Chevron,
+                contentDescription = null,
+                tint = StarveilColors.ink3,
+                modifier = Modifier.size(StarveilSpacing.sshGlyphSize),
+            )
+        }
+        StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            StarveilDropdownMenuItem(
+                text = { Text(stringResource(R.string.ssh_menu_edit)) },
+                onClick = {
+                    menuOpen = false
+                    onEdit()
+                },
+            )
+            StarveilDropdownMenuItem(
+                text = { Text(stringResource(R.string.ssh_menu_delete)) },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
+            )
+            StarveilDropdownMenuItem(
+                text = { Text(stringResource(R.string.ssh_menu_copy_address)) },
+                onClick = {
+                    menuOpen = false
+                    onCopyAddress()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun hostSubtitle(host: SshHostEntity): String {
+    val route = when (host.route) {
+        "split" -> stringResource(R.string.ssh_route_split)
+        "node" -> stringResource(
+            R.string.ssh_route_node,
+            host.nodeName ?: host.nodeServer ?: "",
+        )
+        else -> stringResource(R.string.ssh_route_direct)
+    }
+    val time = host.lastConnectedAt?.let {
+        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it))
+    } ?: stringResource(R.string.ssh_never_connected)
+    return stringResource(
+        R.string.ssh_host_subtitle,
+        host.username,
+        host.address,
+        route,
+        time,
+    )
+}

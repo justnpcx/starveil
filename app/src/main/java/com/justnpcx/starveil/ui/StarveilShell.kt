@@ -349,6 +349,15 @@ private fun titleFor(route: String?): String = stringResource(
         "rulehits" -> R.string.nav_rule_hits
         "privacy" -> R.string.nav_privacy
         "language" -> R.string.nav_language
+        "ssh/hosts" -> R.string.ssh_nav_hosts
+        "ssh/edit" -> R.string.ssh_nav_add
+        "ssh/edit/{hostUuid}" -> R.string.ssh_nav_edit
+        "ssh/keyvault" -> R.string.ssh_nav_keyvault
+        "ssh/sync" -> R.string.ssh_nav_sync
+        "ssh/terminal/{hostUuid}" -> R.string.ssh_nav_connect
+        "ssh/settings" -> R.string.ssh_nav_terminal_settings
+        "ssh/keepalive" -> R.string.ssh_nav_keepalive
+        "ssh/help" -> R.string.ssh_nav_help
         else -> R.string.nav_home
     },
 )

@@ -1,0 +1,1204 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "de73aa82696424e0de24a2ab26af5a81",
+    "entities": [
+      {
+        "tableName": "ssh_group",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uuid` TEXT NOT NULL, `name` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, `lamport` INTEGER NOT NULL, `device_id` TEXT NOT NULL, `parent_hash` TEXT, `ancestor_hashes` TEXT NOT NULL DEFAULT '[]', `content_hash` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`uuid`))",
+        "fields": [
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.lamport",
+            "columnName": "lamport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.parentHash",
+            "columnName": "parent_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.ancestorHashes",
+            "columnName": "ancestor_hashes",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "sync.contentHash",
+            "columnName": "content_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "uuid"
+          ]
+        }
+      },
+      {
+        "tableName": "ssh_host",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uuid` TEXT NOT NULL, `group_uuid` TEXT, `name` TEXT NOT NULL, `address` TEXT NOT NULL, `port` INTEGER NOT NULL, `username` TEXT NOT NULL, `route` TEXT NOT NULL, `node_name` TEXT, `node_server` TEXT, `node_port` INTEGER, `auth_method` TEXT NOT NULL, `key_uuid` TEXT, `password_save_intent` INTEGER NOT NULL DEFAULT 0, `password_ciphertext` BLOB, `secret_rev` TEXT, `secret_rev_local` TEXT, `password_sync` INTEGER NOT NULL DEFAULT 0, `password_sync_effective` INTEGER NOT NULL DEFAULT 0, `tmux_enabled` INTEGER NOT NULL DEFAULT 1, `tmux_session` TEXT NOT NULL DEFAULT 'starveil', `tmux_exclusive` INTEGER NOT NULL DEFAULT 0, `osc52_enabled` INTEGER NOT NULL DEFAULT 0, `osc52_effective` INTEGER NOT NULL DEFAULT 0, `font_size_dp` REAL, `font_family` TEXT, `color_scheme` TEXT, `jump_host_uuid` TEXT, `last_connected_at` INTEGER, `lamport` INTEGER NOT NULL, `device_id` TEXT NOT NULL, `parent_hash` TEXT, `ancestor_hashes` TEXT NOT NULL DEFAULT '[]', `content_hash` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`uuid`))",
+        "fields": [
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "groupUuid",
+            "columnName": "group_uuid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "port",
+            "columnName": "port",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "username",
+            "columnName": "username",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "route",
+            "columnName": "route",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nodeName",
+            "columnName": "node_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nodeServer",
+            "columnName": "node_server",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nodePort",
+            "columnName": "node_port",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "authMethod",
+            "columnName": "auth_method",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "keyUuid",
+            "columnName": "key_uuid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "passwordSaveIntent",
+            "columnName": "password_save_intent",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "passwordCiphertext",
+            "columnName": "password_ciphertext",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "secretRev",
+            "columnName": "secret_rev",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "secretRevLocal",
+            "columnName": "secret_rev_local",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "passwordSync",
+            "columnName": "password_sync",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "passwordSyncEffective",
+            "columnName": "password_sync_effective",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "tmuxEnabled",
+            "columnName": "tmux_enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "tmuxSession",
+            "columnName": "tmux_session",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'starveil'"
+          },
+          {
+            "fieldPath": "tmuxExclusive",
+            "columnName": "tmux_exclusive",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "osc52Enabled",
+            "columnName": "osc52_enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "osc52Effective",
+            "columnName": "osc52_effective",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "fontSizeDp",
+            "columnName": "font_size_dp",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "fontFamily",
+            "columnName": "font_family",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "colorScheme",
+            "columnName": "color_scheme",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "jumpHostUuid",
+            "columnName": "jump_host_uuid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastConnectedAt",
+            "columnName": "last_connected_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sync.lamport",
+            "columnName": "lamport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.parentHash",
+            "columnName": "parent_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.ancestorHashes",
+            "columnName": "ancestor_hashes",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "sync.contentHash",
+            "columnName": "content_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "uuid"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ssh_host_group_uuid",
+            "unique": false,
+            "columnNames": [
+              "group_uuid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ssh_host_group_uuid` ON `${TABLE_NAME}` (`group_uuid`)"
+          },
+          {
+            "name": "index_ssh_host_key_uuid",
+            "unique": false,
+            "columnNames": [
+              "key_uuid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ssh_host_key_uuid` ON `${TABLE_NAME}` (`key_uuid`)"
+          },
+          {
+            "name": "index_ssh_host_jump_host_uuid",
+            "unique": false,
+            "columnNames": [
+              "jump_host_uuid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ssh_host_jump_host_uuid` ON `${TABLE_NAME}` (`jump_host_uuid`)"
+          },
+          {
+            "name": "index_ssh_host_last_connected_at",
+            "unique": false,
+            "columnNames": [
+              "last_connected_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ssh_host_last_connected_at` ON `${TABLE_NAME}` (`last_connected_at`)"
+          }
+        ]
+      },
+      {
+        "tableName": "ssh_key",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uuid` TEXT NOT NULL, `name` TEXT NOT NULL, `algorithm` TEXT NOT NULL, `public_key` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `private_ciphertext` BLOB, `private_encrypted` INTEGER NOT NULL DEFAULT 0, `source` TEXT NOT NULL, `sync_opt_in` INTEGER NOT NULL DEFAULT 0, `sync_opt_in_effective` INTEGER NOT NULL DEFAULT 0, `secret_rev` TEXT, `secret_rev_local` TEXT, `require_auth_each_connect` INTEGER NOT NULL DEFAULT 0, `created_at` INTEGER NOT NULL, `lamport` INTEGER NOT NULL, `device_id` TEXT NOT NULL, `parent_hash` TEXT, `ancestor_hashes` TEXT NOT NULL DEFAULT '[]', `content_hash` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`uuid`))",
+        "fields": [
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "algorithm",
+            "columnName": "algorithm",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "publicKey",
+            "columnName": "public_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fingerprint",
+            "columnName": "fingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "privateCiphertext",
+            "columnName": "private_ciphertext",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "privateEncrypted",
+            "columnName": "private_encrypted",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncOptIn",
+            "columnName": "sync_opt_in",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "syncOptInEffective",
+            "columnName": "sync_opt_in_effective",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "secretRev",
+            "columnName": "secret_rev",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "secretRevLocal",
+            "columnName": "secret_rev_local",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "requireAuthEachConnect",
+            "columnName": "require_auth_each_connect",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.lamport",
+            "columnName": "lamport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.parentHash",
+            "columnName": "parent_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.ancestorHashes",
+            "columnName": "ancestor_hashes",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "sync.contentHash",
+            "columnName": "content_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "uuid"
+          ]
+        }
+      },
+      {
+        "tableName": "ssh_known_host",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uuid` TEXT NOT NULL, `address` TEXT NOT NULL, `port` INTEGER NOT NULL, `algorithm` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `trust_source` TEXT NOT NULL, `trusted_at` INTEGER NOT NULL, `source_device` TEXT, `lamport` INTEGER NOT NULL, `device_id` TEXT NOT NULL, `parent_hash` TEXT, `ancestor_hashes` TEXT NOT NULL DEFAULT '[]', `content_hash` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`uuid`))",
+        "fields": [
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "port",
+            "columnName": "port",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "algorithm",
+            "columnName": "algorithm",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fingerprint",
+            "columnName": "fingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trustSource",
+            "columnName": "trust_source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trustedAt",
+            "columnName": "trusted_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceDevice",
+            "columnName": "source_device",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.lamport",
+            "columnName": "lamport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.parentHash",
+            "columnName": "parent_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.ancestorHashes",
+            "columnName": "ancestor_hashes",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "sync.contentHash",
+            "columnName": "content_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "uuid"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ssh_known_host_address_port_algorithm",
+            "unique": true,
+            "columnNames": [
+              "address",
+              "port",
+              "algorithm"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_ssh_known_host_address_port_algorithm` ON `${TABLE_NAME}` (`address`, `port`, `algorithm`)"
+          }
+        ]
+      },
+      {
+        "tableName": "ssh_known_host_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `known_host_uuid` TEXT NOT NULL, `old_fingerprint` TEXT NOT NULL, `replaced_at` INTEGER NOT NULL, `reason` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "knownHostUuid",
+            "columnName": "known_host_uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "oldFingerprint",
+            "columnName": "old_fingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "replacedAt",
+            "columnName": "replaced_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ssh_known_host_history_known_host_uuid",
+            "unique": false,
+            "columnNames": [
+              "known_host_uuid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ssh_known_host_history_known_host_uuid` ON `${TABLE_NAME}` (`known_host_uuid`)"
+          }
+        ]
+      },
+      {
+        "tableName": "ssh_snippet",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uuid` TEXT NOT NULL, `name` TEXT NOT NULL, `command` TEXT NOT NULL, `scope` TEXT NOT NULL, `host_uuid` TEXT, `enabled` INTEGER NOT NULL DEFAULT 1, `origin` TEXT NOT NULL, `builtin_key` TEXT, `lamport` INTEGER NOT NULL, `device_id` TEXT NOT NULL, `parent_hash` TEXT, `ancestor_hashes` TEXT NOT NULL DEFAULT '[]', `content_hash` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`uuid`))",
+        "fields": [
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "command",
+            "columnName": "command",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scope",
+            "columnName": "scope",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hostUuid",
+            "columnName": "host_uuid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "builtinKey",
+            "columnName": "builtin_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.lamport",
+            "columnName": "lamport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.parentHash",
+            "columnName": "parent_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.ancestorHashes",
+            "columnName": "ancestor_hashes",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "sync.contentHash",
+            "columnName": "content_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "uuid"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ssh_snippet_host_uuid",
+            "unique": false,
+            "columnNames": [
+              "host_uuid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ssh_snippet_host_uuid` ON `${TABLE_NAME}` (`host_uuid`)"
+          }
+        ]
+      },
+      {
+        "tableName": "ssh_session",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uuid` TEXT NOT NULL, `host_uuid` TEXT NOT NULL, `tmux_name` TEXT NOT NULL, `ordinal` INTEGER NOT NULL, `state` TEXT NOT NULL, `suspend_reason` TEXT, `reconnect_attempt` INTEGER NOT NULL DEFAULT 0, `next_retry_at` INTEGER, `is_current` INTEGER NOT NULL DEFAULT 0, `host_name_snapshot` TEXT NOT NULL, `host_address_snapshot` TEXT NOT NULL, `route_snapshot` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `last_active_at` INTEGER NOT NULL, PRIMARY KEY(`uuid`))",
+        "fields": [
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hostUuid",
+            "columnName": "host_uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tmuxName",
+            "columnName": "tmux_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ordinal",
+            "columnName": "ordinal",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "suspendReason",
+            "columnName": "suspend_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reconnectAttempt",
+            "columnName": "reconnect_attempt",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "nextRetryAt",
+            "columnName": "next_retry_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isCurrent",
+            "columnName": "is_current",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "hostNameSnapshot",
+            "columnName": "host_name_snapshot",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hostAddressSnapshot",
+            "columnName": "host_address_snapshot",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "routeSnapshot",
+            "columnName": "route_snapshot",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastActiveAt",
+            "columnName": "last_active_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "uuid"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ssh_session_host_uuid",
+            "unique": false,
+            "columnNames": [
+              "host_uuid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ssh_session_host_uuid` ON `${TABLE_NAME}` (`host_uuid`)"
+          }
+        ]
+      },
+      {
+        "tableName": "ssh_tombstone",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`entity_type` TEXT NOT NULL, `uuid` TEXT NOT NULL, `lamport` INTEGER NOT NULL, `device_id` TEXT NOT NULL, `parent_hash` TEXT NOT NULL, `ancestor_hashes` TEXT NOT NULL DEFAULT '[]', `deleted_at` INTEGER NOT NULL, `rev` INTEGER, PRIMARY KEY(`entity_type`, `uuid`))",
+        "fields": [
+          {
+            "fieldPath": "entityType",
+            "columnName": "entity_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lamport",
+            "columnName": "lamport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentHash",
+            "columnName": "parent_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ancestorHashes",
+            "columnName": "ancestor_hashes",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rev",
+            "columnName": "rev",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "entity_type",
+            "uuid"
+          ]
+        }
+      },
+      {
+        "tableName": "ssh_device",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`device_id` TEXT NOT NULL, `name` TEXT NOT NULL, `first_seen_at` INTEGER NOT NULL, `last_seen_at` INTEGER NOT NULL, `is_self` INTEGER NOT NULL DEFAULT 0, `ack_rev` INTEGER NOT NULL DEFAULT 0, `revoked_at` INTEGER, PRIMARY KEY(`device_id`))",
+        "fields": [
+          {
+            "fieldPath": "deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstSeenAt",
+            "columnName": "first_seen_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenAt",
+            "columnName": "last_seen_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSelf",
+            "columnName": "is_self",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "ackRev",
+            "columnName": "ack_rev",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "revokedAt",
+            "columnName": "revoked_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "device_id"
+          ]
+        }
+      },
+      {
+        "tableName": "ssh_sync_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `rev` INTEGER NOT NULL DEFAULT 0, `max_seen_rev` INTEGER NOT NULL DEFAULT 0, `webdav_head_rev` INTEGER NOT NULL DEFAULT 0, `wrapped_vmk_passphrase` BLOB, `wrapped_vmk_recovery` BLOB, `wrapped_vmk_biometric` BLOB, `kdf_salt` BLOB, `recovery_salt` BLOB, `wrapped_recovery_key` BLOB, `kdf_params` TEXT, `subscription_sync_enabled` INTEGER NOT NULL DEFAULT 0, `pending_upload` INTEGER NOT NULL DEFAULT 0, `local_change_counter` INTEGER NOT NULL DEFAULT 0, `builtin_seed_version` INTEGER NOT NULL DEFAULT 0, `lamport_counter` INTEGER NOT NULL DEFAULT 0, `last_head_hash` TEXT, `paused_head_rev` INTEGER, `paused_head_hash` TEXT, `paused_reason` TEXT, `inflight_rev` INTEGER, `inflight_object_hash` TEXT, `inflight_parent_hash` TEXT, `inflight_change_counter` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rev",
+            "columnName": "rev",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "maxSeenRev",
+            "columnName": "max_seen_rev",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "webdavHeadRev",
+            "columnName": "webdav_head_rev",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "wrappedVmkPassphrase",
+            "columnName": "wrapped_vmk_passphrase",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "wrappedVmkRecovery",
+            "columnName": "wrapped_vmk_recovery",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "wrappedVmkBiometric",
+            "columnName": "wrapped_vmk_biometric",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "kdfSalt",
+            "columnName": "kdf_salt",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "recoverySalt",
+            "columnName": "recovery_salt",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "wrappedRecoveryKey",
+            "columnName": "wrapped_recovery_key",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "kdfParams",
+            "columnName": "kdf_params",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "subscriptionSyncEnabled",
+            "columnName": "subscription_sync_enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "pendingUpload",
+            "columnName": "pending_upload",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "localChangeCounter",
+            "columnName": "local_change_counter",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "builtinSeedVersion",
+            "columnName": "builtin_seed_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "lamportCounter",
+            "columnName": "lamport_counter",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "lastHeadHash",
+            "columnName": "last_head_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pausedHeadRev",
+            "columnName": "paused_head_rev",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "pausedHeadHash",
+            "columnName": "paused_head_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pausedReason",
+            "columnName": "paused_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inflightRev",
+            "columnName": "inflight_rev",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "inflightObjectHash",
+            "columnName": "inflight_object_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inflightParentHash",
+            "columnName": "inflight_parent_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inflightChangeCounter",
+            "columnName": "inflight_change_counter",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "ssh_sync_blob",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kind` TEXT NOT NULL, `lamport` INTEGER NOT NULL, `device_id` TEXT NOT NULL, `parent_hash` TEXT, `ancestor_hashes` TEXT NOT NULL DEFAULT '[]', `content_hash` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`kind`))",
+        "fields": [
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lamport",
+            "columnName": "lamport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceId",
+            "columnName": "device_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentHash",
+            "columnName": "parent_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ancestorHashes",
+            "columnName": "ancestor_hashes",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "contentHash",
+            "columnName": "content_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "kind"
+          ]
+        }
+      },
+      {
+        "tableName": "ssh_webdav_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `url` TEXT, `username` TEXT, `password_ciphertext` BLOB, `auto_sync` INTEGER NOT NULL DEFAULT 0, `last_sync_at` INTEGER, `last_result` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "url",
+            "columnName": "url",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "username",
+            "columnName": "username",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "passwordCiphertext",
+            "columnName": "password_ciphertext",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "autoSync",
+            "columnName": "auto_sync",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "lastSyncAt",
+            "columnName": "last_sync_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastResult",
+            "columnName": "last_result",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'de73aa82696424e0de24a2ab26af5a81')"
+    ]
+  }
+}

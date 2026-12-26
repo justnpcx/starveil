@@ -256,6 +256,7 @@ dependencies {
     implementation(project(":feature:rules"))
     implementation(project(":feature:logs"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:ssh"))
 
     // Onboarding scans a QR code. The same library the node list uses; it is
     // named here because the screen is in :app, not because it is new.

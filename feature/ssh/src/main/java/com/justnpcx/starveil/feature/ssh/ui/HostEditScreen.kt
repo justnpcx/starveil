@@ -1,0 +1,1145 @@
+package com.justnpcx.starveil.feature.ssh.ui
+
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.justnpcx.starveil.core.ui.components.StarveilButton
+import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
+import com.justnpcx.starveil.core.ui.components.StarveilTextAction
+import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilShapes
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.feature.ssh.R
+import com.justnpcx.starveil.feature.ssh.data.HostSaveRequest
+import com.justnpcx.starveil.feature.ssh.data.SaveOutcome
+import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
+import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
+import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
+import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
+import com.justnpcx.starveil.feature.ssh.data.SshStore
+import com.justnpcx.starveil.feature.ssh.data.SshValidationException
+import java.util.Locale
+import kotlinx.coroutines.launch
+
+@Composable
+fun HostEditScreen(
+    onDone: () -> Unit,
+    onOpenKeyvault: () -> Unit,
+    viewModel: HostEditViewModel = hiltViewModel(),
+) {
+    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
+    val host by viewModel.host.collectAsStateWithLifecycle()
+    val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val keys by viewModel.keys.collectAsStateWithLifecycle()
+    val hosts by viewModel.hosts.collectAsStateWithLifecycle()
+    val knownHosts by viewModel.knownHosts.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+
+    if (!loaded) return
+    HostEditContent(
+        initialHost = host,
+        groups = groups,
+        keys = keys,
+        allHosts = hosts,
+        knownHosts = knownHosts,
+        onOpenKeyvault = onOpenKeyvault,
+        onSave = { req, done ->
+            scope.launch {
+                val result = viewModel.save(req)
+                done(result)
+                if (result.isSuccess) onDone()
+            }
+        },
+        onDelete = {
+            scope.launch {
+                viewModel.deleteHost()
+                onDone()
+            }
+        },
+        onCreateGroup = { name, done ->
+            scope.launch {
+                val r = viewModel.createGroup(name)
+                done(r.isSuccess, r.getOrNull())
+            }
+        },
+        onClearKnownHosts = { address, done ->
+            scope.launch {
+                val r = viewModel.clearKnownHosts(address)
+                done(r.isSuccess)
+            }
+        },
+    )
+}
+
+internal data class HostForm(
+    val uuid: String?,
+    val name: String,
+    val address: String,
+    val port: String,
+    val username: String,
+    val groupUuid: String?,
+    val route: String,
+    val nodeName: String?,
+    val nodeServer: String?,
+    val nodePort: Int?,
+    val authMethod: String,
+    val keyUuid: String?,
+    val savePassword: Boolean,
+    val syncPasswordIntent: Boolean,
+    val syncPasswordEffective: Boolean,
+    val passwordInput: String,
+    val hasStoredPassword: Boolean,
+    val secretRev: String?,
+    val secretRevLocal: String?,
+    val clearStoredPassword: Boolean,
+    val tmuxEnabled: Boolean,
+    val tmuxSession: String,
+    val tmuxExclusive: Boolean,
+    val osc52Intent: Boolean,
+    val osc52Effective: Boolean,
+    val fontSizeDp: Double?,
+    val fontFamily: String?,
+    val colorScheme: String?,
+    val jumpHostUuid: String?,
+) {
+    companion object {
+        fun from(host: SshHostEntity?): HostForm = if (host == null) {
+            HostForm(
+                uuid = null,
+                name = "",
+                address = "",
+                port = "22",
+                username = "",
+                groupUuid = null,
+                route = "direct",
+                nodeName = null,
+                nodeServer = null,
+                nodePort = null,
+                authMethod = "password",
+                keyUuid = null,
+                savePassword = false,
+                syncPasswordIntent = false,
+                syncPasswordEffective = false,
+                passwordInput = "",
+                hasStoredPassword = false,
+                secretRev = null,
+                secretRevLocal = null,
+                clearStoredPassword = false,
+                tmuxEnabled = true,
+                tmuxSession = "starveil",
+                tmuxExclusive = false,
+                osc52Intent = false,
+                osc52Effective = false,
+                fontSizeDp = null,
+                fontFamily = null,
+                colorScheme = null,
+                jumpHostUuid = null,
+            )
+        } else {
+            HostForm(
+                uuid = host.uuid,
+                name = host.name,
+                address = host.address,
+                port = host.port.toString(),
+                username = host.username,
+                groupUuid = host.groupUuid,
+                route = host.route,
+                nodeName = host.nodeName,
+                nodeServer = host.nodeServer,
+                nodePort = host.nodePort,
+                authMethod = host.authMethod,
+                keyUuid = host.keyUuid,
+                savePassword = host.passwordSaveIntent == 1,
+                syncPasswordIntent = host.passwordSync == 1,
+                syncPasswordEffective = host.passwordSyncEffective == 1,
+                passwordInput = "",
+                hasStoredPassword = host.passwordCiphertext != null,
+                secretRev = host.secretRev,
+                secretRevLocal = host.secretRevLocal,
+                clearStoredPassword = false,
+                tmuxEnabled = host.tmuxEnabled == 1,
+                tmuxSession = host.tmuxSession,
+                tmuxExclusive = host.tmuxExclusive == 1,
+                osc52Intent = host.osc52Enabled == 1,
+                osc52Effective = host.osc52Effective == 1,
+                fontSizeDp = host.fontSizeDp,
+                fontFamily = host.fontFamily,
+                colorScheme = host.colorScheme,
+                jumpHostUuid = host.jumpHostUuid,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun HostEditContent(
+    initialHost: SshHostEntity?,
+    groups: List<SshGroupEntity>,
+    keys: List<SshKeyEntity>,
+    allHosts: List<SshHostEntity>,
+    knownHosts: List<SshKnownHostEntity>,
+    onOpenKeyvault: () -> Unit,
+    onSave: (HostSaveRequest, (Result<SaveOutcome>) -> Unit) -> Unit,
+    onDelete: () -> Unit,
+    onCreateGroup: (String, (Boolean, String?) -> Unit) -> Unit,
+    onClearKnownHosts: (String, (Boolean) -> Unit) -> Unit,
+) {
+    val context = LocalContext.current
+    var form by remember(initialHost?.uuid) { mutableStateOf(HostForm.from(initialHost)) }
+
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var addressError by remember { mutableStateOf<String?>(null) }
+    var portError by remember { mutableStateOf<String?>(null) }
+    var usernameError by remember { mutableStateOf<String?>(null) }
+    var sessionError by remember { mutableStateOf<String?>(null) }
+    var keyError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
+    var passwordFocusRequest by remember { mutableStateOf(false) }
+
+    var showLoginSheet by remember { mutableStateOf(false) }
+    var showGroupPicker by remember { mutableStateOf(false) }
+    var showTrusted by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf(false) }
+    var pendingClearPassword by remember { mutableStateOf(false) }
+    var pendingClearTrusted by remember { mutableStateOf(false) }
+    var showLoginPassword by remember { mutableStateOf(false) }
+
+    val nameFocus = remember { FocusRequester() }
+    val addressFocus = remember { FocusRequester() }
+    val portFocus = remember { FocusRequester() }
+    val usernameFocus = remember { FocusRequester() }
+    val sessionFocus = remember { FocusRequester() }
+
+    val nameRequired = stringResource(R.string.ssh_error_name_required)
+    val addressRequired = stringResource(R.string.ssh_error_address_required)
+    val addressDuplicate = stringResource(R.string.ssh_error_address_duplicate)
+    val portRange = stringResource(R.string.ssh_error_port_range)
+    val usernameRequired = stringResource(R.string.ssh_error_username_required)
+    val sessionFormat = stringResource(R.string.ssh_error_session_format)
+    val keyMissing = stringResource(R.string.ssh_error_key_missing)
+    val passwordRequired = stringResource(R.string.ssh_error_password_required)
+
+    val isPasswordAuth = form.authMethod == "password" || form.authMethod == "password_2fa"
+    val keyResolved = form.keyUuid?.let { uuid -> keys.firstOrNull { it.uuid == uuid } }
+    val keyIsMissing = form.authMethod == "key" && keyResolved == null
+    val passwordRowVisible = isPasswordAuth && form.savePassword
+    val clearStoredRowVisible = isPasswordAuth && !form.savePassword && form.hasStoredPassword
+    val staleSecret = form.hasStoredPassword &&
+        form.secretRev != null && form.secretRevLocal != null &&
+        form.secretRev != form.secretRevLocal
+
+    fun validate(): Boolean {
+        var ok = true
+        var first: FocusRequester? = null
+        val name = form.name.trim()
+        val address = form.address.trim()
+        val username = form.username.trim()
+        val port = form.port.trim().toIntOrNull()
+        val session = form.tmuxSession.trim()
+
+        nameError = if (name.isEmpty()) {
+            ok = false
+            if (first == null) first = nameFocus
+            nameRequired
+        } else null
+        addressError = when {
+            address.isEmpty() -> {
+                ok = false
+                if (first == null) first = addressFocus
+                addressRequired
+            }
+            allHosts.any {
+                it.uuid != form.uuid &&
+                    it.address.trim().lowercase(Locale.ROOT) == address.lowercase(Locale.ROOT) &&
+                    it.port == port &&
+                    it.username.trim() == username
+            } -> {
+                ok = false
+                if (first == null) first = addressFocus
+                addressDuplicate
+            }
+            else -> null
+        }
+        portError = if (port == null || port !in 1..65535) {
+            ok = false
+            if (first == null) first = portFocus
+            portRange
+        } else null
+        usernameError = if (username.isEmpty()) {
+            ok = false
+            if (first == null) first = usernameFocus
+            usernameRequired
+        } else null
+        sessionError = if (!SshStore.SESSION_REGEX.matches(session)) {
+            ok = false
+            if (first == null) first = sessionFocus
+            sessionFormat
+        } else null
+        keyError = if (keyIsMissing) {
+            ok = false
+            keyMissing
+        } else null
+        passwordError = if (passwordRowVisible && !form.hasStoredPassword && form.passwordInput.isEmpty()) {
+            ok = false
+            passwordFocusRequest = true
+            passwordRequired
+        } else null
+        if (!ok) first?.requestFocus()
+        return ok
+    }
+
+    fun buildRequest(): HostSaveRequest {
+        val port = form.port.trim().toIntOrNull() ?: 22
+        val route = if (form.route == "node") "node" else form.route
+        return HostSaveRequest(
+            uuid = form.uuid,
+            name = form.name.trim(),
+            address = form.address.trim(),
+            port = port,
+            username = form.username.trim(),
+            groupUuid = form.groupUuid,
+            route = route,
+            nodeName = if (route == "node") form.nodeName else null,
+            nodeServer = if (route == "node") form.nodeServer else null,
+            nodePort = if (route == "node") form.nodePort else null,
+            authMethod = form.authMethod,
+            keyUuid = form.keyUuid,
+            passwordSaveIntent = form.savePassword,
+            passwordSyncIntent = form.syncPasswordIntent,
+            passwordSyncEffective = form.syncPasswordEffective,
+            newPassword = if (isPasswordAuth && passwordRowVisible) form.passwordInput else "",
+            clearStoredPassword = form.clearStoredPassword,
+            tmuxEnabled = form.tmuxEnabled,
+            tmuxSession = form.tmuxSession.trim(),
+            tmuxExclusive = form.tmuxExclusive,
+            osc52Intent = form.osc52Intent,
+            osc52Effective = form.osc52Effective,
+            fontSizeDp = form.fontSizeDp,
+            fontFamily = form.fontFamily,
+            colorScheme = form.colorScheme,
+            jumpHostUuid = form.jumpHostUuid,
+        )
+    }
+
+    fun mapStoreError(e: Throwable) {
+        val v = e as? SshValidationException ?: return
+        when (v.field) {
+            "name" -> nameError = nameRequired
+            "address" -> addressError = if (v.code == "duplicate") addressDuplicate else addressRequired
+            "port" -> portError = portRange
+            "username" -> usernameError = usernameRequired
+            "tmux_session" -> sessionError = sessionFormat
+            "key" -> keyError = keyMissing
+            "password" -> {
+                passwordError = passwordRequired
+                passwordFocusRequest = true
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = StarveilSpacing.pageMargin),
+    ) {
+        Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
+
+        // ---- Host fields ---------------------------------------------------
+        StarveilCard(
+            shape = StarveilShapes.sshCard,
+            modifier = Modifier.testTag("ssh-edit-fields-card"),
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.cardInset,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.md,
+                ),
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.controlStack),
+            ) {
+                SshField(
+                    value = form.name,
+                    onValueChange = {
+                        form = form.copy(name = it)
+                        nameError = null
+                    },
+                    label = stringResource(R.string.ssh_field_name),
+                    error = nameError,
+                    focusRequester = nameFocus,
+                    testTag = "ssh-edit-name",
+                )
+                SshField(
+                    value = form.address,
+                    onValueChange = {
+                        form = form.copy(address = it)
+                        addressError = null
+                    },
+                    label = stringResource(R.string.ssh_field_address),
+                    error = addressError,
+                    focusRequester = addressFocus,
+                    testTag = "ssh-edit-address",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                )
+                SshField(
+                    value = form.port,
+                    onValueChange = {
+                        form = form.copy(port = it)
+                        portError = null
+                    },
+                    label = stringResource(R.string.ssh_field_port),
+                    error = portError,
+                    focusRequester = portFocus,
+                    testTag = "ssh-edit-port",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                SshField(
+                    value = form.username,
+                    onValueChange = {
+                        form = form.copy(username = it)
+                        usernameError = null
+                    },
+                    label = stringResource(R.string.ssh_field_username),
+                    error = usernameError,
+                    focusRequester = usernameFocus,
+                    testTag = "ssh-edit-username",
+                )
+            }
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
+            SshValueRow(
+                title = stringResource(R.string.ssh_field_group),
+                value = groups.firstOrNull { it.uuid == form.groupUuid }?.name
+                    ?: stringResource(R.string.ssh_group_ungrouped),
+                onClick = { showGroupPicker = true },
+                testTag = "ssh-edit-group-row",
+            )
+        }
+
+        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+        // ---- Route ---------------------------------------------------------
+        SshGroupLabel(stringResource(R.string.ssh_section_route))
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+        SshRouteSegmented(
+            options = listOf(
+                stringResource(R.string.ssh_route_seg_direct),
+                stringResource(R.string.ssh_route_seg_split),
+                stringResource(R.string.ssh_route_seg_node),
+            ),
+            selectedIndex = when (form.route) {
+                "split" -> 1
+                "node" -> 2
+                else -> 0
+            },
+            onSelect = { index ->
+                if (index == 0) form = form.copy(route = "direct")
+                if (index == 1) form = form.copy(route = "split")
+            },
+            modifier = Modifier.testTag("ssh-edit-route"),
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        Text(
+            text = stringResource(R.string.ssh_route_node_footnote),
+            style = StarveilType.rowSub,
+            color = StarveilColors.ink2,
+            modifier = Modifier.testTag("ssh-route-footnote"),
+        )
+        if (form.route == "node") {
+            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+            Text(
+                text = stringResource(R.string.ssh_route_node_imported_note),
+                style = StarveilType.rowSub,
+                color = sshErrorColor(),
+                modifier = Modifier.testTag("ssh-route-node-note"),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+        // ---- Login & session ----------------------------------------------
+        SshGroupLabel(stringResource(R.string.ssh_section_login))
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+        StarveilCard(
+            shape = StarveilShapes.sshCard,
+            modifier = Modifier.testTag("ssh-edit-login-card"),
+        ) {
+            SshValueRow(
+                title = stringResource(R.string.ssh_login_method),
+                value = when (form.authMethod) {
+                    "key" -> if (keyResolved != null) {
+                        stringResource(R.string.ssh_login_key, keyResolved.name)
+                    } else {
+                        stringResource(R.string.ssh_login_key_missing)
+                    }
+                    "password_2fa" -> stringResource(R.string.ssh_login_password_2fa)
+                    else -> stringResource(R.string.ssh_login_password)
+                },
+                onClick = { showLoginSheet = true },
+                testTag = "ssh-edit-login-method",
+            )
+            if (keyError != null) {
+                Text(
+                    text = keyError!!,
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
+                    ),
+                    color = sshErrorColor(),
+                    modifier = Modifier
+                        .padding(horizontal = StarveilSpacing.cardInset)
+                        .padding(bottom = StarveilSpacing.sm)
+                        .testTag("ssh-edit-key-error"),
+                )
+            }
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
+            SshSwitchRow(
+                title = stringResource(R.string.ssh_save_password),
+                subtitle = when {
+                    form.savePassword && !form.hasStoredPassword -> stringResource(R.string.ssh_save_password_intent_only_sub)
+                    !form.savePassword && form.hasStoredPassword -> stringResource(R.string.ssh_save_password_local_only_sub)
+                    form.hasStoredPassword && staleSecret -> stringResource(R.string.ssh_save_password_stale_sub)
+                    form.savePassword -> stringResource(R.string.ssh_save_password_on_sub)
+                    else -> stringResource(R.string.ssh_save_password_off_sub)
+                },
+                checked = form.savePassword,
+                onCheckedChange = { on ->
+                    if (on) {
+                        form = form.copy(savePassword = true)
+                    } else if (form.hasStoredPassword) {
+                        pendingClearPassword = true
+                    } else {
+                        form = form.copy(
+                            savePassword = false,
+                            syncPasswordIntent = false,
+                            syncPasswordEffective = false,
+                            passwordInput = "",
+                        )
+                        passwordError = null
+                    }
+                },
+                testTag = "ssh-edit-save-password",
+            )
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
+            SshSwitchRow(
+                title = stringResource(R.string.ssh_sync_password),
+                subtitle = when {
+                    form.syncPasswordIntent && !form.syncPasswordEffective ->
+                        stringResource(R.string.ssh_sync_password_pending_sub)
+                    form.syncPasswordEffective -> stringResource(R.string.ssh_sync_password_on_sub)
+                    else -> stringResource(R.string.ssh_sync_password_off_sub)
+                },
+                checked = form.syncPasswordEffective,
+                onCheckedChange = { on ->
+                    if (!on) {
+                        form = form.copy(syncPasswordIntent = false, syncPasswordEffective = false)
+                    } else {
+                        // Enabling sync auto-enables save and requires a
+                        // ciphertext (or a password typed in this form).
+                        if (!form.hasStoredPassword && form.passwordInput.isEmpty()) {
+                            form = form.copy(savePassword = true)
+                            passwordError = passwordRequired
+                            passwordFocusRequest = true
+                        } else {
+                            form = form.copy(
+                                savePassword = true,
+                                syncPasswordIntent = true,
+                                syncPasswordEffective = true,
+                            )
+                        }
+                    }
+                },
+                testTag = "ssh-edit-sync-password",
+            )
+            if (passwordRowVisible) {
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = StarveilSpacing.cardInset,
+                        vertical = StarveilSpacing.md,
+                    ),
+                ) {
+                    SshPasswordField(
+                        value = form.passwordInput,
+                        onValueChange = {
+                            form = form.copy(passwordInput = it)
+                            passwordError = null
+                        },
+                        label = stringResource(R.string.ssh_password_label),
+                        placeholder = if (form.hasStoredPassword) {
+                            stringResource(R.string.ssh_password_placeholder)
+                        } else {
+                            null
+                        },
+                        error = passwordError,
+                        visible = showLoginPassword,
+                        onToggleVisible = { showLoginPassword = !showLoginPassword },
+                        requestFocus = passwordFocusRequest,
+                        onFocusRequested = { passwordFocusRequest = false },
+                    )
+                    if (form.hasStoredPassword) {
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        StarveilTextAction(
+                            text = stringResource(R.string.ssh_clear_saved_password),
+                            onClick = { pendingClearPassword = true },
+                            modifier = Modifier.testTag("ssh-clear-saved-password"),
+                        )
+                    }
+                }
+            } else if (clearStoredRowVisible) {
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
+                SshValueRow(
+                    title = stringResource(R.string.ssh_clear_saved_password),
+                    value = null,
+                    onClick = { pendingClearPassword = true },
+                    testTag = "ssh-clear-saved-password-row",
+                )
+            }
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
+            SshSwitchRow(
+                title = stringResource(R.string.ssh_tmux_restore),
+                subtitle = stringResource(R.string.ssh_tmux_restore_sub),
+                checked = form.tmuxEnabled,
+                onCheckedChange = { form = form.copy(tmuxEnabled = it) },
+                testTag = "ssh-edit-tmux-enabled",
+            )
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
+            SshSwitchRow(
+                title = stringResource(R.string.ssh_osc52),
+                subtitle = when {
+                    form.osc52Intent && !form.osc52Effective ->
+                        stringResource(R.string.ssh_osc52_pending_sub)
+                    form.osc52Effective -> stringResource(R.string.ssh_osc52_on_sub)
+                    else -> stringResource(R.string.ssh_osc52_off_sub)
+                },
+                checked = form.osc52Effective,
+                onCheckedChange = { on ->
+                    form = form.copy(osc52Intent = on, osc52Effective = on)
+                },
+                testTag = "ssh-edit-osc52",
+            )
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = StarveilSpacing.cardInset,
+                    vertical = StarveilSpacing.md,
+                ),
+            ) {
+                SshField(
+                    value = form.tmuxSession,
+                    onValueChange = {
+                        form = form.copy(tmuxSession = it)
+                        sessionError = null
+                    },
+                    label = stringResource(R.string.ssh_tmux_session),
+                    error = sessionError,
+                    focusRequester = sessionFocus,
+                    testTag = "ssh-edit-session-name",
+                )
+            }
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
+            SshSwitchRow(
+                title = stringResource(R.string.ssh_tmux_exclusive),
+                subtitle = stringResource(R.string.ssh_tmux_exclusive_sub),
+                checked = form.tmuxExclusive,
+                onCheckedChange = { form = form.copy(tmuxExclusive = it) },
+                testTag = "ssh-edit-tmux-exclusive",
+            )
+            StarveilDivider(startInset = StarveilSpacing.cardInset)
+            SshValueRow(
+                title = stringResource(R.string.ssh_trusted_fingerprints),
+                value = stringResource(R.string.ssh_trusted_count, knownHosts.size),
+                onClick = { showTrusted = true },
+                testTag = "ssh-edit-trusted-row",
+            )
+        }
+
+        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+        StarveilButton(
+            text = stringResource(R.string.ssh_save),
+            onClick = {
+                if (validate()) {
+                    onSave(buildRequest()) { result ->
+                        result.exceptionOrNull()?.let { mapStoreError(it) }
+                    }
+                }
+            },
+            confirm = true,
+            shape = StarveilShapes.sshButton,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(StarveilSpacing.buttonHeight)
+                .testTag("ssh-edit-save"),
+        )
+        if (form.uuid != null) {
+            Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
+            SshDangerTextButton(
+                text = stringResource(R.string.ssh_delete_host),
+                onClick = { pendingDelete = true },
+                modifier = Modifier.testTag("ssh-edit-delete"),
+            )
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+    }
+
+    // ---- Login method dialog ----------------------------------------------
+    if (showLoginSheet) {
+        AlertDialog(
+            onDismissRequest = { showLoginSheet = false },
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.sshDialog,
+            title = {
+                Text(
+                    stringResource(R.string.ssh_login_sheet_title),
+                    style = StarveilType.dialogTitle,
+                    color = StarveilColors.ink,
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    StarveilRadioRow(
+                        label = stringResource(R.string.ssh_login_key_section),
+                        selected = form.authMethod == "key",
+                        onSelect = {
+                            val keep = form.keyUuid?.takeIf { id -> keys.any { it.uuid == id } }
+                                ?: keys.singleOrNull()?.uuid
+                            form = form.copy(authMethod = "key", keyUuid = keep)
+                            keyError = null
+                            if (keep != null) showLoginSheet = false
+                        },
+                    )
+                    StarveilRadioRow(
+                        label = stringResource(R.string.ssh_login_password),
+                        selected = form.authMethod == "password",
+                        onSelect = {
+                            form = form.copy(authMethod = "password", keyUuid = null)
+                            keyError = null
+                            showLoginSheet = false
+                        },
+                    )
+                    StarveilRadioRow(
+                        label = stringResource(R.string.ssh_login_password_2fa),
+                        selected = form.authMethod == "password_2fa",
+                        onSelect = {
+                            form = form.copy(authMethod = "password_2fa", keyUuid = null)
+                            keyError = null
+                            showLoginSheet = false
+                        },
+                    )
+                    if (form.authMethod == "key") {
+                        StarveilDivider(startInset = StarveilSpacing.cardInset)
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        Text(
+                            text = stringResource(R.string.ssh_login_key_section),
+                            style = SshLabelStyle,
+                            color = StarveilColors.ink2,
+                            modifier = Modifier.padding(horizontal = StarveilSpacing.cardInset),
+                        )
+                        if (keys.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.ssh_login_no_keys),
+                                style = StarveilType.rowSub,
+                                color = StarveilColors.ink2,
+                                modifier = Modifier.padding(StarveilSpacing.cardInset),
+                            )
+                        } else {
+                            keys.forEach { key ->
+                                StarveilRadioRow(
+                                    label = key.name,
+                                    description = key.fingerprint,
+                                    selected = form.keyUuid == key.uuid,
+                                    onSelect = {
+                                        form = form.copy(keyUuid = key.uuid)
+                                        keyError = null
+                                        showLoginSheet = false
+                                    },
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        StarveilTextAction(
+                            text = stringResource(R.string.ssh_login_open_keyvault),
+                            onClick = {
+                                showLoginSheet = false
+                                onOpenKeyvault()
+                            },
+                            modifier = Modifier.padding(horizontal = StarveilSpacing.cardInset),
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                StarveilButton(
+                    text = stringResource(R.string.ssh_close),
+                    onClick = { showLoginSheet = false },
+                    secondary = true,
+                    wide = true,
+                    shape = StarveilShapes.sshButton,
+                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                )
+            },
+        )
+    }
+
+    // ---- Group picker dialog ----------------------------------------------
+    if (showGroupPicker) {
+        var newGroupMode by remember { mutableStateOf(false) }
+        var newGroupName by remember { mutableStateOf("") }
+        var newGroupError by remember { mutableStateOf<String?>(null) }
+        val requiredMsg = stringResource(R.string.ssh_group_name_required)
+        val duplicateMsg = stringResource(R.string.ssh_group_name_duplicate)
+        AlertDialog(
+            onDismissRequest = { showGroupPicker = false },
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.sshDialog,
+            title = {
+                Text(
+                    stringResource(R.string.ssh_field_group),
+                    style = StarveilType.dialogTitle,
+                    color = StarveilColors.ink,
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    StarveilRadioRow(
+                        label = stringResource(R.string.ssh_group_ungrouped),
+                        selected = form.groupUuid == null,
+                        onSelect = {
+                            form = form.copy(groupUuid = null)
+                            showGroupPicker = false
+                        },
+                    )
+                    groups.forEach { group ->
+                        StarveilRadioRow(
+                            label = group.name,
+                            selected = form.groupUuid == group.uuid,
+                            onSelect = {
+                                form = form.copy(groupUuid = group.uuid)
+                                showGroupPicker = false
+                            },
+                        )
+                    }
+                    StarveilDivider(startInset = StarveilSpacing.cardInset)
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    if (!newGroupMode) {
+                        StarveilTextAction(
+                            text = stringResource(R.string.ssh_new_group_title),
+                            onClick = {
+                                newGroupMode = true
+                                newGroupName = ""
+                                newGroupError = null
+                            },
+                            modifier = Modifier
+                                .padding(horizontal = StarveilSpacing.cardInset)
+                                .testTag("ssh-edit-new-group"),
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.padding(horizontal = StarveilSpacing.cardInset),
+                        ) {
+                            SshField(
+                                value = newGroupName,
+                                onValueChange = {
+                                    newGroupName = it
+                                    newGroupError = null
+                                },
+                                label = stringResource(R.string.ssh_group_name_label),
+                                error = newGroupError,
+                                testTag = "ssh-edit-new-group-input",
+                            )
+                            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                            Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm)) {
+                                StarveilButton(
+                                    text = stringResource(R.string.ssh_cancel),
+                                    onClick = { newGroupMode = false },
+                                    secondary = true,
+                                    wide = true,
+                                    shape = StarveilShapes.sshButton,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(StarveilSpacing.buttonHeight),
+                                )
+                                StarveilButton(
+                                    text = stringResource(R.string.ssh_save),
+                                    onClick = {
+                                        val trimmed = newGroupName.trim()
+                                        when {
+                                            trimmed.isEmpty() -> newGroupError = requiredMsg
+                                            groups.any {
+                                                it.name.equals(trimmed, ignoreCase = true)
+                                            } -> newGroupError = duplicateMsg
+                                            else -> onCreateGroup(trimmed) { ok, uuid ->
+                                                if (ok && uuid != null) {
+                                                    form = form.copy(groupUuid = uuid)
+                                                    showGroupPicker = false
+                                                } else {
+                                                    newGroupError = duplicateMsg
+                                                }
+                                            }
+                                        }
+                                    },
+                                    confirm = true,
+                                    wide = true,
+                                    shape = StarveilShapes.sshButton,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(StarveilSpacing.buttonHeight)
+                                        .testTag("ssh-edit-new-group-save"),
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                StarveilButton(
+                    text = stringResource(R.string.ssh_close),
+                    onClick = { showGroupPicker = false },
+                    secondary = true,
+                    wide = true,
+                    shape = StarveilShapes.sshButton,
+                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                )
+            },
+        )
+    }
+
+    // ---- Trusted fingerprints dialog --------------------------------------
+    if (showTrusted) {
+        AlertDialog(
+            onDismissRequest = { showTrusted = false },
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.sshDialog,
+            title = {
+                Text(
+                    stringResource(R.string.ssh_trusted_fingerprints),
+                    style = StarveilType.dialogTitle,
+                    color = StarveilColors.ink,
+                )
+            },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (knownHosts.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.ssh_trusted_empty),
+                            style = StarveilType.rowSub,
+                            color = StarveilColors.ink2,
+                        )
+                    } else {
+                        knownHosts.forEach { kh ->
+                            Column(modifier = Modifier.padding(vertical = StarveilSpacing.sm)) {
+                                Text(
+                                    text = "${kh.algorithm} · ${kh.port}",
+                                    style = StarveilType.rowTitle,
+                                    color = StarveilColors.ink,
+                                )
+                                Text(
+                                    text = kh.fingerprint,
+                                    style = StarveilType.rowSub,
+                                    color = StarveilColors.ink2,
+                                )
+                            }
+                            StarveilDivider(startInset = StarveilSpacing.none)
+                        }
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                        SshDangerTextButton(
+                            text = stringResource(R.string.ssh_trusted_clear),
+                            onClick = { pendingClearTrusted = true },
+                            modifier = Modifier.testTag("ssh-trusted-clear"),
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                StarveilButton(
+                    text = stringResource(R.string.ssh_close),
+                    onClick = { showTrusted = false },
+                    secondary = true,
+                    wide = true,
+                    shape = StarveilShapes.sshButton,
+                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                )
+            },
+        )
+    }
+
+    if (pendingClearTrusted) {
+        val address = form.address.trim()
+        val keyguard = remember { context.getSystemService(KeyguardManager::class.java) }
+        val launcher = rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                onClearKnownHosts(address) { ok ->
+                    if (ok) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.ssh_trusted_cleared),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            }
+            pendingClearTrusted = false
+        }
+        SshConfirmDialog(
+            title = stringResource(R.string.ssh_trusted_fingerprints),
+            text = stringResource(R.string.ssh_trusted_clear_confirm),
+            confirmLabel = stringResource(R.string.ssh_trusted_clear),
+            destructive = true,
+            onConfirm = {
+                if (address.isNotEmpty() && keyguard?.isDeviceSecure == true) {
+                    val intent = keyguard.createConfirmDeviceCredentialIntent(
+                        context.getString(R.string.ssh_trusted_fingerprints),
+                        context.getString(R.string.ssh_trusted_clear_confirm),
+                    )
+                    if (intent != null) {
+                        launcher.launch(intent)
+                    } else {
+                        onClearKnownHosts(address) { ok ->
+                            if (ok) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.ssh_trusted_cleared),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                        pendingClearTrusted = false
+                    }
+                } else {
+                    if (address.isNotEmpty()) {
+                        onClearKnownHosts(address) { ok ->
+                            if (ok) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.ssh_trusted_cleared),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    }
+                    pendingClearTrusted = false
+                    showTrusted = false
+                }
+            },
+            onDismiss = { pendingClearTrusted = false },
+        )
+    }
+
+    if (pendingDelete) {
+        SshConfirmDialog(
+            title = stringResource(R.string.ssh_delete_host),
+            text = stringResource(R.string.ssh_delete_host_confirm),
+            confirmLabel = stringResource(R.string.ssh_delete),
+            destructive = true,
+            onConfirm = {
+                pendingDelete = false
+                onDelete()
+            },
+            onDismiss = { pendingDelete = false },
+        )
+    }
+
+    if (pendingClearPassword) {
+        val turningOffSave = form.savePassword
+        SshConfirmDialog(
+            title = stringResource(R.string.ssh_clear_saved_password),
+            text = stringResource(
+                if (turningOffSave) R.string.ssh_confirm_turn_off_save
+                else R.string.ssh_clear_saved_confirm,
+            ),
+            confirmLabel = stringResource(R.string.ssh_confirm),
+            destructive = true,
+            onConfirm = {
+                pendingClearPassword = false
+                form = form.copy(
+                    savePassword = false,
+                    syncPasswordIntent = false,
+                    syncPasswordEffective = false,
+                    hasStoredPassword = false,
+                    passwordInput = "",
+                    secretRev = null,
+                    secretRevLocal = null,
+                    clearStoredPassword = true,
+                )
+                passwordError = null
+            },
+            onDismiss = { pendingClearPassword = false },
+        )
+    }
+}
+
+@Composable
+private fun SshDangerTextButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(StarveilSpacing.buttonHeight)
+            .clip(StarveilShapes.sshButton)
+            .background(StarveilColors.segBg)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = StarveilType.button.copy(fontWeight = FontWeight(600)),
+            color = sshErrorColor(),
+        )
+    }
+}

@@ -37,8 +37,10 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import com.justnpcx.starveil.BuildConfig
+import com.justnpcx.starveil.SSH_FEATURE_ENABLED
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.kernel.vpn.starveilVpnConsent
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -77,6 +79,14 @@ import com.justnpcx.starveil.feature.settings.DnsLogScreen
 import com.justnpcx.starveil.feature.settings.RuleHitsScreen
 import com.justnpcx.starveil.feature.settings.RuleTestScreen
 import com.justnpcx.starveil.feature.settings.SettingsScreen
+import com.justnpcx.starveil.feature.ssh.ui.ConnectPlaceholderScreen
+import com.justnpcx.starveil.feature.ssh.ui.HelpPlaceholderScreen
+import com.justnpcx.starveil.feature.ssh.ui.HostEditScreen
+import com.justnpcx.starveil.feature.ssh.ui.HostListScreen
+import com.justnpcx.starveil.feature.ssh.ui.KeepAlivePlaceholderScreen
+import com.justnpcx.starveil.feature.ssh.ui.KeyvaultScreen
+import com.justnpcx.starveil.feature.ssh.ui.SyncPlaceholderScreen
+import com.justnpcx.starveil.feature.ssh.ui.TerminalSettingsPlaceholderScreen
 
 /** Destinations. Adding a screen = adding one entry here + one composable below. */
 enum class Destination(
@@ -127,6 +137,18 @@ private const val LANGUAGE_ROUTE = "language"
 /** The hub the bar's fourth destination opens. */
 private const val HUB_ROUTE = "hub"
 
+/** SSH nested graph (registered only when SSH_FEATURE_ENABLED is true). */
+private const val SSH_ROUTE = "ssh"
+private const val SSH_HOSTS_ROUTE = "ssh/hosts"
+private const val SSH_EDIT_NEW_ROUTE = "ssh/edit"
+private const val SSH_EDIT_ROUTE = "ssh/edit/{hostUuid}"
+private const val SSH_KEYVAULT_ROUTE = "ssh/keyvault"
+private const val SSH_SYNC_ROUTE = "ssh/sync"
+private const val SSH_TERMINAL_ROUTE = "ssh/terminal/{hostUuid}"
+private const val SSH_SETTINGS_ROUTE = "ssh/settings"
+private const val SSH_KEEPALIVE_ROUTE = "ssh/keepalive"
+private const val SSH_HELP_ROUTE = "ssh/help"
+
 /** About: reached from the hub's last row, and the only place the brand lives. */
 private const val ABOUT_ROUTE = "about"
 
@@ -147,6 +169,7 @@ fun StarveilNavHost(
     deepLinks: DeepLinkInbox,
     openDiagnostics: Boolean = false,
     onOpenDiagnosticsHandled: () -> Unit = {},
+    sshEnabled: Boolean = SSH_FEATURE_ENABLED,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -241,6 +264,19 @@ fun StarveilNavHost(
         if (openDiagnostics) {
             navController.navigate("diagnostics")
             onOpenDiagnosticsHandled()
+        }
+    }
+
+    // Flag off: a restored state or external navigation into any SSH route is
+    // redirected to the Hub rather than showing a half-built screen.
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentEntry?.destination?.route
+    LaunchedEffect(sshEnabled, currentRoute) {
+        if (!sshEnabled && currentRoute != null && currentRoute.startsWith("ssh")) {
+            navController.navigate(HUB_ROUTE) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
         }
     }
 
@@ -409,6 +445,9 @@ fun StarveilNavHost(
                 onOpenConnections = { navController.navigate(CONNECTIONS_ROUTE) },
                 onOpenSettings = { navController.navigate("settings_tab") },
                 onOpenAbout = { navController.navigate(ABOUT_ROUTE) },
+                onOpenSsh = { navController.navigate(SSH_HOSTS_ROUTE) },
+                onOpenSshSync = { navController.navigate(SSH_SYNC_ROUTE) },
+                sshEnabled = sshEnabled,
             )
         }
         composable(ABOUT_ROUTE) {
@@ -492,6 +531,57 @@ fun StarveilNavHost(
         }
         composable(LANGUAGE_ROUTE) {
             LanguageScreen()
+        }
+
+        if (sshEnabled) {
+            navigation(startDestination = SSH_HOSTS_ROUTE, route = SSH_ROUTE) {
+                composable(SSH_HOSTS_ROUTE) {
+                    HostListScreen(
+                        onOpenEdit = { uuid ->
+                            if (uuid == null) navController.navigate(SSH_EDIT_NEW_ROUTE)
+                            else navController.navigate("ssh/edit/$uuid")
+                        },
+                        onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
+                        onConnect = { uuid -> navController.navigate("ssh/terminal/$uuid") },
+                        onOpenKeepAlive = { navController.navigate(SSH_KEEPALIVE_ROUTE) },
+                        onOpenHelp = { navController.navigate(SSH_HELP_ROUTE) },
+                    )
+                }
+                composable(SSH_EDIT_NEW_ROUTE) {
+                    HostEditScreen(
+                        onDone = { navController.popBackStack() },
+                        onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
+                    )
+                }
+                composable(
+                    route = SSH_EDIT_ROUTE,
+                    arguments = listOf(navArgument("hostUuid") { type = NavType.StringType }),
+                ) {
+                    HostEditScreen(
+                        onDone = { navController.popBackStack() },
+                        onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
+                    )
+                }
+                composable(SSH_KEYVAULT_ROUTE) { KeyvaultScreen() }
+                composable(SSH_SYNC_ROUTE) {
+                    SyncPlaceholderScreen(onBack = { navController.popBackStack() })
+                }
+                composable(
+                    route = SSH_TERMINAL_ROUTE,
+                    arguments = listOf(navArgument("hostUuid") { type = NavType.StringType }),
+                ) {
+                    ConnectPlaceholderScreen(onBack = { navController.popBackStack() })
+                }
+                composable(SSH_SETTINGS_ROUTE) {
+                    TerminalSettingsPlaceholderScreen(onBack = { navController.popBackStack() })
+                }
+                composable(SSH_KEEPALIVE_ROUTE) {
+                    KeepAlivePlaceholderScreen(onBack = { navController.popBackStack() })
+                }
+                composable(SSH_HELP_ROUTE) {
+                    HelpPlaceholderScreen(onBack = { navController.popBackStack() })
+                }
+            }
         }
 
         descriptors.forEach { descriptor ->

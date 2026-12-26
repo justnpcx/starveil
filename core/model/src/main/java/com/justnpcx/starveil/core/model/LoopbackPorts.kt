@@ -21,4 +21,7 @@ object LoopbackPorts {
      * the tunnel is up.
      */
     const val DIAGNOSTIC_PROXY = 2081
+
+    /** The SOCKS5 inbound the SSH terminal dials (task book §ssh-in 单定义). */
+    const val SSH_PROXY = 2082
 }

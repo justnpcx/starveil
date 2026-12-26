@@ -61,7 +61,7 @@
     <string name="about_privacy_title">隱私政策</string>
     <string name="about_licences_title">開源許可</string>
     <string name="about_github_title">GitHub 專案主頁</string>
-    <string name="about_licences_body">Starveil 以 GNU 通用公共許可證第 3 版釋出。原始碼公開，修改後的版本同樣必須開源。\n\n它內建了自維護的 sing-box fork（GPL-3.0），隧道本體由它承擔。\n\n它還連結了 AndroidX 與 Jetpack Compose（Apache-2.0）、Hilt 與 Dagger（Apache-2.0）、Room 與 SQLCipher（Apache-2.0 / BSD 類）、ZXing（Apache-2.0）與 Sentry（MIT）。完整文字隨各自依賴分發。\n\n內建字型 Inter、Noto Sans SC / Noto Sans TC 與 JetBrains Mono 採用 SIL 開放字型授權 1.1 授權，授權文字隨 assets/licenses 分發。</string>
+    <string name="about_licences_body">Starveil 以 GNU 通用公共許可證第 3 版釋出。原始碼公開，修改後的版本同樣必須開源。\n\n它內建了自維護的 sing-box fork（GPL-3.0），隧道本體由它承擔。\n\n它還連結了 AndroidX 與 Jetpack Compose（Apache-2.0）、Hilt 與 Dagger（Apache-2.0）、Room 與 SQLCipher（Apache-2.0 / BSD 類）、Bouncy Castle（MIT）、ZXing（Apache-2.0）與 Sentry（MIT）。完整文字隨各自依賴分發。\n\n內建字型 Inter、Noto Sans SC / Noto Sans TC 與 JetBrains Mono 採用 SIL 開放字型授權 1.1 授權，授權文字隨 assets/licenses 分發。</string>
     <string name="about_footer_kernel">核心 sing-box %1$s · 本應用基於 GPL-3.0 開源</string>
     <string name="about_footer_copyright">© 2026 justnpcx</string>
     <string name="about_kernel_unknown">未知</string>
@@ -105,4 +105,24 @@
     <string name="nav_rules_effective">已設定規則</string>
     <string name="nav_rules_custom">自建規則</string>
     <string name="nav_rules_site_locks">站點鎖定</string>
+    <string name="hub_group_remote">遠端工具</string>
+    <string name="hub_ssh_title">SSH 終端機</string>
+    <string name="hub_ssh_sub_zero">新增第一台主機</string>
+    <string name="hub_ssh_sub_hosts">主機 %1$d 台</string>
+    <string name="hub_ssh_sub_active">主機 %1$d 台 · %2$d 個工作階段保持中</string>
+    <string name="hub_sync_title">加密同步</string>
+    <string name="hub_sync_sub_unset">未設定</string>
+    <string name="hub_sync_sub_paused">同步已暫停，點按檢視</string>
+    <string name="hub_sync_sub_failed">同步失敗，點按檢視</string>
+    <string name="hub_sync_sub_locked">同步待解鎖</string>
+    <string name="hub_sync_sub_last">上次同步 %1$s · rev %2$d</string>
+    <string name="ssh_nav_hosts">SSH 主機</string>
+    <string name="ssh_nav_edit">編輯主機</string>
+    <string name="ssh_nav_add">新增主機</string>
+    <string name="ssh_nav_keyvault">金鑰庫</string>
+    <string name="ssh_nav_sync">加密同步</string>
+    <string name="ssh_nav_connect">連線</string>
+    <string name="ssh_nav_terminal_settings">終端機設定</string>
+    <string name="ssh_nav_keepalive">保活與後台</string>
+    <string name="ssh_nav_help">使用說明</string>
 </resources>

@@ -490,4 +490,32 @@ object StarveilSpacing {
     /** Skeleton line heights, shared by every static placeholder. */
     val skeletonLineHeight = 10.dp
     val skeletonTitleHeight = 14.dp
+
+    // ---- SSH pages + more-page icon bed (task book §设计律 line 44/49). ----
+    /** The more-page row's icon bed: 30×30, 9dp corners. */
+    val hubIconBed = 30.dp
+    val hubIconBedCorner = 9.dp
+    /** A list/entry row: min-height 64, padding 12/16. */
+    val sshRowMinHeight = 64.dp
+    /** A group header row's minimum height: 32dp. */
+    val sshGroupHeaderMinHeight = 32.dp
+    /** Form field minimum height: 40dp; password EditText inner height: 32dp. */
+    val sshFieldMinHeight = 40.dp
+    val sshPasswordInputMinHeight = 32.dp
+    /** Search box: 48dp high (the shared touch target), 14dp corners. */
+    val sshSearchCorner = 14.dp
+    /** Route segmented control: container 52dp / 14dp corners, segment 44dp / 11dp corners, 2dp shadow. */
+    val sshSegmentContainerHeight = 52.dp
+    val sshSegmentContainerCorner = 14.dp
+    val sshSegmentMinHeight = 44.dp
+    val sshSegmentThumbCorner = 11.dp
+    val sshSegmentShadow = 2.dp
+    /** Row glyphs (chevron, search icon): 18dp. */
+    val sshGlyphSize = 18.dp
+    /** Card corner: 18dp; primary/secondary button corner: 16dp; dialog/sheet corner: 24dp. */
+    val sshCardCorner = 18.dp
+    val sshButtonCorner = 16.dp
+    val sshDialogCorner = 24.dp
+    /** Scrollable dialog column maximum height: 420dp. */
+    val sshDialogMaxHeight = 420.dp
 }
