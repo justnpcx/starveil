@@ -136,6 +136,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // S0 spike only: install alongside production Starveil instead of replacing it.
+            applicationIdSuffix = ".spike"
+        }
         release {
             // Null when no key is configured; the APK is then unsigned.
             signingConfig = signingConfigs.findByName("release")
