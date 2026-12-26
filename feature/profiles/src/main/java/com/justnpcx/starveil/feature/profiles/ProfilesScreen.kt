@@ -49,6 +49,7 @@ import com.justnpcx.starveil.core.ui.components.CardTone
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
+import com.justnpcx.starveil.core.ui.components.NodeControlBar
 import com.justnpcx.starveil.core.ui.components.StarveilNodeRow
 import com.justnpcx.starveil.core.ui.components.animateToNearestFullyVisible
 import com.justnpcx.starveil.core.ui.components.animateToItem
@@ -355,22 +356,10 @@ fun ProfilesScreen(
     // which filter is in force lives in the view model, but whether a card is
     // open is not something to persist across visits.
     var filterSheet by remember { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var capsuleMenu by remember { mutableStateOf(false) }
+    var groupActionMenu by remember { mutableStateOf<ProxyGroup?>(null) }
     val collapsedGroups = remember { mutableStateMapOf<Long, Boolean>() }
-
-    // What the pinned row says about the current target. A group target has no
-    // single node, so it names the group; a node target adds its last reading,
-    // which is the number the row exists to make visible without opening
-    // anything.
-    val selectedProfile = remember(state.allProfiles, state.selectedId) {
-        state.allProfiles.firstOrNull { it.id == state.selectedId }
-    }
-    val selectedGroupName = remember(state.groups, state.selectedGroupId) {
-        state.groups.firstOrNull { it.id == state.selectedGroupId }?.name
-    }
-    val currentLabel = selectedGroupName ?: selectedProfile?.name
-    val currentMs = selectedProfile
-        ?.let { latencyReading(it, state.health[it.id]) as? LatencyReading.Value }
-        ?.ms
 
     // Timed-out nodes are hidden by default: a subscription with hundreds of
     // dead rows is a list you scroll once and never again. The rows are not
@@ -538,12 +527,40 @@ fun ProfilesScreen(
     // The bar's content is installed once per top bar, so the ids it sweeps have
     // to be read through a holder rather than captured at that moment.
     val allIds by rememberUpdatedState(state.allProfiles.map { it.id })
+    val filterActiveForBar = rememberUpdatedState(
+        state.filter is NodeFilter.Favorites || state.filter is NodeFilter.Country,
+    )
     val topBar = LocalTopBarActions.current
     DisposableEffect(topBar) {
         topBar?.content = {
-            // B1: the top bar keeps only + and refresh. "New group" lives at
-            // the bottom of the add panel's channels page; refresh is kept as
-            // the only "test all nodes" entry (declared deviation).
+            // B (z45②): the magnifier lives in the title row. A filter that is
+            // still on after the search collapses keeps its dot here, so the
+            // list cannot stay narrowed invisibly.
+            Box {
+                StarveilIconAction(
+                    icon = StarveilIcons.Search,
+                    contentDescription = stringResource(R.string.profiles_search_open),
+                    modifier = Modifier.testTag("profiles-search-toggle"),
+                    onClick = { searchOpen = !searchOpen },
+                )
+                if (filterActiveForBar.value) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(
+                                x = -StarveilSpacing.sm - StarveilSpacing.xxs,
+                                y = StarveilSpacing.sm,
+                            )
+                            .size(6.dp)
+                            .background(StarveilColors.accent, CircleShape)
+                            .testTag("profiles-search-filter-dot"),
+                    )
+                }
+            }
+            // B1: the top bar keeps only search, + and refresh. "New group"
+            // lives at the bottom of the add panel's channels page and at the
+            // bottom of the group capsule menu; refresh is kept as the only
+            // "test all nodes" entry (declared deviation).
             StarveilIconAction(
                 icon = StarveilIcons.Add,
                 contentDescription = stringResource(R.string.profiles_add_or_import),
@@ -612,55 +629,92 @@ fun ProfilesScreen(
                     )
                 }
             } else {
-                // The page has one fixed header: search, groups, Auto. The grid
-                // below scrolls; the header does not. The Auto row and the
-                // long-press hint that used to sit above the search are gone —
-                // Auto is a block of its own, and every card carries a ⋮.
+                // B (z45②): one compact header. Collapsed: title slot -> 20dp
+                // -> control bar -> list (first group label + 8 -> first card
+                // = 96dp). Expanded search: title -> 12 -> search + Cancel ->
+                // 8 -> control bar -> list (<= 144dp).
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = StarveilSpacing.pageMargin),
                 ) {
-                    // D1: the title slot ends 20dp above the search field (the
-                    // 2dp progress slot above it counts toward the 20dp);
-                    // the control stack below runs at 12dp per step.
                     Spacer(
                         modifier = Modifier.height(
-                            StarveilSpacing.titleToContent - StarveilSpacing.topProgressHeight,
+                            (if (searchOpen) {
+                                StarveilSpacing.secondaryTitleToContent
+                            } else {
+                                StarveilSpacing.titleToContent
+                            }) - StarveilSpacing.topProgressHeight,
                         ),
                     )
-                    SearchFilterBar(
-                        query = state.query,
-                        onQueryChange = viewModel::setQuery,
-                        onClear = viewModel::clearQuery,
-                        filterActive = state.filter is NodeFilter.Favorites || state.filter is NodeFilter.Country,
-                        onOpenFilter = { filterSheet = true },
-                    )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
-                    GroupTabsRow(
-                        groups = tabGroups,
-                        counts = groupCounts,
-                        allCount = state.allProfiles.size,
-                        activeGroup = activeGroup,
-                        onSelectAll = { viewModel.filterByGroup(null) },
-                        onSelectGroup = { viewModel.filterByGroup(it) },
-                    )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
-                    if (activeGroup != null) {
-                        ActiveGroupCaption(
-                            group = activeGroup,
-                            count = groupCounts[activeGroup.id] ?: 0,
-                            onMenu = { groupMenu = it },
-                        )
-                        Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
+                    if (searchOpen) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SearchFilterBar(
+                                query = state.query,
+                                onQueryChange = viewModel::setQuery,
+                                onClear = viewModel::clearQuery,
+                                filterActive = state.filter is NodeFilter.Favorites ||
+                                    state.filter is NodeFilter.Country,
+                                onOpenFilter = { filterSheet = true },
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                            StarveilTextButton(
+                                onClick = {
+                                    viewModel.clearQuery()
+                                    searchOpen = false
+                                },
+                                modifier = Modifier.testTag("profiles-search-cancel"),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.profiles_search_cancel),
+                                    style = StarveilType.rowSub,
+                                    color = StarveilColors.selInk,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     }
-                    AutoCard(
-                        mode = selectionMode,
-                        currentLabel = currentLabel,
-                        currentMs = currentMs,
-                        onClick = { viewModel.setSelectionMode(NodeSelectionMode.AUTO) },
+                    val controlGroup = activeGroup
+                    val ungroupedActive = state.filter is NodeFilter.Ungrouped
+                    val knownGroupIds = state.groups.mapTo(mutableSetOf()) { it.id }
+                    val looseCount = state.allProfiles.count { it.groupId !in knownGroupIds }
+                    val controlName = when {
+                        ungroupedActive -> stringResource(R.string.profiles_group_none)
+                        controlGroup != null -> controlGroup.name
+                        else -> stringResource(R.string.profiles_tab_all)
+                    }
+                    val controlCount = when {
+                        ungroupedActive -> looseCount
+                        controlGroup != null -> groupCounts[controlGroup.id] ?: 0
+                        else -> state.allProfiles.size
+                    }
+                    val controlCountText = stringResource(
+                        if (controlCount == 1) {
+                            R.string.profiles_group_node_count_one
+                        } else {
+                            R.string.profiles_group_node_count
+                        },
+                        controlCount,
                     )
-                    Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
+                    NodeControlBar(
+                        groupName = controlName,
+                        groupCountText = controlCountText,
+                        groupA11y = stringResource(
+                            R.string.profiles_group_a11y,
+                            controlName,
+                            controlCountText,
+                        ),
+                        onGroupClick = { capsuleMenu = true },
+                        mode = selectionMode,
+                        onModeChange = { mode -> viewModel.setSelectionMode(mode) },
+                        manualLabel = stringResource(R.string.profiles_control_manual),
+                        autoLabel = stringResource(R.string.profiles_control_auto),
+                        modifier = Modifier.testTag("profiles-controls"),
+                    )
                 }
                 LazyColumn(
                     state = listState,
@@ -771,7 +825,7 @@ fun ProfilesScreen(
                             when (entry) {
                                 is NodeGridEntry.Header -> GroupSectionHeader(
                                     section = entry.section,
-                                    onMenu = { group -> groupMenu = group },
+                                    onMenu = { group -> groupActionMenu = group },
                                 )
                                 is NodeGridEntry.Card -> {
                                     val profile = entry.profile
@@ -962,6 +1016,155 @@ fun ProfilesScreen(
         )
     }
 
+    // B: the capsule menu — every group as a 56dp row (name + unit count +
+    // current mark), the trailing ⋮ for per-group management, and "New group"
+    // at the bottom. A row tap opens that group's sheet (modes + connect/stop).
+    if (capsuleMenu) {
+        val knownGroupIds = state.groups.mapTo(mutableSetOf()) { it.id }
+        val looseCount = state.allProfiles.count { it.groupId !in knownGroupIds }
+        ModalBottomSheet(
+            onDismissRequest = { capsuleMenu = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.sheet,
+        ) {
+            Column(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = StarveilSpacing.lg),
+            ) {
+                Text(
+                    text = stringResource(R.string.profiles_group_menu_title),
+                    style = StarveilType.dialogTitle,
+                    color = StarveilColors.ink,
+                    modifier = Modifier.padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.md,
+                        bottom = StarveilSpacing.sm,
+                    ),
+                )
+                GroupMenuRow(
+                    name = stringResource(R.string.profiles_tab_all),
+                    count = state.allProfiles.size,
+                    current = state.filter is NodeFilter.All,
+                    modifier = Modifier.testTag("group-menu-all"),
+                    onClick = {
+                        capsuleMenu = false
+                        viewModel.filterByGroup(null)
+                    },
+                )
+                tabGroups.forEach { group ->
+                    GroupMenuRow(
+                        name = group.name,
+                        count = groupCounts[group.id] ?: 0,
+                        current = state.filter == NodeFilter.Group(group.id),
+                        modifier = Modifier.testTag("group-menu-${group.id}"),
+                        onClick = {
+                            // Selecting a group switches the list to it (the
+                            // capsule's primary job) and opens that group's
+                            // sheet for its modes and connection.
+                            capsuleMenu = false
+                            viewModel.filterByGroup(group.id)
+                            groupMenu = group
+                        },
+                        onActions = {
+                            capsuleMenu = false
+                            groupActionMenu = group
+                        },
+                    )
+                }
+                GroupMenuRow(
+                    name = stringResource(R.string.profiles_group_none),
+                    count = looseCount,
+                    current = state.filter is NodeFilter.Ungrouped,
+                    modifier = Modifier.testTag("group-menu-ungrouped"),
+                    onClick = {
+                        capsuleMenu = false
+                        viewModel.filterUngrouped()
+                    },
+                )
+                StarveilSheetRow(
+                    text = stringResource(R.string.profiles_group_new),
+                    icon = StarveilIcons.Add,
+                ) {
+                    capsuleMenu = false
+                    creatingGroup = true
+                }
+            }
+        }
+    }
+
+    // B: per-group actions behind the row's trailing ⋮ — rename, refresh
+    // (subscription only) and delete. Works on any group without switching to
+    // it first.
+    groupActionMenu?.let { menuGroup ->
+        val group = state.groups.firstOrNull { it.id == menuGroup.id } ?: menuGroup
+        val subscription = !group.subscriptionUrl.isNullOrBlank()
+        ModalBottomSheet(
+            onDismissRequest = { groupActionMenu = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.sheet,
+        ) {
+            Column(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(bottom = StarveilSpacing.lg),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(
+                        start = StarveilSpacing.pageMargin,
+                        end = StarveilSpacing.pageMargin,
+                        top = StarveilSpacing.md,
+                        bottom = StarveilSpacing.sm,
+                    ),
+                ) {
+                    Text(
+                        text = group.name,
+                        style = StarveilType.dialogTitle,
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                    GroupKindBadge(subscription = subscription)
+                }
+                if (subscription) {
+                    StarveilSheetRow(
+                        text = stringResource(R.string.profiles_group_refresh),
+                        icon = StarveilIcons.Refresh,
+                        showDivider = false,
+                    ) {
+                        groupActionMenu = null
+                        viewModel.refreshSubscription(group)
+                    }
+                }
+                StarveilSheetRow(
+                    text = stringResource(R.string.profiles_group_rename),
+                    icon = StarveilIcons.Pencil,
+                    showDivider = subscription,
+                ) {
+                    groupActionMenu = null
+                    groupToRename = group
+                }
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilSheetRow(
+                    text = stringResource(R.string.profiles_group_delete),
+                    icon = StarveilIcons.Close,
+                    destructive = true,
+                    showDivider = false,
+                ) {
+                    groupActionMenu = null
+                    groupToDelete = group
+                }
+            }
+        }
+    }
+
     groupMenu?.let { menuGroup ->
         // Read through to the live row: the captured value is a snapshot, so
         // changing the mode would otherwise leave the chips showing the old one.
@@ -974,10 +1177,15 @@ fun ProfilesScreen(
         // it has room for the group's identity and its mode in one glance.
         ModalBottomSheet(
             onDismissRequest = { groupMenu = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sheet,
         ) {
-            Column(modifier = Modifier.navigationBarsPadding()) {
+            Column(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(bottom = StarveilSpacing.lg),
+            ) {
                 // Identity: the name, what kind of group it is, how many nodes
                 // it holds. A domain-shaped name wraps rather than pushing the
                 // badge off the sheet.
@@ -1059,36 +1267,8 @@ fun ProfilesScreen(
                         groupMenu = null
                     }
                 }
-                // Only a subscription-backed group has something to fetch; a
-                // folder would just be a button that does nothing.
-                if (subscription) {
-                    StarveilSheetRow(
-                        text = stringResource(R.string.profiles_group_refresh),
-                        icon = StarveilIcons.Refresh,
-                    ) {
-                        groupMenu = null
-                        viewModel.refreshSubscription(group)
-                    }
-                }
-                StarveilSheetRow(
-                    text = stringResource(R.string.profiles_group_rename),
-                    icon = StarveilIcons.Pencil,
-                ) {
-                    groupMenu = null
-                    groupToRename = group
-                }
-
-                // Delete stands apart, below a gap, and goes through the same
-                // confirmation the rest of the app uses.
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                StarveilSheetRow(
-                    text = stringResource(R.string.profiles_group_delete),
-                    icon = StarveilIcons.Close,
-                    destructive = true,
-                ) {
-                    groupMenu = null
-                    groupToDelete = group
-                }
+                // B: rename, refresh and delete live in the row's trailing ⋮
+                // menu; this sheet is the group's identity, mode and connection.
             }
         }
     }
@@ -1651,106 +1831,6 @@ private sealed interface NodeGridEntry {
 }
 
 /**
- * The group switcher: All, then every folder that is not a derived region.
- *
- * A tab is the filter. It is the same value the filter sheet used to set, so
- * choosing one cannot leave the list narrowed by two things at once. The two
- * actions at the end are about the active group: test its nodes, or open its
- * menu. "All" has no group menu, so only the bolt is shown.
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun GroupTabsRow(
-    groups: List<ProxyGroup>,
-    counts: Map<Long, Int>,
-    allCount: Int,
-    activeGroup: ProxyGroup?,
-    onSelectAll: () -> Unit,
-    onSelectGroup: (Long) -> Unit,
-) {
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth().testTag("profiles-tabs"),
-        horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + 2.dp),
-        verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-    ) {
-        GroupTab(
-            name = stringResource(R.string.profiles_tab_all),
-            count = allCount,
-            selected = activeGroup == null,
-            onClick = onSelectAll,
-        )
-        groups.forEach { group ->
-            GroupTab(
-                name = group.name,
-                count = counts[group.id] ?: 0,
-                selected = activeGroup?.id == group.id,
-                onClick = { onSelectGroup(group.id) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun GroupTab(
-    name: String,
-    count: Int,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val shape = CircleShape
-    val verticalInset = 7.dp
-    val density = LocalDensity.current
-    var visualHeight by remember { mutableStateOf(StarveilSpacing.touchTarget - verticalInset * 2) }
-    // D2/F3: a bare count is not a fact; the unit rides with the chip's name.
-    val countText = stringResource(
-        if (count == 1) R.string.profiles_tab_count_one else R.string.profiles_tab_count,
-        count,
-    )
-    Row(
-        modifier = Modifier
-            .heightIn(min = StarveilSpacing.touchTarget)
-            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
-            // C2/P1-3: the ripple clips to the measured visual pill
-            // (34dp at 1.0, grows with font scale) inside the 48dp target.
-            .visualRippleClip(visualHeight = visualHeight)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(vertical = verticalInset)
-            .onSizeChanged { visualHeight = with(density) { it.height.toDp() } }
-            .clip(shape)
-            // A2: the selected group is the strongest container on the row:
-            // accentStrong fill with white name and white count (alpha 1.0 —
-            // any alpha drops below 4.5 on the four lighter presets).
-            .background(if (selected) StarveilColors.accentStrong else StarveilColors.card)
-            .border(
-                1.dp,
-                if (selected) StarveilColors.accentStrong else StarveilColors.line,
-                shape,
-            )
-            .semantics { this.selected = selected }
-            .padding(horizontal = StarveilSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Text(
-            text = name,
-            style = StarveilType.rowSub.withWeight(FontWeight(600)),
-            color = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Text(
-            text = countText,
-            style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
-            color = if (selected) StarveilColors.onAccent else StarveilColors.ink2,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip,
-        )
-    }
-}
-
-/**
  * D2: a profile group's header. The count is an attribute of the name, so it
  * sits right after it as "· N 个节点" instead of floating at the row's end;
  * the name keeps both ends (middle ellipsis) and the count is never cut. Only
@@ -1856,66 +1936,6 @@ internal fun ProfileGroupHeader(
                 )
             }
         }
-    }
-}
-
-/** The active group's facts, in one quiet line under the tabs. */
-@Composable
-private fun ActiveGroupCaption(
-    group: ProxyGroup?,
-    count: Int,
-    onMenu: (ProxyGroup) -> Unit,
-) {
-    ProfileGroupHeader(
-        name = group?.name ?: stringResource(R.string.profiles_tab_all),
-        nodeCount = count,
-        mode = group?.mode,
-        onMenu = group?.let { selected -> { onMenu(selected) } },
-    )
-}
-
-/**
- * Automatic selection, as a block rather than a row above the list.
- *
- * It is pinned under the tabs so the default is always one tap away: a manual
- * pick must never become a one-way door. The check is the same symbol the
- * current node wears on its card.
- */
-@Composable
-internal fun AutoCard(
-    mode: NodeSelectionMode,
-    currentLabel: String?,
-    currentMs: Long?,
-    onClick: () -> Unit,
-) {
-    val auto = mode == NodeSelectionMode.AUTO
-    val sub = when {
-        !auto -> stringResource(R.string.profiles_auto_manual)
-        currentLabel == null -> stringResource(R.string.profiles_auto_picking)
-        currentMs != null -> stringResource(R.string.profiles_auto_current, currentLabel, currentMs)
-        else -> stringResource(R.string.profiles_auto_current_plain, currentLabel)
-    }
-    StarveilCard(
-        modifier = Modifier.testTag("profiles-auto"),
-        onClick = onClick,
-        block = true,
-        tone = if (auto) CardTone.ACCENT else CardTone.BASE,
-        border = if (auto) {
-            StarveilColors.accent.copy(alpha = 0.22f)
-        } else {
-            StarveilColors.line
-        },
-    ) {
-        StarveilAutoRow(
-            title = stringResource(R.string.profiles_auto_title),
-            subtitle = sub,
-            selected = auto,
-            modifier = Modifier
-                .heightIn(min = StarveilSpacing.rowHeight)
-                .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.xs),
-            iconSize = 36.dp,
-            badgeSize = 22.dp,
-        )
     }
 }
 
@@ -2104,13 +2124,14 @@ internal fun SmallAction(
     onClick: () -> Unit,
     tint: androidx.compose.ui.graphics.Color = StarveilColors.ink2,
     size: Dp = 34.dp,
+    modifier: Modifier = Modifier,
     interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
     val fallback = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val interaction = interactionSource ?: fallback
     val pressed by interaction.collectIsPressedAsState()
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(StarveilSpacing.touchTarget)
             .clip(CircleShape)
             .background(
@@ -2412,19 +2433,21 @@ private fun SearchFilterBar(
     onClear: () -> Unit,
     filterActive: Boolean,
     onOpenFilter: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     StarveilSearchField(
         value = query,
         onValueChange = { next -> if (next.isEmpty()) onClear() else onQueryChange(next) },
         placeholder = stringResource(R.string.profiles_search_hint),
-        modifier = Modifier.testTag("profiles-search"),
+        modifier = modifier.testTag("profiles-search"),
         trailing = {
             Box {
                 IconButton(
                     onClick = onOpenFilter,
                     modifier = Modifier
                         .size(StarveilSpacing.touchTarget)
-                        .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
+                        .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+                        .testTag("profiles-filter-button"),
                 ) {
                     Icon(
                         imageVector = StarveilIcons.Filter,
@@ -2445,7 +2468,8 @@ private fun SearchFilterBar(
                             .align(Alignment.TopEnd)
                             .offset(x = (-6).dp, y = 6.dp)
                             .size(6.dp)
-                            .background(StarveilColors.accent, CircleShape),
+                            .background(StarveilColors.accent, CircleShape)
+                            .testTag("profiles-filter-active-dot"),
                     )
                 }
             }
@@ -2658,6 +2682,81 @@ private fun ProfileType.editorLabel(): String = when (this) {
     ProfileType.TUIC -> "TUIC"
     ProfileType.WIREGUARD -> "WireGuard"
     ProfileType.OTHER -> "Node"
+}
+
+/**
+ * B: one row in the capsule group menu — 56dp tall, name + unit count +
+ * current mark, with an optional trailing ⋮ for the per-group action sheet.
+ */
+@Composable
+private fun GroupMenuRow(
+    name: String,
+    count: Int,
+    current: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onActions: (() -> Unit)? = null,
+) {
+    val countText = stringResource(
+        if (count == 1) R.string.profiles_group_node_count_one else R.string.profiles_group_node_count,
+        count,
+    )
+    val selectedLabel = stringResource(R.string.profiles_group_state_selected)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(
+                start = StarveilSpacing.pageMargin,
+                end = if (onActions != null) StarveilSpacing.xs else StarveilSpacing.pageMargin,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = name,
+                style = StarveilType.rowTitle,
+                color = StarveilColors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+            Text(
+                text = "· $countText",
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.testTag("group-menu-count"),
+            )
+            if (current) {
+                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                Icon(
+                    imageVector = StarveilIcons.Check,
+                    contentDescription = selectedLabel,
+                    tint = StarveilColors.selInk,
+                    modifier = Modifier
+                        .size(StarveilSpacing.lg)
+                        .testTag("group-menu-current"),
+                )
+            }
+        }
+        if (onActions != null) {
+            SmallAction(
+                icon = StarveilIcons.More,
+                contentDescription = stringResource(R.string.profiles_group_actions),
+                onClick = onActions,
+                modifier = Modifier.testTag("group-menu-actions"),
+            )
+        }
+    }
 }
 
 /**

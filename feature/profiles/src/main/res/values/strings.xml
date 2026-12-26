@@ -253,6 +253,11 @@
     <string name="profiles_add_or_import">Add or import</string>
     <string name="profiles_node_current">Current node</string>
     <string name="profiles_auto_title">Auto — fastest</string>
+    <string name="profiles_control_manual">Manual</string>
+    <string name="profiles_control_auto">Auto fastest</string>
+    <string name="profiles_search_open">Search nodes</string>
+    <string name="profiles_search_cancel">Cancel</string>
+    <string name="profiles_group_menu_title">Groups</string>
     <string name="profiles_auto_manual">Now: manual pick</string>
     <string name="profiles_auto_current_none">No node picked yet</string>
     <string name="profiles_auto_picking">Now: picking the fastest node</string>
