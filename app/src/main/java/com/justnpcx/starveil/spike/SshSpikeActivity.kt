@@ -167,6 +167,7 @@ private fun SpikeScreen(window: Window) {
     var emulator by remember { mutableStateOf<TerminalEmulator?>(null) }
 
     fun addLog(line: String) {
+        android.util.Log.d("SshSpike", line)
         mainHandler.post {
             logs.add(line)
             if (logs.size > 200) logs.removeAt(0)
