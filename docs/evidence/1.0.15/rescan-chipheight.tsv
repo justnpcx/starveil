@@ -1,0 +1,11 @@
+# chipHeight consumers at final rescan tree (grep chipHeight): 9 lines = 1 definition + 8 consumers; all 40dp, none PillAction (36dp)
+no	file:line	role	note	verdict
+1	core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt:238	definition	chipHeight = 40.dp (P1-1: chip 40 / PillAction 36)	40dp
+2	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:185	GroupCapsule ripple default visualHeight	mutableStateOf(chipHeight) then measured by onSizeChanged	40dp
+3	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:198	GroupCapsule visual row heightIn(min)	visual height 40dp (supplement 2/3: control bar containers 40dp)	40dp
+4	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:249	ModeSegments ripple default visualHeight	mutableStateOf(chipHeight) then measured by onSizeChanged	40dp
+5	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:269	ModeSegments capsule heightIn(min)	visual height 40dp	40dp
+6	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:333	Segment visual heightIn(min)	visual height 40dp; hit target 48dp separate	40dp
+7	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:62	CHIP_HEIGHT alias	StarveilChip uses chipHeight for its capsule	40dp
+8	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:681	DnsViewTab visualRippleClip	visual band 40dp	40dp
+9	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:687	DnsViewTab visual band height	height(chipHeight) = 40dp; hit target 48dp	40dp

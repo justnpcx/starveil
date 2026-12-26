@@ -1,0 +1,67 @@
+# softWrap / singleLine denominator at final rescan tree: 65 lines (grep softWrap|singleLine, production)
+no	file:line	snippet	verdict
+1	app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:210	softWrap = false,	单行省略（Ellipsis 可见）
+2	app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:90	softWrap = true,	多行换行（配 Ellipsis 或大字号律）
+3	app/src/main/java/com/justnpcx/starveil/ui/WelcomeScreen.kt:99	softWrap = true,	多行换行（配 Ellipsis 或大字号律）
+4	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:67	val full = measurer.measure(text, style, maxLines = 1, softWrap = false)	纯测量（TextMeasurer，不绘制）
+5	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:75	val width = measurer.measure(candidate, style, maxLines = 1, softWrap = false).size.width	纯测量（TextMeasurer，不绘制）
+6	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/MiddleEllipsisText.kt:90	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+7	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:100	measurer.measure(autoLabel, controlStyle, maxLines = 1, softWrap = false).size.width,	纯测量（TextMeasurer，不绘制）
+8	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:112	measurer.measure(prefix, controlStyle, maxLines = 1, softWrap = false).size.width.toDp()	纯测量（TextMeasurer，不绘制）
+9	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:223	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+10	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:346	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+11	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:99	measurer.measure(manualLabel, controlStyle, maxLines = 1, softWrap = false).size.width,	纯测量（TextMeasurer，不绘制）
+12	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:156	softWrap = false,	单行省略（Ellipsis 可见）
+13	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:268	measurer.measure(separator, sepStyle, maxLines = 1, softWrap = false).size.width	纯测量（TextMeasurer，不绘制）
+14	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:271	measurer.measure(it.text, it.style, maxLines = 1, softWrap = false).size.width	纯测量（TextMeasurer，不绘制）
+15	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:307	softWrap = false,	单行省略（Ellipsis 可见）
+16	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:319	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+17	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/SegmentedSubline.kt:349	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+18	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:96	softWrap = false,	单行省略（Ellipsis 可见）
+19	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:206	softWrap = false,	单行省略（Ellipsis 可见）
+20	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:181	singleLine = true,	单行输入框（StarveilTextField/Chrome/搜索框）
+21	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:89	softWrap = false,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+22	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:180	softWrap = false,	单行省略（Ellipsis 可见）
+23	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:89	softWrap = false,	单行省略（Ellipsis 可见）
+24	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextField.kt:142	singleLine = true,	单行输入框（StarveilTextField/Chrome/搜索框）
+25	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextField.kt:55	singleLine: Boolean = true,	单行输入框（StarveilTextField/Chrome/搜索框）
+26	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextField.kt:71	singleLine = singleLine,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+27	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:660	measurer.measure(name, nameStyle, maxLines = 1, softWrap = false)	纯测量（TextMeasurer，不绘制）
+28	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:715	softWrap = false,	单行省略（Ellipsis 可见）
+29	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:1001	softWrap = false,	单行省略（Ellipsis 可见）
+30	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:524	softWrap = false,	单行省略（Ellipsis 可见）
+31	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:532	softWrap = false,	单行省略（Ellipsis 可见）
+32	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:608	softWrap = false,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+33	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:617	softWrap = false,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+34	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:630	softWrap = false,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+35	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:647	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+36	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:691	softWrap = false,	单行省略（Ellipsis 可见）
+37	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:700	softWrap = false,	单行省略（Ellipsis 可见）
+38	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:724	softWrap = false,	单行省略（Ellipsis 可见）
+39	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:743	softWrap = false,	单行省略（Ellipsis 可见）
+40	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:927	softWrap = false,	单行省略（Ellipsis 可见）
+41	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:984	softWrap = false,	单行省略（Ellipsis 可见）
+42	feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:190	softWrap = true,	多行换行（配 Ellipsis 或大字号律）
+43	feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:941	softWrap = false,	单行省略（Ellipsis 可见）
+44	feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:428	measurer.measure("00:00:00", style, maxLines = 1, softWrap = false).size.width.toDp(),	纯测量（TextMeasurer，不绘制）
+45	feature/logs/src/main/java/com/justnpcx/starveil/feature/logs/LogsScreen.kt:435	measurer.measure(it.name.take(1), style, maxLines = 1, softWrap = false).size.width	纯测量（TextMeasurer，不绘制）
+46	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:371	singleLine = false,	多行输入框（换行）
+47	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1903	measurer.measure(name, StarveilType.rowTitle, maxLines = 1, softWrap = false).size.width >=	纯测量（TextMeasurer，不绘制）
+48	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:1947	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+49	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2309	softWrap = false,	单行省略（Ellipsis 可见）
+50	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2781	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+51	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:190	softWrap = largeFont,	多行换行（配 Ellipsis 或大字号律）
+52	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:397	softWrap = true,	多行换行（配 Ellipsis 或大字号律）
+53	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1385	singleLine = false,	多行输入框（换行）
+54	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:679	softWrap = false,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+55	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:370	softWrap = false,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+56	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:448	val layout = measurer.measure(text, inkStyle, maxLines = 1, softWrap = false)	纯测量（TextMeasurer，不绘制）
+57	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:513	boldLayout = measurer.measure(label, boldStyle, maxLines = 1, softWrap = false).size.width,	纯测量（TextMeasurer，不绘制）
+58	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:514	regularLayout = measurer.measure(label, regularStyle, maxLines = 1, softWrap = false).size.width,	纯测量（TextMeasurer，不绘制）
+59	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:696	softWrap = false,	自绘中段省略/固定槽标签（Clip 有意，不省略）
+60	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:768	softWrap = false,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+61	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:293	softWrap = false,	单行绘制（配合 maxLines=1 或测量，见 maxlines TSV）
+62	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:346	softWrap = true,	多行换行（配 Ellipsis 或大字号律）
+63	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:363	softWrap = true,	多行换行（配 Ellipsis 或大字号律）
+64	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:1083	softWrap = false,	单行省略（Ellipsis 可见）
+65	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1578	singleLine = true,	单行输入框（StarveilTextField/Chrome/搜索框）

@@ -1,0 +1,32 @@
+# Route manual list union (StarveilNavHost 30 routes; A evidence route table re-anchored to final HEAD)
+no	route	kind	bar/gap	assertion_suite	rescan_evidence
+1	dashboard	一级	56dp/20/8/24/12	D1HubSpacingTest/HomeZ12Test	rescan-scaffold 抽样（首页不属二级）
+2	profiles	一级	56dp/20/8/24/12	BControlBarTest.rescan*	rescan-controls-*
+3	rules	一级	56dp/20/8/24/12	D1RulesSpacingTest	rescan-route-rules-*
+4	hub	一级	56dp/20/8/24/12	D1HubSpacingTest	rescan-scaffold-about/language/privacy/keepalive
+5	scan	全窗豁免	camera ownsWindow	SecondaryScaffoldEditorTest/ProfileEditor tests	豁免声明（无脚手架）
+6	logs	二级	52dp/12	SecondaryScaffoldAppTest; D1LogsSpacingTest	rescan-route-logs? (D1LogsSpacingTest re-run)
+7	settings	二级	52dp/12	D1SettingsSpacingTest; SecondaryScaffoldSettingsTest	rescan-route-settings-*
+8	perapp	二级	52dp/12	SecondaryScaffoldSettingsTest; PerAppRowTest	rescan-route-perapp-*
+9	connections	二级	52dp/12	SecondaryScaffoldSettingsTest; ConnectionsFiltersLayoutTest	rescan-route-connections-*
+10	dnslog	二级	52dp/12	SecondaryScaffoldSettingsTest; DnsLogCTest.rescan*	rescan-route-dnslog-*; rescan-dns-*
+11	ruletest	二级	52dp/12	SecondaryScaffoldSettingsTest	rescan-route-ruletest-*
+12	rulehits	二级	52dp/12	SecondaryScaffoldSettingsTest	rescan-route-rulehits-*
+13	keepalive	二级	52dp/12	SecondaryScaffoldSettingsTest; SecondaryScaffoldAppTest	rescan-route-keepalive-*; rescan-scaffold-keepalive-*
+14	privacy	二级	52dp/12	SecondaryScaffoldSettingsTest; SecondaryScaffoldAppTest	rescan-route-privacy-*; rescan-scaffold-privacy-*
+15	language	二级	52dp/12	SecondaryScaffoldSettingsTest; SecondaryScaffoldAppTest	rescan-route-language-*; rescan-scaffold-language-*
+16	about	二级	52dp/12	SecondaryScaffoldAppTest	rescan-scaffold-about-*
+17	scenes	二级	52dp/12	SecondaryScaffoldRulesTest	rescan-route-scenes-*
+18	scenes/new?name={name}	二级	52dp/12	SecondaryScaffoldRulesTest	rescan-route-scenes-draft-*
+19	rules/effective	二级	52dp/12	SecondaryScaffoldRulesTest	rescan-route-rules-effective-*
+20	rules/custom	二级	52dp/12	SecondaryScaffoldRulesTest	rescan-route-rules-custom-*
+21	rules/site-locks	二级	52dp/12	SecondaryScaffoldRulesTest	rescan-route-rules-sitelocks-*
+22	flow	二级	52dp/12	SecondaryScaffoldRulesTest	rescan-route-flow-*
+23	editor/rule?id	二级	52dp/12	SecondaryScaffoldRulesTest	rescan-rule-editor-*
+24	editor/vless	二级	52dp/12	SecondaryScaffoldEditorTest	rescan-profile-editor-*
+25	editor/vmess	二级	52dp/12	SecondaryScaffoldEditorTest; ProfileEditorScreenshotTest golden	rescan-profile-editor-* (shared content)
+26	editor/trojan	二级	52dp/12	SecondaryScaffoldEditorTest; ProfileEditorScreenshotTest golden	rescan-profile-editor-* (shared content)
+27	editor/shadowsocks	二级	52dp/12	SecondaryScaffoldEditorTest; ProfileEditorScreenshotTest golden	rescan-profile-editor-* (shared content)
+28	editor/hysteria2	二级	52dp/12	SecondaryScaffoldEditorTest; ProfileEditorScreenshotTest golden	rescan-profile-editor-* (shared content)
+29	editor/tuic	二级	52dp/12	SecondaryScaffoldEditorTest; ProfileEditorScreenshotTest golden	rescan-profile-editor-* (shared content)
+30	editor/wireguard	二级	52dp/12	SecondaryScaffoldEditorTest; ProfileEditorScreenshotTest golden	rescan-profile-editor-* (shared content)

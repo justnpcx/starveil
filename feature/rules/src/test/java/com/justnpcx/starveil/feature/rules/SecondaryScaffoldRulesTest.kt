@@ -235,6 +235,7 @@ class SecondaryScaffoldRulesTest {
                 val first = rule.onAllNodes(hasTestTag(tag))[0].getUnclippedBoundsInRoot()
                 gap("$route title→first at $label", (first.top - title.bottom).value)
                 capture("a-$route-$label-en-light")
+                capture("rescan-route-$route-$label-en-light")
             }
         }
         for ((index, route) in listOf(7 to "scenes-empty", 8 to "scenes-data", 9 to "scenes-draft")) {
@@ -249,6 +250,7 @@ class SecondaryScaffoldRulesTest {
                 val first = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
                 gap("$route title→first at $label", (first.top - title.bottom).value)
                 capture("a-$route-$label-en-light")
+                capture("rescan-route-$route-$label-en-light")
             }
         }
     }
@@ -290,6 +292,7 @@ class SecondaryScaffoldRulesTest {
                 )
                 gap("rule-editor-$stateLabel title→first at $label", (first.top - bar.bottom).value)
                 capture("a-rule-editor-$stateLabel-$label-en-light")
+                capture("rescan-rule-editor-$stateLabel-$label-en-light")
             }
         }
     }

@@ -145,6 +145,7 @@ class D1SettingsSpacingTest {
             gap("reconnect label→card at $label", 8f, (reconnectCard.top - reconnectLabel.bottom).value)
             gap("reconnect card→footnote at $label", 8f, (reconnectFootnote.top - reconnectCard.bottom).value)
             capture("a-settings-$label-en-light")
+            capture("rescan-route-settings-$label-en-light")
         }
     }
 

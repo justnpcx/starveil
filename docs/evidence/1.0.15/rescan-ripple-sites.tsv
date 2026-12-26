@@ -1,0 +1,13 @@
+# VisualRippleClip denominator at final rescan tree: 10 call sites + 1 definition (grep visualRippleClip)
+no	file:line	kind	visualHeight	1.0_visual_height	evidence
+1	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/VisualRippleClip.kt:28	definition	Modifier.visualRippleClip(visualHeight, visualWidth, cornerRadius)	n/a	P1TokensAndRipplesTest
+2	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:190	call	GroupCapsule ripple clip, measured visualHeight (chipHeight 40dp at 1.0)	40dp	rescan-controls-focus-1.0-zh.png; BControlBarTest.rescan*
+3	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:321	call	Segment (manual/auto) ripple clip, measured visualHeight (40dp)	40dp	rescan-controls-focus-1.0-zh.png; BControlBarTest.rescan*
+4	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:155	call	StarveilChip measured capsuleHeight (>= chipHeight 40dp)	40dp+	P1TokensAndRipplesTest
+5	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:131	call	StarveilLatencyPill measured visualHeight (33-36dp, grows at 2.0)	measured	P1TokensAndRipplesTest; LatencyPillThemeTest
+6	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:60	call	PillAction measured visualHeight (pillActionHeight 36dp at 1.0)	36dp	P1TokensAndRipplesTest; e-pill-action-*
+7	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:71	call	ThemeColorDot swatch: themeSwatchSize x themeSwatchSize	30x30dp	P1TokensAndRipplesTest
+8	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:130	call	AddThemeColorDot swatch face: themeSwatchFace x themeSwatchFace	24x24dp	P1TokensAndRipplesTest
+9	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:568	call	HomeNodeNameRow measured visual row (44dp at 1.0), cornerRadius 0	44dp	P1TokensAndRipplesTest
+10	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:773	call	HomeHandle homeHandleWidth x homeHandleHeight	4x36dp	P1TokensAndRipplesTest
+11	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:681	call	DnsViewTab visual band chipHeight 40dp	40dp	rescan-dns-focus-1.0-en.png; DnsLogCTest.rescan*

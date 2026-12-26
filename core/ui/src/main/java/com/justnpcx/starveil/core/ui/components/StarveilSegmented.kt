@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,6 +114,7 @@ fun StarveilSegmented(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .selectableGroup()
                 .onSizeChanged { rowHeightPx = it.height },
         ) {
             options.forEachIndexed { i, label ->

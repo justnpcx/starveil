@@ -16,18 +16,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -245,17 +256,22 @@ class BControlBarTest {
         rtl: Boolean = false,
         withDock: Boolean = false,
         waitTag: String = "profiles-controls",
+        keyboard: Boolean = false,
+        accentSink: ((Int) -> Unit)? = null,
     ) {
         val probeVm = probeViewModel(fixture.profiles)
         val actions = TopBarActionsState()
         rule.setContent {
             StarveilTheme(darkTheme = dark(), pureBlack = black()) {
+                accentSink?.invoke(StarveilColors.accent.toArgb())
                 val base = LocalDensity.current
+                val currentInput = LocalInputModeManager.current
                 CompositionLocalProvider(
                     LocalDensity provides Density(base.density, scale()),
                     LocalLayoutDirection provides
                         if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     LocalTopBarActions provides actions,
+                    LocalInputModeManager provides if (keyboard) rescanKeyboard else currentInput,
                 ) {
                     Box(modifier = Modifier.fillMaxSize().background(StarveilColors.bg)) {
                         Column(modifier = Modifier.fillMaxSize()) {
@@ -940,5 +956,206 @@ class BControlBarTest {
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
         assertNotNull(ShadowDialog.getLatestDialog())
+    }
+
+    // ---- rescan (1.0.15 final-HEAD sweep) ---------------------------------
+
+    private val rescanKeyboard = object : InputModeManager {
+        override val inputMode: InputMode get() = InputMode.Keyboard
+        override fun requestInputMode(inputMode: InputMode): Boolean = true
+    }
+
+    private fun rescanIsAccent(argb: Int, accent: Int): Boolean {
+        val dr = abs(((argb shr 16) and 0xFF) - ((accent shr 16) and 0xFF))
+        val dg = abs(((argb shr 8) and 0xFF) - ((accent shr 8) and 0xFF))
+        val db = abs((argb and 0xFF) - (accent and 0xFF))
+        return dr + dg + db <= 60
+    }
+
+    private fun rescanRingPixels(bitmap: Bitmap, tag: String, accent: Int): Int {
+        val b = rule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val density = rule.density.density
+        val left = (b.left.value * density).toInt()
+        val right = (b.right.value * density).toInt()
+        val top = (b.top.value * density).toInt()
+        val bottom = (b.bottom.value * density).toInt()
+        val strip = (2 * density).toInt().coerceAtLeast(2)
+        var hits = 0
+        for (y in top until minOf(top + strip, bitmap.height)) {
+            for (x in left until minOf(right, bitmap.width)) {
+                if (rescanIsAccent(bitmap.getPixel(x, y), accent)) hits++
+            }
+        }
+        for (y in maxOf(bottom - strip, 0) until minOf(bottom, bitmap.height)) {
+            for (x in left until minOf(right, bitmap.width)) {
+                if (rescanIsAccent(bitmap.getPixel(x, y), accent)) hits++
+            }
+        }
+        return hits
+    }
+
+    private fun rescanMatrix(
+        locale: String,
+        expectedCount: String,
+        expectedManual: String,
+        expectedAuto: String,
+        f: Fixture,
+        longName: Boolean = false,
+    ) {
+        var scale by mutableFloatStateOf(1f)
+        var dark by mutableStateOf(false)
+        var black by mutableStateOf(false)
+        render(f, scale = { scale }, dark = { dark }, black = { black })
+        for (value in listOf(1.0f, 1.3f, 1.5f, 2.0f)) {
+            scale = value
+            rule.waitForIdle()
+            val label = when (value) {
+                1.0f -> "1.0"
+                1.3f -> "1.3"
+                1.5f -> "1.5"
+                else -> "2.0"
+            }
+            val manualLayout = textLayout("control-mode-manual-label")
+            val autoLayout = textLayout("control-mode-auto-label")
+            assertEquals(expectedManual, manualLayout.layoutInput.text.text)
+            assertEquals(expectedAuto, autoLayout.layoutInput.text.text)
+            assertFalse("$locale $label manual full", manualLayout.isLineEllipsized(0))
+            assertFalse("$locale $label auto full", autoLayout.isLineEllipsized(0))
+            val countLayout = textLayout("control-group-count")
+            assertEquals(expectedCount, countLayout.layoutInput.text.text)
+            assertFalse("$locale $label count full", countLayout.isLineEllipsized(0))
+            val groupVisual = bounds("control-group-capsule")
+            val modeVisual = bounds("control-mode-capsule")
+            assertClose("$locale $label capsule height", 40f, (groupVisual.bottom - groupVisual.top).value)
+            assertClose("$locale $label segmented height", 40f, (modeVisual.bottom - modeVisual.top).value)
+            assertClose(
+                "$locale $label segments equal",
+                (bounds("control-mode-manual-visual").right - bounds("control-mode-manual-visual").left).value,
+                (bounds("control-mode-auto-visual").right - bounds("control-mode-auto-visual").left).value,
+            )
+            val arrow = bounds("control-group-arrow")
+            assertClose("$locale $label arrow width 12", 12f, (arrow.right - arrow.left).value, 0.5f)
+            assertClose("$locale $label arrow height 12", 12f, (arrow.bottom - arrow.top).value, 0.5f)
+            if (value == 1.0f) {
+                assertTrue(
+                    "$locale 1.0 not scrolling",
+                    rule.onAllNodesWithTag("control-scroll", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isEmpty(),
+                )
+                assertClose("$locale 1.0 capsule left", 16f, groupVisual.left.value)
+                assertClose("$locale 1.0 segmented right", 344f, modeVisual.right.value)
+                assertTrue(
+                    "$locale 1.0 gap >= 12",
+                    (modeVisual.left - groupVisual.right).value >= 11.5f,
+                )
+                assertControlBarGeometry("rescan $locale 1.0")
+                assertNoDividerBetweenSegments("rescan $locale 1.0")
+                if (longName) {
+                    val nameLayout = textLayout("control-group-name")
+                    val visible = nameLayout.getLineEnd(0, visibleEnd = true)
+                    assertTrue("$locale 1.0 name keeps >=4 chars ($visible)", visible >= 4)
+                    assertTrue("$locale 1.0 long name ellipsized", nameLayout.isLineEllipsized(0))
+                }
+            } else {
+                assertTrue(
+                    "$locale $label scrolls horizontally",
+                    rule.onAllNodesWithTag("control-scroll", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty(),
+                )
+                val autoTouch = bounds("control-mode-auto")
+                assertTrue(
+                    "$locale $label selected Auto visible: ${autoTouch.left.value}..${autoTouch.right.value}",
+                    autoTouch.left.value >= -0.5f && autoTouch.right.value <= 360.5f,
+                )
+            }
+            for (theme in listOf("light", "dark", "black")) {
+                dark = theme != "light"
+                black = theme == "black"
+                rule.waitForIdle()
+                capture("rescan-controls-$locale-$label-$theme")
+            }
+            dark = false
+            black = false
+        }
+    }
+
+    @Test
+    fun `rescan zh control bar matrix`() {
+        rescanMatrix(
+            locale = "zh",
+            expectedCount = "· 3 个节点",
+            expectedManual = "手动",
+            expectedAuto = "自动最快",
+            f = threeSameGroup(),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h800dp-xxhdpi")
+    fun `rescan en control bar matrix`() {
+        val f = threeSameGroup(groupName = "Subscription Group Long Name")
+        f.vm.filterByGroup(7L)
+        rescanMatrix(
+            locale = "en",
+            expectedCount = "· 3 nodes",
+            expectedManual = "Manual",
+            expectedAuto = "Auto fastest",
+            f = f,
+            longName = true,
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w360dp-h800dp-xxhdpi")
+    fun `rescan zh-Hant control bar matrix`() {
+        val f = threeSameGroup(groupName = "訂閱組")
+        f.vm.filterByGroup(7L)
+        rescanMatrix(
+            locale = "zh-hant",
+            expectedCount = "· 3 個節點",
+            expectedManual = "手動",
+            expectedAuto = "自動最快",
+            f = f,
+        )
+    }
+
+    @Test
+    fun `rescan control bar exposes roles selectable group a11y and focus ring`() {
+        val f = threeSameGroup()
+        var accentArgb by mutableIntStateOf(0)
+        render(f, keyboard = true, accentSink = { accentArgb = it })
+        rule.onNodeWithContentDescription(
+            rule.activity.getString(R.string.profiles_group_a11y, "全部", "3 个节点"),
+        ).assertExists()
+        rule.onNodeWithTag("control-mode-manual")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        rule.onNodeWithTag("control-mode-auto")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        rule.onNodeWithTag("control-mode-auto").assertIsSelected()
+        rule.onNodeWithTag("control-mode-manual").assertIsNotSelected()
+        assertTrue(
+            "mode row is a selectable group",
+            rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+        val accent = accentArgb
+        assertTrue("accent captured", accent != 0)
+        val before = contentBitmap()
+        val beforeHits = rescanRingPixels(before, "control-group", accent)
+        assertTrue("no ring before focus (hits=$beforeHits)", beforeHits == 0)
+        rule.onNodeWithTag("control-group").performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        val focused = contentBitmap()
+        val hits = rescanRingPixels(focused, "control-group", accent)
+        assertTrue("focused capsule draws accent ring (hits=$hits)", hits > 10)
+        File(outDir, "rescan-controls-focus-1.0-zh.png").outputStream().use {
+            focused.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        rule.onNodeWithTag("control-mode-manual").performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        val segmentFocused = contentBitmap()
+        val segHits = rescanRingPixels(segmentFocused, "control-mode-manual", accent)
+        assertTrue("focused segment draws accent ring (hits=$segHits)", segHits > 10)
+        assertTrue("capsule ring cleared", rescanRingPixels(segmentFocused, "control-group", accent) == 0)
     }
 }

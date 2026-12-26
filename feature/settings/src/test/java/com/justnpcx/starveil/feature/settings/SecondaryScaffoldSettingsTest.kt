@@ -260,6 +260,7 @@ class SecondaryScaffoldSettingsTest {
                 val first = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
                 gap("$route title→first at $label", (first.top - title.bottom).value)
                 capture("a-$route-$label-en-light")
+                capture("rescan-route-$route-$label-en-light")
             }
         }
     }

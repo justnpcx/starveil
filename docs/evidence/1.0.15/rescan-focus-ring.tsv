@@ -1,0 +1,65 @@
+# Focus ring denominator at final rescan tree: 61 Modifier.focusRing calls + 2 NodePickerSheet drawFocusRing calls = 63 call sites (+3 definitions in FocusRing.kt)
+no	file:line	kind	call	note
+1	app/src/main/java/com/justnpcx/starveil/ui/AboutScreen.kt:326	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+2	app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:236	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+3	app/src/main/java/com/justnpcx/starveil/ui/HubScreen.kt:316	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+4	app/src/main/java/com/justnpcx/starveil/ui/StarveilNavBar.kt:194	focusRing	.focusRing(focused, StarveilSpacing.md, StarveilColors.accent)	
+5	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:149	focusRing	.focusRing(20.dp, StarveilColors.accent)	
+6	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/AddPanel.kt:202	focusRing	.focusRing(16.dp, StarveilColors.accent)	
+7	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ChainProxySheet.kt:217	focusRing	.focusRing(16.dp, StarveilColors.accent)	
+8	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:189	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)	NEW in B (rescan re-verified)
+9	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeControlBar.kt:320	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)	NEW in B (rescan re-verified)
+10	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/NodeRow.kt:322	focusRing	.focusRing(focused, 24.dp, StarveilColors.accent)	
+11	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:123	focusRing	.focusRing(28.dp, StarveilColors.accent),	
+12	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilButton.kt:62	focusRing	.focusRing(if (wide) 14.dp else 28.dp, StarveilColors.accent),	
+13	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilCard.kt:149	focusRing	Modifier.focusRing(	
+14	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChip.kt:152	focusRing	.focusRing(focused, 24.dp, StarveilColors.accent)	
+15	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:117	focusRing	.focusRing(focused, 24.dp, StarveilColors.accent),	
+16	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilChrome.kt:202	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),	
+17	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilDropdownMenuItem.kt:30	focusRing	modifier = modifier.focusRing(12.dp, StarveilColors.accent),	
+18	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilEntryRow.kt:97	focusRing	.focusRing(16.dp, StarveilColors.accent)	
+19	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilLatencyPill.kt:128	focusRing	.focusRing(12.dp, StarveilColors.accent)	
+20	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilPillAction.kt:59	focusRing	.focusRing(focused, 24.dp, StarveilColors.accent)	
+21	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilRadio.kt:100	focusRing	.focusRing(20.dp, StarveilColors.accent)	
+22	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSegmented.kt:133	focusRing	.focusRing(24.dp, StarveilColors.accent)	rescan: selectableGroup added; ring already present
+23	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSnackbarHost.kt:171	focusRing	.focusRing(12.dp, StarveilColors.accent)	
+24	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilSwitch.kt:85	focusRing	.focusRing(16.dp, StarveilColors.accent)	
+25	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextAction.kt:49	focusRing	.focusRing(10.dp, StarveilColors.accent)	
+26	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/StarveilTextButton.kt:48	focusRing	.focusRing(14.dp, StarveilColors.accent)	
+27	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:129	focusRing	.focusRing(24.dp, StarveilColors.accent)	
+28	core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/ThemeColorEditor.kt:69	focusRing	.focusRing(24.dp, StarveilColors.accent)	
+29	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:565	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+30	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/DashboardScreen.kt:772	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)	
+31	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:376	focusRing	.focusRing(	
+32	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:503	focusRing	.focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)	
+33	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:874	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)	
+34	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/HomeInfoSheet.kt:964	focusRing	.focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)	
+35	feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1040	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+36	feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:1156	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+37	feature/editor/src/main/java/com/justnpcx/starveil/feature/editor/ProfileEditorScreen.kt:292	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+38	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesAddPanel.kt:245	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+39	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2186	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)	
+40	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2494	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)	
+41	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2590	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+42	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2755	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+43	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:2840	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+44	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/ProfilesScreen.kt:893	focusRing	.focusRing(StarveilSpacing.focusRingRadiusSm, StarveilColors.accent)	
+45	feature/profiles/src/main/java/com/justnpcx/starveil/feature/profiles/QrScannerScreen.kt:405	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)	
+46	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RuleEditorScreen.kt:384	focusRing	.focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)	
+47	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:383	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+48	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:604	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+49	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:646	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+50	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesScreen.kt:716	focusRing	.focusRing(StarveilSpacing.focusRingRadiusSm, StarveilColors.accent)	
+51	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:1158	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+52	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/RulesSecondaryScreens.kt:839	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+53	feature/rules/src/main/java/com/justnpcx/starveil/feature/rules/ScenesScreen.kt:516	focusRing	modifier = Modifier.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),	
+54	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/ConnectionsScreen.kt:389	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+55	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:665	focusRing	.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)	NEW in rescan fix
+56	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/DnsLogScreen.kt:728	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	NEW in rescan fix
+57	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/PerAppScreen.kt:311	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+58	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/RuleTestScreen.kt:884	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+59	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1050	focusRing	.focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)	
+60	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1192	focusRing	.focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)	
+61	feature/settings/src/main/java/com/justnpcx/starveil/feature/settings/SettingsScreen.kt:1375	focusRing	.focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent)	
+62	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:284	drawFocusRing(custom)	.drawFocusRing(manageFocused, 12.dp, StarveilColors.accent)	
+63	feature/dashboard/src/main/java/com/justnpcx/starveil/feature/dashboard/NodePickerSheet.kt:372	drawFocusRing(custom)	.drawFocusRing(focused, 20.dp, accent)	
