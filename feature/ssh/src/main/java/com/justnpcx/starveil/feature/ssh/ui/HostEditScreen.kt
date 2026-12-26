@@ -110,6 +110,7 @@ fun HostEditScreen(
                 done(r.isSuccess)
             }
         },
+        onClearMultiplexerProbe = { viewModel.clearMultiplexerProbe() },
     )
 }
 
@@ -225,6 +226,7 @@ internal fun HostEditContent(
     onDelete: () -> Unit,
     onCreateGroup: (String, (Boolean, String?) -> Unit) -> Unit,
     onClearKnownHosts: (String, (Boolean) -> Unit) -> Unit,
+    onClearMultiplexerProbe: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var form by remember(initialHost?.uuid) { mutableStateOf(HostForm.from(initialHost)) }
@@ -685,6 +687,23 @@ internal fun HostEditContent(
                 onCheckedChange = { form = form.copy(tmuxExclusive = it) },
                 testTag = "ssh-edit-tmux-exclusive",
             )
+            if (form.uuid != null) {
+                StarveilDivider(startInset = StarveilSpacing.cardInset)
+                SshValueRow(
+                    title = stringResource(R.string.ssh_tmux_reprobe),
+                    subtitle = stringResource(R.string.ssh_tmux_reprobe_sub),
+                    value = null,
+                    onClick = {
+                        onClearMultiplexerProbe()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.ssh_tmux_reprobe_done),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    },
+                    testTag = "ssh-edit-tmux-reprobe",
+                )
+            }
             StarveilDivider(startInset = StarveilSpacing.cardInset)
             SshValueRow(
                 title = stringResource(R.string.ssh_trusted_fingerprints),

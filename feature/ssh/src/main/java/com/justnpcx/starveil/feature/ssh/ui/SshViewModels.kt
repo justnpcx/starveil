@@ -11,7 +11,11 @@ import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
+import com.justnpcx.starveil.feature.ssh.session.RetainReason
 import com.justnpcx.starveil.feature.ssh.data.SshStore
+import com.justnpcx.starveil.feature.ssh.session.PendingInteraction
+import com.justnpcx.starveil.feature.ssh.session.SessionUi
+import com.justnpcx.starveil.feature.ssh.session.SshConnectionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +57,7 @@ class RemoteToolsViewModel @Inject constructor(
 @HiltViewModel
 class HostListViewModel @Inject constructor(
     private val store: SshStore,
+    private val connectionManager: SshConnectionManager,
 ) : ViewModel() {
     val hosts: StateFlow<List<SshHostEntity>> = store.observeHosts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -63,6 +68,15 @@ class HostListViewModel @Inject constructor(
     val keyCount: StateFlow<Int> = store.observeKeys()
         .map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Rows left over from before the process died (task book §进程死后恢复). */
+    val restoredSessions: StateFlow<List<SessionUi>> = connectionManager.sessions
+        .map { list -> list.filter { it.restored } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    suspend fun restoreSession(uuid: String) = connectionManager.restoreSession(uuid)
+
+    suspend fun abandonSession(uuid: String) = connectionManager.abandonSession(uuid)
 
     suspend fun createGroup(name: String): Result<String> = runCatching { store.createGroup(name) }
 
@@ -79,6 +93,7 @@ class HostListViewModel @Inject constructor(
 @HiltViewModel
 class HostEditViewModel @Inject constructor(
     private val store: SshStore,
+    private val connectionManager: SshConnectionManager,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val hostUuid: String? = savedStateHandle.get<String>("hostUuid")?.takeIf { it.isNotBlank() }
@@ -124,6 +139,11 @@ class HostEditViewModel @Inject constructor(
 
     suspend fun clearKnownHosts(address: String): Result<Int> =
         runCatching { store.clearKnownHosts(address) }
+
+    /** Drop the cached tmux/screen probe so the next connection probes again. */
+    fun clearMultiplexerProbe() {
+        hostUuid?.let { connectionManager.clearMultiplexerProbe(it) }
+    }
 }
 
 @HiltViewModel
@@ -141,4 +161,90 @@ class KeyvaultViewModel @Inject constructor(
 
     suspend fun deleteKey(uuid: String): Result<KeyDeleteOutcome> =
         runCatching { store.deleteKey(uuid) }
+}
+
+@HiltViewModel
+class TerminalViewModel @Inject constructor(
+    private val manager: SshConnectionManager,
+    savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+    val hostUuid: String? = savedStateHandle.get<String>("hostUuid")
+
+    val sessions: StateFlow<List<SessionUi>> = manager.sessions
+    val interactions: StateFlow<Map<String, PendingInteraction>> = manager.interactions
+
+    private val _limitError = MutableStateFlow<String?>(null)
+    val limitError: StateFlow<String?> = _limitError
+
+    fun connect() {
+        val uuid = hostUuid ?: return
+        viewModelScope.launch { manager.connect(uuid) }
+    }
+
+    fun newSession() {
+        val uuid = hostUuid ?: return
+        viewModelScope.launch {
+            val result = manager.newSession(uuid)
+            result.exceptionOrNull()?.let { e ->
+                _limitError.value = e.message ?: "session-limit"
+            }
+        }
+    }
+
+    fun clearLimitError() {
+        _limitError.value = null
+    }
+
+    fun switchSession(uuid: String) {
+        viewModelScope.launch { manager.switchSession(uuid) }
+    }
+
+    fun restoreSession(uuid: String) {
+        viewModelScope.launch { manager.restoreSession(uuid) }
+    }
+
+    fun abandonSession(uuid: String) {
+        viewModelScope.launch { manager.abandonSession(uuid) }
+    }
+
+    fun showInteraction(uuid: String) = manager.showInteraction(uuid)
+
+    fun dismissInteraction(uuid: String) = manager.dismissInteraction(uuid)
+
+    fun resolveInteraction(
+        uuid: String,
+        response: com.justnpcx.starveil.feature.ssh.session.InteractionResponse,
+    ) = manager.resolveInteraction(uuid, response)
+
+    fun cancelReconnect(uuid: String) {
+        viewModelScope.launch { manager.cancelReconnect(uuid) }
+    }
+
+    fun immediateReconnect(uuid: String) {
+        viewModelScope.launch { manager.immediateReconnect(uuid) }
+    }
+
+    fun manualRetry(uuid: String) {
+        viewModelScope.launch { manager.manualRetry(uuid) }
+    }
+
+    fun retrySession(uuid: String) {
+        viewModelScope.launch { manager.retrySession(uuid) }
+    }
+
+    fun disconnectSession(uuid: String, reason: RetainReason = RetainReason.USER_DISCONNECT) {
+        viewModelScope.launch { manager.disconnectSession(uuid, reason) }
+    }
+
+    fun endSession(uuid: String) {
+        viewModelScope.launch { manager.endSession(uuid) }
+    }
+
+    fun sendLine(uuid: String, text: String) {
+        viewModelScope.launch { manager.sendLine(uuid, text) }
+    }
+
+    fun resize(uuid: String, cols: Int, rows: Int) {
+        viewModelScope.launch { manager.resize(uuid, cols, rows) }
+    }
 }

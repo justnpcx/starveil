@@ -7,6 +7,7 @@ import com.justnpcx.starveil.core.model.MainlandRuleSets
 import com.justnpcx.starveil.core.model.InstalledRulePack
 import com.justnpcx.starveil.core.model.LocalApiConfig
 import com.justnpcx.starveil.core.model.LoopbackPorts
+import com.justnpcx.starveil.core.model.SshInEndpoint
 import com.justnpcx.starveil.core.model.MatcherKind
 import com.justnpcx.starveil.core.model.PerAppOutbound
 import com.justnpcx.starveil.core.model.GroupMode
@@ -76,6 +77,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
          * caller decides from the phone's own addresses.
          */
         ipv6: Boolean = false,
+        /** ssh-in loopback endpoint + per-kernel-session password; null = no inbound. */
+        sshIn: SshInEndpoint? = null,
     ): String {
         // A front that is the node itself, or one the caller could not resolve,
         // is not a chain: emitting a detour for it produces a config the core
@@ -133,6 +136,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 locks,
                 candidates + lockEmission.candidates,
             ),
+            sshIn = sshIn,
         )
     }
 
@@ -181,6 +185,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         frontFor: (Profile) -> Profile? = { null },
         /** Whether the network under the tunnel has IPv6; see the single-node build. */
         ipv6: Boolean = false,
+        /** ssh-in loopback endpoint + per-kernel-session password; null = no inbound. */
+        sshIn: SshInEndpoint? = null,
     ): String {
         require(profiles.isNotEmpty()) { "profiles must not be empty" }
         require(mode != GroupMode.MANUAL) {
@@ -274,6 +280,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 locks,
                 candidates + lockEmission.candidates,
             ),
+            sshIn = sshIn,
         )
     }
 
@@ -411,6 +418,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
          * forwards.
          */
         lanOutbound: String = DIRECT_TAG,
+        sshIn: SshInEndpoint? = null,
     ): List<Map<String, Any?>> {
         // Sniffing first, and this is not a preference: every domain rule in
         // this config is unreachable without it. A connection arriving at the
@@ -436,6 +444,21 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 "sniffer" to listOf("tls", "http", "quic"),
             ),
         )
+        // ssh-in intent guard: node-routed usernames are rejected by the
+        // kernel itself (phase one never provisions one; segment I adds the
+        // concrete ssh-node-<hash> reject rules). `ssh-split` deliberately has
+        // no rule: it falls through the normal split routing below, so a dead
+        // node fails instead of silently falling back to direct.
+        val sshInGuard = if (sshIn == null) {
+            emptyList()
+        } else {
+            listOf(
+                linkedMapOf<String, Any?>(
+                    "auth_user" to listOf(com.justnpcx.starveil.core.model.SshInSession.NODE_REJECT_SENTINEL),
+                    "action" to "reject",
+                ),
+            )
+        }
         // Site locks come first, and only after sniffing: a lock matches a
         // domain, and without the sniffer there is no name to match. Before
         // everything else because the first rule wins — a lock that a pack or
@@ -522,7 +545,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         // out: a missing rule set means the preset silently degrades, and the
         // rules must degrade with it.
         if (preset != RoutePreset.BYPASS_MAINLAND || mainland == null) {
-            return sniff + siteLock + ads + perApp + packs + lan + userRules
+            return sshInGuard + sniff + siteLock + ads + perApp + packs + lan + userRules
         }
         // After the user's own rules and before `final`: the user's intent wins
         // over the preset, which is the only order that lets someone carve an
@@ -543,7 +566,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 ),
             )
         }.orEmpty()
-        return sniff + siteLock + ads + perApp + packs + lan + userRules + googleException + listOf(
+        return sshInGuard + sniff + siteLock + ads + perApp + packs + lan + userRules + googleException + listOf(
             linkedMapOf<String, Any?>(
                 "rule_set" to GEOSITE_CN_TAG,
                 "action" to "route",
@@ -1147,6 +1170,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         siteLocks: List<SiteLockRule> = emptyList(),
         rejectDnsDomains: List<String> = emptyList(),
         lanOutbound: String = DIRECT_TAG,
+        /** ssh-in loopback endpoint; null means the proxy is not carrying SSH. */
+        sshIn: SshInEndpoint? = null,
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
@@ -1190,6 +1215,27 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                         ),
                     )
                 }
+                // ssh-in: the only loopback proxy the SSH terminal dials
+                // (task book §ssh-in 单定义). It exists exactly while this
+                // (non-blocking) config runs; stopping the proxy removes it.
+                // Username is the fixed intent word `ssh-split`; the password
+                // is random per kernel session and never persisted/logged.
+                sshIn?.let { endpoint ->
+                    add(
+                        linkedMapOf<String, Any?>(
+                            "type" to "socks",
+                            "tag" to SSH_IN_TAG,
+                            "listen" to "127.0.0.1",
+                            "listen_port" to endpoint.port,
+                            "users" to listOf(
+                                linkedMapOf<String, Any?>(
+                                    "username" to endpoint.username,
+                                    "password" to endpoint.password,
+                                ),
+                            ),
+                        ),
+                    )
+                }
             },
             "outbounds" to outbounds,
         )
@@ -1212,6 +1258,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 localSubnets,
                 siteLocks,
                 lanOutbound,
+                sshIn,
             ),
             "final" to finalTag,
             // On: this is the platform path, and it is the one we want.
@@ -1333,6 +1380,9 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
 
         /** The loopback inbound the doctor's service check dials. Always present. */
         const val DIAGNOSTIC_IN_TAG = "doctor-in"
+
+        /** The loopback inbound the SSH terminal dials (127.0.0.1:2082). */
+        const val SSH_IN_TAG = "ssh-in"
 
         /** Where that inbound listens. Loopback only. */
         const val SUBSCRIPTION_PROXY_PORT = 2080

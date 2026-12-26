@@ -74,6 +74,9 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
 
+    // SSH client (cbssh) — task book S0 selection; B brings the connection layer.
+    implementation(libs.sshlib)
+
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.robolectric)

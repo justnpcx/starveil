@@ -79,11 +79,11 @@ import com.justnpcx.starveil.feature.settings.DnsLogScreen
 import com.justnpcx.starveil.feature.settings.RuleHitsScreen
 import com.justnpcx.starveil.feature.settings.RuleTestScreen
 import com.justnpcx.starveil.feature.settings.SettingsScreen
-import com.justnpcx.starveil.feature.ssh.ui.ConnectPlaceholderScreen
-import com.justnpcx.starveil.feature.ssh.ui.HelpPlaceholderScreen
+import com.justnpcx.starveil.feature.ssh.ui.SshHelpScreen
 import com.justnpcx.starveil.feature.ssh.ui.HostEditScreen
 import com.justnpcx.starveil.feature.ssh.ui.HostListScreen
-import com.justnpcx.starveil.feature.ssh.ui.KeepAlivePlaceholderScreen
+import com.justnpcx.starveil.feature.ssh.ui.SshKeepAliveScreen
+import com.justnpcx.starveil.feature.ssh.ui.TerminalScreen
 import com.justnpcx.starveil.feature.ssh.ui.KeyvaultScreen
 import com.justnpcx.starveil.feature.ssh.ui.SyncPlaceholderScreen
 import com.justnpcx.starveil.feature.ssh.ui.TerminalSettingsPlaceholderScreen
@@ -570,16 +570,16 @@ fun StarveilNavHost(
                     route = SSH_TERMINAL_ROUTE,
                     arguments = listOf(navArgument("hostUuid") { type = NavType.StringType }),
                 ) {
-                    ConnectPlaceholderScreen(onBack = { navController.popBackStack() })
+                    TerminalScreen()
                 }
                 composable(SSH_SETTINGS_ROUTE) {
                     TerminalSettingsPlaceholderScreen(onBack = { navController.popBackStack() })
                 }
                 composable(SSH_KEEPALIVE_ROUTE) {
-                    KeepAlivePlaceholderScreen(onBack = { navController.popBackStack() })
+                    SshKeepAliveScreen()
                 }
                 composable(SSH_HELP_ROUTE) {
-                    HelpPlaceholderScreen(onBack = { navController.popBackStack() })
+                    SshHelpScreen()
                 }
             }
         }

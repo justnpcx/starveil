@@ -78,6 +78,9 @@ interface SshKnownHostDao {
     @Query("SELECT * FROM ssh_known_host WHERE address = :address ORDER BY port ASC, algorithm ASC")
     suspend fun getByAddress(address: String): List<SshKnownHostEntity>
 
+    @Query("SELECT * FROM ssh_known_host WHERE address = :address AND port = :port AND algorithm = :algorithm")
+    suspend fun getByKey(address: String, port: Int, algorithm: String): SshKnownHostEntity?
+
     @Query("SELECT * FROM ssh_known_host ORDER BY address ASC, port ASC, algorithm ASC")
     suspend fun getAll(): List<SshKnownHostEntity>
 
@@ -119,6 +122,12 @@ interface SshSessionDao {
 
     @Query("SELECT * FROM ssh_session ORDER BY created_at ASC, uuid ASC")
     suspend fun getAll(): List<SshSessionEntity>
+
+    @Query("SELECT * FROM ssh_session ORDER BY created_at ASC, uuid ASC")
+    fun observeAll(): Flow<List<SshSessionEntity>>
+
+    @Query("UPDATE ssh_session SET is_current = 0")
+    suspend fun clearCurrent()
 
     @Query("SELECT * FROM ssh_session WHERE host_uuid = :hostUuid ORDER BY ordinal ASC")
     suspend fun getByHost(hostUuid: String): List<SshSessionEntity>

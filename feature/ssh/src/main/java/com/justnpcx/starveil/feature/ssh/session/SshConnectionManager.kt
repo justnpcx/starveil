@@ -1,0 +1,1916 @@
+package com.justnpcx.starveil.feature.ssh.session
+
+import com.justnpcx.starveil.core.model.SshInEndpoint
+import com.justnpcx.starveil.core.model.SshKsMode
+import com.justnpcx.starveil.core.model.SshProxyContract
+import com.justnpcx.starveil.core.model.SshProxyState
+import com.justnpcx.starveil.core.model.SshDialContract
+import com.justnpcx.starveil.feature.ssh.connect.AuthFailure
+import com.justnpcx.starveil.feature.ssh.connect.AuthPreflight
+import com.justnpcx.starveil.feature.ssh.connect.AuthAttemptTracker
+import com.justnpcx.starveil.feature.ssh.connect.BlockAction
+import com.justnpcx.starveil.feature.ssh.connect.BlockReason
+import com.justnpcx.starveil.feature.ssh.connect.HostAddressNormalizer
+import com.justnpcx.starveil.feature.ssh.connect.HostKeyEvaluation
+import com.justnpcx.starveil.feature.ssh.connect.HostKeyPin
+import com.justnpcx.starveil.feature.ssh.connect.HostKeyTrust
+import com.justnpcx.starveil.feature.ssh.connect.HardenedUpdateResult
+import com.justnpcx.starveil.feature.ssh.connect.InteractionNeed
+import com.justnpcx.starveil.feature.ssh.connect.KbdAnswer
+import com.justnpcx.starveil.feature.ssh.connect.KbdPrompt
+import com.justnpcx.starveil.feature.ssh.connect.KbdRound
+import com.justnpcx.starveil.feature.ssh.connect.KeyPreflight
+import com.justnpcx.starveil.feature.ssh.connect.KeyboardInteractiveDriver
+import com.justnpcx.starveil.feature.ssh.connect.KeepAliveConfig
+import com.justnpcx.starveil.feature.ssh.connect.KeepAliveDecision
+import com.justnpcx.starveil.feature.ssh.connect.KeepAliveOutcome
+import com.justnpcx.starveil.feature.ssh.connect.KeepAliveTracker
+import com.justnpcx.starveil.feature.ssh.connect.Multiplexer
+import com.justnpcx.starveil.feature.ssh.connect.MultiplexerPolicy
+import com.justnpcx.starveil.feature.ssh.connect.MultiplexerProbeCache
+import com.justnpcx.starveil.feature.ssh.connect.PassphraseCache
+import com.justnpcx.starveil.feature.ssh.connect.ProbeResult
+import com.justnpcx.starveil.feature.ssh.connect.ReconnectChangeReason
+import com.justnpcx.starveil.feature.ssh.connect.ReconnectGuard
+import com.justnpcx.starveil.feature.ssh.connect.ReconnectInteractionPolicy
+import com.justnpcx.starveil.feature.ssh.connect.ReconnectMachine
+import com.justnpcx.starveil.feature.ssh.connect.ReconnectState
+import com.justnpcx.starveil.feature.ssh.connect.RouteDecision
+import com.justnpcx.starveil.feature.ssh.connect.RoutePreflight
+import com.justnpcx.starveil.feature.ssh.connect.RouteSnapshot
+import com.justnpcx.starveil.feature.ssh.connect.SessionImpactPolicy
+import com.justnpcx.starveil.feature.ssh.connect.SessionPasswordMemory
+import com.justnpcx.starveil.feature.ssh.connect.SshAlgorithms
+import com.justnpcx.starveil.feature.ssh.connect.SshAuthMethod
+import com.justnpcx.starveil.feature.ssh.connect.SshDialException
+import com.justnpcx.starveil.feature.ssh.connect.SshRoute
+import com.justnpcx.starveil.feature.ssh.connect.SshSocketDialer
+import com.justnpcx.starveil.feature.ssh.connect.SocketTransport
+import com.justnpcx.starveil.feature.ssh.connect.SuspendReason
+import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
+import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
+import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
+import com.justnpcx.starveil.feature.ssh.data.SshSessionEntity
+import com.justnpcx.starveil.feature.ssh.data.SshStore
+import com.justnpcx.starveil.feature.ssh.data.SshValidationException
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.connectbot.sshlib.AuthResult
+import org.connectbot.sshlib.ConnectResult
+import org.connectbot.sshlib.HostKeyVerifier
+import org.connectbot.sshlib.KeyFingerprint
+import org.connectbot.sshlib.KeyboardInteractiveCallback
+import org.connectbot.sshlib.PingResult
+import org.connectbot.sshlib.PublicKey
+import org.connectbot.sshlib.SshClient
+import org.connectbot.sshlib.SshClientConfig
+import org.connectbot.sshlib.SshKeys
+import org.connectbot.sshlib.SshSession
+import org.connectbot.sshlib.transport.TransportFactory
+
+/**
+ * The single connection-layer owner for SSH sessions (task book B segment):
+ * route preflight (fail-closed), socks5h/direct dial, host key trust,
+ * four auth methods, keepalive, reconnect backoff/suspension, multiplexer
+ * attach, local-only session rows and process-death restore.
+ */
+@Singleton
+class SshConnectionManager @Inject constructor(
+    private val store: SshStore,
+    private val proxy: SshProxyContract,
+    private val dial: SshDialContract,
+    private val platform: SshSessionPlatform,
+) {
+    internal var clock: () -> Long = { System.currentTimeMillis() }
+    internal var jitter: () -> Double = { Random.nextDouble() }
+    internal var delayFn: suspend (Long) -> Unit = { delay(it) }
+    internal var dialer: SshSocketDialer = SshSocketDialer()
+    internal var keepAliveConfig: KeepAliveConfig = KeepAliveConfig()
+    /** Test hook: override negotiated ciphers; production keeps the sshlib default list. */
+    internal var encryptionAlgorithms: String? = null
+    internal val passphraseCache: PassphraseCache = PassphraseCache()
+    internal val probeCache: MultiplexerProbeCache = MultiplexerProbeCache()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val runtimes = ConcurrentHashMap<String, Runtime>()
+
+    private val _sessions = MutableStateFlow<List<SessionUi>>(emptyList())
+    val sessions: StateFlow<List<SessionUi>> = _sessions.asStateFlow()
+
+    private val _interactions = MutableStateFlow<Map<String, PendingInteraction>>(emptyMap())
+    val interactions: StateFlow<Map<String, PendingInteraction>> = _interactions.asStateFlow()
+
+    private var restoredLoaded = false
+
+    init {
+        runCatching { SshKeys.ensureEd25519Support() }
+        scope.launch { restoreFromDb() }
+        scope.launch {
+            proxy.ksMode.collectLatest { newMode ->
+                for (rt in runtimes.values) {
+                    if (rt.phase != SessionPhase.CONNECTED) continue
+                    val route = rt.route
+                    when (SessionImpactPolicy.onKsModeChanged(newMode, route)) {
+                        com.justnpcx.starveil.feature.ssh.connect.ExistingSessionOutcome.DISCONNECT_RETAINED -> {
+                            disconnectSessionInternal(rt, RetainReason.KS_ALWAYS_BLOCK)
+                        }
+                        com.justnpcx.starveil.feature.ssh.connect.ExistingSessionOutcome.SUSPEND_RECONNECT -> {
+                            // Split/node sessions only care about proxy stop; KS change keeps them.
+                        }
+                        com.justnpcx.starveil.feature.ssh.connect.ExistingSessionOutcome.KEEP -> Unit
+                    }
+                }
+            }
+        }
+        scope.launch {
+            proxy.proxyState.collectLatest { state ->
+                if (state != SshProxyState.Stopped) return@collectLatest
+                val ks = proxy.ksMode.value
+                for (rt in runtimes.values) {
+                    if (rt.phase != SessionPhase.CONNECTED) continue
+                    when (SessionImpactPolicy.onProxyStopped(ks, rt.route)) {
+                        com.justnpcx.starveil.feature.ssh.connect.ExistingSessionOutcome.DISCONNECT_RETAINED ->
+                            disconnectSessionInternal(rt, RetainReason.PROXY_STOPPED)
+                        com.justnpcx.starveil.feature.ssh.connect.ExistingSessionOutcome.SUSPEND_RECONNECT ->
+                            suspendProxyStopped(rt)
+                        com.justnpcx.starveil.feature.ssh.connect.ExistingSessionOutcome.KEEP -> Unit
+                    }
+                }
+            }
+        }
+        scope.launch {
+            SshAppForeground.foreground.collectLatest { fg ->
+                if (!fg) {
+                    for (rt in runtimes.values) {
+                        if (rt.phase == SessionPhase.CONNECTED) {
+                            runCatching { touchLastActive(rt, force = true) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- public API
+
+    /**
+     * Connect to a host from a user tap. Reuses an existing row for the host
+     * (making it current) unless [newSession] is true; enforces the 8/4 caps.
+     */
+    suspend fun connect(hostUuid: String, newSession: Boolean = false): Result<String> {
+        val host = store.host(hostUuid)
+            ?: return Result.failure(SshValidationException("host", "missing"))
+        if (!newSession) {
+            val existing = runtimes.values
+                .filter { it.hostUuid == hostUuid && !it.ended }
+                .maxByOrNull { it.createdAt }
+            if (existing != null) {
+                switchSession(existing.uuid)
+                // A process-death row waits for the user's restore action.
+                if (!existing.restored && existing.loopJob?.isActive != true) {
+                    startLoop(existing, userInitiated = true)
+                }
+                return Result.success(existing.uuid)
+            }
+        }
+        val entity = try {
+            store.createSession(host, clock())
+        } catch (e: SshValidationException) {
+            return Result.failure(e)
+        }
+        val rt = Runtime(entity, host)
+        rt.username = host.username
+        rt.authMethod = host.authMethod
+        rt.hostName = host.name
+        rt.hostAddress = host.address
+        rt.routeSnapshot = RouteSnapshot.of(host)
+        rt.route = rt.routeSnapshot.route
+        runtimes[entity.uuid] = rt
+        platform.startForegroundService()
+        publish(rt)
+        startLoop(rt, userInitiated = true)
+        return Result.success(entity.uuid)
+    }
+
+    /** "新开一个会话" from the session sheet. */
+    suspend fun newSession(hostUuid: String): Result<String> = connect(hostUuid, newSession = true)
+
+    /** Switch the current session without reconnecting anything. */
+    suspend fun switchSession(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        store.setCurrentSession(uuid)
+        for (r in runtimes.values) {
+            r.isCurrent = r.uuid == uuid
+            if (r.entity.isCurrent != (if (r.isCurrent) 1 else 0)) {
+                r.entity = r.entity.copy(isCurrent = if (r.isCurrent) 1 else 0)
+            }
+        }
+        publishAll()
+    }
+
+    /** Restore a process-death row (user tap on the recovery banner). */
+    suspend fun restoreSession(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        if (!rt.restored) return
+        rt.restored = false
+        switchSession(uuid)
+        platform.startForegroundService()
+        startLoop(rt, userInitiated = true)
+    }
+
+    /** Abandon a restored row (delete it). */
+    suspend fun abandonSession(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        rt.ended = true
+        rt.loopJob?.cancel()
+        closeConnection(rt)
+        runCatching { store.deleteSession(uuid) }
+        runtimes.remove(uuid)
+        publishAll()
+        maybeStopForeground()
+    }
+
+    /** Show the pending dialog for a suspended session (only once per tap). */
+    fun showInteraction(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        val pending = rt.pending ?: return
+        rt.pending = pending.copy(visible = true)
+        publish(rt)
+        publishInteractions()
+    }
+
+    /**
+     * Dismiss a dialog. On a suspended automatic reconnect the session stays
+     * suspended (deferred is NOT completed); on an initial connect it aborts.
+     */
+    fun dismissInteraction(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        val pending = rt.pending ?: return
+        if (rt.phase == SessionPhase.SUSPENDED && rt.established) {
+            rt.pending = pending.copy(visible = false)
+            publish(rt)
+            publishInteractions()
+        } else {
+            resolveInteraction(uuid, InteractionResponse.Cancelled)
+        }
+    }
+
+    /** Submit the dialog answer. */
+    fun resolveInteraction(uuid: String, response: InteractionResponse) {
+        val rt = runtimes[uuid] ?: return
+        // Cancel/timeout/close on a suspended automatic reconnect keeps the
+        // session suspended: no failure counted, no one-time code consumed.
+        if (rt.phase == SessionPhase.SUSPENDED && rt.established && response is InteractionResponse.Cancelled) {
+            rt.pending = rt.pending?.copy(visible = false)
+            publish(rt)
+            publishInteractions()
+            return
+        }
+        val deferred = rt.pendingDeferred
+        rt.pending = null
+        rt.pendingDeferred = null
+        rt.pendingInteractionVisible(false)
+        publishInteractions()
+        if (deferred != null && !deferred.isCompleted) deferred.complete(response)
+        if (rt.loopJob?.isActive != true && rt.established && response is InteractionResponse.Confirm && response.value) {
+            // Proxy-stop suspension cancelled the loop; a confirmed dialog resumes it.
+            startLoop(rt, userInitiated = true)
+        }
+        publish(rt)
+    }
+
+    /** "取消重连": stop retry, keep the tmux task, row becomes retained. */
+    suspend fun cancelReconnect(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        if (!rt.established) {
+            abortInitial(rt)
+            return
+        }
+        cancelReconnectInternal(rt)
+    }
+
+    /** "立即重连": skip the remaining backoff delay; tier unchanged. */
+    suspend fun immediateReconnect(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        if (rt.phase != SessionPhase.RECONNECTING) return
+        val now = clock()
+        rt.reconnectState = ReconnectMachine.onImmediateReconnect(rt.reconnectState, now)
+        rt.nextRetryAt = now
+        rt.wakeSignal?.complete(Unit)
+        runCatching {
+            store.updateSessionState(
+                uuid = rt.uuid,
+                state = "reconnecting",
+                reconnectAttempt = rt.reconnectAttempt,
+                nextRetryAt = now,
+            )
+        }
+        publish(rt)
+    }
+
+    /** "我确认无误，手动重试": reset the auth failure counter and dial now. */
+    suspend fun manualRetry(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        rt.authTracker.manualRetry()
+        rt.permanent = false
+        rt.error = null
+        rt.passwordMemory.clear()
+        startLoop(rt, userInitiated = true)
+    }
+
+    /** Retry a failed initial connect / resume a retained session. */
+    suspend fun retrySession(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        startLoop(rt, userInitiated = true)
+    }
+
+    /** Top-bar / menu disconnect: keep tmux, row becomes retained. */
+    suspend fun disconnectSession(uuid: String, reason: RetainReason = RetainReason.USER_DISCONNECT) {
+        val rt = runtimes[uuid] ?: return
+        if (!rt.established && rt.phase == SessionPhase.CONNECTING) {
+            abortInitial(rt)
+            return
+        }
+        disconnectSessionInternal(rt, reason)
+    }
+
+    /**
+     * End session with real semantics: tmux -> kill-session, screen -> quit,
+     * no multiplexer -> disconnect only. Deletes the row.
+     */
+    suspend fun endSession(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        val mux = rt.multiplexer
+        if (rt.phase == SessionPhase.CONNECTED && rt.channel != null && mux != null) {
+            runCatching { endMultiplexerSession(rt, mux) }
+        }
+        rt.ended = true
+        rt.closing = true
+        rt.loopJob?.cancel()
+        closeConnection(rt)
+        runCatching { store.deleteSession(uuid) }
+        runtimes.remove(uuid)
+        publishAll()
+        maybeStopForeground()
+    }
+
+    /** "全部断开" from the FGS notification: disconnect all, keep rows/tmux. */
+    suspend fun disconnectAll() {
+        for (rt in runtimes.values.toList()) {
+            if (rt.phase == SessionPhase.CONNECTED || rt.phase == SessionPhase.RECONNECTING || rt.phase == SessionPhase.CONNECTING || rt.phase == SessionPhase.SUSPENDED) {
+                disconnectSessionInternal(rt, RetainReason.USER_DISCONNECT)
+            }
+        }
+    }
+
+    suspend fun sendInput(uuid: String, bytes: ByteArray) {
+        val rt = runtimes[uuid] ?: return
+        val channel = rt.channel ?: return
+        if (rt.phase != SessionPhase.CONNECTED) return
+        runCatching { channel.write(bytes) }
+        touchLastActive(rt, force = false)
+    }
+
+    suspend fun sendLine(uuid: String, text: String) {
+        sendInput(uuid, (text + "\n").toByteArray(Charsets.UTF_8))
+    }
+
+    suspend fun resize(uuid: String, cols: Int, rows: Int) {
+        val rt = runtimes[uuid] ?: return
+        runCatching { rt.channel?.resizeTerminal(cols, rows, 0, 0) }
+    }
+
+    fun clearMultiplexerProbe(hostUuid: String) {
+        probeCache.clear(hostUuid)
+    }
+
+    /** Test hook: expose current pending response types without Compose. */
+    internal fun runtimeForTest(uuid: String): Any? = runtimes[uuid]
+
+    /** Test hook: simulate a transport drop on a connected session. */
+    internal suspend fun dropConnectionForTest(uuid: String) {
+        val rt = runtimes[uuid] ?: return
+        repeat(100) {
+            val lost = rt.lostSignal
+            if (lost != null) {
+                lost.complete(Unit)
+                return
+            }
+            if (rt.phase != SessionPhase.CONNECTED) return
+            delay(10)
+        }
+    }
+
+    /** Test hook: feed terminal output without a live channel (throttling tests). */
+    internal suspend fun appendOutputForTest(uuid: String, text: String) {
+        runtimes[uuid]?.let { appendOutput(it, text.toByteArray(Charsets.UTF_8)) }
+    }
+
+    internal suspend fun awaitRestoredForTest() {
+        repeat(100) {
+            if (restoredLoaded) return
+            delayFn(10)
+        }
+    }
+
+    // --------------------------------------------------------------- restore
+
+    private suspend fun restoreFromDb() {
+        val rows = runCatching { store.sessions() }.getOrDefault(emptyList())
+        for (row in rows) {
+            if (runtimes.containsKey(row.uuid)) continue
+            val host = store.host(row.hostUuid)
+            val rt = Runtime(row, host)
+            rt.hostName = row.hostNameSnapshot
+            rt.hostAddress = row.hostAddressSnapshot
+            rt.username = host?.username ?: ""
+            rt.authMethod = host?.authMethod ?: "key"
+            rt.routeSnapshot = RouteSnapshot.fromJson(row.routeSnapshot) ?: RouteSnapshot(SshRoute.DIRECT)
+            rt.route = rt.routeSnapshot.route
+            rt.restored = true
+            rt.reconnectAttempt = row.reconnectAttempt
+            rt.nextRetryAt = row.nextRetryAt
+            rt.suspendReason = SuspendReason.fromStorage(row.suspendReason)
+            rt.phase = when (row.state) {
+                "connected", "reconnecting" -> SessionPhase.RESTORED
+                "suspended" -> SessionPhase.SUSPENDED
+                else -> SessionPhase.RETAINED
+            }
+            runtimes[row.uuid] = rt
+            publish(rt)
+        }
+        restoredLoaded = true
+    }
+
+    // ------------------------------------------------------------- core loop
+
+    private fun startLoop(rt: Runtime, userInitiated: Boolean) {
+        rt.userInitiated = userInitiated
+        rt.closing = false
+        rt.ended = false
+        rt.restored = false
+        if (rt.phase == SessionPhase.FAILED || rt.phase == SessionPhase.RETAINED || rt.phase == SessionPhase.RESTORED || rt.phase == SessionPhase.SUSPENDED) {
+            rt.phase = SessionPhase.CONNECTING
+            rt.error = null
+            rt.permanent = false
+            rt.suspendReason = null
+            rt.pending = null
+            rt.pendingDeferred = null
+        }
+        rt.loopJob?.cancel()
+        rt.loopJob = scope.launch { runLoop(rt) }
+        publish(rt)
+        publishInteractions()
+    }
+
+    private suspend fun runLoop(rt: Runtime) {
+        try {
+            while (kotlinx.coroutines.currentCoroutineContext().isActive && !rt.ended && !rt.closing) {
+                // Backoff wait for reconnect attempts (skipped on the very first dial).
+                if (rt.established && rt.phase == SessionPhase.RECONNECTING && rt.reconnectState.nextRetryAtMs != null) {
+                    val delayMs = (rt.reconnectState.nextRetryAtMs!! - clock()).coerceAtLeast(0L)
+                    waitForRetry(rt, delayMs)
+                    rt.userInitiated = false
+                    rt.reconnectState = rt.reconnectState.copy(nextRetryAtMs = null)
+                    rt.nextRetryAt = null
+                    persistState(rt, "reconnecting", reconnectAttempt = rt.reconnectAttempt, nextRetryAt = null)
+                    publish(rt)
+                }
+
+                val host = store.host(rt.hostUuid)
+                if (host == null) {
+                    failPermanent(rt, SessionError.HostMissing)
+                    return
+                }
+                rt.hostName = host.name
+                rt.hostAddress = host.address
+                rt.username = host.username
+                rt.authMethod = host.authMethod
+                val newRouteSnap = RouteSnapshot.of(host)
+                rt.routeSnapshot = newRouteSnap
+                rt.route = newRouteSnap.route
+                val ks = proxy.ksMode.value
+                val proxyRunning = proxy.proxyState.value == SshProxyState.Running
+
+                // Reconnect guard: route/node or KS changed since connection -> zero dial until confirmed.
+                if (rt.established) {
+                    val oldSnap = rt.connectedRouteSnapshot ?: newRouteSnap
+                    val change = ReconnectGuard.diff(oldSnap, newRouteSnap, rt.lastKsMode, ks)
+                    if (change != null) {
+                        val need = if (ReconnectChangeReason.KS in change.reasons) {
+                            InteractionNeed.KS_CHANGED
+                        } else {
+                            InteractionNeed.ROUTE_CHANGED
+                        }
+                        val resp = ask(rt, need) { id ->
+                            InteractionRequest.RouteOrKsChanged(
+                                id = id,
+                                sessionUuid = rt.uuid,
+                                hostName = host.name,
+                                reasons = change.reasons,
+                                oldRoute = oldSnap,
+                                newRoute = newRouteSnap,
+                                oldKs = rt.lastKsMode,
+                                newKs = ks,
+                            )
+                        }
+                        if (resp is InteractionResponse.Confirm && resp.value) {
+                            rt.connectedRouteSnapshot = newRouteSnap
+                            rt.lastKsMode = ks
+                            runCatching { store.updateSessionRouteSnapshot(rt.uuid, newRouteSnap) }
+                        } else {
+                            cancelReconnectInternal(rt)
+                            return
+                        }
+                    }
+                }
+
+                // Route preflight (18-cell matrix).
+                setStep(rt, ConnectStep.PREFLIGHT)
+                val decision = RoutePreflight.evaluate(
+                    ksMode = ks,
+                    proxyRunning = proxyRunning,
+                    route = newRouteSnap.route,
+                    address = host.address,
+                    evaluatedAt = clock(),
+                )
+                if (decision is RouteDecision.Blocked) {
+                    rt.error = SessionError.RouteBlocked(decision)
+                    val need = when (decision.reason) {
+                        BlockReason.ALWAYS_BLOCK_NO_DIRECT,
+                        BlockReason.BLOCKED_NO_DIRECT,
+                        -> InteractionNeed.KS_CHANGED
+
+                        else -> InteractionNeed.ROUTE_CHANGED
+                    }
+                    val resp = ask(rt, need) { id ->
+                        InteractionRequest.RouteBlocked(
+                            id = id,
+                            sessionUuid = rt.uuid,
+                            hostName = host.name,
+                            hostAddress = host.address,
+                            username = host.username,
+                            decision = decision,
+                            route = newRouteSnap.route,
+                            loginKind = host.authMethod,
+                        )
+                    }
+                    rt.error = null
+                    if (resp is InteractionResponse.Block) {
+                        when (resp.action) {
+                            BlockAction.START_PROXY_AND_CONNECT -> {
+                                proxy.requestStartProxy()
+                                continue
+                            }
+                            BlockAction.SWITCH_TO_SPLIT -> {
+                                updateHostRoute(host, "split")
+                                continue
+                            }
+                            BlockAction.SWITCH_TO_DIRECT -> {
+                                updateHostRoute(host, "direct")
+                                continue
+                            }
+                            BlockAction.SWITCH_TO_ROUTE, BlockAction.CANCEL -> {
+                                if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                                return
+                            }
+                        }
+                    }
+                    if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                    return
+                }
+                val allowed = decision as RouteDecision.Allowed
+
+                // Normalise the address for known_host + socks5h.
+                val normalized = when (val n = HostAddressNormalizer.normalize(host.address)) {
+                    is HostAddressNormalizer.Result.Ok -> n.normalized
+                    is HostAddressNormalizer.Result.Invalid -> {
+                        failPermanent(rt, SessionError.AddressInvalid(n.reason))
+                        return
+                    }
+                }
+
+                // Auth preflight (key blocks with zero dial).
+                val keyPreflight = if (SshAuthMethod.fromStorage(host.authMethod) == SshAuthMethod.KEY) {
+                    AuthPreflight.evaluateKey(host, host.keyUuid?.let { store.key(it) })
+                } else {
+                    null
+                }
+                if (keyPreflight is KeyPreflight.Blocked) {
+                    failPermanent(rt, SessionError.KeyBlocked(keyPreflight.reason))
+                    return
+                }
+                val passwordPlan = AuthPreflight.evaluatePassword(host)
+
+                // Pre-dial interactions: manual password and encrypted-key passphrase
+                // suspend before any TCP connect (zero dial while suspended).
+                if (SshAuthMethod.fromStorage(host.authMethod) != SshAuthMethod.KEY) {
+                    if (passwordPlan.needsManualInput && rt.passwordMemory.peek() == null) {
+                        val resp = ask(rt, InteractionNeed.MANUAL_PASSWORD) { id ->
+                            InteractionRequest.ManualPassword(
+                                id = id,
+                                sessionUuid = rt.uuid,
+                                hostName = host.name,
+                                username = host.username,
+                                reason = passwordPlan.manualReason,
+                            )
+                        }
+                        if (resp !is InteractionResponse.Password || resp.value.isEmpty()) {
+                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                            return
+                        }
+                        rt.passwordMemory.set(resp.value)
+                    }
+                } else if (keyPreflight is KeyPreflight.Ok && keyPreflight.encrypted) {
+                    val pass = obtainPassphrase(rt, keyPreflight.key)
+                    if (pass == null) {
+                        if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                        return
+                    }
+                    rt.attemptPassphrase = pass
+                }
+
+                // TOCTOU: re-check KS/proxy/route immediately before TCP connect.
+                val currentKs = proxy.ksMode.value
+                val currentProxy = proxy.proxyState.value == SshProxyState.Running
+                val currentHost = store.host(rt.hostUuid)
+                val currentRoute = currentHost?.let { SshRoute.fromStorage(it.route) } ?: newRouteSnap.route
+                if (!RoutePreflight.stillValid(allowed, currentKs, currentProxy, currentRoute)) {
+                    continue
+                }
+
+                // Dial.
+                setStep(rt, ConnectStep.DIAL)
+                val endpoint: SshInEndpoint? = dial.sshInEndpoint()
+                val socket = try {
+                    dialer.dial(allowed, normalized, host.port, endpoint) { s -> proxy.protectSocket(s) }
+                } catch (e: SshDialException) {
+                    handleDialFailure(rt, e)
+                    if (!rt.established || rt.phase == SessionPhase.FAILED) return
+                    continue
+                }
+                val transport = SocketTransport(socket)
+                rt.transport = transport
+                val verifier = ManagerHostKeyVerifier(rt, host, normalized)
+                val client = SshClient(
+                    SshClientConfig {
+                        this.host = normalized
+                        this.port = host.port
+                        hostKeyVerifier = verifier
+                        transportFactory = TransportFactory { transport }
+                        hostKeyAlgorithms = SshAlgorithms.HOST_KEY_ALGORITHMS
+                        this@SshConnectionManager.encryptionAlgorithms?.let { encryptionAlgorithms = it }
+                        obscureKeystrokeTimingIntervalMs = 0
+                    },
+                )
+                rt.client = client
+                rt.hostKeyMismatch = null
+                setStep(rt, ConnectStep.HOST_KEY)
+                val connectResult = try {
+                    client.connect()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ConnectResult.TransportError(e)
+                }
+                if (connectResult !is ConnectResult.Success) {
+                    closeConnection(rt)
+                    if (connectResult is ConnectResult.HostKeyRejected) {
+                        val mismatch = rt.hostKeyMismatch
+                        if (mismatch != null) {
+                            failPermanent(rt, SessionError.Fingerprint(mismatch.first, mismatch.second))
+                        } else {
+                            // Cancelled host key dialog: initial aborts, reconnect stays suspended.
+                            if (!rt.established) abortInitial(rt)
+                        }
+                        return
+                    }
+                    val mapped = mapConnectError(connectResult)
+                    if (rt.established) {
+                        handleReconnectFailure(rt, mapped, permanent = mapped is SessionError.Protocol)
+                        if (rt.phase == SessionPhase.FAILED) return
+                        continue
+                    } else {
+                        failInitial(rt, mapped)
+                        return
+                    }
+                }
+
+                // Authenticate.
+                setStep(rt, ConnectStep.AUTH)
+                val authOutcome = performAuth(rt, host, keyPreflight, passwordPlan, client)
+                rt.attemptPassphrase = null
+                when (authOutcome) {
+                    AuthOutcome.Success -> {
+                        rt.authTracker.recordSuccess()
+                        rt.passwordMemory.clear()
+                    }
+                    AuthOutcome.Aborted -> {
+                        closeConnection(rt)
+                        if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                        return
+                    }
+                    is AuthOutcome.Failure -> {
+                        closeConnection(rt)
+                        rt.authTracker.recordFailure()
+                        val error = SessionError.Auth(authOutcome.failure)
+                        if (rt.authTracker.isStopped()) {
+                            failPermanent(rt, error)
+                            return
+                        }
+                        if (rt.established) {
+                            handleReconnectFailure(rt, error, permanent = false)
+                            continue
+                        } else {
+                            failInitial(rt, error)
+                            return
+                        }
+                    }
+                }
+
+                // Shell first, then multiplexer probe on an exec channel.
+                // sshlib 0.4.0 cannot open a new session channel after a closed
+                // exec channel on the same connection, so the probe runs while
+                // the shell channel is alive (proven by the S0 spike).
+                setStep(rt, ConnectStep.SESSION_RESTORE)
+                val channel = try {
+                    openShell(client)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (channel == null) {
+                    closeConnection(rt)
+                    val error = SessionError.Protocol("shell-open-failed")
+                    if (rt.established) {
+                        handleReconnectFailure(rt, error, permanent = true)
+                        if (rt.phase == SessionPhase.FAILED) return
+                        continue
+                    } else {
+                        failInitial(rt, error)
+                        return
+                    }
+                }
+                rt.channel = channel
+                // Probe on the shell channel (no exec channel): sshlib 0.4.0's
+                // multi-channel lifecycle is unreliable when a channel is closed
+                // while another stays open. Probe output is consumed and dropped.
+                val mux = probeMultiplexer(rt, host, channel)
+                rt.multiplexer = mux
+                rt.banner = if (mux == Multiplexer.NONE && host.tmuxEnabled != 0) {
+                    SessionBanner.NoMultiplexer
+                } else {
+                    null
+                }
+                val command = if (host.tmuxEnabled != 0) {
+                    MultiplexerPolicy.attachCommand(mux, rt.entity.tmuxName, host.tmuxExclusive != 0)
+                } else {
+                    null
+                }
+                rt.attachCommand = command
+                if (command != null) {
+                    runCatching { channel.write((command + "\n").toByteArray(Charsets.UTF_8)) }
+                }
+                rt.established = true
+                rt.userInitiated = false
+                rt.reconnectState = ReconnectMachine.onConnected(rt.reconnectState)
+                rt.reconnectAttempt = 0
+                rt.nextRetryAt = null
+                rt.lastKsMode = ks
+                rt.connectedRouteSnapshot = newRouteSnap
+                rt.phase = SessionPhase.CONNECTED
+                rt.step = null
+                rt.error = null
+                rt.permanent = false
+                rt.suspendReason = null
+                rt.lastActiveWriteAt = clock()
+                persistState(rt, "connected", reconnectAttempt = 0, nextRetryAt = null, lastActiveAt = clock())
+                runCatching { store.touchLastConnected(host.uuid, clock()) }
+                publish(rt)
+
+                monitorConnected(rt, client, channel, transport)
+                closeConnection(rt)
+                if (rt.closing || rt.ended) return
+
+                // Connection dropped: reconnect with backoff.
+                val now = clock()
+                rt.phase = SessionPhase.RECONNECTING
+                rt.userInitiated = false
+                rt.step = null
+                rt.reconnectState = ReconnectMachine.onDialFailed(
+                    ReconnectState(attempt = 0),
+                    now,
+                    jitter(),
+                )
+                rt.reconnectAttempt = rt.reconnectState.attempt
+                rt.nextRetryAt = rt.reconnectState.nextRetryAtMs
+                persistState(
+                    rt,
+                    "reconnecting",
+                    reconnectAttempt = rt.reconnectAttempt,
+                    nextRetryAt = rt.nextRetryAt,
+                    lastActiveAt = now,
+                )
+                publish(rt)
+            }
+        } catch (e: CancellationException) {
+            // Intentional cancel/end/disconnect.
+        } finally {
+            withContext(NonCancellable) { cleanupRuntime(rt) }
+        }
+    }
+
+    private suspend fun monitorConnected(
+        rt: Runtime,
+        client: SshClient,
+        channel: SshSession,
+        transport: SocketTransport,
+    ) {
+        val lost = CompletableDeferred<Unit>()
+        rt.lostSignal = lost
+        startKeepAlive(rt, client, transport, lost)
+        val outJob = scope.launch {
+            while (true) {
+                val r = channel.stdout.receiveCatching()
+                if (r.isClosed) break
+                val chunk = r.getOrNull() ?: break
+                appendOutput(rt, chunk)
+            }
+            if (!rt.closing && rt.channel === channel) lost.complete(Unit)
+        }
+        val errJob = scope.launch {
+            while (true) {
+                val r = channel.stderr.receiveCatching()
+                if (r.isClosed) break
+                val chunk = r.getOrNull() ?: break
+                appendOutput(rt, chunk)
+            }
+        }
+        val discJob = scope.launch {
+            runCatching {
+                client.disconnectedFlow.first()
+                if (!rt.closing && rt.client === client) lost.complete(Unit)
+            }
+        }
+        try {
+            lost.await()
+        } finally {
+            outJob.cancel()
+            errJob.cancel()
+            discJob.cancel()
+            rt.lostSignal = null
+        }
+    }
+
+    private fun startKeepAlive(
+        rt: Runtime,
+        client: SshClient,
+        transport: SocketTransport,
+        lost: CompletableDeferred<Unit>,
+    ) {
+        rt.keepAliveJob?.cancel()
+        rt.keepAliveJob = scope.launch {
+            val tracker = KeepAliveTracker(
+                config = keepAliveConfig,
+                fallbackAlive = { transport.isConnected && client.isAuthenticated },
+            )
+            while (isActive && !rt.closing && rt.client === client) {
+                val interval = keepAliveConfig.intervalMs(SshAppForeground.foreground.value)
+                delay(interval)
+                if (rt.closing || rt.client !== client) break
+                val outcome = when (val ping = runCatching { client.ping() }.getOrNull()) {
+                    is PingResult.Success -> KeepAliveOutcome.ALIVE
+                    is PingResult.NotSupported -> KeepAliveOutcome.NOT_SUPPORTED
+                    else -> KeepAliveOutcome.FAILED
+                }
+                if (tracker.onResult(outcome) == KeepAliveDecision.DEAD) {
+                    if (!rt.closing) lost.complete(Unit)
+                    break
+                }
+            }
+        }
+    }
+
+    private suspend fun waitForRetry(rt: Runtime, delayMs: Long) {
+        val wake = CompletableDeferred<Unit>()
+        rt.wakeSignal = wake
+        try {
+            coroutineScope {
+                val timer = launch {
+                    delayFn(delayMs)
+                    wake.complete(Unit)
+                }
+                wake.await()
+                timer.cancel()
+            }
+        } finally {
+            rt.wakeSignal = null
+        }
+        platform.awaitNetworkAvailable()
+    }
+
+    // ------------------------------------------------------------------ auth
+
+    private suspend fun obtainPassphrase(rt: Runtime, key: SshKeyEntity): String? {
+        var wrong = false
+        while (true) {
+            val cached = passphraseCache.get(key.uuid)
+            val candidate: String
+            var tier: com.justnpcx.starveil.feature.ssh.connect.PassphraseCacheTier? = null
+            if (cached != null) {
+                candidate = cached
+            } else {
+                val resp = ask(rt, InteractionNeed.PASSPHRASE_UNLOCK) { id ->
+                    InteractionRequest.PassphraseUnlock(
+                        id = id,
+                        sessionUuid = rt.uuid,
+                        keyName = key.name,
+                        algorithm = key.algorithm,
+                        wrongPassphrase = wrong,
+                    )
+                }
+                if (resp !is InteractionResponse.Passphrase) return null
+                candidate = resp.value
+                tier = resp.tier
+            }
+            val pem = store.decryptPrivateKeyPem(key) ?: return null
+            val ok = runCatching {
+                SshKeys.ensureEd25519Support()
+                SshKeys.decodePemPrivateKey(pem, candidate)
+            }.isSuccess
+            if (!ok) {
+                if (cached != null) passphraseCache.remove(key.uuid)
+                wrong = true
+                continue
+            }
+            if (tier != null) passphraseCache.put(key.uuid, candidate, tier)
+            return candidate
+        }
+    }
+
+    private suspend fun performAuth(
+        rt: Runtime,
+        host: SshHostEntity,
+        keyPreflight: KeyPreflight?,
+        passwordPlan: com.justnpcx.starveil.feature.ssh.connect.PasswordPlan,
+        client: SshClient,
+    ): AuthOutcome {
+        return when (SshAuthMethod.fromStorage(host.authMethod)) {
+            SshAuthMethod.KEY -> {
+                val key = (keyPreflight as? KeyPreflight.Ok)?.key
+                    ?: return AuthOutcome.Failure(AuthFailure.ServerRejected)
+                val pem = store.decryptPrivateKeyPem(key)
+                    ?: return AuthOutcome.Failure(AuthFailure.ServerRejected)
+                val passphrase = if (key.privateEncrypted != 0) rt.attemptPassphrase else null
+                val result = try {
+                    client.authenticatePublicKey(host.username, pem, passphrase)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (passphrase != null) {
+                        return AuthOutcome.Failure(AuthFailure.PrivateKeyPassphraseWrong)
+                    }
+                    AuthResult.Error(e.message ?: "error", e)
+                }
+                mapPublicKeyResult(key, result, passphrase != null)
+            }
+
+            SshAuthMethod.PASSWORD, SshAuthMethod.PASSWORD_2FA -> {
+                val method = SshAuthMethod.fromStorage(host.authMethod)
+                var password = rt.passwordMemory.peek()
+                if (password == null && passwordPlan.canAutoUseStored) {
+                    password = store.decryptPassword(host)
+                }
+                if (password == null) {
+                    val resp = ask(rt, InteractionNeed.MANUAL_PASSWORD) { id ->
+                        InteractionRequest.ManualPassword(
+                            id = id,
+                            sessionUuid = rt.uuid,
+                            hostName = host.name,
+                            username = host.username,
+                            reason = passwordPlan.manualReason,
+                        )
+                    }
+                    if (resp !is InteractionResponse.Password || resp.value.isEmpty()) {
+                        return AuthOutcome.Aborted
+                    }
+                    password = resp.value
+                    rt.passwordMemory.set(password)
+                }
+                var result = try {
+                    client.authenticatePassword(host.username, password)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AuthResult.Error(e.message ?: "error", e)
+                }
+                if (method == SshAuthMethod.PASSWORD_2FA && result !is AuthResult.Success) {
+                    when (val kbd = runKeyboardInteractive(rt, host, client)) {
+                        is AuthOutcome.Aborted -> return AuthOutcome.Aborted
+                        is AuthOutcome.Failure -> return kbd
+                        AuthOutcome.Success -> result = AuthResult.Success
+                    }
+                }
+                // Stale local password rejected: manual dialog, never overwrite ciphertext/secret_rev.
+                if (result !is AuthResult.Success && passwordPlan.canAutoUseStored && passwordPlan.localStale) {
+                    val reason = AuthPreflight.manualReasonAfterRejection(passwordPlan)
+                    val resp = ask(rt, InteractionNeed.MANUAL_PASSWORD) { id ->
+                        InteractionRequest.ManualPassword(
+                            id = id,
+                            sessionUuid = rt.uuid,
+                            hostName = host.name,
+                            username = host.username,
+                            reason = reason,
+                            wrongPassword = true,
+                        )
+                    }
+                    if (resp !is InteractionResponse.Password || resp.value.isEmpty()) {
+                        rt.passwordMemory.clear()
+                        return AuthOutcome.Aborted
+                    }
+                    rt.passwordMemory.set(resp.value)
+                    result = try {
+                        client.authenticatePassword(host.username, resp.value)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        AuthResult.Error(e.message ?: "error", e)
+                    }
+                    if (method == SshAuthMethod.PASSWORD_2FA && result !is AuthResult.Success) {
+                        when (val kbd = runKeyboardInteractive(rt, host, client)) {
+                            is AuthOutcome.Aborted -> {
+                                rt.passwordMemory.clear()
+                                return AuthOutcome.Aborted
+                            }
+                            is AuthOutcome.Failure -> {
+                                rt.passwordMemory.clear()
+                                return kbd
+                            }
+                            AuthOutcome.Success -> result = AuthResult.Success
+                        }
+                    }
+                }
+                // Manual passwords are session-only and cleared after the attempt.
+                if (!passwordPlan.canAutoUseStored) rt.passwordMemory.clear()
+                mapPasswordResult(result)
+            }
+        }
+    }
+
+    private suspend fun runKeyboardInteractive(
+        rt: Runtime,
+        host: SshHostEntity,
+        client: SshClient,
+    ): AuthOutcome {
+        val driver = KeyboardInteractiveDriver { round ->
+            val resp = ask(rt, InteractionNeed.KEYBOARD_INTERACTIVE) { id ->
+                InteractionRequest.KeyboardInteractive(
+                    id = id,
+                    sessionUuid = rt.uuid,
+                    hostName = host.name,
+                    round = round,
+                )
+            }
+            when (resp) {
+                is InteractionResponse.Kbd -> resp.answer
+                else -> KbdAnswer.Cancelled
+            }
+        }
+        var cancelled = false
+        val result = try {
+            client.authenticateKeyboardInteractive(
+                host.username,
+                object : KeyboardInteractiveCallback {
+                    override suspend fun onInfoRequest(
+                        name: String,
+                        instruction: String,
+                        promptList: List<KeyboardInteractiveCallback.Prompt>,
+                        respond: suspend (List<String>) -> Unit,
+                    ) {
+                        val round = KbdRound(
+                            name = name,
+                            instruction = instruction,
+                            prompts = promptList.map { KbdPrompt(it.text, it.echo) },
+                        )
+                        val answers = driver.onRound(round)
+                        if (answers == null) {
+                            cancelled = true
+                            // Do not replay any answer; close the auth attempt.
+                            runCatching { respond(emptyList()) }
+                            throw CancellationException("kbd-cancelled")
+                        }
+                        respond(answers)
+                    }
+                },
+            )
+        } catch (e: CancellationException) {
+            if (cancelled) return AuthOutcome.Aborted
+            throw e
+        } catch (e: Exception) {
+            AuthResult.Error(e.message ?: "error", e)
+        }
+        return when (result) {
+            is AuthResult.Success -> AuthOutcome.Success
+            is AuthResult.Failure -> AuthOutcome.Failure(AuthFailure.ServerRejected)
+            is AuthResult.Error -> AuthOutcome.Failure(AuthFailure.ServerRejected)
+            else -> AuthOutcome.Failure(AuthFailure.ServerRejected)
+        }
+    }
+
+    private fun mapPublicKeyResult(
+        key: SshKeyEntity,
+        result: AuthResult,
+        passphraseUsed: Boolean,
+    ): AuthOutcome = when (result) {
+        is AuthResult.Success -> AuthOutcome.Success
+        is AuthResult.Failure -> {
+            // sshlib negotiates rsa-sha2-512/256 only (hostKeyAlgorithms has no
+            // ssh-rsa). A Failure(publickey) for an RSA key with only the
+            // publickey method left is the SHA-1-only / no-sha2 case: report
+            // it explicitly and never downgrade.
+            if (key.algorithm.equals("rsa", ignoreCase = true) &&
+                result.allowedMethods == setOf("publickey")
+            ) {
+                AuthOutcome.Failure(AuthFailure.RsaSha1Only)
+            } else {
+                AuthOutcome.Failure(AuthFailure.ServerRejected)
+            }
+        }
+        is AuthResult.Error -> {
+            if (passphraseUsed) {
+                AuthOutcome.Failure(AuthFailure.PrivateKeyPassphraseWrong)
+            } else {
+                AuthOutcome.Failure(AuthFailure.ServerRejected)
+            }
+        }
+        else -> AuthOutcome.Failure(AuthFailure.ServerRejected)
+    }
+
+    private fun mapPasswordResult(result: AuthResult): AuthOutcome = when (result) {
+        is AuthResult.Success -> AuthOutcome.Success
+        is AuthResult.Failure -> AuthOutcome.Failure(AuthFailure.ServerRejected)
+        is AuthResult.Error -> AuthOutcome.Failure(AuthFailure.ServerRejected)
+        else -> AuthOutcome.Failure(AuthFailure.ServerRejected)
+    }
+
+    // ----------------------------------------------------------- host key
+
+    private inner class ManagerHostKeyVerifier(
+        private val rt: Runtime,
+        private val host: SshHostEntity,
+        private val normalizedAddress: String,
+    ) : HostKeyVerifier {
+        override suspend fun verify(key: PublicKey): Boolean {
+            val algorithm = HostKeyTrust.normalizeAlgorithm(key.type)
+            val fingerprint = KeyFingerprint.sha256(key.encoded)
+            val pins = store.knownHosts(normalizedAddress)
+                .filter { it.port == host.port }
+                .map { it.toPin() }
+            return when (
+                val evaluation = HostKeyTrust.evaluate(
+                    pins = pins,
+                    address = normalizedAddress,
+                    port = host.port,
+                    algorithm = algorithm,
+                    fingerprint = fingerprint,
+                )
+            ) {
+                is HostKeyEvaluation.Trusted -> true
+
+                is HostKeyEvaluation.SyncConfirm -> {
+                    val resp = ask(rt, InteractionNeed.HOST_KEY_SYNC_CONFIRM) { id ->
+                        InteractionRequest.HostKeySyncConfirm(
+                            id = id,
+                            sessionUuid = rt.uuid,
+                            hostName = host.name,
+                            address = normalizedAddress,
+                            port = host.port,
+                            algorithm = algorithm,
+                            fingerprint = fingerprint,
+                            sourceDeviceName = evaluation.sourceDeviceName,
+                            trustedAt = evaluation.trustedAt,
+                        )
+                    }
+                    if (resp is InteractionResponse.Confirm && resp.value) {
+                        store.confirmKnownHostSync(evaluation.pin.uuid, clock())
+                        true
+                    } else {
+                        false
+                    }
+                }
+
+                is HostKeyEvaluation.FirstUse -> {
+                    val resp = ask(rt, InteractionNeed.HOST_KEY_FIRST_USE) { id ->
+                        InteractionRequest.HostKeyFirstUse(
+                            id = id,
+                            sessionUuid = rt.uuid,
+                            hostName = host.name,
+                            address = normalizedAddress,
+                            port = host.port,
+                            algorithm = algorithm,
+                            fingerprint = fingerprint,
+                            weakAlgorithm = evaluation.weakAlgorithm,
+                            algorithmChanged = evaluation.algorithmChanged,
+                            previousAlgorithms = evaluation.previousAlgorithms,
+                        )
+                    }
+                    if (resp is InteractionResponse.Confirm && resp.value) {
+                        store.upsertKnownHostPin(
+                            address = normalizedAddress,
+                            port = host.port,
+                            algorithm = algorithm,
+                            fingerprint = fingerprint,
+                            trustSource = "local",
+                            trustedAt = clock(),
+                        )
+                        true
+                    } else {
+                        false
+                    }
+                }
+
+                is HostKeyEvaluation.Mismatch -> {
+                    rt.hostKeyMismatch = evaluation.pin to evaluation.presentedFingerprint
+                    val history = store.knownHostHistory(evaluation.pin.uuid)
+                    val resp = ask(rt, InteractionNeed.HOST_KEY_MISMATCH) { id ->
+                        InteractionRequest.HostKeyMismatch(
+                            id = id,
+                            sessionUuid = rt.uuid,
+                            hostName = host.name,
+                            address = normalizedAddress,
+                            port = host.port,
+                            algorithm = algorithm,
+                            oldPin = evaluation.pin,
+                            presentedFingerprint = fingerprint,
+                            history = history,
+                        )
+                    }
+                    when (resp) {
+                        is InteractionResponse.HostKeyUpdate -> {
+                            val applied = HostKeyTrust.applyUpdate(
+                                pin = evaluation.pin,
+                                newFingerprint = fingerprint,
+                                externalVerified = resp.externalVerified,
+                                lastFourInput = resp.lastFour,
+                                credentialVerified = resp.credentialVerified,
+                                now = clock(),
+                            )
+                            if (applied is HardenedUpdateResult.Applied) {
+                                store.upsertKnownHostPin(
+                                    address = normalizedAddress,
+                                    port = host.port,
+                                    algorithm = algorithm,
+                                    fingerprint = fingerprint,
+                                    trustSource = "local",
+                                    trustedAt = clock(),
+                                    historyReason = applied.reason,
+                                )
+                                rt.hostKeyMismatch = null
+                                true
+                            } else {
+                                false
+                            }
+                        }
+
+                        is InteractionResponse.HostKeyRollback -> {
+                            val applied = HostKeyTrust.applyRollback(
+                                pin = evaluation.pin,
+                                targetFingerprint = resp.targetFingerprint,
+                                externalVerified = resp.externalVerified,
+                                lastFourInput = resp.lastFour,
+                                credentialVerified = resp.credentialVerified,
+                                now = clock(),
+                            )
+                            if (applied is HardenedUpdateResult.Applied) {
+                                store.upsertKnownHostPin(
+                                    address = normalizedAddress,
+                                    port = host.port,
+                                    algorithm = algorithm,
+                                    fingerprint = resp.targetFingerprint,
+                                    trustSource = "local",
+                                    trustedAt = clock(),
+                                    historyReason = applied.reason,
+                                )
+                                rt.hostKeyMismatch = null
+                                true
+                            } else {
+                                false
+                            }
+                        }
+
+                        else -> false
+                    }
+                }
+            }
+        }
+    }
+
+    private fun SshKnownHostEntity.toPin(): HostKeyPin = HostKeyPin(
+        uuid = uuid,
+        address = address,
+        port = port,
+        algorithm = algorithm,
+        fingerprint = fingerprint,
+        trustSource = com.justnpcx.starveil.feature.ssh.connect.TrustSource.fromStorage(trustSource),
+        trustedAt = trustedAt,
+        sourceDevice = sourceDevice,
+    )
+
+    // ------------------------------------------------------------- multiplexer
+
+    private suspend fun probeMultiplexer(
+        rt: Runtime,
+        host: SshHostEntity,
+        channel: SshSession,
+    ): Multiplexer {
+        if (host.tmuxEnabled == 0) return Multiplexer.NONE
+        probeCache.get(host.uuid)?.let { cached ->
+            return when (cached) {
+                is ProbeResult.Detected -> cached.multiplexer
+                is ProbeResult.Failed -> Multiplexer.NONE
+            }
+        }
+        val now = clock()
+        val result = probeOnShell(channel, now)
+        probeCache.put(host.uuid, result)
+        return when (result) {
+            is ProbeResult.Detected -> result.multiplexer
+            is ProbeResult.Failed -> Multiplexer.NONE
+        }
+    }
+
+    /**
+     * Runs the tmux/screen probe as a shell command on the existing channel.
+     * The echoed command line cannot contain the begin marker (built with
+     * printf %s), so only real output matches; the consumed probe output is
+     * discarded so the user's terminal starts clean.
+     */
+    private suspend fun probeOnShell(channel: SshSession, now: Long): ProbeResult {
+        val begin = "__SV_MUXB__"
+        val end = "__SV_MUXE__"
+        val cmd = "printf '\\n__SV_%s__%s|%s__SV_%s__\\n' MUXB \"\$(command -v tmux 2>/dev/null)\" \"\$(command -v screen 2>/dev/null)\" MUXE\n"
+        runCatching { channel.write(cmd.toByteArray(Charsets.UTF_8)) }
+        val sb = StringBuilder()
+        val deadline = clock() + MultiplexerPolicy.PROBE_TIMEOUT_MS
+        val collected = withTimeoutOrNull(MultiplexerPolicy.PROBE_TIMEOUT_MS) {
+            while (true) {
+                val remaining = (deadline - clock()).coerceAtLeast(1L)
+                val r = withTimeoutOrNull(remaining) { channel.stdout.receiveCatching() } ?: return@withTimeoutOrNull false
+                if (r.isClosed) return@withTimeoutOrNull false
+                val chunk = r.getOrNull() ?: return@withTimeoutOrNull false
+                sb.append(String(chunk, Charsets.UTF_8))
+                val text = sb.toString()
+                val b = text.indexOf(begin)
+                val e = text.indexOf(end, b + begin.length)
+                if (b >= 0 && e > b) {
+                    val payload = text.substring(b + begin.length, e)
+                    return@withTimeoutOrNull parseProbePayload(payload, now)
+                }
+            }
+            @Suppress("UNREACHABLE_CODE")
+            false
+        }
+        if (collected is ProbeResult) return collected
+        return ProbeResult.Failed("timeout", now)
+    }
+
+    private fun parseProbePayload(payload: String, now: Long): ProbeResult {
+        val parts = payload.split('|', limit = 2)
+        val tmuxPath = parts.getOrNull(0)?.trim().orEmpty()
+        val screenPath = parts.getOrNull(1)?.trim().orEmpty()
+        return when {
+            tmuxPath.isNotEmpty() -> ProbeResult.Detected(Multiplexer.TMUX, now)
+            screenPath.isNotEmpty() -> ProbeResult.Detected(Multiplexer.SCREEN, now)
+            else -> ProbeResult.Detected(Multiplexer.NONE, now)
+        }
+    }
+
+    /**
+     * Ends the remote multiplexer session through the live shell channel using
+     * the multiplexer command prompt (no second channel needed).
+     */
+    private suspend fun endMultiplexerSession(rt: Runtime, mux: Multiplexer) {
+        val channel = rt.channel ?: return
+        val action = MultiplexerPolicy.endAction(mux, rt.entity.tmuxName)
+        val name = MultiplexerPolicy.sanitizeSessionName(rt.entity.tmuxName)
+        when (action) {
+            is MultiplexerPolicy.EndAction.KillTmux -> {
+                // Detach (Ctrl-b d), then run the kill command in the shell.
+                runCatching { channel.write(byteArrayOf(0x02) + "d".toByteArray(Charsets.US_ASCII)) }
+                delay(400)
+                runCatching { channel.write((action.command + "\n").toByteArray(Charsets.UTF_8)) }
+                delay(300)
+            }
+            is MultiplexerPolicy.EndAction.ScreenQuit -> {
+                // Detach (Ctrl-a d), then run screen's quit command.
+                runCatching { channel.write(byteArrayOf(0x01) + "d".toByteArray(Charsets.US_ASCII)) }
+                delay(400)
+                runCatching { channel.write((action.command + "\n").toByteArray(Charsets.UTF_8)) }
+                delay(300)
+            }
+            MultiplexerPolicy.EndAction.DisconnectOnly -> Unit
+        }
+    }
+
+    private suspend fun openShell(client: SshClient): SshSession? {
+        val session = client.openSession() ?: return null
+        if (!session.requestPty("xterm-256color", 24, 80, 0, 0, ByteArray(0))) {
+            runCatching { session.close() }
+            return null
+        }
+        if (!session.requestShell()) {
+            runCatching { session.close() }
+            return null
+        }
+        return session
+    }
+
+    // ------------------------------------------------------------- interactions
+
+    private suspend fun ask(
+        rt: Runtime,
+        need: InteractionNeed,
+        request: (String) -> InteractionRequest,
+    ): InteractionResponse {
+        val id = UUID.randomUUID().toString()
+        val req = request(id)
+        val deferred = CompletableDeferred<InteractionResponse>()
+        val suspendNow = rt.established && !rt.userInitiated
+        rt.pendingDeferred = deferred
+        rt.pending = PendingInteraction(req, visible = !suspendNow)
+        if (suspendNow) {
+            val reason = ReconnectInteractionPolicy.reasonFor(need)
+            rt.suspendReason = reason
+            rt.phase = SessionPhase.SUSPENDED
+            rt.step = null
+            rt.reconnectState = ReconnectMachine.onInteractionNeeded(rt.reconnectState, reason)
+            rt.nextRetryAt = null
+            persistState(rt, "suspended", suspendReason = reason.storage, reconnectAttempt = rt.reconnectAttempt, nextRetryAt = null)
+            platform.startForegroundService()
+        }
+        publish(rt)
+        publishInteractions()
+        val resp = try {
+            deferred.await()
+        } finally {
+            rt.pending = null
+            rt.pendingDeferred = null
+            rt.pendingInteractionVisible(false)
+            if (rt.phase == SessionPhase.SUSPENDED) {
+                rt.suspendReason = null
+                rt.phase = SessionPhase.RECONNECTING
+                runCatching {
+                    persistState(
+                        rt,
+                        "reconnecting",
+                        reconnectAttempt = rt.reconnectAttempt,
+                        nextRetryAt = null,
+                    )
+                }
+            }
+            publishInteractions()
+            publish(rt)
+        }
+        return resp
+    }
+
+    // --------------------------------------------------------------- failures
+
+    private suspend fun handleDialFailure(rt: Runtime, e: SshDialException) {
+        val error = when (e) {
+            is SshDialException.DnsResolution -> SessionError.Dns
+            is SshDialException.Timeout, is SshDialException.ConnectRefused -> SessionError.TimeoutOrPort
+            is SshDialException.ProtectFailed -> SessionError.ProtectFailed
+            is SshDialException.ProxyUnavailable -> SessionError.RouteBlocked(
+                RoutePreflight.evaluate(
+                    ksMode = proxy.ksMode.value,
+                    proxyRunning = false,
+                    route = rt.route,
+                    address = rt.hostAddress,
+                    evaluatedAt = clock(),
+                ) as? RouteDecision.Blocked
+                    ?: RouteDecision.Blocked(
+                        rt.route,
+                        proxy.ksMode.value,
+                        false,
+                        BlockReason.PROXY_NOT_RUNNING,
+                        listOf(BlockAction.START_PROXY_AND_CONNECT, BlockAction.CANCEL),
+                        clock(),
+                    ),
+            )
+            is SshDialException.SocksAuthRejected, is SshDialException.SocksRejected ->
+                SessionError.Protocol("socks-rejected")
+            is SshDialException.InvalidTarget -> SessionError.AddressInvalid(e.message ?: "invalid")
+            is SshDialException.PreflightChanged -> SessionError.Protocol("preflight-changed")
+        }
+        if (rt.established) {
+            handleReconnectFailure(rt, error, permanent = error is SessionError.ProtectFailed || error is SessionError.AddressInvalid)
+        } else {
+            if (error is SessionError.ProtectFailed) {
+                failPermanent(rt, error)
+            } else {
+                failInitial(rt, error)
+            }
+        }
+    }
+
+    private fun mapConnectError(result: ConnectResult): SessionError = when (result) {
+        is ConnectResult.TransportError -> {
+            val cause = result.cause
+            when (cause) {
+                is SshDialException.DnsResolution -> SessionError.Dns
+                is SshDialException.ProtectFailed -> SessionError.ProtectFailed
+                is SshDialException.Timeout, is SshDialException.ConnectRefused -> SessionError.TimeoutOrPort
+                else -> SessionError.TimeoutOrPort
+            }
+        }
+        is ConnectResult.AlgorithmMismatch -> SessionError.Protocol("algorithm-mismatch")
+        is ConnectResult.ProtocolError -> SessionError.Protocol(result.message)
+        else -> SessionError.Protocol("connect-failed")
+    }
+
+    private suspend fun handleReconnectFailure(rt: Runtime, error: SessionError, permanent: Boolean) {
+        if (permanent) {
+            failPermanent(rt, error)
+            return
+        }
+        rt.phase = SessionPhase.RECONNECTING
+        rt.userInitiated = false
+        rt.error = null
+        val now = clock()
+        rt.reconnectState = ReconnectMachine.onDialFailed(rt.reconnectState, now, jitter())
+        rt.reconnectAttempt = rt.reconnectState.attempt
+        rt.nextRetryAt = rt.reconnectState.nextRetryAtMs
+        persistState(
+            rt,
+            "reconnecting",
+            reconnectAttempt = rt.reconnectAttempt,
+            nextRetryAt = rt.nextRetryAt,
+        )
+        publish(rt)
+    }
+
+    private suspend fun failInitial(rt: Runtime, error: SessionError, permanent: Boolean = false) {
+        rt.phase = SessionPhase.FAILED
+        rt.step = null
+        rt.error = error
+        rt.permanent = permanent
+        persistState(rt, "retained_disconnected", reconnectAttempt = 0, nextRetryAt = null)
+        publish(rt)
+        maybeStopForeground()
+    }
+
+    private suspend fun failPermanent(rt: Runtime, error: SessionError) {
+        rt.phase = SessionPhase.FAILED
+        rt.step = null
+        rt.error = error
+        rt.permanent = true
+        persistState(rt, "retained_disconnected", reconnectAttempt = 0, nextRetryAt = null)
+        publish(rt)
+        maybeStopForeground()
+    }
+
+    private suspend fun abortInitial(rt: Runtime) {
+        rt.ended = true
+        rt.closing = true
+        withContext(NonCancellable) { closeConnection(rt) }
+        runCatching { store.deleteSession(rt.uuid) }
+        rt.loopJob?.cancel()
+        runtimes.remove(rt.uuid)
+        publishAll()
+        maybeStopForeground()
+    }
+
+    private suspend fun cancelReconnectInternal(rt: Runtime) {
+        rt.closing = true
+        closeConnection(rt)
+        rt.phase = SessionPhase.RETAINED
+        rt.step = null
+        rt.error = null
+        rt.suspendReason = null
+        rt.pending = null
+        rt.pendingDeferred?.let { if (!it.isCompleted) it.complete(InteractionResponse.Cancelled) }
+        rt.pendingDeferred = null
+        rt.reconnectAttempt = 0
+        rt.nextRetryAt = null
+        runCatching {
+            persistState(rt, "retained_disconnected", reconnectAttempt = 0, nextRetryAt = null, lastActiveAt = clock())
+        }
+        rt.loopJob?.cancel()
+        publish(rt)
+        publishInteractions()
+        maybeStopForeground()
+    }
+
+    private suspend fun disconnectSessionInternal(rt: Runtime, reason: RetainReason) {
+        rt.closing = true
+        closeConnection(rt)
+        rt.phase = SessionPhase.RETAINED
+        rt.step = null
+        rt.error = null
+        rt.suspendReason = null
+        rt.pending = null
+        rt.pendingDeferred?.let { if (!it.isCompleted) it.complete(InteractionResponse.Cancelled) }
+        rt.pendingDeferred = null
+        rt.banner = SessionBanner.Retained(reason)
+        rt.reconnectAttempt = 0
+        rt.nextRetryAt = null
+        rt.reconnectState = ReconnectState()
+        runCatching {
+            persistState(rt, "retained_disconnected", reconnectAttempt = 0, nextRetryAt = null, lastActiveAt = clock())
+        }
+        rt.loopJob?.cancel()
+        publish(rt)
+        publishInteractions()
+        maybeStopForeground()
+    }
+
+    private suspend fun suspendProxyStopped(rt: Runtime) {
+        rt.closing = true
+        rt.loopJob?.cancel()
+        closeConnection(rt)
+        rt.phase = SessionPhase.SUSPENDED
+        rt.step = null
+        rt.suspendReason = SuspendReason.ROUTE
+        rt.error = null
+        rt.pending = PendingInteraction(
+            InteractionRequest.RouteOrKsChanged(
+                id = UUID.randomUUID().toString(),
+                sessionUuid = rt.uuid,
+                hostName = rt.hostName,
+                reasons = setOf(ReconnectChangeReason.ROUTE),
+                oldRoute = rt.connectedRouteSnapshot ?: rt.routeSnapshot,
+                newRoute = rt.routeSnapshot,
+                oldKs = rt.lastKsMode,
+                newKs = proxy.ksMode.value,
+            ),
+            visible = false,
+        )
+        rt.pendingDeferred = CompletableDeferred()
+        rt.reconnectAttempt = 0
+        rt.nextRetryAt = null
+        runCatching {
+            persistState(rt, "suspended", suspendReason = SuspendReason.ROUTE.storage, reconnectAttempt = 0, nextRetryAt = null, lastActiveAt = clock())
+        }
+        platform.startForegroundService()
+        publish(rt)
+        publishInteractions()
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    private suspend fun updateHostRoute(host: SshHostEntity, route: String) {
+        runCatching {
+            store.saveHost(
+                com.justnpcx.starveil.feature.ssh.data.HostSaveRequest(
+                    uuid = host.uuid,
+                    name = host.name,
+                    address = host.address,
+                    port = host.port,
+                    username = host.username,
+                    groupUuid = host.groupUuid,
+                    route = route,
+                    nodeName = host.nodeName,
+                    nodeServer = host.nodeServer,
+                    nodePort = host.nodePort,
+                    authMethod = host.authMethod,
+                    keyUuid = host.keyUuid,
+                    passwordSaveIntent = host.passwordSaveIntent == 1,
+                    passwordSyncIntent = host.passwordSync == 1,
+                    passwordSyncEffective = host.passwordSyncEffective == 1,
+                    tmuxEnabled = host.tmuxEnabled == 1,
+                    tmuxSession = host.tmuxSession,
+                    tmuxExclusive = host.tmuxExclusive == 1,
+                    osc52Intent = host.osc52Enabled == 1,
+                    osc52Effective = host.osc52Effective == 1,
+                    fontSizeDp = host.fontSizeDp,
+                    fontFamily = host.fontFamily,
+                    colorScheme = host.colorScheme,
+                    jumpHostUuid = host.jumpHostUuid,
+                ),
+            )
+        }
+    }
+
+    private suspend fun appendOutput(rt: Runtime, chunk: ByteArray) {
+        val text = String(chunk, Charsets.UTF_8)
+        synchronized(rt.outputBuffer) {
+            rt.outputBuffer.append(text)
+            if (rt.outputBuffer.length > MAX_OUTPUT_CHARS) {
+                rt.outputBuffer.delete(0, rt.outputBuffer.length - MAX_OUTPUT_CHARS)
+            }
+        }
+        rt.outputVersion += 1
+        touchLastActive(rt, force = false)
+        publish(rt)
+    }
+
+    private suspend fun touchLastActive(rt: Runtime, force: Boolean) {
+        val now = clock()
+        if (!force && now - rt.lastActiveWriteAt < LAST_ACTIVE_INTERVAL_MS) return
+        rt.lastActiveWriteAt = now
+        rt.lastActiveAt = now
+        runCatching { store.touchSessionLastActive(rt.uuid, now) }
+    }
+
+    private suspend fun persistState(
+        rt: Runtime,
+        state: String,
+        suspendReason: String? = null,
+        reconnectAttempt: Int = rt.reconnectAttempt,
+        nextRetryAt: Long? = null,
+        lastActiveAt: Long? = null,
+    ) {
+        runCatching {
+            val updated = store.updateSessionState(
+                uuid = rt.uuid,
+                state = state,
+                suspendReason = suspendReason,
+                reconnectAttempt = reconnectAttempt,
+                nextRetryAt = nextRetryAt,
+                lastActiveAt = lastActiveAt,
+            )
+            if (updated != null) rt.entity = updated
+        }
+        if (lastActiveAt != null) {
+            rt.lastActiveAt = lastActiveAt
+            rt.lastActiveWriteAt = lastActiveAt
+        }
+    }
+
+    private fun setStep(rt: Runtime, step: ConnectStep?) {
+        rt.step = step
+        if (rt.phase == SessionPhase.RESTORED) rt.phase = SessionPhase.CONNECTING
+        publish(rt)
+    }
+
+    private fun publish(rt: Runtime) {
+        val ui = rt.toUi()
+        _sessions.value = _sessions.value.filterNot { it.uuid == rt.uuid } + ui
+        _sessions.value = _sessions.value.sortedWith(compareBy<SessionUi> { it.createdAt }.thenBy { it.uuid })
+    }
+
+    private fun publishAll() {
+        _sessions.value = runtimes.values.map { it.toUi() }
+            .sortedWith(compareBy<SessionUi> { it.createdAt }.thenBy { it.uuid })
+    }
+
+    private fun publishInteractions() {
+        val map = LinkedHashMap<String, PendingInteraction>()
+        for (rt in runtimes.values) {
+            rt.pending?.let { map[rt.uuid] = it }
+        }
+        _interactions.value = map
+    }
+
+    private fun Runtime.pendingInteractionVisible(visible: Boolean) {
+        pending = pending?.copy(visible = visible)
+    }
+
+    private fun Runtime.toUi(): SessionUi = SessionUi(
+        uuid = uuid,
+        hostUuid = hostUuid,
+        hostName = hostName,
+        hostAddress = hostAddress,
+        username = username,
+        authMethod = authMethod,
+        tmuxName = entity.tmuxName,
+        ordinal = entity.ordinal,
+        route = route,
+        routeSnapshot = routeSnapshot,
+        phase = phase,
+        step = step,
+        suspendReason = suspendReason,
+        reconnectAttempt = reconnectAttempt,
+        nextRetryAt = nextRetryAt,
+        isCurrent = isCurrent,
+        error = error,
+        banner = banner,
+        multiplexer = multiplexer,
+        attachCommand = attachCommand,
+        output = synchronized(outputBuffer) { outputBuffer.toString() },
+        outputVersion = outputVersion,
+        pendingInteractionId = pending?.request?.id,
+        interactionVisible = pending?.visible == true,
+        restored = restored,
+        permanent = permanent,
+        createdAt = entity.createdAt,
+        lastActiveAt = lastActiveAt,
+    )
+
+    private suspend fun closeConnection(rt: Runtime) {
+        withContext(NonCancellable) {
+            rt.keepAliveJob?.cancel()
+            rt.keepAliveJob = null
+            val channel = rt.channel
+            rt.channel = null
+            runCatching { channel?.close() }
+            val client = rt.client
+            rt.client = null
+            runCatching { client?.disconnect() }
+            val transport = rt.transport
+            rt.transport = null
+            runCatching { transport?.close() }
+        }
+    }
+
+    private suspend fun cleanupRuntime(rt: Runtime) {
+        closeConnection(rt)
+        rt.keepAliveJob = null
+    }
+
+    private fun maybeStopForeground() {
+        val active = runtimes.values.any {
+            it.phase == SessionPhase.CONNECTED ||
+                it.phase == SessionPhase.RECONNECTING ||
+                it.phase == SessionPhase.CONNECTING ||
+                it.phase == SessionPhase.SUSPENDED
+        }
+        if (!active) platform.stopForegroundService()
+    }
+
+    private sealed interface AuthOutcome {
+        data object Success : AuthOutcome
+        data object Aborted : AuthOutcome
+        data class Failure(val failure: AuthFailure) : AuthOutcome
+    }
+
+    private class Runtime(
+        var entity: SshSessionEntity,
+        host: SshHostEntity?,
+    ) {
+        val uuid: String = entity.uuid
+        val hostUuid: String = entity.hostUuid
+        var hostName: String = entity.hostNameSnapshot
+        var hostAddress: String = entity.hostAddressSnapshot
+        var username: String = host?.username ?: ""
+        var authMethod: String = host?.authMethod ?: "key"
+        var routeSnapshot: RouteSnapshot =
+            RouteSnapshot.fromJson(entity.routeSnapshot) ?: RouteSnapshot(SshRoute.DIRECT)
+        var route: SshRoute = routeSnapshot.route
+        var phase: SessionPhase = SessionPhase.CONNECTING
+        var step: ConnectStep? = null
+        var suspendReason: SuspendReason? = null
+        var reconnectAttempt: Int = entity.reconnectAttempt
+        var nextRetryAt: Long? = entity.nextRetryAt
+        var isCurrent: Boolean = entity.isCurrent == 1
+        var error: SessionError? = null
+        var banner: SessionBanner? = null
+        var multiplexer: Multiplexer? = null
+        var attachCommand: String? = null
+        val outputBuffer = StringBuilder()
+        var outputVersion: Long = 0L
+        var pending: PendingInteraction? = null
+        var pendingDeferred: CompletableDeferred<InteractionResponse>? = null
+        var restored: Boolean = false
+        var permanent: Boolean = false
+        var createdAt: Long = entity.createdAt
+        var lastActiveAt: Long = entity.lastActiveAt
+        var lastActiveWriteAt: Long = entity.lastActiveAt
+        var loopJob: Job? = null
+        var keepAliveJob: Job? = null
+        var client: SshClient? = null
+        var channel: SshSession? = null
+        var transport: SocketTransport? = null
+        var closing: Boolean = false
+        var established: Boolean = false
+        var ended: Boolean = false
+        var userInitiated: Boolean = false
+        var lastKsMode: SshKsMode? = null
+        var connectedRouteSnapshot: RouteSnapshot? = null
+        var reconnectState: ReconnectState = ReconnectState()
+        val passwordMemory = SessionPasswordMemory()
+        val authTracker = AuthAttemptTracker()
+        var lostSignal: CompletableDeferred<Unit>? = null
+        var wakeSignal: CompletableDeferred<Unit>? = null
+        var hostKeyMismatch: Pair<HostKeyPin, String>? = null
+        var attemptPassphrase: String? = null
+    }
+
+    companion object {
+        const val MAX_OUTPUT_CHARS = 200_000
+        const val LAST_ACTIVE_INTERVAL_MS = 60_000L
+    }
+}

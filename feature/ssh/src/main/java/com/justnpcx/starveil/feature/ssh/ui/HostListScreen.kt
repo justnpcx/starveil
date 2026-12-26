@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -53,6 +54,7 @@ import com.justnpcx.starveil.core.ui.util.writeClipboard
 import com.justnpcx.starveil.feature.ssh.R
 import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
+import com.justnpcx.starveil.feature.ssh.session.SessionUi
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -69,6 +71,7 @@ fun HostListScreen(
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
     val groups by viewModel.groups.collectAsStateWithLifecycle()
     val keyCount by viewModel.keyCount.collectAsStateWithLifecycle()
+    val restoredSessions by viewModel.restoredSessions.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val actions = LocalTopBarActions.current
@@ -129,6 +132,14 @@ fun HostListScreen(
         onDeleteGroup = { uuid ->
             scope.launch { viewModel.deleteGroup(uuid) }
         },
+        restoredSessions = restoredSessions,
+        onRestoreSession = { session ->
+            scope.launch {
+                viewModel.restoreSession(session.uuid)
+                onConnect(session.hostUuid)
+            }
+        },
+        onAbandonSession = { uuid -> scope.launch { viewModel.abandonSession(uuid) } },
     )
 }
 
@@ -147,6 +158,9 @@ internal fun HostListContent(
     onCreateGroup: (String, (Boolean) -> Unit) -> Unit,
     onRenameGroup: (String, String, (Boolean) -> Unit) -> Unit,
     onDeleteGroup: (String) -> Unit,
+    restoredSessions: List<SessionUi> = emptyList(),
+    onRestoreSession: (SessionUi) -> Unit = {},
+    onAbandonSession: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     var pendingDeleteHost by remember { mutableStateOf<SshHostEntity?>(null) }
@@ -154,6 +168,8 @@ internal fun HostListContent(
     var renameGroup by remember { mutableStateOf<SshGroupEntity?>(null) }
     var deleteGroup by remember { mutableStateOf<SshGroupEntity?>(null) }
     var newGroupRequested by remember { mutableStateOf(false) }
+    var restoreSheetOpen by remember { mutableStateOf(false) }
+    var abandonTarget by remember { mutableStateOf<SessionUi?>(null) }
 
     val recentLabel = stringResource(R.string.ssh_group_recent)
     val ungroupedLabel = stringResource(R.string.ssh_group_ungrouped)
@@ -169,6 +185,36 @@ internal fun HostListContent(
                 .padding(horizontal = StarveilSpacing.pageMargin),
         ) {
             Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
+            if (restoredSessions.isNotEmpty()) {
+                StarveilCard(
+                    shape = StarveilShapes.sshCard,
+                    onClick = { restoreSheetOpen = true },
+                    modifier = Modifier.testTag("ssh-restore-banner"),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = StarveilSpacing.sshRowMinHeight)
+                            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ssh_restore_banner, restoredSessions.size),
+                            style = StarveilType.rowTitle,
+                            color = StarveilColors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                        StarveilAutoMirroredIcon(
+                            imageVector = StarveilIcons.Chevron,
+                            contentDescription = null,
+                            tint = StarveilColors.ink3,
+                            modifier = Modifier.size(StarveilSpacing.sshGlyphSize),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
+            }
             SshSearchField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -436,6 +482,32 @@ internal fun HostListContent(
             onDismiss = { newGroupRequested = false },
         )
     }
+
+    if (restoreSheetOpen) {
+        SshRestoreSheet(
+            sessions = restoredSessions,
+            onRestore = { session ->
+                restoreSheetOpen = false
+                onRestoreSession(session)
+            },
+            onAbandon = { session -> abandonTarget = session },
+            onDone = { restoreSheetOpen = false },
+        )
+    }
+
+    abandonTarget?.let { session ->
+        SshConfirmDialog(
+            title = stringResource(R.string.ssh_abandon),
+            text = stringResource(R.string.ssh_restore_abandon_confirm),
+            confirmLabel = stringResource(R.string.ssh_abandon),
+            destructive = true,
+            onConfirm = {
+                abandonTarget = null
+                onAbandonSession(session.uuid)
+            },
+            onDismiss = { abandonTarget = null },
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -572,5 +644,97 @@ internal fun hostSubtitle(host: SshHostEntity): String {
         host.address,
         route,
         time,
+    )
+}
+
+
+@Composable
+internal fun SshRestoreSheet(
+    sessions: List<SessionUi>,
+    onRestore: (SessionUi) -> Unit,
+    onAbandon: (SessionUi) -> Unit,
+    onDone: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDone,
+        containerColor = StarveilColors.card,
+        shape = StarveilShapes.sshDialog,
+        modifier = Modifier.testTag("ssh-restore-sheet"),
+        title = {
+            Text(
+                text = stringResource(R.string.ssh_restore_sheet_title),
+                style = StarveilType.dialogTitle,
+                color = StarveilColors.ink,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.ssh_restore_sheet_body),
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                )
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                sessions.forEachIndexed { index, session ->
+                    if (index > 0) StarveilDivider(startInset = StarveilSpacing.none)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = StarveilSpacing.sm)
+                            .testTag("ssh-restore-row-${session.uuid}"),
+                    ) {
+                        Text(
+                            text = "${session.hostName} · ${session.username}@${session.hostAddress}",
+                            style = StarveilType.rowTitle,
+                            color = StarveilColors.ink,
+                        )
+                        Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+                        Text(
+                            text = stringResource(
+                                R.string.ssh_restore_row_meta,
+                                session.username,
+                                session.hostAddress,
+                                routeLabel(session.route, session.routeSnapshot.nodeName, session.routeSnapshot.nodeServer),
+                                sessionStateLabel(session),
+                            ),
+                            style = StarveilType.rowSub,
+                            color = StarveilColors.ink2,
+                        )
+                        Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            StarveilTextAction(
+                                text = stringResource(R.string.ssh_restore),
+                                onClick = { onRestore(session) },
+                                modifier = Modifier.testTag("ssh-restore-do-${session.uuid}"),
+                            )
+                            StarveilTextAction(
+                                text = stringResource(R.string.ssh_abandon),
+                                onClick = { onAbandon(session) },
+                                color = StarveilColors.errInk,
+                                modifier = Modifier.testTag("ssh-restore-abandon-${session.uuid}"),
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                StarveilButton(
+                    text = stringResource(R.string.ssh_close),
+                    onClick = onDone,
+                    secondary = true,
+                    wide = true,
+                    shape = StarveilShapes.sshButton,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(StarveilSpacing.buttonHeight)
+                        .testTag("ssh-restore-sheet-close"),
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = {},
     )
 }
