@@ -221,6 +221,9 @@ object StarveilSpacing {
     /** A chip's visual capsule is 40dp; its touch target stays 48dp. */
     val chipHeight = 40.dp
 
+    /** A standalone pill action's visual capsule is 36dp; its touch target stays 48dp. */
+    val pillActionHeight = 36.dp
+
     /** The one radio glyph: a 20dp ring with a 1.5dp stroke and a 10dp dot. */
     val radioSize = 20.dp
     val radioStroke = 1.5.dp
@@ -276,14 +279,14 @@ object StarveilSpacing {
     val serviceLatencyColumn = pillWidth
 
     /** F2: the rule order disc — Ø28 at 1.0, growing with font scale up to Ø36. */
-    val ruleOrderDisc = 28.dp
-    val ruleOrderDiscMax = 36.dp
+    val ruleOrderDiscSize = 28.dp
+    val ruleOrderDiscMaxSize = 36.dp
 
     /** F2: the infinity disc's dashed rim (1dp, dash 3/2) and glyph ink height (8dp). */
     val ruleOrderDiscStroke = 1.dp
-    val ruleOrderDashOn = 3.dp
-    val ruleOrderDashOff = 2.dp
-    val ruleOrderInfinityInk = 8.dp
+    val ruleOrderDiscDashOn = 3.dp
+    val ruleOrderDiscDashOff = 2.dp
+    val ruleOrderDiscInfinityInk = 8.dp
 
     /** A doctor problem row: icon column 24dp, action column 88dp. */
     val diagnosisIconColumn = 24.dp

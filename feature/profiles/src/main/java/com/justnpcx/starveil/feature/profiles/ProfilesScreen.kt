@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
@@ -1698,6 +1699,8 @@ private fun GroupTab(
 ) {
     val shape = CircleShape
     val verticalInset = 7.dp
+    val density = LocalDensity.current
+    var visualHeight by remember { mutableStateOf(StarveilSpacing.touchTarget - verticalInset * 2) }
     // D2/F3: a bare count is not a fact; the unit rides with the chip's name.
     val countText = stringResource(
         if (count == 1) R.string.profiles_tab_count_one else R.string.profiles_tab_count,
@@ -1707,13 +1710,12 @@ private fun GroupTab(
         modifier = Modifier
             .heightIn(min = StarveilSpacing.touchTarget)
             .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
-            // C2: the ripple clips to the visual pill (48 - 2*7 = 34dp)
-            // inside the 48dp target.
-            .visualRippleClip(
-                visualHeight = StarveilSpacing.touchTarget - verticalInset * 2,
-            )
+            // C2/P1-3: the ripple clips to the measured visual pill
+            // (34dp at 1.0, grows with font scale) inside the 48dp target.
+            .visualRippleClip(visualHeight = visualHeight)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(vertical = verticalInset)
+            .onSizeChanged { visualHeight = with(density) { it.height.toDp() } }
             .clip(shape)
             // A2: the selected group is the strongest container on the row:
             // accentStrong fill with white name and white count (alpha 1.0 —

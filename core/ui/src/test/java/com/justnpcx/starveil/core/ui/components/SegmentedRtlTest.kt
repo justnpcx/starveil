@@ -102,6 +102,23 @@ class SegmentedRtlTest {
                     "$tag selected=$index pill centre $pillCenter vs option $optionCenter (delta $delta)",
                     delta <= 2f,
                 )
+                val option0 = rule.onNodeWithTag("segmented-option-0", useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                val option2 = rule.onNodeWithTag("segmented-option-2", useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                val w0 = (option0.right - option0.left).value
+                val w2 = (option2.right - option2.left).value
+                assertTrue("$tag option widths equal within 1dp: $w0 vs $w2", kotlin.math.abs(w0 - w2) <= 1f)
+                assertTrue(
+                    "$tag pill stays inside the selected option: pill=$pill option=$option",
+                    pill.left.value >= option.left.value - 1f && pill.right.value <= option.right.value + 1f,
+                )
+                // Directional order: in RTL option 0 is on the right of option 2.
+                if (dir == LayoutDirection.Rtl) {
+                    assertTrue("$tag RTL option 0 sits right of option 2", option0.left > option2.right)
+                } else {
+                    assertTrue("$tag LTR option 0 sits left of option 2", option0.right < option2.left)
+                }
                 capture("segmented-$tag-selected-$index")
             }
         }

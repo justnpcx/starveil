@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -154,12 +155,18 @@ fun RuleEditorScreen(
         if (dirty) confirmDiscard = true else onDone()
     }
     androidx.activity.compose.BackHandler { close() }
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
+    val titleText = stringResource(
+        if (!editing) R.string.rules_new else R.string.rules_edit_title,
+    )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(StarveilColors.bg),
     ) {
+        // B2 large-font law: <1.5 stays one row; >=1.5 the title takes the
+        // remaining width and may wrap to two lines without being cut off.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -175,14 +182,16 @@ fun RuleEditorScreen(
                 tint = StarveilColors.ink,
             )
             Text(
-                text = stringResource(
-                    if (!editing) R.string.rules_new else R.string.rules_edit_title,
-                ),
+                text = titleText,
                 style = StarveilType.pageTitle,
                 color = StarveilColors.ink,
-                maxLines = 1,
+                maxLines = if (largeFont) 2 else 1,
+                softWrap = largeFont,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = StarveilSpacing.xs),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = StarveilSpacing.xs)
+                    .testTag("rule-editor-title"),
             )
         }
 

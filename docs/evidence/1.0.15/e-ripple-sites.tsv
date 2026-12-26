@@ -1,0 +1,10 @@
+core/uicore/ui/components/StarveilLatencyPill.kt:131:                        .visualRippleClip(visualHeight = visualHeight)
+core/uicore/ui/components/ThemeColorEditor.kt:71:            .visualRippleClip(
+core/uicore/ui/components/ThemeColorEditor.kt:130:            .visualRippleClip(
+core/uicore/ui/components/StarveilPillAction.kt:60:            .visualRippleClip(visualHeight = visualHeight)
+core/uicore/ui/components/StarveilChip.kt:155:            .visualRippleClip(visualHeight = capsuleHeight)
+core/uicore/ui/components/VisualRippleClip.kt:28:fun Modifier.visualRippleClip(
+feature/dashboardfeature/dashboard/DashboardScreen.kt:568:            .visualRippleClip(
+feature/dashboardfeature/dashboard/DashboardScreen.kt:773:                .visualRippleClip(
+feature/settingsfeature/settings/DnsLogScreen.kt:520:            .visualRippleClip(visualHeight = StarveilSpacing.chipHeight)
+feature/profilesfeature/profiles/ProfilesScreen.kt:1715:            .visualRippleClip(visualHeight = visualHeight)

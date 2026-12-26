@@ -25,11 +25,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -223,5 +228,65 @@ class EntryRowValueB2Test {
             valueBounds.top.value >= titleBounds.bottom.value - 0.5f,
         )
         capture("entryrow-value-2.0-conflict-en")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w360dp-h800dp-xxhdpi")
+    fun `value measurement follows font locale and tabular figures`() {
+        val value = "12345678"
+        val title = "本機規則數量"
+        var measuredTnum by mutableFloatStateOf(0f)
+        var measuredProp by mutableFloatStateOf(0f)
+        rule.setContent {
+            val base = LocalDensity.current
+            val scaled = Density(base.density, 2.0f)
+            val locale = LocalConfiguration.current.locales[0]
+            StarveilTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides scaled) {
+                    val measurer = rememberTextMeasurer()
+                    val tnumStyle = StarveilType.rowSub.copy(fontFeatureSettings = "tnum")
+                    measuredTnum = with(scaled) {
+                        measurer.measure(value, tnumStyle, maxLines = 1, softWrap = false)
+                            .size.width.toDp().value
+                    }
+                    measuredProp = with(scaled) {
+                        measurer.measure(value, StarveilType.rowSub, maxLines = 1, softWrap = false)
+                            .size.width.toDp().value
+                    }
+                    assertTrue("zh-Hant locale observed: $locale", locale.language == "zh")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(StarveilColors.bg)
+                            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.md),
+                    ) {
+                        StarveilEntryRow(
+                            title = title,
+                            value = value,
+                            onClick = {},
+                            valueTabular = true,
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val valueBounds = rule.onNode(
+            hasTestTag("entry-row-value") and hasText(value),
+            useUnmergedTree = true,
+        ).getUnclippedBoundsInRoot()
+        val boxWidth = (valueBounds.right - valueBounds.left).value
+        assertTrue(
+            "tnum value box $boxWidth >= measured tnum $measuredTnum",
+            boxWidth >= measuredTnum - 1f,
+        )
+        assertTrue(
+            "tnum box $boxWidth ~ measured tnum $measuredTnum",
+            boxWidth <= measuredTnum + 2f,
+        )
+        val valueLayout = layoutOf(value)
+        assertEquals("tnum value one line", 1, valueLayout.lineCount)
+        assertFalse("tnum value not ellipsized", valueLayout.isLineEllipsized(0))
+        assertTrue("measured widths sane: tnum=$measuredTnum prop=$measuredProp", measuredTnum > 0f)
     }
 }

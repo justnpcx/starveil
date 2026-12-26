@@ -43,8 +43,10 @@ internal data class DnsDomainGroup(
     val lastAtMs: Long,
 ) {
     val allCached: Boolean get() = avgMs == null
-    // E0 branch 3: the only measurable anomaly criterion is a slow query.
-    val isAnomaly: Boolean get() = slowestMs != null && slowestMs >= DNS_SLOW_MS
+    /** A measured duration exists (0ms is treated as no duration, e.g. instant failure). */
+    val hasDuration: Boolean get() = slowestMs != null && slowestMs > 0L
+    // E0 branch 3 + E1 P2: an anomaly is a slow single query (>= 400ms) or a failure.
+    val isAnomaly: Boolean get() = hasFailure || (slowestMs != null && slowestMs >= DNS_SLOW_MS)
 }
 
 /** Same-day timestamps show HH:mm; anything older carries its date. */
@@ -100,9 +102,12 @@ internal fun dnsViewGroups(view: DnsView, groups: List<DnsDomainGroup>): List<Dn
     DnsView.ANOMALY -> groups
         .filter { it.isAnomaly }
         .sortedWith(
-            compareByDescending<DnsDomainGroup> { it.hasFailure }
+            // Failures with no duration pin to the top, then slowest single
+            // query descending, ties to the most recent.
+            compareByDescending<DnsDomainGroup> { it.hasFailure && !it.hasDuration }
                 .thenByDescending { it.slowestMs ?: -1L }
-                .thenByDescending { it.lastAtMs },
+                .thenByDescending { it.lastAtMs }
+                .thenBy { it.host },
         )
     DnsView.MOST -> groups.sortedWith(
         compareByDescending<DnsDomainGroup> { it.count }

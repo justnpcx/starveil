@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -70,14 +71,20 @@ fun StarveilEntryRow(
     // yields width but keeps entryRowTitleMinWidth.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val valueWidth = remember(value, density) {
+    val locale = LocalConfiguration.current.locales[0]
+    val valueStyle = if (valueTabular) {
+        StarveilType.rowSub.copy(fontFeatureSettings = "tnum")
+    } else {
+        StarveilType.rowSub
+    }
+    val valueWidth = remember(value, density, locale, valueTabular) {
         if (value == null) {
             0.dp
         } else {
             with(density) {
                 measurer.measure(
                     text = value,
-                    style = StarveilType.rowSub,
+                    style = valueStyle,
                     maxLines = 1,
                     softWrap = false,
                 ).size.width.toDp()

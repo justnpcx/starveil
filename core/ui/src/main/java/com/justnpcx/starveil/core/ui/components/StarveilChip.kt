@@ -25,14 +25,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -42,8 +40,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.Motion
@@ -62,44 +60,6 @@ private val MIN_TOUCH_TARGET = StarveilSpacing.touchTarget
 
 /** The capsule's visual height, the same on every page. */
 private val CHIP_HEIGHT = StarveilSpacing.chipHeight
-
-/**
- * C2: the ripple clip is the visual capsule (40dp), not the 48dp touch target.
- * The node keeps the 48dp layout bounds; the clip outline is the chip shape
- * inset vertically to the capsule height (using the chip corner token).
- */
-private val ChipRippleShape = object : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        val touch = with(density) { MIN_TOUCH_TARGET.toPx() }
-        val visual = if (size.height > touch + 0.5f) {
-            size.height
-        } else {
-            with(density) { CHIP_HEIGHT.toPx() }
-        }
-        val inset = ((size.height - visual) / 2f).coerceAtLeast(0f)
-        val inner = Size(size.width, (size.height - inset * 2f).coerceAtLeast(0f))
-        val base = StarveilShapes.chip.createOutline(inner, layoutDirection, density)
-        return when (base) {
-            is Outline.Rounded -> {
-                val r = base.roundRect
-                Outline.Rounded(
-                    RoundRect(
-                        left = r.left,
-                        top = r.top + inset,
-                        right = r.right,
-                        bottom = r.bottom + inset,
-                        cornerRadius = r.topLeftCornerRadius,
-                    ),
-                )
-            }
-            else -> base
-        }
-    }
-}
 
 /**
  * What a chip is sitting on.
@@ -143,6 +103,8 @@ fun StarveilChip(
     val isSelected = selected
     val description = stateDescription
 
+    val density = LocalDensity.current
+    var capsuleHeight by remember { mutableStateOf(CHIP_HEIGHT) }
     val motionScale = effectiveMotionScale()
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -188,7 +150,9 @@ fun StarveilChip(
             .heightIn(min = MIN_TOUCH_TARGET)
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .focusRing(focused, 24.dp, StarveilColors.accent)
-            .clip(ChipRippleShape)
+            // P1-3: clip to the measured visual capsule height, not the
+            // 48dp target (grows with large font scales).
+            .visualRippleClip(visualHeight = capsuleHeight)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -207,6 +171,7 @@ fun StarveilChip(
             modifier = Modifier
                 .heightIn(min = CHIP_HEIGHT)
                 .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+                .onSizeChanged { capsuleHeight = with(density) { it.height.toDp() } }
                 .testTag("chip-capsule"),
             shape = StarveilShapes.chip,
             color = fill,

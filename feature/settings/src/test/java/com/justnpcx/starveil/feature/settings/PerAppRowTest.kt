@@ -13,8 +13,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -25,10 +29,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import java.io.File
 import java.util.Locale
@@ -59,7 +65,7 @@ class PerAppRowTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.14-a-20261225").apply { mkdirs() }
+        File(root, "docs/evidence/1.0.15").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -220,5 +226,183 @@ class PerAppRowTest {
             }
         }
         capture("perapp-row-2.0-zh-Hans-ltr-light")
+    }
+
+    @Test
+    fun `164dp boundary fixtures sink just above the cap and stay inline just below`() {
+        var below by mutableStateOf("")
+        var above by mutableStateOf("")
+        var belowWidth by mutableFloatStateOf(0f)
+        var aboveWidth by mutableFloatStateOf(0f)
+        rule.setContent {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            StarveilTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 1.0f)) {
+                    val cap = StarveilSpacing.perAppTargetInlineMaxWidth.value
+                    val candidates = remember {
+                        (1..60).map { n -> "Target " + "x".repeat(n) }
+                    }
+                    val measured = remember(candidates) {
+                        candidates.map { text ->
+                            val w = with(density) {
+                                measurer.measure(text, StarveilType.rowSub, maxLines = 1, softWrap = false)
+                                    .size.width.toDp().value
+                            }
+                            text to w
+                        }
+                    }
+                    below = measured.last { it.second <= cap }.first
+                    belowWidth = measured.last { it.second <= cap }.second
+                    above = measured.first { it.second > cap }.first
+                    aboveWidth = measured.first { it.second > cap }.second
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(StarveilColors.bg)
+                            .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            AppRow(InstalledApp("Below", pkgA), below, onEdit = {})
+                            AppRow(InstalledApp("Above", pkgB), above, onEdit = {})
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertTrue("below fixture <= 164dp: $belowWidth", belowWidth <= 164f)
+        assertTrue("above fixture > 164dp: $aboveWidth", aboveWidth > 164f)
+        val belowTarget = rule.onNodeWithText(below, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val belowPkg = rule.onNodeWithContentDescription(pkgA, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(
+            "<=164dp target stays on the package row: target=$belowTarget pkg=$belowPkg",
+            kotlin.math.abs(belowTarget.top.value - belowPkg.top.value) < 3f,
+        )
+        val aboveTarget = rule.onNodeWithText(above, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val abovePkg = rule.onNodeWithContentDescription(pkgB, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(
+            ">164dp target sinks below the package row: target=$aboveTarget pkg=$abovePkg",
+            aboveTarget.top.value >= abovePkg.bottom.value - 0.5f,
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w360dp-h800dp-xxhdpi")
+    fun `zh Hant longest target is whole at 2_0`() {
+        val zhDefault = rule.activity.getString(R.string.per_app_target_default)
+        val zhMissing = rule.activity.getString(R.string.per_app_target_missing)
+        val longZh = "香港 HKT IPv6 願景 443 — 非常長的節點名稱"
+        rule.setContent {
+            val base = LocalDensity.current
+            StarveilTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 2.0f)) {
+                    Box(modifier = Modifier.fillMaxSize().background(StarveilColors.bg)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+                        ) {
+                            AppRow(InstalledApp(label, pkgA), zhDefault, onEdit = {})
+                            AppRow(InstalledApp("地圖", "com.example.maps"), zhMissing, onEdit = {})
+                            AppRow(InstalledApp("備註", "com.example.notes"), longZh, onEdit = {})
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        listOf(zhDefault, zhMissing, longZh).forEach { text ->
+            val layout = layoutOf(text)
+            assertTrue("$text <= 3 lines: ${layout.lineCount}", layout.lineCount in 1..3)
+            assertEquals("$text laid out whole", text.length, layout.getLineEnd(layout.lineCount - 1))
+            for (line in 0 until layout.lineCount) {
+                assertFalse("$text line $line not ellipsized", layout.isLineEllipsized(line))
+            }
+        }
+        capture("perapp-row-2.0-zh-Hant-ltr-light")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w320dp-h800dp-xxhdpi")
+    fun `narrow screen sinks a target that no longer fits the actual column`() {
+        var narrowTarget by mutableStateOf("")
+        var narrowWidth by mutableFloatStateOf(0f)
+        rule.setContent {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            StarveilTheme(darkTheme = false) {
+                val contentWidth = 320f - 2f * StarveilSpacing.pageMargin.value
+                val available = contentWidth - 2f * StarveilSpacing.cardInset.value
+                val limit = minOf(164f, available - StarveilSpacing.sm.value - StarveilSpacing.perAppPackageMinWidth.value)
+                val candidates = remember { (1..60).map { n -> "Target " + "x".repeat(n) } }
+                val measured = remember(candidates) {
+                    candidates.map { text ->
+                        val w = with(density) {
+                            measurer.measure(text, StarveilType.rowSub, maxLines = 1, softWrap = false)
+                                .size.width.toDp().value
+                        }
+                        text to w
+                    }
+                }
+                // Pick a target that fits the 360dp 164dp cap but not the
+                // 320dp actual column limit (128dp): it must sink only here.
+                val fitsAt360 = measured.last { it.second <= 164f }
+                narrowTarget = fitsAt360.first
+                narrowWidth = fitsAt360.second
+                assertTrue("narrow limit < 164: $limit", limit < 164f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(StarveilColors.bg)
+                        .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+                ) {
+                    AppRow(InstalledApp("Narrow", pkgA), narrowTarget, onEdit = {})
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertTrue(
+            "target would be inline at 360dp but exceeds the narrow actual limit 128dp: $narrowWidth",
+            narrowWidth in 128.01f..164f,
+        )
+        val target = rule.onNodeWithText(narrowTarget, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val pkg = rule.onNodeWithContentDescription(pkgA, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(
+            "at 320dp the target sinks below the package row: target=$target pkg=$pkg",
+            target.top.value >= pkg.bottom.value - 0.5f,
+        )
+        assertTrue(
+            "package keeps >= 120dp on the narrow screen: ${(pkg.right - pkg.left).value}",
+            (pkg.right - pkg.left).value >= StarveilSpacing.perAppPackageMinWidth.value - 0.6f,
+        )
+    }
+
+    @Test
+    fun `sunken target ellipsizes at the 3 line cap`() {
+        val huge = (1..40).joinToString(" ") { "node$it.example" }
+        rule.setContent {
+            val base = LocalDensity.current
+            StarveilTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 2.0f)) {
+                    Box(modifier = Modifier.fillMaxSize().background(StarveilColors.bg)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.sm),
+                        ) {
+                            AppRow(InstalledApp("Huge", pkgA), huge, onEdit = {})
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val layout = layoutOf(huge)
+        assertEquals("sunken target caps at 3 lines", 3, layout.lineCount)
+        assertTrue(
+            "sunken target shows a visible ellipsis when it overflows",
+            layout.isLineEllipsized(layout.lineCount - 1),
+        )
     }
 }

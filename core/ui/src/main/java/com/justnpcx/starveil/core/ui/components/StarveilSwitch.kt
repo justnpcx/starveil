@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.Motion
@@ -60,8 +62,10 @@ fun StarveilSwitch(
         animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-track",
     )
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val targetX = if (checked) 36.dp else 16.dp
     val centerX by animateDpAsState(
-        targetValue = if (checked) 36.dp else 16.dp,
+        targetValue = if (rtl) 52.dp - targetX else targetX,
         animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-x",
     )

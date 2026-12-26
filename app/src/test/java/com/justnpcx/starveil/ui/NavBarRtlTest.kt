@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
@@ -108,6 +109,19 @@ class NavBarRtlTest {
                 "$tag ${pair.second} indicator $indicatorCenter vs tab $tabCenter (delta $delta)",
                 delta <= 2f,
             )
+            assertTrue(
+                "$tag indicator stays inside the selected tab: indicator=$indicator tab=$tab",
+                indicator.left >= tab.left - 1.dp && indicator.right <= tab.right + 1.dp,
+            )
+            // Mirroring check: Home is the first slot, More the last; their
+            // horizontal order flips between LTR and RTL.
+            val homeTab = rule.onNodeWithText("Home", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val moreTab = rule.onNodeWithText("More", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            if (dir == LayoutDirection.Rtl) {
+                assertTrue("$tag RTL Home is right of More", homeTab.left > moreTab.right)
+            } else {
+                assertTrue("$tag LTR Home is left of More", homeTab.right < moreTab.left)
+            }
             capture("navbar-$tag-${pair.first}")
         }
     }

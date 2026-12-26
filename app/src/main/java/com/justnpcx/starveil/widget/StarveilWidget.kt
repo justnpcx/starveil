@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.GlanceModifier
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
@@ -101,6 +102,24 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
     val strong = ColorProvider(if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1C1E))
     val dim = ColorProvider(if (dark) Color(0xFFA7A7AD) else Color(0xFF636366))
 
+    // B1 P1-2: Glance 1.2.0 Text has no overflow parameter, so the two
+    // single-line labels are ellipsized against the real widget width before
+    // they are handed to the launcher's TextView (never silently clipped).
+    val widgetSize = LocalSize.current
+    val metrics = LocalContext.current.resources.displayMetrics
+    val contentWidthPx = ((widgetSize.width.value - 24f) * metrics.density).toInt()
+    val stateRowWidthPx = contentWidthPx - (16f * metrics.density).toInt()
+    val stateShown = ellipsizeWidgetLine(
+        text = stateText,
+        maxWidthPx = stateRowWidthPx,
+        textSizePx = 13f * metrics.scaledDensity,
+    )
+    val actionShown = ellipsizeWidgetLine(
+        text = actionText,
+        maxWidthPx = contentWidthPx,
+        textSizePx = 11f * metrics.scaledDensity,
+    )
+
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -124,7 +143,7 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
             ) {}
             Spacer(modifier = GlanceModifier.width(8.dp))
             Text(
-                text = stateText,
+                text = stateShown,
                 style = TextStyle(
                     color = strong,
                     fontSize = 13.sp,
@@ -135,11 +154,26 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
         }
         Spacer(modifier = GlanceModifier.height(6.dp))
         Text(
-            text = actionText,
+            text = actionShown,
             style = TextStyle(color = dim, fontSize = 11.sp),
             maxLines = 1,
         )
     }
+}
+
+/** B1 P1-2: ellipsize one widget line to the available width in pixels. */
+internal fun ellipsizeWidgetLine(text: String, maxWidthPx: Int, textSizePx: Float): String {
+    if (maxWidthPx <= 0 || textSizePx <= 0f) return text
+    val paint = android.text.TextPaint().apply { textSize = textSizePx }
+    val maxWidth = maxWidthPx.toFloat()
+    if (paint.measureText(text) <= maxWidth) return text
+    val ellipsis = "\u2026"
+    val ellipsisWidth = paint.measureText(ellipsis)
+    var end = text.length
+    while (end > 0 && paint.measureText(text, 0, end) + ellipsisWidth > maxWidth) {
+        end--
+    }
+    return text.substring(0, end).trimEnd() + ellipsis
 }
 
 /**

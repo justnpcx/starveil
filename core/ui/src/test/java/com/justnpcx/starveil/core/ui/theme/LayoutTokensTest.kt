@@ -27,6 +27,13 @@ class LayoutTokensTest {
         assertEquals(4f, StarveilSpacing.dataMainSubGap.value)
         assertEquals(52f, StarveilSpacing.buttonHeight.value)
         assertEquals(40f, StarveilSpacing.chipHeight.value)
+        assertEquals(36f, StarveilSpacing.pillActionHeight.value)
+        assertEquals(28f, StarveilSpacing.ruleOrderDiscSize.value)
+        assertEquals(36f, StarveilSpacing.ruleOrderDiscMaxSize.value)
+        assertEquals(1f, StarveilSpacing.ruleOrderDiscStroke.value)
+        assertEquals(3f, StarveilSpacing.ruleOrderDiscDashOn.value)
+        assertEquals(2f, StarveilSpacing.ruleOrderDiscDashOff.value)
+        assertEquals(8f, StarveilSpacing.ruleOrderDiscInfinityInk.value)
         assertEquals(66f, StarveilSpacing.dockHeight.value)
         assertEquals(56f, StarveilSpacing.topBarHeight.value)
     }
