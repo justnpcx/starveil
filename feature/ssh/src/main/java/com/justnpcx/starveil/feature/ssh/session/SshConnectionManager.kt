@@ -1146,6 +1146,9 @@ class SshConnectionManager @Inject constructor(
         } catch (e: Exception) {
             AuthResult.Error(e.message ?: "error", e)
         }
+        // sshlib converts a callback exception into AuthResult.Error; a user
+        // cancel is not an auth failure and must not count toward fail2ban.
+        if (cancelled) return AuthOutcome.Aborted
         return when (result) {
             is AuthResult.Success -> AuthOutcome.Success
             is AuthResult.Failure -> AuthOutcome.Failure(AuthFailure.ServerRejected)

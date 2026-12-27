@@ -118,6 +118,7 @@
 - Fire TV 真机（2026-12-27，Android 11）：
   - 口令主机：手动密码弹层（保存意图关、零拨号预检）→ 密码认证成功 → 开 shell → 发送 `id` 收到 `uid=1000(svtest) gid=1000(svtest) groups=1000(svtest)`；见 §0-11 Ed25519 修复。
   - kbd 主机（Password + 2FA，对 2223 fixture，口令步骤先被拒再走 kbd）：第 1 轮弹层「Server verification / Two-round check / User code: + PIN:」、第 2 轮「Second round / OTP:」，echo 标志与单测一致；提交正确 OTP 后 `authOutcome=Success`、`openSession → requestPty → requestShell` 成功进入 CONNECTED，显示无复用器 banner；偶发 `shell-open-failed` 根因见 §0-6。
+- 后续补测发现并修复：sshlib 0.4.0 会把 `onInfoRequest` 回调抛出的取消异常转成 `AuthResult.Error`，`runKeyboardInteractive` 原先只看返回值、未检查 `cancelled`，导致用户取消 keyboard-interactive 被计为一次服务器拒绝认证（初始连接留下 FAILED 行）。现改为回调取消后统一返回 `AuthOutcome.Aborted`（不计认证失败、初始连接取消即删行，重连取消仍走挂起/保留律），由 `SshConnectionManagerE2ETest` `keyboard interactive cancel aborts initial connect and deletes row` 覆盖。
 - 结果：四方式连通/密钥阻断/两态弹层/手动密码不落盘/口令缓存/3 次停/真实重连挂起（手动密码、走法变化）已验证；kbd 后 shell 已在 Fire TV 复验（fixture 早期数据竞态见 §0-6）；生物识别/指纹确认/口令解锁三路挂起与 kbd 取消不消耗验证码列 §2 真机/补充项（策略与通用 `ask` 挂起路径已覆盖，但未逐路端到端注入）。
 
 ### [B-6] 保活三层
@@ -217,6 +218,13 @@ GOMAXPROCS=2 ./gradlew --no-daemon --console=plain :feature:ssh:testDebugUnitTes
 GOMAXPROCS=2 ./gradlew --no-daemon --console=plain :feature:ssh:testDebugUnitTest :feature:ssh:lintDebug
 → BUILD SUCCESSFUL（166 tests 0 failed；feature:ssh lintDebug 通过）
 
+# 2026-12-27 B 段后续补测（22 个测试类）
+GOMAXPROCS=2 ./gradlew --no-daemon --console=plain :feature:ssh:testDebugUnitTest
+→ BUILD SUCCESSFUL；22 classes, 190 tests, 0 failed, 1 skipped（2222/2223 fixture 在监听；1 skipped 为需 2224 的 sha1-only 用例）
+# JaCoCo 0.8.12（临时 init script，不入仓）：
+#   SshConnectionManager 主类：行 62.2%→84.9%、分支 35.3%→58.6%、方法 67.4%→91.6%
+#   含嵌套类/协程：行 61.1%→85.2%、分支 35.8%→57.1%、方法 77.3%→94.1%
+
 # app / core（最后全量复跑）
 GOMAXPROCS=2 ./gradlew --no-daemon --console=plain \
   :app:testDebugUnitTest :core:model:testDebugUnitTest :core:kernel:testDebugUnitTest \
@@ -238,7 +246,7 @@ cd /root/starveil-b && GOMAXPROCS=2 ./gradlew --no-daemon --console=plain :app:a
 
 说明：跑 `:app:testDebugUnitTest` 会重写既有 `docs/evidence/1.0.15`、`docs/recordings` 的 golden PNG（Robolectric 状态栏时钟等无关差异），已按 A 段惯例 `git checkout -- docs/evidence/1.0.15 docs/recordings` 还原并删除新建未跟踪 PNG，不随本 PR 提交。
 
-## 5. 新增/关键测试清单（feature:ssh 166 项）
+## 5. 新增/关键测试清单（feature:ssh 190 项）
 
 | 测试类 | 项数 | 覆盖 |
 |---|---:|---|
@@ -253,12 +261,13 @@ cd /root/starveil-b && GOMAXPROCS=2 ./gradlew --no-daemon --console=plain :app:a
 | `connect/SshEd25519Test` | 3 | B-4/B-5 Android 11 Tink Ed25519 Signature provider 注册/签验/短编码拒绝 |
 | `data/SshStoreBTest` | 7 | B-4/B-7/B-8 known_host pin/历史/session 行/上限/转移 |
 | `session/SshConnectionManagerTest` | 12 | B-1/B-5/B-8 阻断零拨号/TOCTOU/两态/密钥阻断/恢复/放弃 |
-| `session/SshConnectionManagerE2ETest` | 6 | B-1/B-5/B-6/B-7 真实 OpenSSH 连接/KS 断开/挂起/走法变化/写频/tmux 结束 |
+| `session/SshConnectionManagerFollowupTest` | 12 | B-1/B-4/B-5/B-6/B-7 后续补测：交互取消/断开/重试/新会话切换/口令解锁与缓存/拨号与预检错误/路由切换/缓存清理 |
+| `session/SshConnectionManagerE2ETest` | 18 | B-1/B-4/B-5/B-6/B-7 真实 fixture：连接/KS 断开/挂起/走法变化/写频/tmux、输入与 resize、断开/取消重连/立即重连/重连失败、密钥认证、2FA kbd 与取消、host key 不匹配更新与同步确认、代理停走法挂起续连 |
 | `ui/SshHostKeyFramesTest` | 5 | B-4/B-5 指纹三帧/手动密码副行断言与截图 |
 | `core/kernel/ConfigBuilderSshInTest` | 5 | B-2 ssh-in inbound/guard/blocking 无 inbound |
 | `core/model/SshInSessionTest` | 4 | B-2 32 字节一次性凭据/轮换/清空/脱敏 |
 
-（feature:ssh 其余 55 项为 A 段既有存储/UI/逻辑测试，全绿；B 段新增 3 项 Ed25519 provider 测试后共 166 项。）
+（feature:ssh 其余 55 项为 A 段既有存储/UI/逻辑测试，全绿；B 段新增 3 项 Ed25519 provider 测试与后续 24 项连接管理器补测后共 190 项。）
 
 ## 6. 截图清单（`docs/evidence/ssh/B/screenshots/`，360×800dp xxhdpi，脱敏 example.com + 假指纹）
 
