@@ -7,7 +7,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,15 +39,21 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
+import com.justnpcx.starveil.core.ui.theme.ProvideTerminalTheme
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.TerminalColorsAccess
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.feature.ssh.R
+import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalSubpageTopBar
 
 /**
  * Where the keep-alive switches live on this phone. Vendor activities are a
@@ -140,7 +152,17 @@ internal object SshKeepAliveTargets {
 }
 
 @Composable
-fun SshKeepAliveScreen() {
+fun SshKeepAliveRoute(onBack: () -> Unit) {
+    val viewModel: TerminalThemeViewModel = hiltViewModel()
+    val scheme by viewModel.scheme.collectAsStateWithLifecycle()
+    SshKeepAliveScreen(scheme = scheme, onBack = onBack)
+}
+
+@Composable
+fun SshKeepAliveScreen(
+    scheme: String = TerminalPrefsStore.DEFAULT_COLOR,
+    onBack: () -> Unit = {},
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var exempt by remember { mutableStateOf(SshKeepAliveTargets.isExemptFromBatteryOptimizations(context)) }
@@ -162,15 +184,31 @@ fun SshKeepAliveScreen() {
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = StarveilSpacing.pageMargin)
-            .padding(bottom = StarveilSpacing.xxl)
-            .testTag("ssh-keepalive-screen"),
-    ) {
-        Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
+    ProvideTerminalTheme(scheme) {
+        val colors = TerminalColorsAccess.current
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.pageBg)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.navigationBars),
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                TerminalSubpageTopBar(
+                    title = stringResource(R.string.ssh_placeholder_keepalive_title),
+                    onBack = onBack,
+                    backTestTag = "ssh-keepalive-back",
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = StarveilSpacing.pageMargin)
+                        .padding(bottom = StarveilSpacing.xxl)
+                        .testTag("ssh-keepalive-screen"),
+                ) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
 
         // ---- notification permission ----
         StarveilCard(shape = StarveilShapes.sshCard) {
@@ -366,6 +404,9 @@ fun SshKeepAliveScreen() {
                 )
             }
         }
+                }
+            }
+        }
     }
 }
 
@@ -378,7 +419,7 @@ private fun SshSectionLabel(text: String) {
             fontWeight = androidx.compose.ui.text.font.FontWeight(700),
             lineHeight = 16.sp,
         ),
-        color = StarveilColors.iconBedInk,
+        color = TerminalColorsAccess.current.secondary,
     )
 }
 

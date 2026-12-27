@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /**
  * Terminal preferences live in a feature-private DataStore (not the SSH DB
@@ -32,9 +34,11 @@ class TerminalPrefsStore(
         val inputMode: String = "zh",
     )
 
-    suspend fun read(): TerminalPrefs {
-        val p = store.data.first()
-        return TerminalPrefs(
+    suspend fun read(): TerminalPrefs = observe().first()
+
+    /** Live preferences so terminal and settings screens stay in sync. */
+    fun observe(): Flow<TerminalPrefs> = store.data.map { p ->
+        TerminalPrefs(
             fontSizeDp = p[FONT_SIZE_DP],
             fontFamily = p[FONT_FAMILY] ?: DEFAULT_FONT,
             colorScheme = p[COLOR_SCHEME] ?: DEFAULT_COLOR,

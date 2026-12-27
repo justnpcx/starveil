@@ -1,0 +1,13 @@
+C-5 scrollback cap / Copy all verification (Fire TV AFTKRT, APK md5 1f64db621d1ccf3a3b21896cd6dd87e6)
+Remote fixture: sshprobe@localhost (fixture) (direct shell, tmux off)
+Commands: bash /tmp/c5_clearall.sh  (ESC[3J ESC[2J ESC[H, clears scrollback + screen)
+          bash /tmp/c5_scroll.sh     (seq -f 'L%05g' 1 10100)
+Then: overflow menu -> Copy all output -> clipboard dumped with ClipDump (app_process + IClipboard.getPrimaryClip)
+Clipboard bytes: 70137
+Clipboard lines: 10018
+L-lines: 10017 (first L00084, last L10100)
+Contiguous L range: True (84..10100)
+Oldest retained: L00084; dropped from output: L00001..L00083 (83 lines)
+Last two lines: 'L10100', 'sshprobe@docker:~$'
+Note: full output is scrollback (max 10000 lines) + visible screen (35 rows at 360dp with keyboard hidden).
+Toast: "Copied all output (scrollback limit 10000 lines)" -> copy_all_toast.png

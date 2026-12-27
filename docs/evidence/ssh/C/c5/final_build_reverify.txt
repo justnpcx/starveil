@@ -1,0 +1,29 @@
+C-5 final build re-verification (Fire TV AFTKRT, APK md5 bb6e620893fdd821f6c0fb6910b33944)
+Change since 1f64db621d1ccf3a3b21896cd6dd87e6: TerminalEmulatorImpl.popScrollbackLine expands
+compacted scrollback cells back to column positions (wide chars width=2) so libvterm's
+sb_popline (pos.col += cell.width) no longer garbles CJK lines when the IME resize grows
+the screen back. PATCHES.md item 15 (last bullet). Native lib unchanged (f4cec46e...).
+
+1) CJK scrollback across keyboard open/close cycles:
+   bash /tmp/c5_cjk_scroll.sh  (ROW01..ROW30, CJK on ROW03/15/28)
+   -> keyboard open (18 rows) -> hide (35 rows, pop) -> open -> hide
+   Screenshot cjk_pop_after_resize.png: all 3 CJK lines intact.
+   Copy all output -> 630 bytes / 31 lines, 3 x "中文选区测试-甲乙丙丁" intact
+   (cjk_pop_clipboard.txt).
+   Before fix: "中文选区测试-甲乙丙丁" degraded to "中甲"/"中选测-甲丙" after IME resize.
+2) Soft-wrap copy regression (new build):
+   bash /tmp/c5_clearall.sh; python3 /tmp/c5_wrap_chunk.py (44+44+32 W in 3 chunks, 0.4s apart)
+   -> hide keyboard -> Copy visible screen -> 159 bytes / 4 lines:
+   WRAP-BEGIN / 120 x W (single line) / WRAP-END / prompt
+   (wrap_chunk_clipboard_popfix.txt).
+3) Query escape probe re-run with ESC key tap:
+   all 18 queries/setters recv=0 bytes; ESC key recv=1 hex=1b
+   (query_result.txt, query_screen.png).
+4) Selection overflow menu recaptured on new build: Select All / Share / Paste /
+   Mode: Character (gesture_overflow_menu.png, overwrote a bad capture).
+
+Items verified on 1f64db621d1ccf3a3b21896cd6dd87e6 (code paths unchanged by the pop fix):
+pinch 10.0/15.5/18.0 dp + restore 13.0, long-press/drag/double-tap/handle/Select All/Share/Paste,
+edge auto-scroll (top), guide one-time, link/OSC 8 confirm, 10100-line scrollback cap/Copy all.
+Unit tests re-run after pop fix: 263 tests / 0 failures / 0 errors / 25 skipped;
+checkTranslations 12/1704; uiTokenCheck 14; motionTokenCheck 88.

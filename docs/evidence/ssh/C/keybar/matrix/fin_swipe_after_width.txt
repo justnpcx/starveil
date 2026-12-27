@@ -1,0 +1,4 @@
+name=fin_swipe_after_width size=1080x2400 visible_middle=5
+middle_visible: PgDn [273,2211][324,2355] | Ctrl+D* [324,2211][435,2355] | Ctrl+Z* [435,2211][546,2306] | |* [546,2211][657,2306] | ~* [657,2211][801,2355]
+dots_semantic=5 dots_pixel=5 active=[4]
+key_runs_px=9 widths=[102, 102, 102, 102, 102, 102, 102, 102, 102]

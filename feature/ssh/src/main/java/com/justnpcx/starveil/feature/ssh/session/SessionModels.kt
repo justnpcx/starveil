@@ -217,3 +217,15 @@ data class PendingInteraction(
     val request: InteractionRequest,
     val visible: Boolean,
 )
+
+/** Raw bytes read from a session's stdout/stderr, for the terminal emulator. */
+class RawOutput(
+    val sessionUuid: String,
+    val bytes: ByteArray,
+)
+
+/** OSC 52 clipboard write requested by the remote, with its source session. */
+class Osc52Copy(
+    val sessionUuid: String,
+    val text: String,
+)

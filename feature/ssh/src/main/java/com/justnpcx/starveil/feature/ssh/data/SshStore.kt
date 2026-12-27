@@ -381,6 +381,67 @@ class SshStore(
         SaveOutcome(entity.uuid, versioned = true, secretChanged = secretChanged)
     }
 
+    /**
+     * Per-host terminal display overrides (font size/family/color scheme).
+     * These columns are part of the synced host record, so a real change goes
+     * through the normal versioned write path; null means "follow global".
+     */
+    suspend fun updateHostDisplayPrefs(
+        hostUuid: String,
+        fontSizeDp: Double?,
+        fontFamily: String?,
+        colorScheme: String?,
+    ) = db.withTransaction {
+        val host = hostDao.getByUuid(hostUuid) ?: return@withTransaction
+        if (host.fontSizeDp == fontSizeDp &&
+            host.fontFamily == fontFamily &&
+            host.colorScheme == colorScheme
+        ) {
+            return@withTransaction
+        }
+        val updated = host.copy(
+            fontSizeDp = fontSizeDp,
+            fontFamily = fontFamily,
+            colorScheme = colorScheme,
+        )
+        val hash = SshContentHash.host(updated)
+        if (hash == host.sync.contentHash) {
+            hostDao.upsert(updated)
+            return@withTransaction
+        }
+        val ctx = beginTxn()
+        hostDao.upsert(updated.withVersion(ctx, host.sync))
+        ctx.recordChange()
+        commitTxn(ctx)
+    }
+
+    /**
+     * OSC 52 per-host switch (intent + effective together, matching the host
+     * edit page entry; F segment refines the effective-only open path).
+     */
+    suspend fun setHostOsc52(hostUuid: String, enabled: Boolean) = db.withTransaction {
+        val host = hostDao.getByUuid(hostUuid) ?: return@withTransaction
+        val intent = if (enabled) 1 else 0
+        val effective = if (enabled) 1 else 0
+        if (host.osc52Enabled == intent && host.osc52Effective == effective) {
+            return@withTransaction
+        }
+        val updated = host.copy(
+            osc52Enabled = intent,
+            osc52Effective = effective,
+        )
+        val hash = SshContentHash.host(updated)
+        if (hash == host.sync.contentHash) {
+            // Only effective changed: local-only write, no version bump.
+            hostDao.upsert(updated)
+            return@withTransaction
+        }
+        val ctx = beginTxn()
+        hostDao.upsert(updated.withVersion(ctx, host.sync))
+        ctx.recordChange()
+        commitTxn(ctx)
+    }
+
     suspend fun touchLastConnected(hostUuid: String, at: Long = clock()) {
         db.withTransaction {
             val host = hostDao.getByUuid(hostUuid) ?: return@withTransaction

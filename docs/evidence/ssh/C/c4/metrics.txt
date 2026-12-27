@@ -1,0 +1,46 @@
+C-4 metrics (Fire TV AFTKRT, wm size 1080x2400, wm density 480 -> 3 px/dp, 360x800dp, font_scale 1.0)
+APK: app-armeabi-v7a-debug.apk md5 28af325af26c71975c16732cfed73fed (com.justnpcx.starveil.spike)
+
+Design formula (KeybarModel.kt TerminalFontMath / TerminalSpec)
+  auto font = (360 - 16) / (44 * 0.6) = 13.0303 dp (39.0909 px)
+  columns = floor(344 / (0.6 * 13.0303)) = 44
+  rows    = floor((617 - 24) / (1.3 * 13.0303)) = floor(593 / 16.9394) = 35
+
+Terminal area measured on screenshot
+  background x=24..1055 (1032 px = 344 dp), y=396..2174 (1779 px = 593 dp)
+  container y=360..2210 (1851 px = 617 dp), padding 12 dp top/bottom + 8 dp left/right
+
+PTY / tmux (remote localhost, tmux session starveilsshprobe)
+  tmux list-clients: client=44x35            -> app pty = 44 cols x 35 rows
+  tmux status on : pane=44x34 (1 status line)
+  tmux status off: pane=44x35
+  keyboard open  : client=44x18; keyboard hidden: client=44x35 (resize recomputed)
+
+Rows (rows_35_360dp.png, tmux status off, printed R01..R34 + prompt)
+  rendered line groups = 35 (R01..R34 + prompt row with cursor)
+  group centers y = 421.5 .. 2120.5, every gap = 50.0 px (35 * 50 = 1750 px of 1779 px)
+  baseCharHeight after C-4 patch = 50 px = floor(1.3 * 39.0909) chosen so floor(1779 / 50) = 35
+  (before patch: font natural metrics 1.32 em = 51.6 px -> ceil 52 px -> 34 rows / pty 44x34)
+
+Columns (mixed_360dp.png)
+  ruler row "1234567890"*4+"1234" (44 ASCII): 44 ink runs, centers 35.5..1024.0,
+    average advance = (1024.0 - 35.5) / 43 = 22.99 px (Android hinted advance 23 px;
+    unhinted 0.6 * 39.0909 = 23.45 px; floor(1032/23.45)=44 and floor(1032/23)=44)
+  44 '#' row ink x=25..1034 (within terminal x=24..1055; 45th column would need 1035 px > 1032 px)
+  CJK row 22 chars (expected width 44): 22 glyphs, pitch 46.0 px = 2 x 23 px exactly 2:1
+  TICKS row: digits 0..4 at cols 0,10,20,30,40 centers 35.5/265.5/495.5/725.0/955.0
+    (matches ruler44 digit centers at those columns)
+
+Mixed CJK/ASCII table (lines 11-16)
+  vertical bars in header and both data rows at identical x = 34,195,402,563,724
+  -> cell columns 0,7,16,23,30 (x=24+col*23+~10 ink offset); CJK cells stay 2 columns wide
+
+Emoji / combining (record only, no gate)
+  emoji line |😀|🚀|❤️|👨‍👩‍👧|:
+    😀 cells 1-2 (ink x=50..91), 🚀 cells 4-5 (123..157),
+    ❤️ U+2764 U+FE0F cells 7-8 (188..230),
+    ZWJ family U+1F468 200D U+1F469 200D U+1F467: not ligated, 5 separate glyph clusters
+    rendered over cells 10..23 (14 cells), closing pipe at cell 24
+  combining line |e\u0301|a\u0308|n\u0303|:
+    pipes at cells 0,2,4,6; each base letter + combining mark occupies 1 cell
+    (marks drawn over the base cell, zero advance)

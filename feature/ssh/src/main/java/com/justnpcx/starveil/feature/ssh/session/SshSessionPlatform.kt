@@ -27,16 +27,12 @@ interface SshSessionPlatform {
     /** Start the ssh-terminal specialUse FGS (called only after a user tap). */
     fun startForegroundService()
 
-    /** Stop the FGS (no active sessions left). */
-    fun stopForegroundService()
-
     /** Suspends until a network is available (event driven, no polling). */
     suspend fun awaitNetworkAvailable()
 }
 
 class NoopSshSessionPlatform : SshSessionPlatform {
     override fun startForegroundService() = Unit
-    override fun stopForegroundService() = Unit
     override suspend fun awaitNetworkAvailable() = Unit
 }
 
@@ -53,10 +49,6 @@ class AndroidSshSessionPlatform(
                 context.startService(intent)
             }
         }
-    }
-
-    override fun stopForegroundService() {
-        runCatching { context.stopService(android.content.Intent(context, SshForegroundService::class.java)) }
     }
 
     override suspend fun awaitNetworkAvailable() {

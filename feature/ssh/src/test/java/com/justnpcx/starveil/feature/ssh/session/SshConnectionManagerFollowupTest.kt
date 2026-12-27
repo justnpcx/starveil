@@ -72,12 +72,8 @@ private class FollowDial(private val endpoint: SshInEndpoint? = null) : SshDialC
 
 private class FollowPlatform : SshSessionPlatform {
     var starts = 0
-    var stops = 0
     override fun startForegroundService() {
         starts++
-    }
-    override fun stopForegroundService() {
-        stops++
     }
     override suspend fun awaitNetworkAvailable() = Unit
 }
@@ -322,8 +318,15 @@ class SshConnectionManagerFollowupTest {
                 list.size == 2 && list.all { it.phase == SessionPhase.FAILED }
             }
         }
-        m.switchSession(first)
+        // Creating a new session must move Current off the previous runtime.
         var rows = m.sessions.value.associateBy { it.uuid }
+        assertTrue(rows.getValue(second).isCurrent)
+        assertFalse(rows.getValue(first).isCurrent)
+        assertEquals(0, store.session(first)!!.isCurrent)
+        assertEquals(1, store.session(second)!!.isCurrent)
+
+        m.switchSession(first)
+        rows = m.sessions.value.associateBy { it.uuid }
         assertTrue(rows.getValue(first).isCurrent)
         assertFalse(rows.getValue(second).isCurrent)
         assertEquals(1, store.session(first)!!.isCurrent)
@@ -335,6 +338,26 @@ class SshConnectionManagerFollowupTest {
         assertFalse(rows.getValue(first).isCurrent)
         // Unknown uuid is ignored.
         m.switchSession("missing")
+        Unit
+    }
+
+    @Test
+    fun `retry and manual retry start the foreground service again`() = runBlocking {
+        val host = saveHost(intent = true, newPassword = "pw")
+        val m = manager()
+        val uuid = m.connect(host).getOrThrow()
+        awaitPhase(m, uuid, SessionPhase.FAILED)
+        assertEquals(1, platform.starts)
+
+        m.retrySession(uuid)
+        awaitDialCount(2)
+        awaitPhase(m, uuid, SessionPhase.FAILED)
+        assertEquals(2, platform.starts)
+
+        m.manualRetry(uuid)
+        awaitDialCount(3)
+        awaitPhase(m, uuid, SessionPhase.FAILED)
+        assertEquals(3, platform.starts)
         Unit
     }
 

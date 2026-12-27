@@ -1,0 +1,4 @@
+name=minimal_onlyB_p1 size=1080x2400 visible_middle=4
+middle_visible: TAB* [324,2256][435,2400] ; Left* [435,2256][546,2400] ; Right* [546,2256][657,2400] ; Ctrl+B* [657,2256][801,2400]
+dots_semantic=0 dots_pixel=0 active=[]
+key_runs_px=9 widths=[102, 102, 102, 102, 102, 102, 102, 102, 102]

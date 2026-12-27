@@ -13,19 +13,29 @@ import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
 import com.justnpcx.starveil.feature.ssh.session.RetainReason
 import com.justnpcx.starveil.feature.ssh.data.SshStore
+import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
+import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore.TerminalPrefs
+import com.justnpcx.starveil.feature.ssh.session.Osc52Copy
 import com.justnpcx.starveil.feature.ssh.session.PendingInteraction
 import com.justnpcx.starveil.feature.ssh.session.SessionUi
 import com.justnpcx.starveil.feature.ssh.session.SshConnectionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.connectbot.terminal.TerminalEmulator
+import org.connectbot.terminal.TerminalEmulatorFactory
 
 sealed interface SshSyncBadge {
     data object Unset : SshSyncBadge
@@ -163,18 +173,162 @@ class KeyvaultViewModel @Inject constructor(
         runCatching { store.deleteKey(uuid) }
 }
 
+/** Resolves the terminal color scheme for help / keep-alive pages. */
+@HiltViewModel
+class TerminalThemeViewModel @Inject constructor(
+    store: SshStore,
+    prefsStore: TerminalPrefsStore,
+    savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+    private val hostUuid: String? = savedStateHandle.get<String>("hostUuid")
+
+    val scheme: StateFlow<String> = combine(
+        hostUuid?.let { uuid ->
+            store.observeHosts().map { list -> list.firstOrNull { it.uuid == uuid }?.colorScheme }
+        } ?: flowOf(null),
+        prefsStore.observe().map { it.colorScheme },
+    ) { hostScheme, global -> hostScheme ?: global }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TerminalPrefsStore.DEFAULT_COLOR)
+}
+
 @HiltViewModel
 class TerminalViewModel @Inject constructor(
     private val manager: SshConnectionManager,
+    private val store: SshStore,
+    private val prefsStore: TerminalPrefsStore,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val hostUuid: String? = savedStateHandle.get<String>("hostUuid")
 
     val sessions: StateFlow<List<SessionUi>> = manager.sessions
     val interactions: StateFlow<Map<String, PendingInteraction>> = manager.interactions
+    val rawOutput: SharedFlow<com.justnpcx.starveil.feature.ssh.session.RawOutput> = manager.rawOutput
+
+    val host: StateFlow<SshHostEntity?> = (hostUuid?.let { uuid ->
+        store.observeHosts().map { list -> list.firstOrNull { it.uuid == uuid } }
+    } ?: flowOf(null)).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _prefs = MutableStateFlow(TerminalPrefs())
+    val prefs: StateFlow<TerminalPrefs> = _prefs
+
+    private val _prefsLoaded = MutableStateFlow(false)
+    val prefsLoaded: StateFlow<Boolean> = _prefsLoaded
+
+    private val _osc52Copy = MutableSharedFlow<Osc52Copy>(
+        extraBufferCapacity = 16,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val osc52Copy: SharedFlow<Osc52Copy> = _osc52Copy.asSharedFlow()
+
+    private val emulators = mutableMapOf<String, TerminalEmulator>()
+
+    /** Host-side hook that turns emulator keyboard output into session input. */
+    @Volatile
+    var keyboardInputHandler: ((String, ByteArray) -> Unit)? = null
 
     private val _limitError = MutableStateFlow<String?>(null)
     val limitError: StateFlow<String?> = _limitError
+
+    /** Key-bar anchor (first visible key) and key order kept across settings visits. */
+    var keybarAnchorKey: com.justnpcx.starveil.feature.ssh.ui.terminal.KeyId? = null
+    var keybarPreviousIds: List<com.justnpcx.starveil.feature.ssh.ui.terminal.KeyId>? = null
+
+    init {
+        viewModelScope.launch {
+            prefsStore.observe().collect { prefs ->
+                _prefs.value = prefs
+                _prefsLoaded.value = true
+            }
+        }
+        viewModelScope.launch {
+            manager.rawOutput.collect { out ->
+                val emulator = emulatorFor(out.sessionUuid)
+                emulator.writeInput(out.bytes, 0, out.bytes.size)
+            }
+        }
+    }
+
+    /** Returns (creating on first use) the terminal emulator for a session. */
+    fun emulatorFor(sessionUuid: String): TerminalEmulator {
+        synchronized(emulators) {
+            emulators[sessionUuid]?.let { return it }
+            val emulator = TerminalEmulatorFactory.create(
+                onKeyboardInput = { bytes ->
+                    val handler = keyboardInputHandler
+                    if (handler != null) {
+                        handler(sessionUuid, bytes)
+                    } else {
+                        viewModelScope.launch { manager.sendInput(sessionUuid, bytes) }
+                    }
+                },
+                onClipboardCopy = { data ->
+                    _osc52Copy.tryEmit(Osc52Copy(sessionUuid, data))
+                },
+                onResize = { dims ->
+                    viewModelScope.launch { manager.resize(sessionUuid, dims.columns, dims.rows) }
+                },
+                autoDetectUrls = true,
+                boldAsBright = true,
+                maxScrollbackLines = 10_000,
+                suppressQueryResponses = true,
+            )
+            emulators[sessionUuid] = emulator
+            return emulator
+        }
+    }
+
+    fun savePrefs(next: TerminalPrefs) {
+        viewModelScope.launch {
+            prefsStore.write(next)
+            _prefs.value = next
+        }
+    }
+
+    fun updatePrefs(transform: (TerminalPrefs) -> TerminalPrefs) {
+        savePrefs(transform(_prefs.value))
+    }
+
+    fun setGlobalFontSize(dp: Double?) {
+        updatePrefs { it.copy(fontSizeDp = dp) }
+    }
+
+    fun setGlobalColorScheme(scheme: String) {
+        updatePrefs { it.copy(colorScheme = scheme) }
+    }
+
+    fun setGlobalFontFamily(family: String) {
+        updatePrefs { it.copy(fontFamily = family) }
+    }
+
+    fun setHostFontSize(hostUuid: String, dp: Double?) {
+        val h = host.value
+        viewModelScope.launch {
+            store.updateHostDisplayPrefs(hostUuid, dp, h?.fontFamily, h?.colorScheme)
+        }
+    }
+
+    fun setHostFontFamily(hostUuid: String, family: String?) {
+        val h = host.value
+        viewModelScope.launch {
+            store.updateHostDisplayPrefs(hostUuid, h?.fontSizeDp, family, h?.colorScheme)
+        }
+    }
+
+    fun setHostColorScheme(hostUuid: String, scheme: String?) {
+        val h = host.value
+        viewModelScope.launch {
+            store.updateHostDisplayPrefs(hostUuid, h?.fontSizeDp, h?.fontFamily, scheme)
+        }
+    }
+
+    fun setHostOsc52(hostUuid: String, enabled: Boolean) {
+        viewModelScope.launch { store.setHostOsc52(hostUuid, enabled) }
+    }
+
+    fun sendInput(uuid: String, bytes: ByteArray) {
+        if (bytes.isEmpty()) return
+        viewModelScope.launch { manager.sendInput(uuid, bytes) }
+    }
 
     fun connect() {
         val uuid = hostUuid ?: return
@@ -243,6 +397,9 @@ class TerminalViewModel @Inject constructor(
     fun sendLine(uuid: String, text: String) {
         viewModelScope.launch { manager.sendLine(uuid, text) }
     }
+
+    /** Sends a pre-encoded byte sequence from the key bar or an action menu. */
+    fun sendKey(uuid: String, bytes: ByteArray) = sendInput(uuid, bytes)
 
     fun resize(uuid: String, cols: Int, rows: Int) {
         viewModelScope.launch { manager.resize(uuid, cols, rows) }

@@ -4,8 +4,11 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,22 +16,30 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,13 +48,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,25 +73,31 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
-import com.justnpcx.starveil.core.ui.components.StarveilIconAction
-import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
+import com.justnpcx.starveil.core.ui.theme.ProvideTerminalTheme
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilFonts
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.theme.TerminalColorsAccess
+import com.justnpcx.starveil.core.ui.theme.TerminalDimens
+import com.justnpcx.starveil.core.ui.util.readClipboardText
+import com.justnpcx.starveil.core.ui.util.writeClipboard
 import com.justnpcx.starveil.feature.ssh.R
 import com.justnpcx.starveil.feature.ssh.connect.AuthFailure
 import com.justnpcx.starveil.feature.ssh.connect.KeyBlockReason
 import com.justnpcx.starveil.feature.ssh.connect.Multiplexer
 import com.justnpcx.starveil.feature.ssh.connect.SshAuthMethod
+import com.justnpcx.starveil.feature.ssh.connect.SshRoute
 import com.justnpcx.starveil.feature.ssh.connect.SuspendReason
+import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
+import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
 import com.justnpcx.starveil.feature.ssh.session.ConnectStep
 import com.justnpcx.starveil.feature.ssh.session.InteractionRequest
 import com.justnpcx.starveil.feature.ssh.session.InteractionResponse
@@ -83,8 +107,28 @@ import com.justnpcx.starveil.feature.ssh.session.SessionBanner
 import com.justnpcx.starveil.feature.ssh.session.SessionError
 import com.justnpcx.starveil.feature.ssh.session.SessionPhase
 import com.justnpcx.starveil.feature.ssh.session.SessionUi
+import com.justnpcx.starveil.feature.ssh.ui.terminal.CtrlState
+import com.justnpcx.starveil.feature.ssh.ui.terminal.FontScope
+import com.justnpcx.starveil.feature.ssh.ui.terminal.KeyBytes
+import com.justnpcx.starveil.feature.ssh.ui.terminal.KeyId
+import com.justnpcx.starveil.feature.ssh.ui.terminal.KeybarPreset
+import com.justnpcx.starveil.feature.ssh.ui.terminal.LinkTarget
+import com.justnpcx.starveil.feature.ssh.ui.terminal.ModifierState
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalFontMath
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalFontSheet
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalGuideRow
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalGuideStore
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalKeyBar
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalLinkDialog
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalPaste
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalSpec
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalToolbar
+import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalTopBar
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import org.connectbot.terminal.ComposeController
+import org.connectbot.terminal.Terminal
+import org.connectbot.terminal.TerminalEmulator
 
 private fun notificationsEnabled(context: Context): Boolean =
     NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -92,18 +136,24 @@ private fun notificationsEnabled(context: Context): Boolean =
 @Composable
 fun TerminalScreen(
     viewModel: TerminalViewModel = hiltViewModel(),
+    onBack: () -> Unit = {},
+    onOpenSettings: (String) -> Unit = {},
+    onOpenHelp: () -> Unit = {},
 ) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val interactions by viewModel.interactions.collectAsStateWithLifecycle()
     val limitError by viewModel.limitError.collectAsStateWithLifecycle()
+    val host by viewModel.host.collectAsStateWithLifecycle()
+    val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val actions = LocalTopBarActions.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var sheetOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var pendingDisconnect by remember { mutableStateOf<String?>(null) }
     var pendingEnd by remember { mutableStateOf<SessionUi?>(null) }
+    var fontSheetOpen by remember { mutableStateOf(false) }
+    var linkTarget by remember { mutableStateOf<LinkTarget?>(null) }
     var askedNotifications by rememberSaveable { mutableStateOf(false) }
     var notifEnabled by remember { mutableStateOf(notificationsEnabled(context)) }
 
@@ -141,160 +191,393 @@ fun TerminalScreen(
         ?: current?.let { interactions[it.uuid] }
         ?: interactions.values.firstOrNull()
 
-    DisposableEffect(actions, current?.uuid, current?.phase, sessions.size) {
-        actions?.content = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StarveilTextAction(
-                    text = stringResource(R.string.ssh_sessions_button),
-                    onClick = { sheetOpen = true },
-                    modifier = Modifier.testTag("ssh-sessions-open"),
-                )
-                if (current != null) {
-                    StarveilIconAction(
-                        icon = StarveilIcons.Close,
-                        contentDescription = stringResource(R.string.ssh_disconnect),
-                        onClick = { pendingDisconnect = current.uuid },
-                        modifier = Modifier.testTag("ssh-top-disconnect"),
-                    )
-                    Box {
-                        StarveilIconAction(
-                            icon = StarveilIcons.More,
-                            contentDescription = stringResource(R.string.ssh_more),
-                            onClick = { menuOpen = true },
-                            modifier = Modifier.testTag("ssh-terminal-more"),
-                        )
-                        StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            StarveilDropdownMenuItem(
-                                text = { Text(stringResource(R.string.ssh_disconnect)) },
-                                onClick = {
-                                    menuOpen = false
-                                    pendingDisconnect = current.uuid
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        onDispose { actions?.content = null }
-    }
-
     BackHandler(enabled = pending?.visible == true) {
         pending?.let { viewModel.dismissInteraction(it.request.sessionUuid) }
     }
 
-    val visiblePending = pending?.takeIf { it.visible }
-    val mismatch = visiblePending?.request as? InteractionRequest.HostKeyMismatch
+    // OSC 52: only a host whose effective switch is on may write the clipboard.
+    val hostRef = rememberUpdatedState(host)
+    LaunchedEffect(viewModel) {
+        viewModel.osc52Copy.collect { copy ->
+            val h = hostRef.value
+            if (h != null && h.osc52Effective == 1) {
+                writeClipboard(context, copy.text, "Starveil terminal")
+            }
+        }
+    }
 
-    if (mismatch != null) {
-        HostKeyMismatchPage(
-            request = mismatch,
-            onResolve = { resp -> viewModel.resolveInteraction(mismatch.sessionUuid, resp) },
-            onDismiss = { viewModel.dismissInteraction(mismatch.sessionUuid) },
+    val scheme = host?.colorScheme ?: prefs.colorScheme
+    ProvideTerminalTheme(scheme) {
+        val colors = TerminalColorsAccess.current
+        val menuColors = MenuDefaults.itemColors(
+            textColor = colors.fg,
+            leadingIconColor = colors.secondary,
+            trailingIconColor = colors.secondary,
+            disabledTextColor = colors.muted,
+            disabledLeadingIconColor = colors.muted,
+            disabledTrailingIconColor = colors.muted,
         )
-    } else {
-        TerminalContent(
-            session = current,
-            notificationsEnabled = notifEnabled,
-            onShowInteraction = { viewModel.showInteraction(it) },
-            onCancelReconnect = { viewModel.cancelReconnect(it) },
-            onImmediateReconnect = { viewModel.immediateReconnect(it) },
-            onManualRetry = { viewModel.manualRetry(it) },
-            onRetry = { viewModel.retrySession(it) },
-            onRestore = { viewModel.restoreSession(it) },
-            onAbandon = { viewModel.abandonSession(it) },
-            onEndSession = { pendingEnd = it },
-            onSendLine = { uuid, text -> viewModel.sendLine(uuid, text) },
-            onOpenNotificationSettings = {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.pageBg)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .testTag("ssh-terminal-screen"),
+        ) {
+            val screenWidthDp = maxWidth.value
+            val availableWidthDp = (screenWidthDp - TerminalSpec.TERMINAL_HORIZONTAL_PAD_DP).toDouble()
+            val autoFont = TerminalFontMath.autoFontSize(screenWidthDp)
+            val effectiveFont = TerminalFontMath.effectiveFontSize(
+                host?.fontSizeDp,
+                prefs.fontSizeDp,
+                screenWidthDp,
+            )
+            var fontOverride by remember { mutableStateOf<Double?>(null) }
+            val shownFont = fontOverride ?: effectiveFont
+            LaunchedEffect(host?.fontSizeDp, prefs.fontSizeDp) { fontOverride = null }
+
+            val guideStore = remember(context) { TerminalGuideStore(context) }
+            var guideDismissed by remember { mutableStateOf(guideStore.dismissed()) }
+
+            val connected = current?.phase == SessionPhase.CONNECTED
+            val emulator = remember(current?.uuid, connected) {
+                if (connected && current != null) viewModel.emulatorFor(current.uuid) else null
+            }
+
+            fun applyFont(scope: FontScope, dp: Double?) {
+                fontOverride = dp
+                when (scope) {
+                    FontScope.GLOBAL -> viewModel.setGlobalFontSize(dp)
+                    FontScope.HOST -> viewModel.hostUuid?.let { viewModel.setHostFontSize(it, dp) }
+                }
+            }
+            fun doCopy(text: String, toastRes: Int) {
+                if (text.isBlank()) {
+                    Toast.makeText(context, context.getString(R.string.ssh_toast_nothing_copy), Toast.LENGTH_SHORT).show()
+                } else {
+                    writeClipboard(context, text, "Starveil terminal")
+                    Toast.makeText(context, context.getString(toastRes), Toast.LENGTH_SHORT).show()
+                }
+            }
+            fun doPaste() {
+                val text = readClipboardText(context)
+                val emu = emulator
+                val session = current
+                if (text.isNullOrEmpty() || emu == null || session == null) return
+                val (payload, removed) = TerminalPaste.payload(text, emu.isBracketedPasteEnabled)
+                viewModel.sendKey(session.uuid, payload)
+                if (removed) {
+                    Toast.makeText(context, context.getString(R.string.ssh_toast_paste_sanitized), Toast.LENGTH_SHORT).show()
+                }
+            }
+            fun doShare() {
+                val text = emulator?.getFullText().orEmpty()
+                if (text.isBlank()) {
+                    Toast.makeText(context, context.getString(R.string.ssh_toast_nothing_copy), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
                 runCatching {
                     context.startActivity(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                 }
-            },
-        )
-    }
+            }
 
-    if (visiblePending != null && mismatch == null) {
-        val req = visiblePending.request
-        SshInteractionDialog(
-            request = req,
-            onResolve = { resp -> viewModel.resolveInteraction(req.sessionUuid, resp) },
-            onDismiss = { viewModel.dismissInteraction(req.sessionUuid) },
-        )
-    }
+            val visiblePending = pending?.takeIf { it.visible }
+            val mismatch = visiblePending?.request as? InteractionRequest.HostKeyMismatch
 
-    if (sheetOpen) {
-        SshSessionSheet(
-            sessions = sessions,
-            onSwitch = { uuid ->
-                viewModel.switchSession(uuid)
-                sheetOpen = false
-            },
-            onNewSession = { viewModel.newSession() },
-            onEnd = { session -> pendingEnd = session },
-            onDone = { sheetOpen = false },
-        )
-    }
+            if (mismatch != null) {
+                HostKeyMismatchPage(
+                    request = mismatch,
+                    onResolve = { resp -> viewModel.resolveInteraction(mismatch.sessionUuid, resp) },
+                    onDismiss = { viewModel.dismissInteraction(mismatch.sessionUuid) },
+                )
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    val statusText = if (connected) {
+                        stringResource(R.string.ssh_terminal_status_connected)
+                    } else {
+                        stringResource(R.string.ssh_terminal_status_disconnected)
+                    }
+                    val routeText = current?.let {
+                        routeLabel(it.route, it.routeSnapshot.nodeName, it.routeSnapshot.nodeServer)
+                    } ?: routeLabel(
+                        SshRoute.fromStorage(host?.route),
+                        host?.nodeName,
+                        host?.nodeServer,
+                    )
+                    TerminalTopBar(
+                        hostName = current?.hostName ?: host?.name ?: "",
+                        statusText = statusText,
+                        connected = connected,
+                        routeText = routeText,
+                        userAtAddress = "${current?.username ?: host?.username ?: ""}@" +
+                            "${current?.hostAddress ?: host?.address ?: ""}",
+                        hasSession = current != null,
+                        onBack = onBack,
+                        onDisconnect = { current?.let { pendingDisconnect = it.uuid } },
+                    )
+                    TerminalToolbar(
+                        sessionsText = stringResource(R.string.ssh_sessions_title, sessions.size),
+                        onSessions = { sheetOpen = true },
+                        onCommands = {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.ssh_toolbar_commands_placeholder),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        },
+                        onFontSize = { fontSheetOpen = true },
+                        onSettings = {
+                            (viewModel.hostUuid ?: current?.hostUuid)?.let { onOpenSettings(it) }
+                        },
+                        menuOpen = menuOpen,
+                        onMenuOpen = { menuOpen = true },
+                        onMenuDismiss = { menuOpen = false },
+                        moreMenu = {
+                            StarveilDropdownMenuItem(
+                                text = { Text(stringResource(R.string.ssh_menu_copy_visible)) },
+                                enabled = emulator != null,
+                                colors = menuColors,
+                                onClick = {
+                                    menuOpen = false
+                                    emulator?.let {
+                                        doCopy(it.getVisibleText(), R.string.ssh_toast_copied_visible)
+                                    }
+                                },
+                                modifier = Modifier.testTag("ssh-menu-copy-visible"),
+                            )
+                            StarveilDropdownMenuItem(
+                                text = { Text(stringResource(R.string.ssh_menu_copy_all)) },
+                                enabled = emulator != null,
+                                colors = menuColors,
+                                onClick = {
+                                    menuOpen = false
+                                    emulator?.let {
+                                        doCopy(it.getFullText(), R.string.ssh_toast_copied_all)
+                                    }
+                                },
+                                modifier = Modifier.testTag("ssh-menu-copy-all"),
+                            )
+                            StarveilDropdownMenuItem(
+                                text = { Text(stringResource(R.string.ssh_menu_paste)) },
+                                enabled = emulator != null,
+                                colors = menuColors,
+                                onClick = {
+                                    menuOpen = false
+                                    doPaste()
+                                },
+                                modifier = Modifier.testTag("ssh-menu-paste"),
+                            )
+                            StarveilDropdownMenuItem(
+                                text = { Text(stringResource(R.string.ssh_menu_share)) },
+                                enabled = emulator != null,
+                                colors = menuColors,
+                                onClick = {
+                                    menuOpen = false
+                                    doShare()
+                                },
+                                modifier = Modifier.testTag("ssh-menu-share"),
+                            )
+                            StarveilDivider()
+                            StarveilDropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.ssh_disconnect),
+                                        color = colors.err,
+                                    )
+                                },
+                                enabled = current != null,
+                                colors = menuColors,
+                                onClick = {
+                                    menuOpen = false
+                                    current?.let { pendingDisconnect = it.uuid }
+                                },
+                                modifier = Modifier.testTag("ssh-menu-disconnect"),
+                            )
+                        },
+                    )
+                    if (connected && !guideDismissed) {
+                        TerminalGuideRow(
+                            onDismiss = {
+                                guideDismissed = true
+                                guideStore.dismiss()
+                            },
+                        )
+                    }
+                    TerminalContent(
+                        session = current,
+                        notificationsEnabled = notifEnabled,
+                        onShowInteraction = { viewModel.showInteraction(it) },
+                        onCancelReconnect = { viewModel.cancelReconnect(it) },
+                        onImmediateReconnect = { viewModel.immediateReconnect(it) },
+                        onManualRetry = { viewModel.manualRetry(it) },
+                        onRetry = { viewModel.retrySession(it) },
+                        onRestore = { viewModel.restoreSession(it) },
+                        onAbandon = { viewModel.abandonSession(it) },
+                        onEndSession = { pendingEnd = it },
+                        onSendLine = { uuid, text -> viewModel.sendLine(uuid, text) },
+                        onOpenNotificationSettings = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        },
+                        viewModel = viewModel,
+                        prefs = prefs,
+                        host = host,
+                        emulator = emulator,
+                        effectiveFontDp = shownFont,
+                        availableWidthDp = availableWidthDp,
+                        onFontSizePinch = { candidateDp ->
+                            val snapped = TerminalFontMath.snapPinch(candidateDp)
+                            val scope = if (host?.fontSizeDp != null) FontScope.HOST else FontScope.GLOBAL
+                            applyFont(scope, snapped)
+                        },
+                        onOpenLink = { linkTarget = it },
+                        onOpenHelp = onOpenHelp,
+                    )
+                }
+            }
 
-    if (pendingDisconnect != null) {
-        val session = sessions.firstOrNull { it.uuid == pendingDisconnect }
-        if (session == null) {
-            pendingDisconnect = null
-        } else {
-            SshDisconnectConfirmDialog(
-                onConfirm = {
+            if (visiblePending != null && mismatch == null) {
+                val req = visiblePending.request
+                SshInteractionDialog(
+                    request = req,
+                    onResolve = { resp -> viewModel.resolveInteraction(req.sessionUuid, resp) },
+                    onDismiss = { viewModel.dismissInteraction(req.sessionUuid) },
+                )
+            }
+
+            if (sheetOpen) {
+                SshSessionSheet(
+                    sessions = sessions,
+                    onSwitch = { uuid ->
+                        viewModel.switchSession(uuid)
+                        sheetOpen = false
+                    },
+                    onNewSession = { viewModel.newSession() },
+                    onEnd = { session -> pendingEnd = session },
+                    onDone = { sheetOpen = false },
+                )
+            }
+
+            if (pendingDisconnect != null) {
+                val session = sessions.firstOrNull { it.uuid == pendingDisconnect }
+                if (session == null) {
                     pendingDisconnect = null
-                    viewModel.disconnectSession(session.uuid)
-                },
-                onDismiss = { pendingDisconnect = null },
-            )
-        }
-    }
+                } else {
+                    SshDisconnectConfirmDialog(
+                        onConfirm = {
+                            pendingDisconnect = null
+                            viewModel.disconnectSession(session.uuid)
+                        },
+                        onDismiss = { pendingDisconnect = null },
+                    )
+                }
+            }
 
-    pendingEnd?.let { session ->
-        SshEndSessionConfirmDialog(
-            multiplexer = session.multiplexer,
-            onConfirm = {
-                pendingEnd = null
-                viewModel.endSession(session.uuid)
-            },
-            onDismiss = { pendingEnd = null },
-        )
-    }
+            pendingEnd?.let { session ->
+                SshEndSessionConfirmDialog(
+                    multiplexer = session.multiplexer,
+                    onConfirm = {
+                        pendingEnd = null
+                        viewModel.endSession(session.uuid)
+                    },
+                    onDismiss = { pendingEnd = null },
+                )
+            }
 
-    limitError?.let { error ->
-        val message = when {
-            error.endsWith("limit_host") -> stringResource(R.string.ssh_error_limit_host)
-            error.endsWith("limit_total") -> stringResource(R.string.ssh_error_limit_total)
-            else -> stringResource(R.string.ssh_error_limit_total)
+            limitError?.let { error ->
+                val message = when {
+                    error.endsWith("limit_host") -> stringResource(R.string.ssh_error_limit_host)
+                    error.endsWith("limit_total") -> stringResource(R.string.ssh_error_limit_total)
+                    else -> stringResource(R.string.ssh_error_limit_total)
+                }
+                AlertDialog(
+                    onDismissRequest = { viewModel.clearLimitError() },
+                    containerColor = StarveilColors.card,
+                    shape = StarveilShapes.sshDialog,
+                    modifier = Modifier.testTag("ssh-session-limit-dialog"),
+                    title = {
+                        Text(
+                            stringResource(R.string.ssh_block_title),
+                            style = StarveilType.dialogTitle,
+                            color = StarveilColors.ink,
+                        )
+                    },
+                    text = { Text(message, style = StarveilType.rowSub, color = StarveilColors.ink2) },
+                    confirmButton = {
+                        StarveilButton(
+                            text = stringResource(R.string.ssh_close),
+                            onClick = { viewModel.clearLimitError() },
+                            secondary = true,
+                            wide = true,
+                            shape = StarveilShapes.sshButton,
+                            modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                        )
+                    },
+                )
+            }
+
+            if (fontSheetOpen) {
+                TerminalFontSheet(
+                    autoFontDp = autoFont,
+                    initialFontDp = shownFont,
+                    availableWidthDp = availableWidthDp,
+                    globalPref = prefs.fontSizeDp,
+                    hostOverride = host?.fontSizeDp,
+                    hasHost = viewModel.hostUuid != null,
+                    onValueChange = { scope, dp -> applyFont(scope, dp) },
+                    onScopeChange = { scope, dp -> applyFont(scope, dp) },
+                    onReset = { scope ->
+                        fontOverride = null
+                        applyFont(scope, null)
+                    },
+                    onDismiss = { fontSheetOpen = false },
+                )
+            }
+
+            linkTarget?.let { target ->
+                TerminalLinkDialog(
+                    target = target,
+                    onDismiss = { linkTarget = null },
+                    onOpen = { url ->
+                        linkTarget = null
+                        val uri = runCatching { Uri.parse(url) }.getOrNull()
+                        val schemeOk = uri?.scheme?.lowercase() in setOf("http", "https")
+                        if (uri != null && schemeOk) {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, uri)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.ssh_toast_link_open_failed),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        } else {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.ssh_toast_link_open_failed),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                )
+            }
         }
-        AlertDialog(
-            onDismissRequest = { viewModel.clearLimitError() },
-            containerColor = StarveilColors.card,
-            shape = StarveilShapes.sshDialog,
-            modifier = Modifier.testTag("ssh-session-limit-dialog"),
-            title = {
-                Text(
-                    stringResource(R.string.ssh_block_title),
-                    style = StarveilType.dialogTitle,
-                    color = StarveilColors.ink,
-                )
-            },
-            text = { Text(message, style = StarveilType.rowSub, color = StarveilColors.ink2) },
-            confirmButton = {
-                StarveilButton(
-                    text = stringResource(R.string.ssh_close),
-                    onClick = { viewModel.clearLimitError() },
-                    secondary = true,
-                    wide = true,
-                    shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
-                )
-            },
-        )
     }
 }
 
@@ -312,6 +595,15 @@ internal fun TerminalContent(
     onEndSession: (SessionUi) -> Unit,
     onSendLine: (String, String) -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    viewModel: TerminalViewModel? = null,
+    prefs: TerminalPrefsStore.TerminalPrefs? = null,
+    host: SshHostEntity? = null,
+    emulator: TerminalEmulator? = null,
+    effectiveFontDp: Double = 13.0,
+    availableWidthDp: Double = 344.0,
+    onFontSizePinch: (Double) -> Unit = {},
+    onOpenLink: (LinkTarget) -> Unit = {},
+    onOpenHelp: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -346,7 +638,22 @@ internal fun TerminalContent(
         }
         when (session.phase) {
             SessionPhase.CONNECTING -> ConnectingContent(session)
-            SessionPhase.CONNECTED -> ConnectedContent(session, onSendLine)
+            SessionPhase.CONNECTED -> if (viewModel != null && prefs != null && emulator != null) {
+                ConnectedTerminalContent(
+                    session = session,
+                    viewModel = viewModel,
+                    prefs = prefs,
+                    host = host,
+                    emulator = emulator,
+                    effectiveFontDp = effectiveFontDp,
+                    availableWidthDp = availableWidthDp,
+                    onFontSizePinch = onFontSizePinch,
+                    onOpenLink = onOpenLink,
+                    onOpenHelp = onOpenHelp,
+                )
+            } else {
+                ConnectedContent(session, onSendLine)
+            }
             SessionPhase.RECONNECTING -> ReconnectingContent(
                 session = session,
                 onImmediateReconnect = onImmediateReconnect,
@@ -611,6 +918,237 @@ private fun ConnectedContent(
     }
     LaunchedEffect(session.outputVersion, session.output.length) {
         scroll.scrollTo(Int.MAX_VALUE)
+    }
+}
+
+@Composable
+private fun ConnectedTerminalContent(
+    session: SessionUi,
+    viewModel: TerminalViewModel,
+    prefs: TerminalPrefsStore.TerminalPrefs,
+    host: SshHostEntity?,
+    emulator: TerminalEmulator,
+    effectiveFontDp: Double,
+    availableWidthDp: Double,
+    onFontSizePinch: (Double) -> Unit,
+    onOpenLink: (LinkTarget) -> Unit,
+    onOpenHelp: () -> Unit,
+) {
+    val context = LocalContext.current
+    val colors = TerminalColorsAccess.current
+    val density = LocalDensity.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
+    val configuration = LocalConfiguration.current
+    val focusRequester = remember(session.uuid) { FocusRequester() }
+    val typeface = remember(context) { StarveilFonts.terminalTypeface(context) }
+    val modifierState = remember(session.uuid) { mutableStateOf(ModifierState()) }
+    val composeControllerState = remember(session.uuid) { mutableStateOf<ComposeController?>(null) }
+    val previousBuffer = remember(session.uuid) { object { var value = "" } }
+    var composeBuffer by remember(session.uuid) { mutableStateOf("") }
+    var softKeyboardVisible by remember(session.uuid) { mutableStateOf(true) }
+
+    val ctrlArmedMessage = stringResource(R.string.ssh_key_ctrl_armed)
+    val ctrlLockedMessage = stringResource(R.string.ssh_key_ctrl_locked)
+
+    LaunchedEffect(session.uuid) {
+        modifierState.value = ModifierState()
+    }
+
+    LaunchedEffect(emulator, colors) {
+        emulator.setAnsiPalette(colors.ansi.map { it.toArgb() }.toIntArray())
+        emulator.setDefaultColors(colors.terminalInk.toArgb(), colors.terminalBg.toArgb())
+    }
+
+    val composeController = composeControllerState.value
+    LaunchedEffect(composeController, prefs.inputMode) {
+        val c = composeController ?: return@LaunchedEffect
+        if (prefs.inputMode == "raw") {
+            if (c.isComposeModeActive) c.stopComposeMode()
+        } else {
+            if (!c.isComposeModeActive) c.startComposeMode()
+        }
+    }
+
+    DisposableEffect(session.uuid, viewModel) {
+        val handler: (String, ByteArray) -> Unit = { uuid, bytes ->
+            if (uuid != session.uuid) {
+                viewModel.sendKey(uuid, bytes)
+            } else {
+                val current = modifierState.value
+                val (out, next) = KeyBytes.transformKeyboardInput(bytes, current)
+                if (next != current) modifierState.value = next
+                viewModel.sendKey(uuid, out)
+            }
+        }
+        viewModel.keyboardInputHandler = handler
+        onDispose {
+            if (viewModel.keyboardInputHandler === handler) viewModel.keyboardInputHandler = null
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, session.uuid) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                modifierState.value = modifierState.value.clearOneShot()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val handleKey: (KeyId) -> Unit = { id ->
+        val controller = composeControllerState.value
+        val buffer = composeBuffer
+        if (buffer.isNotEmpty() && controller != null) {
+            when (id) {
+                KeyId.ESC -> {
+                    controller.cancelComposition()
+                    composeBuffer = ""
+                }
+                KeyId.CTRL_C -> {
+                    controller.cancelComposition()
+                    composeBuffer = ""
+                    modifierState.value = modifierState.value.clearOneShot()
+                    viewModel.sendKey(session.uuid, KeyBytes.bytesFor(KeyId.CTRL_C))
+                }
+                else -> {
+                    controller.cancelComposition()
+                    composeBuffer = ""
+                    val (bytes, next) = KeyBytes.encodeKey(id, modifierState.value)
+                    modifierState.value = next
+                    if (bytes.isNotEmpty()) viewModel.sendKey(session.uuid, bytes)
+                }
+            }
+        } else {
+            val (bytes, next) = KeyBytes.encodeKey(id, modifierState.value)
+            modifierState.value = next
+            if (bytes.isNotEmpty()) viewModel.sendKey(session.uuid, bytes)
+        }
+    }
+
+    val doPaste: () -> Unit = {
+        val text = readClipboardText(context)
+        if (!text.isNullOrEmpty()) {
+            val (payload, removed) = TerminalPaste.payload(text, emulator.isBracketedPasteEnabled)
+            viewModel.sendKey(session.uuid, payload)
+            if (removed) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.ssh_toast_paste_sanitized),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    val fontScale = density.fontScale
+    val initialSp = (effectiveFontDp / fontScale).sp
+    val minSp = (TerminalSpec.MIN_FONT_DP / fontScale).sp
+    val maxSp = (TerminalSpec.MAX_FONT_DP / fontScale).sp
+    val hardwareKeyboard = configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO &&
+        configuration.keyboard != Configuration.KEYBOARD_NOKEYS
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("ssh-connected-frame"),
+    ) {
+        BannerIfAny(session)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(
+                    horizontal = TerminalDimens.terminalPadH,
+                    vertical = TerminalDimens.terminalPadV,
+                ),
+        ) {
+            Terminal(
+                terminalEmulator = emulator,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("ssh-terminal-view"),
+                typeface = typeface,
+                initialFontSize = initialSp,
+                minFontSize = minSp,
+                maxFontSize = maxSp,
+                backgroundColor = colors.terminalBg,
+                foregroundColor = colors.terminalInk,
+                selectionBackgroundColor = colors.selectionBg,
+                selectionForegroundColor = colors.selectionFg,
+                keyboardEnabled = true,
+                showSoftKeyboard = softKeyboardVisible,
+                focusRequester = focusRequester,
+                onTerminalTap = {
+                    softKeyboardVisible = true
+                    focusRequester.requestFocus()
+                    keyboardController?.show()
+                },
+                onImeVisibilityChanged = { visible ->
+                    if (!visible) softKeyboardVisible = false
+                },
+                onHyperlinkClickWithText = { url, anchor ->
+                    onOpenLink(LinkTarget(url, anchor))
+                },
+                onComposeControllerAvailable = { controller ->
+                    composeControllerState.value = controller
+                },
+                onComposeBufferChanged = { buffer ->
+                    val prev = previousBuffer.value
+                    if ((buffer.isNotEmpty() && buffer != prev) ||
+                        (prev.isNotEmpty() && buffer.isEmpty())
+                    ) {
+                        modifierState.value = modifierState.value.clearOneShot()
+                    }
+                    previousBuffer.value = buffer
+                    composeBuffer = buffer
+                },
+                onPasteRequest = doPaste,
+                cursorBlinkEnabled = false,
+                cursorColor = colors.accent,
+                composeOverlayColor = colors.composeOverlayBg,
+                composeOverlayTextColor = colors.composeOverlayText,
+                selectionMenuContainerColor = colors.card,
+                selectionMenuContentColor = colors.fg,
+                onFontSizeChange = { candidateSp ->
+                    onFontSizePinch(candidateSp.toDouble() * fontScale)
+                },
+                onCopyToClipboard = { text ->
+                    writeClipboard(context, text, "Starveil terminal")
+                },
+            )
+        }
+        if (!hardwareKeyboard) {
+            TerminalKeyBar(
+                preset = KeybarPreset.fromId(prefs.keybarPreset),
+                ctrlB = prefs.keybarCtrlB,
+                alt = prefs.keybarAlt,
+                modifiers = modifierState.value,
+                onTapCtrl = {
+                    val next = modifierState.value.tapCtrl()
+                    modifierState.value = next
+                    if (next.ctrl == CtrlState.ARMED) {
+                        view.announceForAccessibility(ctrlArmedMessage)
+                    }
+                },
+                onLongPressCtrl = {
+                    modifierState.value = modifierState.value.longPressCtrl()
+                    view.announceForAccessibility(ctrlLockedMessage)
+                },
+                onTapAlt = {
+                    modifierState.value = modifierState.value.tapAlt()
+                },
+                onSendKey = handleKey,
+                initialAnchor = viewModel.keybarAnchorKey,
+                initialPreviousIds = viewModel.keybarPreviousIds,
+                onAnchorChanged = { anchor, ids ->
+                    viewModel.keybarAnchorKey = anchor
+                    viewModel.keybarPreviousIds = ids
+                },
+            )
+        }
     }
 }
 

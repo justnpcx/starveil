@@ -63,13 +63,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -122,6 +126,14 @@ class SshConnectionManager @Inject constructor(
 
     private val _interactions = MutableStateFlow<Map<String, PendingInteraction>>(emptyMap())
     val interactions: StateFlow<Map<String, PendingInteraction>> = _interactions.asStateFlow()
+
+    // Raw PTY bytes for the terminal emulator (the text outputBuffer above stays
+    // for B-segment tests and notifications).
+    private val _rawOutput = MutableSharedFlow<RawOutput>(
+        extraBufferCapacity = 1024,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val rawOutput: SharedFlow<RawOutput> = _rawOutput.asSharedFlow()
 
     @Volatile
     private var restoredLoaded = false
@@ -214,9 +226,17 @@ class SshConnectionManager @Inject constructor(
         rt.hostAddress = host.address
         rt.routeSnapshot = RouteSnapshot.of(host)
         rt.route = rt.routeSnapshot.route
+        // C-6: createSession clears is_current for the other rows in the DB,
+        // so mirror that on the in-memory runtimes too; otherwise two sessions
+        // claim "Current" and the terminal screen keeps showing the old one.
+        for (r in runtimes.values) {
+            r.isCurrent = false
+            if (r.entity.isCurrent != 0) {
+                r.entity = r.entity.copy(isCurrent = 0)
+            }
+        }
         runtimes[entity.uuid] = rt
-        platform.startForegroundService()
-        publish(rt)
+        publishAll()
         startLoop(rt, userInitiated = true)
         return Result.success(entity.uuid)
     }
@@ -243,7 +263,6 @@ class SshConnectionManager @Inject constructor(
         if (!rt.restored) return
         rt.restored = false
         switchSession(uuid)
-        platform.startForegroundService()
         startLoop(rt, userInitiated = true)
     }
 
@@ -256,7 +275,6 @@ class SshConnectionManager @Inject constructor(
         runCatching { store.deleteSession(uuid) }
         runtimes.remove(uuid)
         publishAll()
-        maybeStopForeground()
     }
 
     /** Show the pending dialog for a suspended session (only once per tap). */
@@ -380,7 +398,6 @@ class SshConnectionManager @Inject constructor(
         runCatching { store.deleteSession(uuid) }
         runtimes.remove(uuid)
         publishAll()
-        maybeStopForeground()
     }
 
     /** "全部断开" from the FGS notification: disconnect all, keep rows/tmux. */
@@ -481,6 +498,10 @@ class SshConnectionManager @Inject constructor(
     // ------------------------------------------------------------- core loop
 
     private fun startLoop(rt: Runtime, userInitiated: Boolean) {
+        // C-6: every user-initiated loop (connect, restore, Retry, manual
+        // retry) needs the keep-alive FGS; previously only connect() started
+        // it, so a retry that succeeded ran without the notification/keepalive.
+        if (userInitiated) platform.startForegroundService()
         rt.userInitiated = userInitiated
         rt.closing = false
         rt.ended = false
@@ -1597,7 +1618,6 @@ class SshConnectionManager @Inject constructor(
         rt.permanent = permanent
         persistState(rt, "retained_disconnected", reconnectAttempt = 0, nextRetryAt = null)
         publish(rt)
-        maybeStopForeground()
     }
 
     private suspend fun failPermanent(rt: Runtime, error: SessionError) {
@@ -1607,7 +1627,6 @@ class SshConnectionManager @Inject constructor(
         rt.permanent = true
         persistState(rt, "retained_disconnected", reconnectAttempt = 0, nextRetryAt = null)
         publish(rt)
-        maybeStopForeground()
     }
 
     private suspend fun abortInitial(rt: Runtime) {
@@ -1618,7 +1637,6 @@ class SshConnectionManager @Inject constructor(
         rt.loopJob?.cancel()
         runtimes.remove(rt.uuid)
         publishAll()
-        maybeStopForeground()
     }
 
     private suspend fun cancelReconnectInternal(rt: Runtime) {
@@ -1639,7 +1657,6 @@ class SshConnectionManager @Inject constructor(
         rt.loopJob?.cancel()
         publish(rt)
         publishInteractions()
-        maybeStopForeground()
     }
 
     private suspend fun disconnectSessionInternal(rt: Runtime, reason: RetainReason) {
@@ -1662,7 +1679,6 @@ class SshConnectionManager @Inject constructor(
         rt.loopJob?.cancel()
         publish(rt)
         publishInteractions()
-        maybeStopForeground()
     }
 
     private suspend fun suspendProxyStopped(rt: Runtime) {
@@ -1740,6 +1756,7 @@ class SshConnectionManager @Inject constructor(
                 rt.outputBuffer.delete(0, rt.outputBuffer.length - MAX_OUTPUT_CHARS)
             }
         }
+        _rawOutput.tryEmit(RawOutput(rt.uuid, chunk.copyOf()))
         rt.outputVersion += 1
         touchLastActive(rt, force = false)
         publish(rt)
@@ -1866,16 +1883,6 @@ class SshConnectionManager @Inject constructor(
     private suspend fun cleanupRuntime(rt: Runtime) {
         closeConnection(rt)
         rt.keepAliveJob = null
-    }
-
-    private fun maybeStopForeground() {
-        val active = runtimes.values.any {
-            it.phase == SessionPhase.CONNECTED ||
-                it.phase == SessionPhase.RECONNECTING ||
-                it.phase == SessionPhase.CONNECTING ||
-                it.phase == SessionPhase.SUSPENDED
-        }
-        if (!active) platform.stopForegroundService()
     }
 
     private sealed interface AuthOutcome {

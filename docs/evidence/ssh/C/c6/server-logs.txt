@@ -1,0 +1,89 @@
+C-6 paramiko fixture logs (all servers bind 127.0.0.1; accessed from Fire TV via adb reverse).
+Host key hk_a fingerprint: SHA256:vS3cdpAczVsY91DDS3Gq0zyiyJDiCMe4t5ozvXAO820
+Host key hk_b fingerprint: SHA256:9MHFGglF07M9a9HA9tTEIS/SNtp+OHTabtUX20YCbJ8
+
+===== port 2225 =====
+[22:47:54] listening on 127.0.0.1:2225 key=/tmp/c6/hk_a auth_delay=0 auth_mode=accept start_delay=0 probe=silent
+[23:16:08] accepted ('127.0.0.1', 60335)
+[23:16:19] auth password user=svtest pass=<ok>
+[23:16:19] channel request kind=session id=0
+[23:16:19] channel accepted
+[23:16:19] pty request term=b'xterm-256color' 24x80
+[23:16:19] shell request
+[23:36:29] channel closed
+===== port 2226 =====
+[22:47:54] listening on 127.0.0.1:2226 key=/tmp/c6/hk_a auth_delay=8.0 auth_mode=reject start_delay=0 probe=silent
+[23:13:48] accepted ('127.0.0.1', 54213)
+[23:14:18] auth password user=svtest pass=<ok>
+[23:14:26] no channel
+[23:15:17] accepted ('127.0.0.1', 58007)
+[23:15:17] auth password user=svtest pass=<ok>
+[23:15:25] no channel
+[23:15:36] accepted ('127.0.0.1', 57287)
+[23:15:36] auth password user=svtest pass=<ok>
+[23:15:44] no channel
+===== port 2227 =====
+[23:35:02] handler error: EOFError: 
+[23:35:02] accepted ('127.0.0.1', 33941)
+[23:35:32] handler error: EOFError: 
+[23:35:32] accepted ('127.0.0.1', 43447)
+[23:36:02] handler error: EOFError: 
+[23:36:02] accepted ('127.0.0.1', 50197)
+[23:36:32] handler error: EOFError: 
+[23:36:32] accepted ('127.0.0.1', 53491)
+[23:37:02] handler error: EOFError: 
+[23:37:02] accepted ('127.0.0.1', 38849)
+[23:37:32] handler error: EOFError: 
+[23:37:32] accepted ('127.0.0.1', 34919)
+[23:38:02] handler error: EOFError: 
+[23:38:02] accepted ('127.0.0.1', 38637)
+[23:38:32] handler error: EOFError: 
+[23:38:32] accepted ('127.0.0.1', 54159)
+[23:39:02] handler error: EOFError: 
+[23:39:02] accepted ('127.0.0.1', 60175)
+[23:39:32] handler error: EOFError: 
+[23:39:32] accepted ('127.0.0.1', 41647)
+[23:40:02] handler error: EOFError: 
+[23:40:02] accepted ('127.0.0.1', 55657)
+[23:40:32] handler error: EOFError: 
+[23:40:32] accepted ('127.0.0.1', 34583)
+[23:40:45] handler error: EOFError: 
+===== port 2228 =====
+
+Traceback (most recent call last):
+  File "/root/.local/venvs/py314/lib/python3.14/site-packages/paramiko/transport.py", line 2043, in run
+    self._check_banner()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/root/.local/venvs/py314/lib/python3.14/site-packages/paramiko/transport.py", line 2231, in _check_banner
+    raise SSHException(
+        "Error reading SSH protocol banner" + str(e)
+    )
+paramiko.ssh_exception.SSHException: Error reading SSH protocol banner
+
+[23:12:29] handler error: SSHException: Error reading SSH protocol banner
+[23:18:20] accepted ('127.0.0.1', 34619)
+[23:18:31] auth password user=svtest pass=<ok>
+[23:18:31] channel request kind=session id=0
+[23:18:31] channel accepted
+[23:18:31] pty request term=b'xterm-256color' 24x80
+[23:18:31] shell request
+[23:19:27] listening on 127.0.0.1:2228 key=hk_a auth_delay=0 auth_mode=accept start_delay=0 probe=marker
+[23:19:34] accepted ('127.0.0.1', 57031)
+[23:19:34] auth password user=svtest pass=<ok>
+[23:19:34] channel request kind=session id=0
+[23:19:34] channel accepted
+[23:19:34] pty request term=b'xterm-256color' 24x80
+[23:19:34] shell request
+===== port 2231 =====
+[22:47:54] listening on 127.0.0.1:2231 key=/tmp/c6/hk_a auth_delay=0 auth_mode=accept start_delay=20.0 probe=silent
+[23:12:36] accepted ('127.0.0.1', 44367)
+[23:13:26] handler error: EOFError: 
+===== port 2232 =====
+[23:19:27] listening on 127.0.0.1:2232 key=hk_a auth_delay=0 auth_mode=accept start_delay=0 probe=marker-screen
+[23:32:17] accepted ('127.0.0.1', 37827)
+[23:32:28] auth password user=svtest pass=<ok>
+[23:32:28] channel request kind=session id=0
+[23:32:28] channel accepted
+[23:32:28] pty request term=b'xterm-256color' 24x80
+[23:32:28] shell request
+[23:40:45] channel closed
