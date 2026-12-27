@@ -151,9 +151,9 @@ class SshForegroundService : Service() {
         )
         val count = active.coerceAtLeast(1)
         val text = if (suspended > 0) {
-            getString(R.string.ssh_notification_text_suspended, count)
+            getString(R.string.ssh_notification_text_suspended)
         } else {
-            getString(R.string.ssh_notification_text, count)
+            getString(R.string.ssh_notification_text)
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_ssh_notification)
