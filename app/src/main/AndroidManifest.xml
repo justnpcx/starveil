@@ -71,6 +71,19 @@
         <!-- Remembers the language the user picked across process restarts. AppCompat reads this
              flag and persists the choice itself; without it the app would fall back to the
              system language on every cold start. -->
+        <!--
+            VPN consent trampoline for the SSH "start proxy and connect"
+            action: a suspend call cannot launch the system consent dialog
+            directly, so this invisible activity runs it and reports back.
+            Not exported: only this app can start it.
+        -->
+        <activity
+            android:name=".ssh.VpnConsentTrampolineActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"

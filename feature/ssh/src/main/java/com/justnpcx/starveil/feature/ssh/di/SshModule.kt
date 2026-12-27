@@ -8,6 +8,8 @@ import com.justnpcx.starveil.feature.ssh.crypto.SshKeystoreSecretStore
 import com.justnpcx.starveil.feature.ssh.data.SshDatabase
 import com.justnpcx.starveil.feature.ssh.data.SshStore
 import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
+import com.justnpcx.starveil.feature.ssh.session.AndroidSshSessionPlatform
+import com.justnpcx.starveil.feature.ssh.session.SshSessionPlatform
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -57,4 +59,10 @@ object SshModule {
         TerminalPrefsStore(
             File(context.filesDir, "ssh_prefs.preferences_pb"),
         )
+
+    @Provides
+    @Singleton
+    fun provideSshSessionPlatform(@ApplicationContext context: Context): SshSessionPlatform =
+        AndroidSshSessionPlatform(context)
+
 }

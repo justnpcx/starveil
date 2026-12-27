@@ -26,6 +26,7 @@ import com.justnpcx.starveil.core.model.LocalApiConfig
 import com.justnpcx.starveil.core.model.PerAppOutbound
 import com.justnpcx.starveil.core.model.Profile
 import com.justnpcx.starveil.core.model.RoutePreset
+import com.justnpcx.starveil.core.model.SshInSession
 import com.justnpcx.starveil.core.model.WireGuardSettings
 import com.justnpcx.starveil.core.model.isV6Only
 import com.justnpcx.starveil.core.model.displayName
@@ -126,6 +127,8 @@ class ConnectionController @Inject constructor(
     private val timing: ConnectClock,
     private val localSubnets: LocalSubnets,
     private val siteLocks: com.justnpcx.starveil.core.data.repository.SiteLockRepository,
+    /** Per-kernel-session ssh-in password holder; rotated on every config build. */
+    private val sshInSession: SshInSession,
 ) {
 
     /**
@@ -172,6 +175,7 @@ class ConnectionController @Inject constructor(
             connected = true,
         ) == TrafficPolicy.BLOCK
         if (alwaysBlocked) {
+            sshInSession.clear()
             // block(), not start(buildBlocking()): the bridge owns what
             // "blocking" means, and reports it through `blocking`.
             val result = kernel.block(siteLocks.all())
@@ -268,6 +272,10 @@ class ConnectionController @Inject constructor(
                 // while building, and this dispatcher already exists for the
                 // one blocking step.
                 val locks = siteLocks.all()
+                // A fresh ssh-in password for every kernel start: it is in
+                // memory only, rotates on restart, and exists exactly as long
+                // as the proxy config carrying the ssh-in inbound.
+                val sshIn = sshInSession.rotate()
                 // The nodes those locks name, even when the selected target
                 // does not contain them: a lock must not depend on the current
                 // selection. Matching mirrors SiteLockResolver — endpoint
@@ -289,6 +297,7 @@ class ConnectionController @Inject constructor(
                         ipv6 = ipv6,
                         locks = locks,
                         lockNodes = lockNodes,
+                        sshIn = sshIn,
                     )
 
                     is Target.Group -> configBuilder.build(
@@ -307,14 +316,17 @@ class ConnectionController @Inject constructor(
                         ipv6 = ipv6,
                         locks = locks,
                         lockNodes = lockNodes,
+                        sshIn = sshIn,
                     )
 
                     Target.None -> null
                 }
             } ?: return ConnectionOutcome.NoTarget
         } catch (e: WireGuardDnsMissingException) {
+            sshInSession.clear()
             return ConnectionOutcome.WireGuardDnsMissing
         } catch (e: ConfigBuildException) {
+            sshInSession.clear()
             return ConnectionOutcome.ConfigUnbuildable
         }
 
@@ -327,6 +339,7 @@ class ConnectionController @Inject constructor(
             }
             ConnectionOutcome.Connected(target.label())
         } else {
+            sshInSession.clear()
             // The bridge reports a redacted reason (PRD §8.3: tell the truth on
             // failure, never a bare "failed to start").
             val reason = result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() }
@@ -388,6 +401,7 @@ class ConnectionController @Inject constructor(
         if (!KillSwitchController.shouldBlockOnStart(mode, kernel.state.value == KernelState.Running)) {
             return
         }
+        sshInSession.clear()
         kernel.block(siteLocks.all())
     }
 
@@ -423,6 +437,9 @@ class ConnectionController @Inject constructor(
     }
 
     private suspend fun performDisconnect(): ConnectionOutcome {
+        // Stopping (or replacing with a block) removes ssh-in; forget the
+        // session password at once.
+        sshInSession.clear()
         val blocking = KillSwitchController.policyFor(
             preferences.killSwitchMode.first(),
             connected = false,

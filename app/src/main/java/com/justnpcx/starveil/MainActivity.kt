@@ -35,6 +35,7 @@ import com.justnpcx.starveil.core.probe.LeakCheckRunner
 import com.justnpcx.starveil.core.probe.NodeHealthSampler
 import com.justnpcx.starveil.core.probe.NodeLatencyTester
 import com.justnpcx.starveil.deeplink.DeepLinkInbox
+import com.justnpcx.starveil.feature.ssh.session.SshAppForeground
 import com.justnpcx.starveil.notification.FailureNotifications
 import com.justnpcx.starveil.ui.StarveilNavHost
 import com.justnpcx.starveil.ui.StarveilShell
@@ -202,6 +203,16 @@ class MainActivity : AppCompatActivity() {
      * copy of the app being started; without it the tap would open a second
      * Activity whose tunnel belongs to the first.
      */
+    override fun onStart() {
+        super.onStart()
+        SshAppForeground.set(true)
+    }
+
+    override fun onStop() {
+        SshAppForeground.set(false)
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Replaces the Activity's intent, so a recreation sees this one rather

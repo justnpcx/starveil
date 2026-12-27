@@ -14,33 +14,6 @@ fun SyncPlaceholderScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun ConnectPlaceholderScreen(onBack: () -> Unit) {
-    SshPlaceholderScreen(
-        title = stringResource(R.string.ssh_placeholder_connect_title),
-        body = stringResource(R.string.ssh_placeholder_connect_body),
-        onBack = onBack,
-    )
-}
-
-@Composable
-fun KeepAlivePlaceholderScreen(onBack: () -> Unit) {
-    SshPlaceholderScreen(
-        title = stringResource(R.string.ssh_placeholder_keepalive_title),
-        body = stringResource(R.string.ssh_placeholder_keepalive_body),
-        onBack = onBack,
-    )
-}
-
-@Composable
-fun HelpPlaceholderScreen(onBack: () -> Unit) {
-    SshPlaceholderScreen(
-        title = stringResource(R.string.ssh_placeholder_help_title),
-        body = stringResource(R.string.ssh_placeholder_help_body),
-        onBack = onBack,
-    )
-}
-
-@Composable
 fun TerminalSettingsPlaceholderScreen(onBack: () -> Unit) {
     SshPlaceholderScreen(
         title = stringResource(R.string.ssh_placeholder_terminal_settings_title),

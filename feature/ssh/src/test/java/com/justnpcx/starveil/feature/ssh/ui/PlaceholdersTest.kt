@@ -54,25 +54,6 @@ class PlaceholdersTest {
     }
 
     @Test
-    fun `connect placeholder states the later segment`() {
-        show({ ConnectPlaceholderScreen(onBack = {}) })
-        rule.onNodeWithTag("ssh-placeholder-body").assertExists()
-        rule.onNodeWithText(rule.activity.getString(R.string.ssh_placeholder_connect_title)).assertExists()
-    }
-
-    @Test
-    fun `keepalive help and terminal settings placeholders render`() {
-        show({ KeepAlivePlaceholderScreen(onBack = {}) })
-        rule.onNodeWithText(rule.activity.getString(R.string.ssh_placeholder_keepalive_title)).assertExists()
-    }
-
-    @Test
-    fun `help placeholder renders`() {
-        show({ HelpPlaceholderScreen(onBack = {}) })
-        rule.onNodeWithText(rule.activity.getString(R.string.ssh_placeholder_help_title)).assertExists()
-    }
-
-    @Test
     fun `terminal settings placeholder renders`() {
         show({ TerminalSettingsPlaceholderScreen(onBack = {}) })
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_placeholder_terminal_settings_title)).assertExists()

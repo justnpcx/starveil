@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.readme
 
+import com.justnpcx.starveil.core.model.SshInSession
 import android.net.ConnectivityManager
 import android.net.NetworkInfo
 import androidx.compose.foundation.Canvas
@@ -708,6 +709,7 @@ internal fun demoDashboardViewModel(
         timing = ConnectClock { },
         localSubnets = DemoLocalSubnets,
         siteLocks = SiteLockRepository(DemoSiteLockDao()),
+        sshInSession = SshInSession(),
     )
     return DashboardViewModel(
         kernel = kernel,

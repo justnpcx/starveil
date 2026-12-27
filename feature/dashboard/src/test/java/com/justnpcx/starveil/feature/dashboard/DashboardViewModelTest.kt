@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.dashboard
 
+import com.justnpcx.starveil.core.model.SshInSession
 import com.justnpcx.starveil.core.data.repository.SiteLockRepository
 import com.justnpcx.starveil.core.data.preferences.ConnectionTarget
 import com.justnpcx.starveil.core.data.preferences.ExitSnapshot
@@ -1550,6 +1551,7 @@ class DashboardViewModelTest {
             timing = ConnectClock { },
             localSubnets = NoLocalSubnets,
             siteLocks = SiteLockRepository(NoSiteLocks),
+            sshInSession = SshInSession(),
         ).apply {
             // Config building hops threads in production; in a test that
             // asserts immediately after connect(), that hop is a suspension it

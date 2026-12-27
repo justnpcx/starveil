@@ -518,4 +518,9 @@ object StarveilSpacing {
     val sshDialogCorner = 24.dp
     /** Scrollable dialog column maximum height: 420dp. */
     val sshDialogMaxHeight = 420.dp
+    /** B: connection step indicator dot and terminal output padding. */
+    val sshStepDot = 10.dp
+    val sshTerminalPadding = 12.dp
+    /** B: fingerprint/help scroll blocks inside dialogs: 360dp. */
+    val sshDialogScrollMaxHeight = 360.dp
 }

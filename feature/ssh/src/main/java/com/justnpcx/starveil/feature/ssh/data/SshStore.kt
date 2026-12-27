@@ -456,7 +456,17 @@ class SshStore(
     }
 
     suspend fun decryptPrivateKeyPem(key: SshKeyEntity): String? =
-        key.privateCiphertext?.let { Ed25519Keys.privatePem(cipher.unwrap(it)) }
+        key.privateCiphertext?.let { blob ->
+            val plain = cipher.unwrap(blob)
+            val text = String(plain, Charsets.UTF_8)
+            // Imported keys store the PEM text verbatim (E segment); generated
+            // Ed25519 keys store raw PKCS#8 and are wrapped into PEM here.
+            if (text.contains("-----BEGIN ")) text else Ed25519Keys.privatePem(plain)
+        }
+
+    /** Decrypt the stored private key blob as bytes for passphrase pre-checks. */
+    suspend fun decryptPrivateKeyBlob(key: SshKeyEntity): ByteArray? =
+        key.privateCiphertext?.let { cipher.unwrap(it) }
 
     /**
      * Delete key: referencing hosts each get a new version with key_uuid =
@@ -482,6 +492,211 @@ class SshStore(
     }
 
     // ------------------------------------------------------------ trusted hosts
+
+    suspend fun knownHost(address: String, port: Int, algorithm: String): SshKnownHostEntity? =
+        knownHostDao.getByKey(address, port, algorithm)
+
+    /**
+     * Insert or update a known-host pin keyed by the deterministic UUID of
+     * (address, port, algorithm). A fingerprint change writes a history row
+     * and a new sync version in the same transaction; trust-source-only
+     * changes are local-only (trust_source never enters content_hash).
+     */
+    suspend fun upsertKnownHostPin(
+        address: String,
+        port: Int,
+        algorithm: String,
+        fingerprint: String,
+        trustSource: String,
+        trustedAt: Long,
+        sourceDevice: String? = null,
+        historyReason: String = "user_update",
+    ): SshKnownHostEntity = db.withTransaction {
+        val uuid = com.justnpcx.starveil.feature.ssh.connect.KnownHostId.uuidFor(
+            address,
+            port,
+            algorithm,
+        )
+        val existing = knownHostDao.getByUuid(uuid)
+            ?: knownHostDao.getByKey(address, port, algorithm)
+        if (existing == null) {
+            val ctx = beginTxn()
+            val base = SshKnownHostEntity(
+                uuid = uuid,
+                address = address,
+                port = port,
+                algorithm = algorithm,
+                fingerprint = fingerprint,
+                trustSource = trustSource,
+                trustedAt = trustedAt,
+                sourceDevice = sourceDevice,
+            )
+            val hash = SshContentHash.knownHost(base)
+            val entity = base.copy(
+                sync = SyncColumns(
+                    lamport = ctx.nextLamport(),
+                    deviceId = ctx.deviceId,
+                    parentHash = null,
+                    ancestorHashes = "[]",
+                    contentHash = hash,
+                    updatedAt = ctx.now,
+                ),
+            )
+            knownHostDao.upsert(entity)
+            ctx.recordChange()
+            commitTxn(ctx)
+            return@withTransaction entity
+        }
+        if (existing.fingerprint == fingerprint) {
+            val localOnly = existing.copy(
+                trustSource = trustSource,
+                trustedAt = trustedAt,
+                sourceDevice = sourceDevice,
+            )
+            knownHostDao.upsert(localOnly)
+            return@withTransaction localOnly
+        }
+        val ctx = beginTxn()
+        knownHostDao.insertHistory(
+            SshKnownHostHistoryEntity(
+                knownHostUuid = existing.uuid,
+                oldFingerprint = existing.fingerprint,
+                replacedAt = ctx.now,
+                reason = historyReason,
+            ),
+        )
+        val candidate = existing.copy(
+            address = address,
+            port = port,
+            algorithm = algorithm,
+            fingerprint = fingerprint,
+            trustSource = trustSource,
+            trustedAt = trustedAt,
+            sourceDevice = sourceDevice,
+        )
+        val hash = SshContentHash.knownHost(candidate)
+        val updated = candidate.copy(
+            sync = SyncColumns(
+                lamport = ctx.nextLamport(),
+                deviceId = ctx.deviceId,
+                parentHash = existing.sync.contentHash,
+                ancestorHashes = AncestorChain.encode(
+                    AncestorChain.newChain(
+                        existing.sync.contentHash,
+                        AncestorChain.decode(existing.sync.ancestorHashes),
+                        hash,
+                    ),
+                ),
+                contentHash = hash,
+                updatedAt = ctx.now,
+            ),
+        )
+        knownHostDao.upsert(updated)
+        ctx.recordChange()
+        commitTxn(ctx)
+        updated
+    }
+
+    /** Local confirmation of a synced fingerprint: local-only, no version bump. */
+    suspend fun confirmKnownHostSync(uuid: String, at: Long = clock()): SshKnownHostEntity? =
+        db.withTransaction {
+            val existing = knownHostDao.getByUuid(uuid) ?: return@withTransaction null
+            val updated = existing.copy(trustSource = "sync_confirmed", trustedAt = at)
+            knownHostDao.upsert(updated)
+            updated
+        }
+
+    // ---------------------------------------------------------------- sessions
+
+    suspend fun sessions(): List<SshSessionEntity> = sessionDao.getAll()
+
+    fun observeSessions(): Flow<List<SshSessionEntity>> = sessionDao.observeAll()
+
+    suspend fun session(uuid: String): SshSessionEntity? = sessionDao.getByUuid(uuid)
+
+    /**
+     * Create the local-only session row BEFORE the first dial. Enforces the
+     * caps (8 total, 4 per host), assigns the next ordinal and tmux name, and
+     * makes this row the single current one in the same transaction.
+     */
+    suspend fun createSession(host: SshHostEntity, at: Long = clock()): SshSessionEntity =
+        db.withTransaction {
+            val all = sessionDao.getAll()
+            if (all.size >= MAX_SESSIONS_TOTAL) {
+                throw SshValidationException("session", "limit_total")
+            }
+            val hostRows = all.filter { it.hostUuid == host.uuid }
+            if (hostRows.size >= MAX_SESSIONS_PER_HOST) {
+                throw SshValidationException("session", "limit_host")
+            }
+            val ordinal = (hostRows.maxOfOrNull { it.ordinal } ?: -1) + 1
+            val tmuxName = com.justnpcx.starveil.feature.ssh.connect.MultiplexerPolicy
+                .sessionNameFor(host.tmuxSession, ordinal)
+            sessionDao.clearCurrent()
+            val entity = SshSessionEntity(
+                uuid = UUID.randomUUID().toString(),
+                hostUuid = host.uuid,
+                tmuxName = tmuxName,
+                ordinal = ordinal,
+                state = "reconnecting",
+                suspendReason = null,
+                reconnectAttempt = 0,
+                nextRetryAt = null,
+                isCurrent = 1,
+                hostNameSnapshot = host.name,
+                hostAddressSnapshot = host.address,
+                routeSnapshot = com.justnpcx.starveil.feature.ssh.connect.RouteSnapshot.of(host).canonicalJson(),
+                createdAt = at,
+                lastActiveAt = at,
+            )
+            sessionDao.upsert(entity)
+            entity
+        }
+
+    suspend fun updateSessionState(
+        uuid: String,
+        state: String,
+        suspendReason: String? = null,
+        reconnectAttempt: Int = 0,
+        nextRetryAt: Long? = null,
+        lastActiveAt: Long? = null,
+    ): SshSessionEntity? = db.withTransaction {
+        require(state in SESSION_STATES) { "unknown session state: $state" }
+        if (state == "suspended") require(suspendReason in SUSPEND_REASONS) { "bad suspend reason" }
+        val existing = sessionDao.getByUuid(uuid) ?: return@withTransaction null
+        val updated = existing.copy(
+            state = state,
+            suspendReason = if (state == "suspended") suspendReason else null,
+            reconnectAttempt = reconnectAttempt,
+            nextRetryAt = if (state == "reconnecting") nextRetryAt else null,
+            lastActiveAt = lastActiveAt ?: existing.lastActiveAt,
+        )
+        sessionDao.upsert(updated)
+        updated
+    }
+
+    suspend fun setCurrentSession(uuid: String) = db.withTransaction {
+        sessionDao.clearCurrent()
+        val existing = sessionDao.getByUuid(uuid) ?: return@withTransaction
+        sessionDao.upsert(existing.copy(isCurrent = 1))
+    }
+
+    suspend fun updateSessionRouteSnapshot(
+        uuid: String,
+        snapshot: com.justnpcx.starveil.feature.ssh.connect.RouteSnapshot,
+    ) = db.withTransaction {
+        val existing = sessionDao.getByUuid(uuid) ?: return@withTransaction
+        sessionDao.upsert(existing.copy(routeSnapshot = snapshot.canonicalJson()))
+    }
+
+    suspend fun touchSessionLastActive(uuid: String, at: Long = clock()) = db.withTransaction {
+        val existing = sessionDao.getByUuid(uuid) ?: return@withTransaction
+        sessionDao.upsert(existing.copy(lastActiveAt = at))
+    }
+
+    suspend fun deleteSession(uuid: String) = db.withTransaction {
+        sessionDao.deleteByUuid(uuid)
+    }
 
     suspend fun clearKnownHosts(address: String): Int = db.withTransaction {
         val rows = knownHostDao.getByAddress(address).sortedBy { it.uuid }
@@ -607,5 +822,14 @@ class SshStore(
 
     companion object {
         val SESSION_REGEX = Regex("[A-Za-z0-9_-]{1,32}")
+        const val MAX_SESSIONS_TOTAL = 8
+        const val MAX_SESSIONS_PER_HOST = 4
+        val SESSION_STATES = setOf(
+            "connected",
+            "reconnecting",
+            "suspended",
+            "retained_disconnected",
+        )
+        val SUSPEND_REASONS = setOf("auth", "hostkey", "route", "ks")
     }
 }
