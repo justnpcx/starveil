@@ -112,13 +112,18 @@ class SshConnectionManagerTest {
         dialAttempts.set(0)
     }
 
+    private val managers = mutableListOf<SshConnectionManager>()
+
     @After
     fun tearDown() {
+        managers.forEach { runCatching { it.shutdownForTest() } }
+        managers.clear()
         db.close()
     }
 
     private fun manager(): SshConnectionManager {
         val m = SshConnectionManager(store, proxy, FakeDial(), platform)
+        managers += m
         m.delayFn = { delay(it) }
         val direct = DirectDialer(
             resolver = { listOf(InetAddress.getByName("192.0.2.5")) },

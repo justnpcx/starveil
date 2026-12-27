@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.ssh.session
 
+import kotlinx.coroutines.cancel
 import com.justnpcx.starveil.core.model.SshInEndpoint
 import com.justnpcx.starveil.core.model.SshKsMode
 import com.justnpcx.starveil.core.model.SshProxyContract
@@ -114,6 +115,7 @@ class SshConnectionManager @Inject constructor(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val runtimes = ConcurrentHashMap<String, Runtime>()
+    private val stateLock = Any()
 
     private val _sessions = MutableStateFlow<List<SessionUi>>(emptyList())
     val sessions: StateFlow<List<SessionUi>> = _sessions.asStateFlow()
@@ -121,6 +123,7 @@ class SshConnectionManager @Inject constructor(
     private val _interactions = MutableStateFlow<Map<String, PendingInteraction>>(emptyMap())
     val interactions: StateFlow<Map<String, PendingInteraction>> = _interactions.asStateFlow()
 
+    @Volatile
     private var restoredLoaded = false
 
     init {
@@ -427,6 +430,11 @@ class SshConnectionManager @Inject constructor(
         runtimes[uuid]?.let { appendOutput(it, text.toByteArray(Charsets.UTF_8)) }
     }
 
+    /** Test hook: stop background collectors before the test database closes. */
+    internal fun shutdownForTest() {
+        scope.cancel()
+    }
+
     internal suspend fun awaitRestoredForTest() {
         repeat(100) {
             if (restoredLoaded) return
@@ -440,7 +448,7 @@ class SshConnectionManager @Inject constructor(
         val rows = runCatching { store.sessions() }.getOrDefault(emptyList())
         for (row in rows) {
             if (runtimes.containsKey(row.uuid)) continue
-            val host = store.host(row.hostUuid)
+            val host = runCatching { store.host(row.hostUuid) }.getOrNull()
             val rt = Runtime(row, host)
             rt.hostName = row.hostNameSnapshot
             rt.hostAddress = row.hostAddressSnapshot
@@ -457,7 +465,9 @@ class SshConnectionManager @Inject constructor(
                 "suspended" -> SessionPhase.SUSPENDED
                 else -> SessionPhase.RETAINED
             }
-            runtimes[row.uuid] = rt
+            // putIfAbsent: a connect() racing with startup restore must keep
+            // its live runtime; never overwrite it with a restored row.
+            if (runtimes.putIfAbsent(row.uuid, rt) != null) continue
             publish(rt)
         }
         restoredLoaded = true
@@ -1765,8 +1775,6 @@ class SshConnectionManager @Inject constructor(
         if (rt.phase == SessionPhase.RESTORED) rt.phase = SessionPhase.CONNECTING
         publish(rt)
     }
-
-    private val stateLock = Any()
 
     private fun publish(rt: Runtime) {
         synchronized(stateLock) {

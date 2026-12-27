@@ -103,8 +103,12 @@ class SshConnectionManagerE2ETest {
         dials.set(0)
     }
 
+    private val managers = mutableListOf<SshConnectionManager>()
+
     @After
     fun tearDown() {
+        managers.forEach { runCatching { it.shutdownForTest() } }
+        managers.clear()
         if (::db.isInitialized) db.close()
     }
 
@@ -115,6 +119,7 @@ class SshConnectionManagerE2ETest {
 
     private fun manager(): SshConnectionManager {
         val m = SshConnectionManager(store, proxy, E2eDial(), platform)
+        managers += m
         m.clock = { now }
         m.jitter = { 0.5 }
         m.delayFn = { delay(it) }
