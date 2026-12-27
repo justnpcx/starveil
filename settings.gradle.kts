@@ -30,6 +30,7 @@ include(":feature:rules")
 include(":feature:logs")
 include(":feature:settings")
 include(":feature:ssh")
+include(":third_party:termlib")
 
 // Performance measurement (M4). A com.android.test module, built against the
 // app's benchmark variant and never shipped — kept out of the release path on

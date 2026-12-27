@@ -29,6 +29,8 @@ fun StarveilMoreMenu(
     modifier: Modifier = Modifier,
     /** Width of the anchor the menu aligns its end edge to. */
     anchorWidth: Dp = StarveilSpacing.touchTarget,
+    /** Optional vertical gap between the anchor and the menu. */
+    offsetY: Dp = StarveilSpacing.none,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shift = StarveilSpacing.menuWidth - anchorWidth
@@ -39,7 +41,7 @@ fun StarveilMoreMenu(
         modifier = modifier.width(StarveilSpacing.menuWidth),
         offset = DpOffset(
             x = if (isRtl) shift else -shift,
-            y = StarveilSpacing.none,
+            y = offsetY,
         ),
         shape = StarveilShapes.menu,
         containerColor = StarveilColors.card,

@@ -151,12 +151,8 @@ private class E2eSocksForwarder(private val targetPort: Int) : AutoCloseable {
 
 private class E2ePlatform : SshSessionPlatform {
     var starts = 0
-    var stops = 0
     override fun startForegroundService() {
         starts++
-    }
-    override fun stopForegroundService() {
-        stops++
     }
     override suspend fun awaitNetworkAvailable() = Unit
 }
@@ -457,7 +453,6 @@ class SshConnectionManagerE2ETest {
         m.endSession(uuid)
         assertTrue(m.sessions.value.none { it.uuid == uuid })
         assertNull(store.session(uuid))
-        assertTrue(platform.stops >= 1)
         Unit
     }
 

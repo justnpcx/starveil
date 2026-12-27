@@ -1,0 +1,4 @@
+name=fin_320 size=960x2400 visible_middle=5
+middle_visible: Ctrl+L [273,2211][324,2355] | ALT* [324,2211][435,2306] | Ctrl+A* [435,2211][546,2306] | Ctrl+E* [546,2211][657,2355] | Ctrl+U [657,2211][714,2355]
+dots_semantic=7 dots_pixel=7 active=[2]
+key_runs_px=9 widths=[102, 102, 102, 102, 102, 102, 48, 102, 102]

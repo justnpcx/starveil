@@ -1,0 +1,4 @@
+name=minimal_off_p1 size=1080x2400 visible_middle=3
+middle_visible: TAB* [324,2256][435,2400] ; Left* [435,2256][546,2400] ; Right* [546,2256][690,2400]
+dots_semantic=0 dots_pixel=0 active=[]
+key_runs_px=8 widths=[102, 102, 102, 102, 102, 102, 102, 102]

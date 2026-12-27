@@ -1,0 +1,4 @@
+name=minimal_both_p2 size=1080x2400 visible_middle=5
+middle_visible: TAB [273,2211][324,2355] ; Left* [324,2211][435,2355] ; Right* [435,2211][546,2355] ; Ctrl+B* [546,2211][657,2355] ; ALT* [657,2211][801,2355]
+dots_semantic=2 dots_pixel=2 active=[1]
+key_runs_px=9 widths=[102, 102, 102, 102, 102, 102, 102, 102, 102]

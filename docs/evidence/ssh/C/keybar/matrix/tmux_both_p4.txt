@@ -1,0 +1,4 @@
+name=tmux_both_p4 size=1080x2400 visible_middle=6
+middle_visible: PgUp [273,2211][324,2355] ; PgDn* [324,2211][435,2355] ; Ctrl+U* [435,2211][546,2306] ; Ctrl+W* [546,2211][657,2306] ; Ctrl+K* [657,2211][768,2355] ; | [768,2211][834,2355]
+dots_semantic=5 dots_pixel=5 active=[3]
+key_runs_px=10 widths=[102, 102, 102, 102, 102, 102, 102, 57, 102, 102]

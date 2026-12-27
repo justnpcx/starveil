@@ -76,6 +76,8 @@ dependencies {
 
     // SSH client (cbssh) — task book S0 selection; B brings the connection layer.
     implementation(libs.sshlib)
+    // Terminal renderer/input engine — vendored termlib 0.1.0 (third_party/termlib).
+    implementation(project(":third_party:termlib"))
     // sshlib ships Tink at runtime; used for pure-Java Ed25519 Signature on API < 33.
     implementation(libs.tink)
 

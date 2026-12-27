@@ -222,6 +222,28 @@ object StarveilFonts {
         active = set
     }
 
+    /**
+     * The Android Typeface for the terminal surface: JetBrains Mono with the
+     * matching Noto Sans SC/TC face as the CJK fallback and the platform sans
+     * as the last resort. Termlib's Terminal takes an android.graphics.Typeface
+     * rather than a Compose FontFamily, so it needs this public builder.
+     */
+    fun terminalTypeface(context: Context): Typeface {
+        val traditional = isTraditionalLocale(java.util.Locale.getDefault().toLanguageTag())
+        val cjk = if (traditional) "noto_sans_tc.ttf" else "noto_sans_sc.ttf"
+        return try {
+            val base = AndroidFontFamily.Builder(assetFont(context, "jetbrains_mono_regular.ttf")).build()
+            val builder = Typeface.CustomFallbackBuilder(base)
+            builder.addCustomFallback(
+                AndroidFontFamily.Builder(assetFont(context, cjk, 400)).build(),
+            )
+            builder.setSystemFallback("sans-serif")
+            builder.build()
+        } catch (_: Throwable) {
+            Typeface.MONOSPACE
+        }
+    }
+
     /** The system fallback used before a theme has installed the bundled faces. */
     fun systemFamilies(): StarveilFontFamilies = StarveilFontFamilies(
         sansRegular = FontFamily.SansSerif,

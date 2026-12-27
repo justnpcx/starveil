@@ -1,0 +1,13 @@
+C-5 pinch-to-zoom verification (Fire TV, final APK md5 1f64db621d1ccf3a3b21896cd6dd87e6)
+Default before pinch: 13.0 dp · about 44 columns (auto 13.0 dp)
+1) PinchInject pinch 540 1200 400 480 600 20  (scale 1.2x; 13.03*1.2=15.64)
+   Aa sheet: "15.5 dp · about 36 columns"  -> snapped to 0.5 dp (pinch_sheet_15_5.png)
+   Terminal reflowed to ~36 columns (pinch_after_terminal.png)
+2) PinchInject pinch 540 1200 200 800 600 20  (scale 4x)
+   Aa sheet: "18.0 dp · about 31 columns"  -> max clamp 18 dp (pinch_sheet_max_18.png)
+3) PinchInject pinch 540 1200 800 100 600 20  (scale 0.125x)
+   Aa sheet: "10.0 dp · about 57 columns"  -> min clamp 10 dp
+4) Aa sheet -> Restore default
+   Aa sheet: "13.0 dp · about 44 columns"; "Auto on this screen: 13.0 dp"
+Injection: Fire TV has no root/sendevent permission; two-finger MotionEvent injected via
+app_process + InputManager.injectInputEvent (tools/PinchInject.java).

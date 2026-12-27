@@ -1,0 +1,25 @@
+C-5 selection / floating menu verification (Fire TV, final APK md5 1f64db621d1ccf3a3b21896cd6dd87e6)
+Sample lines (c5_sample.sh):
+  SELECT-LINE-ONE-abcdefghij
+  中文选区测试-甲乙丙丁
+  SELECT-LINE-THREE-klmnop
+1) Long-press on row 1 CJK line -> character selection + start/end handles + magnifier while held
+   (gesture_longpress_char.png, gesture_magnifier.png)
+2) Long-press + drag 300,471 -> 700,471 -> selection "-甲乙丙丁"; Copy -> clipboard exactly "-甲乙丙丁"
+   (gesture_drag_cjk.png, drag_cjk_clipboard.txt)
+3) Double-tap on row 0 "ONE" -> WORD selection "ONE"; Copy -> clipboard "ONE"
+   (gesture_doubletap_word.png)
+4) Floating menu overflow (More options): Select All / Share / Paste / Mode: Character
+   (gesture_overflow_menu.png); mode cycles Character -> Word -> Line -> Character
+5) Handle drag: end handle dragged from (702,516) to (500,516) across rows;
+   Copy -> "-甲乙丙丁\nSELECT-LINE-THREE-klm" (handle_drag_clipboard.txt, gesture_handle_drag.png)
+6) Edge auto-scroll: long-press at row 10 and drag to top edge, hold 2.5s; viewport scrolled
+   from ROW064.. to ROW047.. while selection highlighted (gesture_edge_autoscroll.png);
+   Copy -> 11 lines / 294 chars from start col 7 of ROW047 through end col of ROW052
+   (edge_autoscroll_clipboard.txt)
+7) Select All on 18-row keyboard-open sample -> visible 18 rows (10 non-blank lines
+   LINE10..LINE17 + 最后一行-中文测试 + prompt) -> selectall_clipboard.txt (gesture_selectall.png)
+8) Share -> system ChooserActivity opened (gesture_share_chooser.png)
+9) Paste from selection overflow -> "-甲乙丙丁" inserted at prompt (gesture_paste.png)
+Injection: Fire TV no root/sendevent; single-finger long-press/drag/double-tap injected via
+app_process + InputManager.injectInputEvent (tools/GestureInject.java).

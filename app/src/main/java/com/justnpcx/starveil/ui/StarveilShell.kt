@@ -56,7 +56,12 @@ private val TOP_LEVEL_ROUTES = setOf("dashboard", "profiles", "rules", "hub")
  * so the shell draws nothing over them, not even the navigation bar.
  */
 private fun ownsWindow(route: String?): Boolean =
-    route == "scan" || route?.startsWith("editor/") == true
+    route == "scan" ||
+        route?.startsWith("editor/") == true ||
+        route?.startsWith("ssh/terminal/") == true ||
+        route?.startsWith("ssh/settings/") == true ||
+        route?.startsWith("ssh/help") == true ||
+        route?.startsWith("ssh/keepalive") == true
 
 /**
  * The app's frame: a top bar, the page, and the navigation bar.
@@ -356,8 +361,9 @@ private fun titleFor(route: String?): String = stringResource(
         "ssh/sync" -> R.string.ssh_nav_sync
         "ssh/terminal/{hostUuid}" -> R.string.ssh_nav_connect
         "ssh/settings" -> R.string.ssh_nav_terminal_settings
-        "ssh/keepalive" -> R.string.ssh_nav_keepalive
-        "ssh/help" -> R.string.ssh_nav_help
+        "ssh/settings/{hostUuid}" -> R.string.ssh_nav_terminal_settings
+        "ssh/keepalive", "ssh/keepalive?hostUuid={hostUuid}" -> R.string.ssh_nav_keepalive
+        "ssh/help", "ssh/help?hostUuid={hostUuid}" -> R.string.ssh_nav_help
         else -> R.string.nav_home
     },
 )

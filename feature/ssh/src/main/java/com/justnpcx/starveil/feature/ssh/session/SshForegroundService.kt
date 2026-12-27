@@ -51,6 +51,11 @@ class SshForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureChannel()
+        // C-6: claim foreground in onCreate as well. startForegroundService()
+        // followed by a fast failure + stopService can otherwise bring the
+        // service down before onStartCommand calls startForeground(), which
+        // Android 11 turns into a RemoteServiceException crash.
+        startInForeground(0, 0)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

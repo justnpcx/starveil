@@ -61,7 +61,7 @@
     <string name="about_privacy_title">隱私政策</string>
     <string name="about_licences_title">開源許可</string>
     <string name="about_github_title">GitHub 專案主頁</string>
-    <string name="about_licences_body">Starveil 以 GNU 通用公共許可證第 3 版釋出。原始碼公開，修改後的版本同樣必須開源。\n\n它內建了自維護的 sing-box fork（GPL-3.0），隧道本體由它承擔。\n\n它還連結了 AndroidX 與 Jetpack Compose（Apache-2.0）、Hilt 與 Dagger（Apache-2.0）、Room 與 SQLCipher（Apache-2.0 / BSD 類）、Bouncy Castle（MIT）、ZXing（Apache-2.0）與 Sentry（MIT）。SSH 終端使用 ConnectBot sshlib 及其依賴（Apache-2.0），並包含 MIT（Kaitai Struct 執行階段、SLF4J）、Boost 軟體授權 1.0（KStateMachine）、ISC（jBCrypt）與 BSD-3-Clause（Protocol Buffers）元件；其授權文字隨 assets/licenses 分發。其餘依賴的完整文字隨各自依賴分發。\n\n內建字型 Inter、Noto Sans SC / Noto Sans TC 與 JetBrains Mono 採用 SIL 開放字型授權 1.1 授權，授權文字隨 assets/licenses 分發。</string>
+    <string name="about_licences_body">Starveil 以 GNU 通用公共許可證第 3 版釋出。原始碼公開，修改後的版本同樣必須開源。\n\n它內建了自維護的 sing-box fork（GPL-3.0），隧道本體由它承擔。\n\n它還連結了 AndroidX 與 Jetpack Compose（Apache-2.0）、Hilt 與 Dagger（Apache-2.0）、Room 與 SQLCipher（Apache-2.0 / BSD 類）、Bouncy Castle（MIT）、ZXing（Apache-2.0）與 Sentry（MIT）。SSH 終端使用 ConnectBot sshlib 及其依賴（Apache-2.0），並包含 MIT（Kaitai Struct 執行階段、SLF4J）、Boost 軟體授權 1.0（KStateMachine）、ISC（jBCrypt）、BSD-3-Clause（Protocol Buffers）元件，以及倉庫內 vendored 的 termlib 終端模擬器（Apache-2.0）與其內建的 libvterm（MIT）；其授權文字隨 assets/licenses 分發。其餘依賴的完整文字隨各自依賴分發。\n\n內建字型 Inter、Noto Sans SC / Noto Sans TC 與 JetBrains Mono 採用 SIL 開放字型授權 1.1 授權，授權文字隨 assets/licenses 分發。</string>
     <string name="about_footer_kernel">核心 sing-box %1$s · 本應用基於 GPL-3.0 開源</string>
     <string name="about_footer_copyright">© 2026 justnpcx</string>
     <string name="about_kernel_unknown">未知</string>

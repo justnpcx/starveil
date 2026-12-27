@@ -1,0 +1,4 @@
+name=final_roundtrip_before size=1080x2400 visible_middle=6
+middle_visible: Ctrl+L [273,2211][324,2355] ; Home* [324,2211][435,2355] ; End* [435,2211][546,2306] ; PgUp* [546,2211][657,2306] ; PgDn* [657,2211][768,2355] ; Ctrl+U [768,2211][834,2355]
+dots_semantic=5 dots_pixel=5 active=[2]
+key_runs_px=10 widths=[102, 102, 102, 102, 102, 102, 102, 57, 102, 102]
