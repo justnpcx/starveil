@@ -127,7 +127,12 @@ class SshConnectionManager @Inject constructor(
     private var restoredLoaded = false
 
     init {
-        runCatching { SshKeys.ensureEd25519Support() }
+        runCatching {
+            SshKeys.ensureEd25519Support()
+            // sshlib only supplies KeyFactory/KeyPairGenerator; Android 11 has
+            // no Ed25519 Signature, so register Tink-backed Signature.Ed25519.
+            com.justnpcx.starveil.feature.ssh.connect.SshEd25519.ensureProvider()
+        }
         scope.launch { restoreFromDb() }
         scope.launch {
             proxy.ksMode.collectLatest { newMode ->
