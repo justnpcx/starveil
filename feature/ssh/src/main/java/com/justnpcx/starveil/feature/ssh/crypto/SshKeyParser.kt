@@ -1,20 +1,28 @@
 package com.justnpcx.starveil.feature.ssh.crypto
 
+import java.io.ByteArrayOutputStream
 import java.math.BigInteger
 import java.nio.ByteBuffer
+import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
+import java.security.interfaces.RSAPrivateCrtKey
 import java.security.interfaces.RSAPublicKey
 import java.security.spec.ECGenParameterSpec
+import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import org.bouncycastle.crypto.generators.BCrypt
+import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.connectbot.sshlib.SshKeys
 
 /** Algorithms the key vault stores. RSA is import-only in phase 1. */
@@ -91,7 +99,15 @@ object SshKeyParser {
     private const val OPENSSH_HEADER = "-----BEGIN OPENSSH PRIVATE KEY-----"
     private const val OPENSSH_FOOTER = "-----END OPENSSH PRIVATE KEY-----"
     private const val OPENSSH_MAGIC = "openssh-key-v1\u0000"
-    private const val ED25519_RAW_BYTES = 32
+    private val ED25519_RAW_BYTES = 32
+    private val ED25519_OID = byteArrayOf(0x2b, 0x65, 0x70)
+    private val ED25519_X509_PREFIX = byteArrayOf(
+        0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
+    )
+    private val ED25519_PKCS8_PREFIX = byteArrayOf(
+        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70,
+        0x04, 0x22, 0x04, 0x20,
+    )
     private val CERT_KEY_TYPE = Regex("""[A-Za-z0-9@._-]+-cert-v01@openssh\.com""")
     private val CERT_PEM_HEADER = Regex(
         """-----BEGIN (?:X509 |TRUSTED )?CERTIFICATE-----""",
@@ -180,14 +196,23 @@ object SshKeyParser {
     ): String {
         require(exportPassphrase.isNotEmpty()) { "export passphrase must not be empty" }
         val parsed = parseOrThrow(input, inputPassphrase)
-        return SshKeys.encodeOpenSshPrivateKey(parsed.keyPair, exportPassphrase)
+        return encodeOpenSshKeyPair(parsed.keyPair, exportPassphrase)
     }
 
     /** Encode an already-decoded pair as an encrypted OpenSSH private key. */
     fun encodeOpenSshPrivateKey(keyPair: KeyPair, exportPassphrase: String): String {
         require(exportPassphrase.isNotEmpty()) { "export passphrase must not be empty" }
-        return SshKeys.encodeOpenSshPrivateKey(keyPair, exportPassphrase)
+        return encodeOpenSshKeyPair(keyPair, exportPassphrase)
     }
+
+    /**
+     * In-memory OpenSSH encoding used to hand a key to sshlib's reader on
+     * API < 33 (sshlib's PKCS#8 reader references the missing
+     * `java.security.interfaces.EdECPrivateKey` class on Android 11).
+     * Never write this unencrypted form to disk or clipboard.
+     */
+    internal fun encodeOpenSshPrivateKeyForAuth(keyPair: KeyPair): String =
+        encodeOpenSshKeyPair(keyPair, passphrase = null)
 
     /** PKCS#8 PEM used for locally generated keys (Ed25519 and ECDSA P-256). */
     fun privatePem(pkcs8: ByteArray): String {
@@ -269,6 +294,12 @@ object SshKeyParser {
                 der
             }
             val (algorithmOid, innerKey) = parsePkcs8(plainDer)
+            if (algorithmOid.contentEquals(ED25519_OID)) {
+                // Android 11 has no EdECPrivateKey interface, so sshlib's
+                // PKCS#8 reader crashes; parse the RFC 8410 seed here instead.
+                val seed = ed25519SeedFromPkcs8(innerKey)
+                return ed25519KeyPair(seed, plainDer)
+            }
             if (algorithmOid.contentEquals(RSA_OID)) {
                 // sshlib's PKCS#8 RSA path casts the parsed private key to
                 // RSAPrivateCrtKey, which some Conscrypt builds do not return.
@@ -449,6 +480,220 @@ object SshKeyParser {
         val body = Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(der)
         return "-----BEGIN $label-----\n$body\n-----END $label-----\n"
     }
+
+    private fun ed25519KeyPair(seed: ByteArray, pkcs8: ByteArray): KeyPair {
+        require(seed.size == ED25519_RAW_BYTES) { "Ed25519 seed must be 32 bytes" }
+        SshKeys.ensureEd25519Support()
+        val publicRaw = Ed25519PrivateKeyParameters(seed, 0).generatePublicKey().encoded
+        val factory = KeyFactory.getInstance("Ed25519")
+        val privateKey = factory.generatePrivate(PKCS8EncodedKeySpec(pkcs8))
+        val publicKey = factory.generatePublic(
+            X509EncodedKeySpec(ED25519_X509_PREFIX + publicRaw),
+        )
+        return KeyPair(publicKey, privateKey)
+    }
+
+    private fun ed25519SeedFromPkcs8(innerKey: ByteArray): ByteArray {
+        if (innerKey.size == ED25519_RAW_BYTES) return innerKey
+        val tlv = try {
+            readDerTlv(innerKey, 0)
+        } catch (e: Exception) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed Ed25519 private key"))
+        }
+        if (tlv.tag != 0x04 || tlv.next != innerKey.size || tlv.value.size != ED25519_RAW_BYTES) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed Ed25519 private key"))
+        }
+        return tlv.value
+    }
+
+    private fun rawEd25519Public(publicKey: java.security.PublicKey): ByteArray {
+        val encoded = publicKey.encoded
+            ?: throw SshKeyParseException(SshKeyImportError.InvalidKey("Ed25519 public key has no encoding"))
+        if (encoded.size < ED25519_RAW_BYTES) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("Ed25519 public key encoding is too short"))
+        }
+        return encoded.copyOfRange(encoded.size - ED25519_RAW_BYTES, encoded.size)
+    }
+
+    private fun rawEd25519Seed(privateKey: java.security.PrivateKey): ByteArray {
+        val encoded = privateKey.encoded
+            ?: throw SshKeyParseException(SshKeyImportError.InvalidKey("Ed25519 private key has no encoding"))
+        if (encoded.size == ED25519_RAW_BYTES) return encoded
+        try {
+            val (oid, inner) = parsePkcs8(encoded)
+            if (oid.contentEquals(ED25519_OID)) {
+                if (inner.size == ED25519_RAW_BYTES) return inner
+                val tlv = readDerTlv(inner, 0)
+                if (tlv.tag == 0x04 && tlv.value.size == ED25519_RAW_BYTES) return tlv.value
+            }
+        } catch (_: Exception) {
+        }
+        if (encoded.size > ED25519_RAW_BYTES) {
+            return encoded.copyOfRange(encoded.size - ED25519_RAW_BYTES, encoded.size)
+        }
+        throw SshKeyParseException(SshKeyImportError.InvalidKey("Ed25519 private key has no seed"))
+    }
+
+    private data class RsaCrtParts(
+        val modulus: BigInteger?,
+        val publicExponent: BigInteger?,
+        val privateExponent: BigInteger,
+        val crtCoefficient: BigInteger,
+        val primeP: BigInteger,
+        val primeQ: BigInteger,
+    )
+
+    private fun rsaCrtParts(privateKey: java.security.PrivateKey): RsaCrtParts {
+        if (privateKey is RSAPrivateCrtKey) {
+            return RsaCrtParts(
+                modulus = privateKey.modulus,
+                publicExponent = privateKey.publicExponent,
+                privateExponent = privateKey.privateExponent,
+                crtCoefficient = privateKey.crtCoefficient,
+                primeP = privateKey.primeP,
+                primeQ = privateKey.primeQ,
+            )
+        }
+        val encoded = privateKey.encoded
+            ?: throw SshKeyParseException(SshKeyImportError.InvalidKey("RSA private key has no encoding"))
+        val pkcs1 = runCatching {
+            val (oid, inner) = parsePkcs8(encoded)
+            if (oid.contentEquals(RSA_OID)) inner else null
+        }.getOrNull() ?: encoded
+        val outer = readDerTlv(pkcs1, 0)
+        if (outer.tag != 0x30 || outer.next != pkcs1.size) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed RSA private key"))
+        }
+        val fields = derChildren(outer.value)
+        if (fields.size < 9 || fields.take(9).any { it.tag != 0x02 }) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed RSA private key"))
+        }
+        return RsaCrtParts(
+            modulus = BigInteger(1, fields[1].value),
+            publicExponent = BigInteger(1, fields[2].value),
+            privateExponent = BigInteger(1, fields[3].value),
+            crtCoefficient = BigInteger(1, fields[8].value),
+            primeP = BigInteger(1, fields[4].value),
+            primeQ = BigInteger(1, fields[5].value),
+        )
+    }
+
+    /**
+     * OpenSSH private-key writer implemented locally because sshlib 0.4.0's
+     * writer references `java.security.interfaces.EdECPrivateKey` (missing on
+     * Android 11) and casts RSA keys to RSAPrivateCrtKey (Conscrypt does not
+     * always implement it).
+     */
+    private fun encodeOpenSshKeyPair(keyPair: KeyPair, passphrase: String?): String {
+        val algorithm = classifyKeyPair(keyPair)
+        val publicBlob = encodePublicBlob(keyPair, algorithm)
+        val encrypted = passphrase != null
+        val blockSize = if (encrypted) 16 else 8
+        val privatePlain = buildOpenSshPrivateSection(keyPair, algorithm, blockSize)
+        val cipherName: String
+        val kdfName: String
+        val kdfOptions: ByteArray
+        val privateSection: ByteArray
+        if (passphrase != null) {
+            cipherName = "aes256-ctr"
+            kdfName = "bcrypt"
+            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val rounds = 16
+            val derived = BCrypt.pbkdfGenerate(
+                passphrase.toByteArray(Charsets.UTF_8),
+                salt,
+                rounds,
+                48,
+            )
+            val cipher = Cipher.getInstance("AES/CTR/NoPadding")
+            cipher.init(
+                Cipher.ENCRYPT_MODE,
+                SecretKeySpec(derived, 0, 32, "AES"),
+                IvParameterSpec(derived, 32, 16),
+            )
+            privateSection = cipher.doFinal(privatePlain)
+            kdfOptions = sshString(salt) + uint32(rounds)
+        } else {
+            cipherName = "none"
+            kdfName = "none"
+            kdfOptions = ByteArray(0)
+            privateSection = privatePlain
+        }
+        val out = ByteArrayOutputStream()
+        out.write(OPENSSH_MAGIC.toByteArray(Charsets.US_ASCII))
+        out.write(sshString(cipherName.toByteArray(Charsets.US_ASCII)))
+        out.write(sshString(kdfName.toByteArray(Charsets.US_ASCII)))
+        out.write(sshString(kdfOptions))
+        out.write(uint32(1))
+        out.write(sshString(publicBlob))
+        out.write(sshString(privateSection))
+        val body = Base64.getMimeEncoder(70, "\n".toByteArray()).encodeToString(out.toByteArray())
+        return "$OPENSSH_HEADER\n$body\n$OPENSSH_FOOTER\n"
+    }
+
+    private fun buildOpenSshPrivateSection(
+        keyPair: KeyPair,
+        algorithm: SshKeyAlgorithm,
+        blockSize: Int,
+    ): ByteArray {
+        val checkInt = SecureRandom().nextInt()
+        val out = ByteArrayOutputStream()
+        out.write(uint32(checkInt))
+        out.write(uint32(checkInt))
+        out.write(sshString(algorithm.keyType.toByteArray(Charsets.US_ASCII)))
+        when (algorithm) {
+            SshKeyAlgorithm.ED25519 -> {
+                val publicRaw = rawEd25519Public(keyPair.public)
+                val seed = rawEd25519Seed(keyPair.private)
+                out.write(sshString(publicRaw))
+                out.write(sshString(seed + publicRaw))
+            }
+            SshKeyAlgorithm.ECDSA_P256 -> {
+                val ecPublic = keyPair.public as? ECPublicKey
+                    ?: throw SshKeyParseException(
+                        SshKeyImportError.InvalidKey("ECDSA public key expected"),
+                    )
+                val ecPrivate = keyPair.private as? ECPrivateKey
+                    ?: throw SshKeyParseException(
+                        SshKeyImportError.InvalidKey("ECDSA private key expected"),
+                    )
+                out.write(sshString("nistp256".toByteArray(Charsets.US_ASCII)))
+                out.write(sshString(ecPoint(ecPublic, 32)))
+                out.write(sshMpint(ecPrivate.s))
+            }
+            SshKeyAlgorithm.RSA -> {
+                val rsaPublic = keyPair.public as? RSAPublicKey
+                    ?: throw SshKeyParseException(
+                        SshKeyImportError.InvalidKey("RSA public key expected"),
+                    )
+                val crt = rsaCrtParts(keyPair.private)
+                out.write(sshMpint(crt.modulus ?: rsaPublic.modulus))
+                out.write(sshMpint(crt.publicExponent ?: rsaPublic.publicExponent))
+                out.write(sshMpint(crt.privateExponent))
+                out.write(sshMpint(crt.crtCoefficient))
+                out.write(sshMpint(crt.primeP))
+                out.write(sshMpint(crt.primeQ))
+            }
+        }
+        out.write(sshString(ByteArray(0)))
+        val pad = (blockSize - (out.size() % blockSize)) % blockSize
+        for (i in 1..pad) out.write(i and 0xFF)
+        return out.toByteArray()
+    }
+
+    private fun sshMpint(value: BigInteger): ByteArray =
+        if (value.signum() == 0) {
+            sshString(ByteArray(0))
+        } else {
+            sshString(value.toByteArray())
+        }
+
+    private fun uint32(value: Int): ByteArray = byteArrayOf(
+        (value ushr 24).toByte(),
+        (value ushr 16).toByte(),
+        (value ushr 8).toByte(),
+        value.toByte(),
+    )
 
     private fun classifyKeyPair(keyPair: KeyPair): SshKeyAlgorithm {
         val publicKey = keyPair.public

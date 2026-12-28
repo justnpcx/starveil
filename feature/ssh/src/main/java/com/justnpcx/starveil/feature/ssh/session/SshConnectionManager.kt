@@ -48,6 +48,7 @@ import com.justnpcx.starveil.feature.ssh.connect.SshRoute
 import com.justnpcx.starveil.feature.ssh.connect.SshSocketDialer
 import com.justnpcx.starveil.feature.ssh.connect.SocketTransport
 import com.justnpcx.starveil.feature.ssh.connect.SuspendReason
+import com.justnpcx.starveil.feature.ssh.crypto.SshKeyParser
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
@@ -994,7 +995,7 @@ class SshConnectionManager @Inject constructor(
             val pem = store.decryptPrivateKeyPem(key) ?: return null
             val ok = runCatching {
                 SshKeys.ensureEd25519Support()
-                SshKeys.decodePemPrivateKey(pem, candidate)
+                SshKeyParser.decodeKeyPair(pem.toByteArray(Charsets.UTF_8), candidate)
             }.isSuccess
             if (!ok) {
                 if (cached != null) passphraseCache.remove(key.uuid)
@@ -1020,14 +1021,28 @@ class SshConnectionManager @Inject constructor(
                 val pem = store.decryptPrivateKeyPem(key)
                     ?: return AuthOutcome.Failure(AuthFailure.ServerRejected)
                 val passphrase = if (key.privateEncrypted != 0) rt.attemptPassphrase else null
-                val result = try {
-                    client.authenticatePublicKey(host.username, pem, passphrase)
+                // Decode with the local parser and hand sshlib an in-memory
+                // OpenSSH form: sshlib's PKCS#8 Ed25519 reader references the
+                // API 33 EdECPrivateKey interface and crashes on Android 11.
+                val authKey = try {
+                    val keyPair = SshKeyParser.decodeKeyPair(
+                        pem.toByteArray(Charsets.UTF_8),
+                        passphrase,
+                    )
+                    SshKeyParser.encodeOpenSshPrivateKeyForAuth(keyPair)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     if (passphrase != null) {
                         return AuthOutcome.Failure(AuthFailure.PrivateKeyPassphraseWrong)
                     }
+                    return AuthOutcome.Failure(AuthFailure.ServerRejected)
+                }
+                val result = try {
+                    client.authenticatePublicKey(host.username, authKey, null)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
                     AuthResult.Error(e.message ?: "error", e)
                 }
                 mapPublicKeyResult(key, result, passphrase != null)
