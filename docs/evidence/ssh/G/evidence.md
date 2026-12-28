@@ -2,7 +2,7 @@
 
 - 基线 SHA：`c7f2f3af05ebafc853f7dd02f1ed3d311f0ec07a`（F 段 PR #196 合并后的 `origin/main`）
 - 分支：`feat/ssh-g`
-- PR：由 `feat/ssh-g` 分支创建（首行 `基线 SHA: c7f2f3af05ebafc853f7dd02f1ed3d311f0ec07a`）
+- PR：`https://github.com/justnpcx/starveil/pull/197`（首行 `基线 SHA: c7f2f3af05ebafc853f7dd02f1ed3d311f0ec07a`；CI run `52313727360` build 10m19s 全绿）
 - 版本：versionName 1.0.15（沿用基线）
 - 日期：2026-12-28（UTC）
 - flag 状态：提交时 `SSH_FEATURE_ENABLED = false`（`app/src/main/java/com/justnpcx/starveil/SshFeatureFlag.kt:10`）；Fire TV 验证使用临时把 flag 置 `true`、debug 加 `applicationIdSuffix = ".spike"` 的验证包（验后已还原并卸载测试包）
