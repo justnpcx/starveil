@@ -1,0 +1,11 @@
+Fire TV (AFTKRT, Android 11/API 30) logcat sample after import/export/login flows
+Total lines sampled: 3843
+Grep counts (case-sensitive substring):
+BEGIN OPENSSH                0
+BEGIN PRIVATE KEY            0
+KeyPass123                   0
+ssh-ed25519 AAAAC3           0
+Pblh+vErwU1t                 0
+127.0.0.1                    0
+192.168.50                   0
+sshprobe                     0

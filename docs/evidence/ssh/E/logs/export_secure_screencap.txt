@@ -1,0 +1,2 @@
+screencap export page: rc=0 size=0 bytes (FLAG_SECURE blocked)
+screencap after back: size=123779 bytes (normal)
