@@ -3,7 +3,17 @@ package com.justnpcx.starveil.feature.ssh.data
 import androidx.room.withTransaction
 import com.justnpcx.starveil.feature.ssh.crypto.Ed25519Keys
 import com.justnpcx.starveil.feature.ssh.crypto.GeneratedEd25519Key
+import com.justnpcx.starveil.feature.ssh.crypto.GeneratedSshKey
+import com.justnpcx.starveil.feature.ssh.crypto.KeyAuthCipher
+import com.justnpcx.starveil.feature.ssh.crypto.KeyAuthMode
+import com.justnpcx.starveil.feature.ssh.crypto.KeyMaterialCipher
+import com.justnpcx.starveil.feature.ssh.crypto.LegacyKeyMaterialCipher
 import com.justnpcx.starveil.feature.ssh.crypto.SecretCipher
+import com.justnpcx.starveil.feature.ssh.crypto.SshKeyAlgorithm
+import com.justnpcx.starveil.feature.ssh.crypto.SshKeyImportError
+import com.justnpcx.starveil.feature.ssh.crypto.SshKeyImportResult
+import com.justnpcx.starveil.feature.ssh.crypto.SshKeyParseException
+import com.justnpcx.starveil.feature.ssh.crypto.SshKeyParser
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -62,6 +72,14 @@ data class GroupDeleteOutcome(val affectedHosts: Int)
 
 data class KeyDeleteOutcome(val affectedHosts: Int)
 
+/** Result of importing a private key into the vault (E segment P2 duplicate rule). */
+sealed interface KeyImportOutcome {
+    data class Created(val uuid: String) : KeyImportOutcome
+    /** Same fingerprint already present locally: locate it, never insert a duplicate. */
+    data class Duplicate(val existingUuid: String) : KeyImportOutcome
+    data class Rejected(val error: SshKeyImportError) : KeyImportOutcome
+}
+
 data class HostDeleteOutcome(val tombstonedSnippets: Int, val deletedSessions: Int)
 
 data class SnippetSaveRequest(
@@ -87,6 +105,12 @@ class SshStore(
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val fault: ((String) -> Unit)? = null,
     private val keyGenerator: () -> GeneratedEd25519Key = { Ed25519Keys.generate() },
+    /**
+     * Per-key DEK envelope cipher. Production DI injects
+     * [com.justnpcx.starveil.feature.ssh.crypto.EnvelopeKeyMaterialCipher];
+     * the legacy adapter keeps existing tests and pre-E blobs readable.
+     */
+    private val keyCipher: KeyMaterialCipher = LegacyKeyMaterialCipher(cipher),
 ) {
     private val hostDao = db.hostDao()
     private val groupDao = db.groupDao()
@@ -119,6 +143,9 @@ class SshStore(
     suspend fun keys(): List<SshKeyEntity> = keyDao.getAll()
 
     suspend fun key(uuid: String): SshKeyEntity? = keyDao.getByUuid(uuid)
+
+    suspend fun keysByFingerprint(fingerprint: String): List<SshKeyEntity> =
+        keyDao.getByFingerprint(fingerprint)
 
     suspend fun knownHosts(address: String): List<SshKnownHostEntity> =
         knownHostDao.getByAddress(address)
@@ -489,18 +516,43 @@ class SshStore(
 
     // -------------------------------------------------------------------- keys
 
-    suspend fun createEd25519Key(rawName: String): String = db.withTransaction {
+    suspend fun createEd25519Key(rawName: String): String =
+        createKey(rawName, SshKeyAlgorithm.ED25519)
+
+    /**
+     * Generate a new key pair in the vault. RSA generation is deliberately
+     * not offered (import-only); the private half is wrapped in a per-key DEK
+     * envelope before it touches the database.
+     */
+    suspend fun createKey(
+        rawName: String,
+        algorithm: SshKeyAlgorithm = SshKeyAlgorithm.ED25519,
+    ): String = db.withTransaction {
         val name = rawName.trim()
         if (name.isEmpty()) throw SshValidationException("key_name", "required")
-        val generated = keyGenerator()
-        val wrapped = cipher.wrap(generated.privateKeyPkcs8)
+        if (algorithm == SshKeyAlgorithm.RSA) {
+            throw SshValidationException("key_algorithm", "unsupported")
+        }
+        val uuid = UUID.randomUUID().toString()
+        val generated: GeneratedSshKey = if (algorithm == SshKeyAlgorithm.ED25519) {
+            val g = keyGenerator()
+            GeneratedSshKey(
+                algorithm = SshKeyAlgorithm.ED25519.id,
+                publicKey = g.publicKey,
+                fingerprint = g.fingerprint,
+                privateKeyPkcs8 = g.privateKeyPkcs8,
+            )
+        } else {
+            SshKeyParser.generate(algorithm)
+        }
+        val wrapped = keyCipher.wrap(uuid, generated.privateKeyPkcs8, KeyAuthMode.NONE)
         val secretRev = UUID.randomUUID().toString()
         val ctx = beginTxn()
         val now = ctx.now
         val base = SshKeyEntity(
-            uuid = UUID.randomUUID().toString(),
+            uuid = uuid,
             name = name,
-            algorithm = "ed25519",
+            algorithm = generated.algorithm,
             publicKey = generated.publicKey,
             fingerprint = generated.fingerprint,
             privateCiphertext = wrapped,
@@ -530,40 +582,275 @@ class SshStore(
         entity.uuid
     }
 
-    suspend fun decryptPrivateKeyPem(key: SshKeyEntity): String? =
-        key.privateCiphertext?.let { blob ->
-            val plain = cipher.unwrap(blob)
-            val text = String(plain, Charsets.UTF_8)
-            // Imported keys store the PEM text verbatim (E segment); generated
-            // Ed25519 keys store raw PKCS#8 and are wrapped into PEM here.
-            if (text.contains("-----BEGIN ")) text else Ed25519Keys.privatePem(plain)
+    /**
+     * Import an OpenSSH/PEM private key. Encrypted imports keep the original
+     * encrypted blob byte-for-byte (the passphrase only verified decryption
+     * and is never stored); plain imports store `private_encrypted = 0`.
+     * A local fingerprint match is reported instead of inserting a duplicate.
+     */
+    suspend fun importKey(
+        rawName: String,
+        input: ByteArray,
+        passphrase: String? = null,
+    ): KeyImportOutcome = db.withTransaction {
+        val name = rawName.trim()
+        if (name.isEmpty()) throw SshValidationException("key_name", "required")
+        when (val parsed = SshKeyParser.parsePrivateKey(input, passphrase)) {
+            is SshKeyImportResult.Failure -> KeyImportOutcome.Rejected(parsed.error)
+            is SshKeyImportResult.Success -> {
+                val existing = keyDao.getByFingerprint(parsed.fingerprint)
+                if (existing.isNotEmpty()) {
+                    return@withTransaction KeyImportOutcome.Duplicate(existing.first().uuid)
+                }
+                val uuid = UUID.randomUUID().toString()
+                val wrapped = keyCipher.wrap(uuid, parsed.privateBlob, KeyAuthMode.NONE)
+                val secretRev = UUID.randomUUID().toString()
+                val ctx = beginTxn()
+                val now = ctx.now
+                val base = SshKeyEntity(
+                    uuid = uuid,
+                    name = name,
+                    algorithm = parsed.algorithm,
+                    publicKey = parsed.publicKey,
+                    fingerprint = parsed.fingerprint,
+                    privateCiphertext = wrapped,
+                    privateEncrypted = if (parsed.privateEncrypted) 1 else 0,
+                    source = "imported",
+                    syncOptIn = 0,
+                    syncOptInEffective = 0,
+                    secretRev = secretRev,
+                    secretRevLocal = secretRev,
+                    requireAuthEachConnect = 0,
+                    createdAt = now,
+                )
+                val hash = SshContentHash.key(base)
+                val entity = base.copy(
+                    sync = SyncColumns(
+                        lamport = ctx.nextLamport(),
+                        deviceId = ctx.deviceId,
+                        parentHash = null,
+                        ancestorHashes = "[]",
+                        contentHash = hash,
+                        updatedAt = now,
+                    ),
+                )
+                keyDao.upsert(entity)
+                ctx.recordChange()
+                commitTxn(ctx)
+                KeyImportOutcome.Created(uuid)
+            }
+        }
+    }
+
+    suspend fun renameKey(uuid: String, rawName: String): SaveOutcome = db.withTransaction {
+        val existing = keyDao.getByUuid(uuid)
+            ?: throw SshValidationException("key", "missing")
+        val name = rawName.trim()
+        if (name.isEmpty()) throw SshValidationException("key_name", "required")
+        if (name == existing.name) {
+            return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+        }
+        val candidate = existing.copy(name = name)
+        val hash = SshContentHash.key(candidate)
+        if (hash == existing.sync.contentHash) {
+            keyDao.upsert(candidate)
+            return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+        }
+        val ctx = beginTxn()
+        keyDao.upsert(candidate.withVersion(ctx, existing.sync))
+        ctx.recordChange()
+        commitTxn(ctx)
+        SaveOutcome(uuid, versioned = true, secretChanged = false)
+    }
+
+    /**
+     * Sync opt-in switch: tapping writes both intent and effective. An
+     * effective-only change (e.g. intent already on from sync) is local-only.
+     */
+    suspend fun setSyncOptIn(uuid: String, enabled: Boolean): SaveOutcome =
+        db.withTransaction {
+            val existing = keyDao.getByUuid(uuid)
+                ?: throw SshValidationException("key", "missing")
+            val value = if (enabled) 1 else 0
+            if (existing.syncOptIn == value && existing.syncOptInEffective == value) {
+                return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+            }
+            val candidate = existing.copy(
+                syncOptIn = value,
+                syncOptInEffective = value,
+            )
+            val hash = SshContentHash.key(candidate)
+            if (hash == existing.sync.contentHash) {
+                keyDao.upsert(candidate)
+                return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+            }
+            val ctx = beginTxn()
+            keyDao.upsert(candidate.withVersion(ctx, existing.sync))
+            ctx.recordChange()
+            commitTxn(ctx)
+            SaveOutcome(uuid, versioned = true, secretChanged = false)
         }
 
+    /**
+     * Toggle "verify every connection". Enabling rewraps the key's DEK under
+     * the auth-required Keystore key; disabling unwraps it back to the normal
+     * alias. The caller must supply a BiometricPrompt-authorized cipher
+     * handle ([authCipher]) — encrypt mode when enabling, decrypt mode when
+     * disabling. The encrypted payload bytes are never re-encrypted.
+     */
+    suspend fun setRequireAuthEachConnect(
+        uuid: String,
+        enabled: Boolean,
+        authCipher: KeyAuthCipher? = null,
+    ): SaveOutcome {
+        if (!keyCipher.supportsEnvelope) {
+            throw UnsupportedOperationException("key material envelope is not available")
+        }
+        val outcome: SaveOutcome = db.withTransaction {
+            val existing = keyDao.getByUuid(uuid)
+                ?: throw SshValidationException("key", "missing")
+            val blob = existing.privateCiphertext
+                ?: throw SshValidationException("key", "no_private_key")
+            val target = if (enabled) 1 else 0
+            val targetMode = if (enabled) KeyAuthMode.BIOMETRIC else KeyAuthMode.NONE
+            val newBlob = if (keyCipher.isEnvelope(blob)) {
+                keyCipher.rewrap(uuid, blob, targetMode, authCipher)
+            } else {
+                val plain = cipher.unwrap(blob)
+                keyCipher.wrap(uuid, plain, targetMode, authCipher)
+            }
+            val candidate = existing.copy(
+                privateCiphertext = newBlob,
+                requireAuthEachConnect = target,
+            )
+            if (existing.requireAuthEachConnect == target &&
+                existing.privateCiphertext.contentEquals(newBlob)
+            ) {
+                return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+            }
+            val hash = SshContentHash.key(candidate)
+            if (hash == existing.sync.contentHash) {
+                keyDao.upsert(candidate)
+                return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+            }
+            val ctx = beginTxn()
+            keyDao.upsert(candidate.withVersion(ctx, existing.sync))
+            ctx.recordChange()
+            commitTxn(ctx)
+            SaveOutcome(uuid, versioned = true, secretChanged = false)
+        }
+        // Old wrapping alias is no longer referenced once the new blob is
+        // committed; remove it after the transaction succeeds.
+        if (enabled) {
+            keyCipher.deleteAlias(uuid, KeyAuthMode.NONE)
+        } else {
+            keyCipher.deleteAlias(uuid, KeyAuthMode.BIOMETRIC)
+        }
+        return outcome
+    }
+
+    private suspend fun unwrapKeyMaterial(
+        key: SshKeyEntity,
+        authCipher: KeyAuthCipher?,
+    ): ByteArray? {
+        val blob = key.privateCiphertext ?: return null
+        if (keyCipher.isEnvelope(blob)) {
+            return keyCipher.unwrap(key.uuid, blob, authCipher)
+        }
+        val plain = cipher.unwrap(blob)
+        if (keyCipher.supportsEnvelope) {
+            migrateLegacyBlob(key.uuid, blob, plain)
+        }
+        return plain
+    }
+
+    /**
+     * Pre-E keys were wrapped by the single legacy alias. Migrate them to the
+     * per-key envelope on first read; ciphertext is not part of content_hash,
+     * so the sync version and counters stay untouched.
+     */
+    private suspend fun migrateLegacyBlob(keyUuid: String, oldBlob: ByteArray, plain: ByteArray) {
+        val migrated = keyCipher.wrap(keyUuid, plain, KeyAuthMode.NONE)
+        db.withTransaction {
+            val latest = keyDao.getByUuid(keyUuid) ?: return@withTransaction
+            val current = latest.privateCiphertext ?: return@withTransaction
+            if (current.contentEquals(oldBlob)) {
+                keyDao.upsert(latest.copy(privateCiphertext = migrated))
+            }
+        }
+    }
+
+    suspend fun decryptPrivateKeyPem(
+        key: SshKeyEntity,
+        authCipher: KeyAuthCipher? = null,
+    ): String? = unwrapKeyMaterial(key, authCipher)?.let { plain ->
+        val text = String(plain, Charsets.UTF_8)
+        // Imported keys store the PEM/OpenSSH text verbatim (E segment);
+        // generated keys store PKCS#8 DER and are wrapped into PEM here.
+        if (text.contains("-----BEGIN ")) text else Ed25519Keys.privatePem(plain)
+    }
+
     /** Decrypt the stored private key blob as bytes for passphrase pre-checks. */
-    suspend fun decryptPrivateKeyBlob(key: SshKeyEntity): ByteArray? =
-        key.privateCiphertext?.let { cipher.unwrap(it) }
+    suspend fun decryptPrivateKeyBlob(
+        key: SshKeyEntity,
+        authCipher: KeyAuthCipher? = null,
+    ): ByteArray? = unwrapKeyMaterial(key, authCipher)
+
+    /**
+     * Export a key as a passphrase-protected OpenSSH private key. The stored
+     * blob is decrypted in memory only; encrypted imports require their
+     * original passphrase and are always re-encrypted with [exportPassphrase].
+     */
+    suspend fun exportPrivateKeyOpenSsh(
+        key: SshKeyEntity,
+        originalPassphrase: String?,
+        exportPassphrase: String,
+        authCipher: KeyAuthCipher? = null,
+    ): String {
+        require(exportPassphrase.isNotEmpty()) { "export passphrase must not be empty" }
+        val material = decryptPrivateKeyBlob(key, authCipher)
+            ?: throw SshValidationException("key", "no_private_key")
+        val text = String(material, Charsets.UTF_8)
+        val input = if (text.contains("-----BEGIN ")) {
+            material
+        } else {
+            Ed25519Keys.privatePem(material).toByteArray(Charsets.UTF_8)
+        }
+        val inputPassphrase = if (key.privateEncrypted != 0) {
+            originalPassphrase?.takeIf { it.isNotEmpty() }
+                ?: throw SshKeyParseException(SshKeyImportError.PassphraseRequired)
+        } else {
+            null
+        }
+        return SshKeyParser.reEncryptToOpenSsh(input, inputPassphrase, exportPassphrase)
+    }
 
     /**
      * Delete key: referencing hosts each get a new version with key_uuid =
      * null (auth_method stays key — never silently changed to password), key
-     * tombstone in the same transaction.
+     * tombstone in the same transaction. Keystore aliases are removed only
+     * after the transaction commits.
      */
-    suspend fun deleteKey(uuid: String): KeyDeleteOutcome = db.withTransaction {
-        val key = keyDao.getByUuid(uuid)
-            ?: throw SshValidationException("key", "missing")
-        val hosts = hostDao.getByKey(uuid).sortedBy { it.uuid }
-        val ctx = beginTxn()
-        for (host in hosts) {
-            val candidate = host.copy(keyUuid = null)
-            val updated = candidate.withVersion(ctx, host.sync)
-            hostDao.upsert(updated)
-            ctx.recordChange()
+    suspend fun deleteKey(uuid: String): KeyDeleteOutcome {
+        val outcome: KeyDeleteOutcome = db.withTransaction {
+            val key = keyDao.getByUuid(uuid)
+                ?: throw SshValidationException("key", "missing")
+            val hosts = hostDao.getByKey(uuid).sortedBy { it.uuid }
+            val ctx = beginTxn()
+            for (host in hosts) {
+                val candidate = host.copy(keyUuid = null)
+                val updated = candidate.withVersion(ctx, host.sync)
+                hostDao.upsert(updated)
+                ctx.recordChange()
+            }
+            writeTombstone(ctx, SshEntityTypes.KEY, key.uuid, key.sync)
+            keyDao.deleteByUuid(uuid)
+            fault?.invoke("deleteKey:before-commit")
+            commitTxn(ctx)
+            KeyDeleteOutcome(hosts.size)
         }
-        writeTombstone(ctx, SshEntityTypes.KEY, key.uuid, key.sync)
-        keyDao.deleteByUuid(uuid)
-        fault?.invoke("deleteKey:before-commit")
-        commitTxn(ctx)
-        KeyDeleteOutcome(hosts.size)
+        keyCipher.deleteKey(uuid)
+        return outcome
     }
 
     // ------------------------------------------------------------ trusted hosts
@@ -984,6 +1271,26 @@ class SshStore(
 
     private suspend fun SshSnippetEntity.withVersion(ctx: TxnCtx, old: SyncColumns): SshSnippetEntity {
         val hash = SshContentHash.snippet(this)
+        return copy(
+            sync = SyncColumns(
+                lamport = ctx.nextLamport(),
+                deviceId = ctx.deviceId,
+                parentHash = old.contentHash,
+                ancestorHashes = AncestorChain.encode(
+                    AncestorChain.newChain(
+                        old.contentHash,
+                        AncestorChain.decode(old.ancestorHashes),
+                        hash,
+                    ),
+                ),
+                contentHash = hash,
+                updatedAt = ctx.now,
+            ),
+        )
+    }
+
+    private suspend fun SshKeyEntity.withVersion(ctx: TxnCtx, old: SyncColumns): SshKeyEntity {
+        val hash = SshContentHash.key(this)
         return copy(
             sync = SyncColumns(
                 lamport = ctx.nextLamport(),

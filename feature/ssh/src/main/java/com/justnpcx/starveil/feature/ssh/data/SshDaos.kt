@@ -63,6 +63,9 @@ interface SshKeyDao {
     @Query("SELECT * FROM ssh_key WHERE uuid = :uuid")
     suspend fun getByUuid(uuid: String): SshKeyEntity?
 
+    @Query("SELECT * FROM ssh_key WHERE fingerprint = :fingerprint ORDER BY created_at ASC, uuid ASC")
+    suspend fun getByFingerprint(fingerprint: String): List<SshKeyEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: SshKeyEntity)
 
