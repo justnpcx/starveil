@@ -84,6 +84,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.connectbot.sshlib.AuthHandler
+import org.connectbot.sshlib.AuthPublicKey
 import org.connectbot.sshlib.AuthResult
 import org.connectbot.sshlib.ConnectResult
 import org.connectbot.sshlib.HostKeyVerifier
@@ -94,6 +96,7 @@ import org.connectbot.sshlib.PublicKey
 import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshClientConfig
 import org.connectbot.sshlib.SshKeys
+import org.connectbot.sshlib.SshSigning
 import org.connectbot.sshlib.SshSession
 import org.connectbot.sshlib.transport.TransportFactory
 
@@ -1059,15 +1062,16 @@ class SshConnectionManager @Inject constructor(
                 val pem = runCatching { store.decryptPrivateKeyPem(key, authCipher) }.getOrNull()
                     ?: return AuthOutcome.Failure(AuthFailure.ServerRejected)
                 val passphrase = if (key.privateEncrypted != 0) rt.attemptPassphrase else null
-                // Decode with the local parser and hand sshlib an in-memory
-                // OpenSSH form: sshlib's PKCS#8 Ed25519 reader references the
-                // API 33 EdECPrivateKey interface and crashes on Android 11.
-                val authKey = try {
-                    val keyPair = SshKeyParser.decodeKeyPair(
+                // Decode with the local parser and sign with the JCA KeyPair:
+                // sshlib's private-key readers reference the Java 9
+                // BigInteger(int, byte[], int, int) constructor for ECDSA and
+                // the API 33 EdECPrivateKey interface for Ed25519 PKCS#8, both
+                // missing on Android 11.
+                val keyPair = try {
+                    SshKeyParser.decodeKeyPair(
                         pem.toByteArray(Charsets.UTF_8),
                         passphrase,
                     )
-                    SshKeyParser.encodeOpenSshPrivateKeyForAuth(keyPair)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -1077,7 +1081,7 @@ class SshConnectionManager @Inject constructor(
                     return AuthOutcome.Failure(AuthFailure.ServerRejected)
                 }
                 val result = try {
-                    client.authenticatePublicKey(host.username, authKey, null)
+                    client.authenticate(host.username, KeyPairAuthHandler(keyPair, key.publicKey))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -2001,4 +2005,43 @@ class SshConnectionManager @Inject constructor(
         const val MAX_OUTPUT_CHARS = 200_000
         const val LAST_ACTIVE_INTERVAL_MS = 60_000L
     }
+}
+
+
+/**
+ * Public-key auth handler that signs with an already-decoded JCA KeyPair,
+ * bypassing sshlib 0.4.0's Android-11-incompatible private-key readers.
+ */
+private class KeyPairAuthHandler(
+    private val keyPair: java.security.KeyPair,
+    publicKeyLine: String,
+) : AuthHandler {
+    private val publicKey: AuthPublicKey
+
+    init {
+        val trimmed = publicKeyLine.trim()
+        val space = trimmed.indexOf(' ')
+        val keyType = if (space > 0) trimmed.substring(0, space) else trimmed
+        val blob = if (space > 0) {
+            java.util.Base64.getDecoder().decode(trimmed.substring(space + 1).trim())
+        } else {
+            ByteArray(0)
+        }
+        publicKey = AuthPublicKey(keyType, blob)
+    }
+
+    override suspend fun onPublicKeysNeeded(): List<AuthPublicKey> = listOf(publicKey)
+
+    override suspend fun onSignatureRequest(
+        publicKey: AuthPublicKey,
+        dataToSign: ByteArray,
+    ): ByteArray = SshSigning.signWithKeyPair(publicKey.algorithmName, keyPair, dataToSign)
+
+    override suspend fun onKeyboardInteractivePrompt(
+        name: String,
+        instruction: String,
+        prompts: List<KeyboardInteractiveCallback.Prompt>,
+    ): List<String>? = null
+
+    override suspend fun onPasswordNeeded(): String? = null
 }

@@ -3,6 +3,7 @@ package com.justnpcx.starveil.feature.ssh.crypto
 import java.io.ByteArrayOutputStream
 import java.math.BigInteger
 import java.nio.ByteBuffer
+import java.security.AlgorithmParameters
 import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -13,6 +14,10 @@ import java.security.interfaces.ECPublicKey
 import java.security.interfaces.RSAPrivateCrtKey
 import java.security.interfaces.RSAPublicKey
 import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECParameterSpec
+import java.security.spec.ECPoint
+import java.security.spec.ECPrivateKeySpec
+import java.security.spec.ECPublicKeySpec
 import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
@@ -21,6 +26,7 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import org.bouncycastle.crypto.ec.CustomNamedCurves
 import org.bouncycastle.crypto.generators.BCrypt
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.connectbot.sshlib.SshKeys
@@ -130,6 +136,18 @@ object SshKeyParser {
     )
     private val AES256_CBC_OID = byteArrayOf(
         0x60, 0x86.toByte(), 0x48, 0x01, 0x65, 0x03, 0x04, 0x01, 0x2a,
+    )
+    private val EC_OID = byteArrayOf(
+        0x2a, 0x86.toByte(), 0x48, 0xce.toByte(), 0x3d, 0x02, 0x01,
+    )
+    private val SECP256R1_OID = byteArrayOf(
+        0x2a, 0x86.toByte(), 0x48, 0xce.toByte(), 0x3d, 0x03, 0x01, 0x07,
+    )
+    private val SECP384R1_OID = byteArrayOf(
+        0x2b, 0x81.toByte(), 0x04, 0x00, 0x22,
+    )
+    private val SECP521R1_OID = byteArrayOf(
+        0x2b, 0x81.toByte(), 0x04, 0x00, 0x23,
     )
     private val PEM_LABEL = Regex("""^-----BEGIN ([A-Z0-9 ]+)-----""")
 
@@ -280,6 +298,28 @@ object SshKeyParser {
 
     private fun decodeKeyPairText(text: String, encrypted: Boolean, passphrase: String?): KeyPair {
         val label = PEM_LABEL.find(text)?.groupValues?.get(1)
+        if (label == "OPENSSH PRIVATE KEY") {
+            // sshlib 0.4.0's ECDSA point decoder calls the Java 9
+            // BigInteger(int, byte[], int, int) constructor, which is
+            // missing on Android 11. Parse OpenSSH ECDSA keys locally.
+            decodeOpenSshEcKeyPair(text, passphrase)?.let { return it }
+        }
+        if (label == "EC PRIVATE KEY") {
+            val der = if (encrypted) {
+                decryptLegacyPem(text, passphrase ?: throw SshKeyParseException(
+                    SshKeyImportError.PassphraseRequired,
+                ))
+            } else {
+                pemDer(text)
+            }
+            return try {
+                decodeSec1EcKeyPair(der, null)
+            } catch (e: SshKeyParseException) {
+                throw e
+            } catch (e: Exception) {
+                throw SshKeyParseException(classifyException(e, encrypted))
+            }
+        }
         if (label == "PRIVATE KEY" || label == "ENCRYPTED PRIVATE KEY") {
             val der = try {
                 pemDer(text)
@@ -294,6 +334,9 @@ object SshKeyParser {
                 der
             }
             val (algorithmOid, innerKey) = parsePkcs8(plainDer)
+            if (algorithmOid.contentEquals(EC_OID)) {
+                return decodeEcPkcs8(plainDer)
+            }
             if (algorithmOid.contentEquals(ED25519_OID)) {
                 // Android 11 has no EdECPrivateKey interface, so sshlib's
                 // PKCS#8 reader crashes; parse the RFC 8410 seed here instead.
@@ -576,6 +619,371 @@ object SshKeyParser {
             primeP = BigInteger(1, fields[4].value),
             primeQ = BigInteger(1, fields[5].value),
         )
+    }
+
+    private fun curveNameFromOid(oid: ByteArray): String = when {
+        oid.contentEquals(SECP256R1_OID) -> "secp256r1"
+        oid.contentEquals(SECP384R1_OID) -> throw SshKeyParseException(
+            SshKeyImportError.UnsupportedEcdsaCurve("nistp384"),
+        )
+        oid.contentEquals(SECP521R1_OID) -> throw SshKeyParseException(
+            SshKeyImportError.UnsupportedEcdsaCurve("nistp521"),
+        )
+        else -> throw SshKeyParseException(
+            SshKeyImportError.UnsupportedEcdsaCurve("unknown"),
+        )
+    }
+
+    private fun ecParameterSpec(curveName: String): ECParameterSpec {
+        val parameters = AlgorithmParameters.getInstance("EC")
+        parameters.init(ECGenParameterSpec(curveName))
+        return parameters.getParameterSpec(ECParameterSpec::class.java)
+    }
+
+    private fun decodeEcPoint(encoded: ByteArray): ECPoint {
+        val x9 = CustomNamedCurves.getByName("secp256r1")
+            ?: throw SshKeyParseException(SshKeyImportError.InvalidKey("secp256r1 unavailable"))
+        val point = try {
+            x9.curve.decodePoint(encoded).normalize()
+        } catch (e: Exception) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed EC point"))
+        }
+        return ECPoint(point.affineXCoord.toBigInteger(), point.affineYCoord.toBigInteger())
+    }
+
+    private fun deriveEcPoint(privateScalar: BigInteger): ECPoint {
+        val x9 = CustomNamedCurves.getByName("secp256r1")
+            ?: throw SshKeyParseException(SshKeyImportError.InvalidKey("secp256r1 unavailable"))
+        val point = x9.g.multiply(privateScalar).normalize()
+        return ECPoint(point.affineXCoord.toBigInteger(), point.affineYCoord.toBigInteger())
+    }
+
+    private fun ecKeyPair(privateScalar: BigInteger, point: ECPoint): KeyPair {
+        val params = ecParameterSpec("secp256r1")
+        val factory = KeyFactory.getInstance("EC")
+        val privateKey = factory.generatePrivate(ECPrivateKeySpec(privateScalar, params))
+        val publicKey = factory.generatePublic(ECPublicKeySpec(point, params))
+        return KeyPair(publicKey, privateKey)
+    }
+
+    private fun decodeEcPkcs8(der: ByteArray): KeyPair {
+        val outer = readDerTlv(der, 0)
+        if (outer.tag != 0x30 || outer.next != der.size) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed PKCS#8"))
+        }
+        val fields = derChildren(outer.value)
+        if (fields.size < 3 || fields[1].tag != 0x30 || fields[2].tag != 0x04) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed PKCS#8"))
+        }
+        val algFields = derChildren(fields[1].value)
+        if (algFields.size < 2 || algFields[0].tag != 0x06 || algFields[1].tag != 0x06) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("missing EC curve parameters"))
+        }
+        val curveName = curveNameFromOid(algFields[1].value)
+        return decodeSec1EcKeyPair(fields[2].value, curveName)
+    }
+
+    private fun decodeSec1EcKeyPair(der: ByteArray, curveHint: String?): KeyPair {
+        val outer = readDerTlv(der, 0)
+        if (outer.tag != 0x30 || outer.next != der.size) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed EC private key"))
+        }
+        val fields = derChildren(outer.value)
+        if (fields.size < 2 || fields[0].tag != 0x02 || fields[1].tag != 0x04) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed EC private key"))
+        }
+        var curveName = curveHint
+        var pointBytes: ByteArray? = null
+        for (field in fields.drop(2)) {
+            when (field.tag) {
+                0xA0 -> {
+                    val inner = readDerTlv(field.value, 0)
+                    if (inner.tag != 0x06 || inner.next != field.value.size) {
+                        throw SshKeyParseException(
+                            SshKeyImportError.InvalidKey("unsupported EC parameters"),
+                        )
+                    }
+                    curveName = curveNameFromOid(inner.value)
+                }
+                0xA1 -> {
+                    val bitString = readDerTlv(field.value, 0)
+                    if (bitString.tag != 0x03 || bitString.value.isEmpty() ||
+                        bitString.value[0].toInt() != 0
+                    ) {
+                        throw SshKeyParseException(
+                            SshKeyImportError.InvalidKey("malformed EC public key"),
+                        )
+                    }
+                    pointBytes = bitString.value.copyOfRange(1, bitString.value.size)
+                }
+            }
+        }
+        if (curveName != "secp256r1") {
+            val curve = curveName ?: throw SshKeyParseException(
+                SshKeyImportError.InvalidKey("missing EC curve parameters"),
+            )
+            throw SshKeyParseException(SshKeyImportError.UnsupportedEcdsaCurve(curve))
+        }
+        val scalarBytes = fields[1].value
+        if (scalarBytes.isEmpty()) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("empty EC private scalar"))
+        }
+        val scalar = BigInteger(1, scalarBytes)
+        val point = pointBytes?.let { decodeEcPoint(it) } ?: deriveEcPoint(scalar)
+        return ecKeyPair(scalar, point)
+    }
+
+    private fun decodeOpenSshEcKeyPair(text: String, passphrase: String?): KeyPair? {
+        val start = text.indexOf(OPENSSH_HEADER)
+        val end = text.indexOf(OPENSSH_FOOTER, startIndex = start + OPENSSH_HEADER.length)
+        if (start < 0 || end < 0) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        val base64 = text.substring(start + OPENSSH_HEADER.length, end)
+            .filterNot { it.isWhitespace() }
+        val data = try {
+            Base64.getDecoder().decode(base64)
+        } catch (e: IllegalArgumentException) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        val buffer = ByteBuffer.wrap(data)
+        val magic = ByteArray(OPENSSH_MAGIC.length)
+        if (data.size < magic.size + 8) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        buffer.get(magic)
+        if (!magic.contentEquals(OPENSSH_MAGIC.toByteArray(Charsets.US_ASCII))) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        val cipherName = String(readSshBytes(buffer), Charsets.US_ASCII)
+        val kdfName = String(readSshBytes(buffer), Charsets.US_ASCII)
+        val kdfOptions = readSshBytes(buffer)
+        if (buffer.remaining() < 4) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        val keyCount = buffer.int
+        if (keyCount != 1) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("unsupported OpenSSH key count"))
+        }
+        val publicBlob = readSshBytes(buffer)
+        val privateSection = readSshBytes(buffer)
+        val publicType = String(readSshBytes(ByteBuffer.wrap(publicBlob)), Charsets.US_ASCII)
+        if (!publicType.startsWith("ecdsa-sha2-")) return null
+        val curveFromType = publicType.removePrefix("ecdsa-sha2-")
+        when (curveFromType) {
+            "nistp256" -> Unit
+            "nistp384" -> throw SshKeyParseException(
+                SshKeyImportError.UnsupportedEcdsaCurve("nistp384"),
+            )
+            "nistp521" -> throw SshKeyParseException(
+                SshKeyImportError.UnsupportedEcdsaCurve("nistp521"),
+            )
+            else -> throw SshKeyParseException(
+                SshKeyImportError.UnsupportedEcdsaCurve(curveFromType),
+            )
+        }
+        val plainSection = if (cipherName == "none") {
+            privateSection
+        } else {
+            decryptOpenSshSection(
+                cipherName,
+                kdfName,
+                kdfOptions,
+                privateSection,
+                passphrase ?: throw SshKeyParseException(SshKeyImportError.PassphraseRequired),
+            )
+        }
+        val section = ByteBuffer.wrap(plainSection)
+        if (section.remaining() < 8) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        val check1 = section.int
+        val check2 = section.int
+        if (check1 != check2) {
+            throw SshKeyParseException(
+                if (cipherName != "none") {
+                    SshKeyImportError.WrongPassphrase
+                } else {
+                    SshKeyImportError.InvalidKey("malformed OpenSSH key")
+                },
+            )
+        }
+        val keyType = String(readSshBytes(section), Charsets.US_ASCII)
+        if (keyType != publicType) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        val curve = String(readSshBytes(section), Charsets.US_ASCII)
+        if (curve != "nistp256") {
+            throw SshKeyParseException(SshKeyImportError.UnsupportedEcdsaCurve(curve))
+        }
+        val pointBytes = readSshBytes(section)
+        val scalarBytes = readSshBytes(section)
+        if (scalarBytes.isEmpty()) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("empty EC private scalar"))
+        }
+        readSshBytes(section) // comment
+        val scalar = BigInteger(1, scalarBytes)
+        val point = decodeEcPoint(pointBytes)
+        return ecKeyPair(scalar, point)
+    }
+
+    private fun decryptOpenSshSection(
+        cipherName: String,
+        kdfName: String,
+        kdfOptions: ByteArray,
+        privateSection: ByteArray,
+        passphrase: String,
+    ): ByteArray {
+        if (kdfName != "bcrypt") {
+            throw SshKeyParseException(
+                SshKeyImportError.InvalidKey("unsupported OpenSSH KDF: $kdfName"),
+            )
+        }
+        val options = ByteBuffer.wrap(kdfOptions)
+        val salt = readSshBytes(options)
+        if (options.remaining() < 4) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH KDF options"))
+        }
+        val rounds = options.int
+        if (rounds <= 0) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("invalid OpenSSH KDF rounds"))
+        }
+        val (transformation, keyLength) = when (cipherName.lowercase()) {
+            "aes256-ctr" -> "AES/CTR/NoPadding" to 32
+            "aes128-ctr" -> "AES/CTR/NoPadding" to 16
+            "aes256-cbc" -> "AES/CBC/NoPadding" to 32
+            "aes128-cbc" -> "AES/CBC/NoPadding" to 16
+            else -> throw SshKeyParseException(
+                SshKeyImportError.InvalidKey("unsupported OpenSSH cipher: $cipherName"),
+            )
+        }
+        val derived = BCrypt.pbkdfGenerate(
+            passphrase.toByteArray(Charsets.UTF_8),
+            salt,
+            rounds,
+            keyLength + 16,
+        )
+        val cipher = Cipher.getInstance(transformation)
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            SecretKeySpec(derived, 0, keyLength, "AES"),
+            IvParameterSpec(derived, keyLength, 16),
+        )
+        return try {
+            cipher.doFinal(privateSection)
+        } catch (e: Exception) {
+            throw SshKeyParseException(SshKeyImportError.WrongPassphrase)
+        }
+    }
+
+    private fun decryptLegacyPem(text: String, passphrase: String): ByteArray {
+        var cipherName: String? = null
+        var ivHex: String? = null
+        val body = StringBuilder()
+        var inBody = false
+        for (rawLine in text.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.startsWith("-----BEGIN ")) {
+                inBody = true
+                continue
+            }
+            if (line.startsWith("-----END ")) break
+            if (!inBody || line.isEmpty()) continue
+            if (line.contains(":")) {
+                if (line.startsWith("DEK-Info:", ignoreCase = true)) {
+                    val parts = line.substringAfter("DEK-Info:").trim().split(",")
+                    if (parts.size == 2) {
+                        cipherName = parts[0].trim()
+                        ivHex = parts[1].trim()
+                    }
+                }
+                continue
+            }
+            body.append(line)
+        }
+        val cipherText = try {
+            Base64.getDecoder().decode(body.toString())
+        } catch (e: IllegalArgumentException) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed PEM"))
+        }
+        val iv = try {
+            hexToBytes(ivHex ?: throw SshKeyParseException(
+                SshKeyImportError.InvalidKey("missing PEM DEK-Info"),
+            ))
+        } catch (e: SshKeyParseException) {
+            throw e
+        } catch (e: Exception) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed PEM DEK-Info"))
+        }
+        val (transformation, keyLength) = when ((cipherName ?: "").uppercase()) {
+            "AES-128-CBC" -> "AES/CBC/NoPadding" to 16
+            "AES-192-CBC" -> "AES/CBC/NoPadding" to 24
+            "AES-256-CBC" -> "AES/CBC/NoPadding" to 32
+            else -> throw SshKeyParseException(
+                SshKeyImportError.InvalidKey("unsupported PEM cipher: ${cipherName.orEmpty()}"),
+            )
+        }
+        if (iv.size != 16) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("invalid PEM IV"))
+        }
+        val key = evpBytesToKeyMd5(
+            passphrase.toByteArray(Charsets.UTF_8),
+            iv.copyOfRange(0, 8),
+            keyLength,
+        )
+        val cipher = Cipher.getInstance(transformation)
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            SecretKeySpec(key, "AES"),
+            IvParameterSpec(iv),
+        )
+        val padded = try {
+            cipher.doFinal(cipherText)
+        } catch (e: Exception) {
+            throw SshKeyParseException(SshKeyImportError.WrongPassphrase)
+        }
+        val pad = padded.lastOrNull()?.toInt()?.and(0xFF)
+            ?: throw SshKeyParseException(SshKeyImportError.WrongPassphrase)
+        if (pad < 1 || pad > 16 || pad > padded.size) {
+            throw SshKeyParseException(SshKeyImportError.WrongPassphrase)
+        }
+        return padded.copyOfRange(0, padded.size - pad)
+    }
+
+    private fun evpBytesToKeyMd5(password: ByteArray, salt: ByteArray, keyLength: Int): ByteArray {
+        val digest = MessageDigest.getInstance("MD5")
+        var previous = ByteArray(0)
+        val out = ByteArrayOutputStream()
+        while (out.size() < keyLength) {
+            digest.reset()
+            digest.update(previous)
+            digest.update(password)
+            digest.update(salt)
+            previous = digest.digest()
+            out.write(previous)
+        }
+        return out.toByteArray().copyOf(keyLength)
+    }
+
+    private fun hexToBytes(hex: String): ByteArray {
+        val clean = hex.trim()
+        if (clean.length % 2 != 0) throw IllegalArgumentException("odd hex")
+        return ByteArray(clean.length / 2) { index ->
+            clean.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
+    }
+
+    private fun readSshBytes(buffer: ByteBuffer): ByteArray {
+        if (buffer.remaining() < 4) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        val length = buffer.int
+        if (length < 0 || length > buffer.remaining()) {
+            throw SshKeyParseException(SshKeyImportError.InvalidKey("malformed OpenSSH key"))
+        }
+        val bytes = ByteArray(length)
+        buffer.get(bytes)
+        return bytes
     }
 
     /**
