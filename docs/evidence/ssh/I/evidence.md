@@ -2,7 +2,7 @@
 
 - 基线 SHA：`fb09b64035b20a366a9cb2a775e7bb5ca8301f85`（H 段 PR #198 合并后的 `origin/main`，tag `v1.0.16`）
 - 分支：`feat/ssh-i`
-- PR：待创建（首行 `基线 SHA: fb09b64035b20a366a9cb2a775e7bb5ca8301f85`）
+- PR：`https://github.com/justnpcx/starveil/pull/199`（首行 `基线 SHA: fb09b64035b20a366a9cb2a775e7bb5ca8301f85`；CI build+unit 结果见 PR 检查）
 - 版本：versionName 1.0.17 / versionCode 10017（基线 1.0.16 → patch+1；开工与发版前各核对远端无同名 tag）
 - 日期：2026-12-29（UTC）
 - flag 状态：沿用 `SSH_FEATURE_ENABLED = true`（H 段已翻开）；本段未新增用户可见入口或新 flag，指定节点控件在既有 SSH 编辑页内解禁
@@ -175,6 +175,6 @@
 ## 6. 提交与 CI（合并前更新）
 
 - 分支：`feat/ssh-i`，提交见 PR。
-- PR：待创建（首行 `基线 SHA: fb09b64035b20a366a9cb2a775e7bb5ca8301f85`）。
+- PR：`https://github.com/justnpcx/starveil/pull/199`（首行 `基线 SHA: fb09b64035b20a366a9cb2a775e7bb5ca8301f85`；CI build+unit 结果见 PR 检查）。
 - CI `build` + `unit`：待运行（PR 创建后以 GitHub 检查为准）。
 - 合并/tag/Release/清分支：等用户确认后执行（tag 钉 bump merge commit `v1.0.17`，Release 三 ABI + `SHA256SUMS`）。
