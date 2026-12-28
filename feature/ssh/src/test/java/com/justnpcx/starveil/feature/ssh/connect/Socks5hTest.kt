@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.connect
 
 import com.justnpcx.starveil.core.model.SshInEndpoint
+import com.justnpcx.starveil.core.model.SshInSession
 import com.justnpcx.starveil.core.model.SshKsMode
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -357,4 +358,45 @@ class Socks5hTest {
         val decision = RoutePreflight.evaluate(SshKsMode.Off, false, SshRoute.DIRECT) as RouteDecision.Allowed
         assertTrue(dialer.dial(decision, "example.com", 22, null) { true } === directSock)
     }
+    @Test
+    fun `node route dials ssh-in with the node intent username and rejects split username`() {
+        val dialer = Socks5hDialer()
+        val nodeDef = "vless|1.2.3.4|443|Tokyo"
+        val nodeEndpoint = endpoint.copy(username = SshInSession.nodeUsername(nodeDef))
+        withFakeSocks { port, recorded ->
+            val ep = nodeEndpoint.copy(port = port)
+            val decision = RouteDecision.Allowed(
+                route = SshRoute.NODE,
+                ksMode = SshKsMode.Off,
+                proxyRunning = true,
+                dnsMode = DnsMode.REMOTE,
+                protectRequired = false,
+                bypassesProxy = false,
+                evaluatedAt = 1L,
+            )
+            val socket = SshSocketDialer(dialer).dial(decision, "target.example", 22, ep) { true }
+            assertTrue(socket.isConnected)
+            socket.close()
+            Thread.sleep(50)
+            val expected = "auth=1:${SshInSession.nodeUsername(nodeDef)}=secret"
+            assertTrue(recorded.toString(), recorded.contains(expected))
+            assertTrue(recorded.toString(), recorded.contains("connect=3:target.example:22"))
+        }
+        val splitDecision = RouteDecision.Allowed(
+            route = SshRoute.NODE,
+            ksMode = SshKsMode.Off,
+            proxyRunning = true,
+            dnsMode = DnsMode.REMOTE,
+            protectRequired = false,
+            bypassesProxy = false,
+            evaluatedAt = 1L,
+        )
+        try {
+            SshSocketDialer(dialer).dial(splitDecision, "target.example", 22, endpoint) { true }
+            fail("split username must never be accepted for a node route")
+        } catch (e: SshDialException.ProxyUnavailable) {
+            // expected fail-closed
+        }
+    }
+
 }

@@ -587,6 +587,7 @@ fun StarveilNavHost(
                             onBack = { navController.popBackStack() },
                             onOpenSettings = { uuid -> navController.navigate("ssh/settings/$uuid") },
                             onOpenHelp = { navController.navigate("ssh/help?hostUuid=$terminalHostUuid") },
+                            onOpenEdit = { uuid -> navController.navigate("ssh/edit/$uuid") },
                         )
                     }
                 }

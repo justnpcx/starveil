@@ -1,0 +1,29 @@
++0800 2026-12-29 06:06:15 [36mINFO[0m inbound/vless[vless-a]: tcp server started at 0.0.0.0:18443
++0800 2026-12-29 06:06:15 [36mINFO[0m inbound/vless[vless-b]: tcp server started at 0.0.0.0:18444
++0800 2026-12-29 06:06:15 [36mINFO[0m sing-box started (0.00s)
++0800 2026-12-29 06:24:39 [36mINFO[0m [[38;5;154m2549548426[0m 15ms] inbound/vless[vless-a]: [0] inbound packet connection to 13.218.199.213:123
++0800 2026-12-29 06:24:39 [36mINFO[0m [[38;5;154m2549548426[0m 15ms] outbound/direct[direct]: outbound packet connection
++0800 2026-12-29 06:25:14 [36mINFO[0m [[38;5;210m732886210[0m 321ms] inbound/vless[vless-a]: [0] inbound connection to ssh-target.test:2222
++0800 2026-12-29 06:25:14 [36mINFO[0m [[38;5;210m732886210[0m 321ms] outbound/direct[direct]: outbound connection to ssh-target.test:2222
++0800 2026-12-29 06:30:33 [36mINFO[0m [[38;5;35m1344742890[0m 98ms] inbound/vless[vless-a]: [0] inbound connection to ssh-target2.test:2222
++0800 2026-12-29 06:30:33 [36mINFO[0m [[38;5;35m1344742890[0m 98ms] outbound/direct[direct]: outbound connection to ssh-target2.test:2222
++0800 2026-12-29 06:30:34 [36mINFO[0m [[38;5;51m2209015802[0m 1ms] inbound/vless[vless-a]: [0] inbound packet connection to 52.207.222.50:123
++0800 2026-12-29 06:30:34 [36mINFO[0m [[38;5;51m2209015802[0m 1ms] outbound/direct[direct]: outbound packet connection
++0800 2026-12-29 06:31:15 [36mINFO[0m [[38;5;221m156654090[0m 21ms] inbound/vless[vless-a]: [0] inbound connection to ssh-target2.test:2222
++0800 2026-12-29 06:31:15 [36mINFO[0m [[38;5;221m156654090[0m 21ms] outbound/direct[direct]: outbound connection to ssh-target2.test:2222
++0800 2026-12-29 06:31:55 [36mINFO[0m [[38;5;220m666968843[0m 15ms] inbound/vless[vless-a]: [0] inbound connection to ssh-target2.test:2222
++0800 2026-12-29 06:31:55 [36mINFO[0m [[38;5;220m666968843[0m 16ms] outbound/direct[direct]: outbound connection to ssh-target2.test:2222
++0800 2026-12-29 06:35:41 [36mINFO[0m [[38;5;198m739513526[0m 20ms] inbound/vless[vless-a]: [0] inbound connection to ssh-target.test:2222
++0800 2026-12-29 06:35:41 [36mINFO[0m [[38;5;198m739513526[0m 20ms] outbound/direct[direct]: outbound connection to ssh-target.test:2222
++0800 2026-12-29 06:36:01 [36mINFO[0m [[38;5;230m4134442200[0m 23ms] inbound/vless[vless-a]: [0] inbound connection to ssh-target.test:2222
++0800 2026-12-29 06:36:01 [36mINFO[0m [[38;5;230m4134442200[0m 23ms] outbound/direct[direct]: outbound connection to ssh-target.test:2222
++0800 2026-12-29 06:38:30 [36mINFO[0m [[38;5;100m1859178068[0m 0ms] inbound/vless[vless-b]: inbound connection from 192.0.2.118:44704
++0800 2026-12-29 06:38:30 [36mINFO[0m [[38;5;100m1859178068[0m 16ms] inbound/vless[vless-b]: [0] inbound connection to ssh-target.test:2222
++0800 2026-12-29 06:38:30 [36mINFO[0m [[38;5;100m1859178068[0m 16ms] outbound/direct[direct]: outbound connection to ssh-target.test:2222
++0800 2026-12-29 06:38:42 [36mINFO[0m [[38;5;98m1297128530[0m 0ms] inbound/vless[vless-b]: inbound connection from 192.0.2.118:44710
++0800 2026-12-29 06:38:42 [36mINFO[0m [[38;5;98m1297128530[0m 20ms] inbound/vless[vless-b]: [0] inbound connection to ssh-target.test:2222
++0800 2026-12-29 06:38:42 [36mINFO[0m [[38;5;98m1297128530[0m 20ms] outbound/direct[direct]: outbound connection to ssh-target.test:2222
++0800 2026-12-29 06:48:00 [36mINFO[0m [[38;5;220m3147269324[0m 7ms] inbound/vless[vless-a]: [0] inbound packet connection to 44.201.148.133:123
++0800 2026-12-29 06:48:00 [36mINFO[0m [[38;5;220m3147269324[0m 7ms] outbound/direct[direct]: outbound packet connection
++0800 2026-12-29 06:53:27 [36mINFO[0m [[38;5;146m78615426[0m 3ms] inbound/vless[vless-a]: [0] inbound packet connection to 54.81.127.33:123
++0800 2026-12-29 06:53:27 [36mINFO[0m [[38;5;146m78615426[0m 3ms] outbound/direct[direct]: outbound packet connection

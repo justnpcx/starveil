@@ -83,6 +83,9 @@ enum class BlockAction {
     /** Run the proxy (with VPN consent) then re-preflight and continue. */
     START_PROXY_AND_CONNECT,
 
+    /** Restart the proxy so the running node snapshot picks up a new node. */
+    RESTART_PROXY_AND_CONNECT,
+
     /** Change the route to "follow split routing" and connect again. */
     SWITCH_TO_SPLIT,
 
@@ -92,13 +95,22 @@ enum class BlockAction {
     /** Open the route picker ("改走法"). */
     SWITCH_TO_ROUTE,
 
+    /** Open the node picker to choose a different node. */
+    CHANGE_NODE,
+
+    /** Abort now and let the user retry later. */
+    RETRY_LATER,
+
     CANCEL,
 }
 
 /** Why a route was refused at preflight (fail-closed). */
 enum class BlockReason {
-    /** Specific node is not connectable in phase one. */
-    NODE_NOT_AVAILABLE,
+    /** Specific node is missing, renamed, ambiguous or unavailable. */
+    NODE_UNAVAILABLE,
+
+    /** The node exists now but was not in the running config snapshot. */
+    NODE_NEEDS_PROXY_RESTART,
 
     /** Split / node needs the proxy, which is not running. */
     PROXY_NOT_RUNNING,
@@ -114,6 +126,21 @@ enum class BlockReason {
 
     /** Proxy running, but protect failed: block, never fall through the tun. */
     PROTECT_FAILED,
+}
+
+/** The node-side preflight result supplied by the caller (segment I). */
+enum class NodeRouteStatus {
+    /** The host's node resolves uniquely and is in the running snapshot. */
+    READY,
+
+    /** Deleted, renamed, ambiguous or malformed: fail closed, no fallback. */
+    UNAVAILABLE,
+
+    /** Present in the current node list but absent from the running snapshot. */
+    NEEDS_PROXY_RESTART,
+
+    /** Not a node route (or the caller has not resolved one). */
+    UNSPECIFIED,
 }
 
 /**
@@ -184,6 +211,7 @@ object RoutePreflight {
         route: SshRoute,
         address: String = "",
         evaluatedAt: Long = System.currentTimeMillis(),
+        nodeStatus: NodeRouteStatus = NodeRouteStatus.UNSPECIFIED,
     ): RouteDecision {
         fun allowed(dnsMode: DnsMode, protect: Boolean, bypass: Boolean) =
             RouteDecision.Allowed(
@@ -207,12 +235,35 @@ object RoutePreflight {
             )
 
         if (route == SshRoute.NODE) {
-            // Phase one: every cell blocks; the kernel side also rejects any
-            // ssh-node-* intent, so a UI bypass cannot connect either.
-            return blocked(
-                BlockReason.NODE_NOT_AVAILABLE,
-                listOf(BlockAction.SWITCH_TO_ROUTE, BlockAction.CANCEL),
-            )
+            // Segment I matrix: proxy running allows the node route under all
+            // three KS modes (it never falls through to direct); proxy stopped
+            // blocks. The node itself must resolve uniquely and be in the
+            // running snapshot — missing/renamed/ambiguous fails closed.
+            if (hasIpv6Zone(address)) {
+                return blocked(
+                    BlockReason.IPV6_ZONE_VIA_PROXY,
+                    listOf(BlockAction.SWITCH_TO_DIRECT, BlockAction.CANCEL),
+                )
+            }
+            if (!proxyRunning) {
+                return blocked(
+                    BlockReason.PROXY_NOT_RUNNING,
+                    listOf(BlockAction.START_PROXY_AND_CONNECT, BlockAction.CANCEL),
+                )
+            }
+            return when (nodeStatus) {
+                NodeRouteStatus.READY -> allowed(DnsMode.REMOTE, protect = false, bypass = false)
+                NodeRouteStatus.NEEDS_PROXY_RESTART -> blocked(
+                    BlockReason.NODE_NEEDS_PROXY_RESTART,
+                    listOf(BlockAction.RESTART_PROXY_AND_CONNECT, BlockAction.CANCEL),
+                )
+                NodeRouteStatus.UNAVAILABLE,
+                NodeRouteStatus.UNSPECIFIED,
+                -> blocked(
+                    BlockReason.NODE_UNAVAILABLE,
+                    listOf(BlockAction.CHANGE_NODE, BlockAction.RETRY_LATER),
+                )
+            }
         }
 
         if (route == SshRoute.SPLIT && hasIpv6Zone(address)) {

@@ -168,7 +168,10 @@ private fun RouteBlockedDialog(
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilCard(shape = StarveilShapes.sshCard) {
-                    PreflightRow(stringResource(R.string.ssh_preflight_route), routeLabel(request.route))
+                    PreflightRow(
+                        stringResource(R.string.ssh_preflight_route),
+                        routeLabel(request.route, request.nodeName, request.nodeServer),
+                    )
                     StarveilDivider(startInset = StarveilSpacing.cardInset)
                     PreflightRow(stringResource(R.string.ssh_preflight_dns), dns)
                     StarveilDivider(startInset = StarveilSpacing.cardInset)
@@ -191,9 +194,12 @@ private fun RouteBlockedDialog(
                     if (index > 0) Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     val label = when (action) {
                         BlockAction.START_PROXY_AND_CONNECT -> stringResource(R.string.ssh_action_start_proxy)
+                        BlockAction.RESTART_PROXY_AND_CONNECT -> stringResource(R.string.ssh_action_restart_proxy)
                         BlockAction.SWITCH_TO_SPLIT -> stringResource(R.string.ssh_action_switch_split)
                         BlockAction.SWITCH_TO_DIRECT -> stringResource(R.string.ssh_action_switch_direct)
                         BlockAction.SWITCH_TO_ROUTE -> stringResource(R.string.ssh_action_switch_route)
+                        BlockAction.CHANGE_NODE -> stringResource(R.string.ssh_action_change_node)
+                        BlockAction.RETRY_LATER -> stringResource(R.string.ssh_action_retry_later)
                         BlockAction.CANCEL -> stringResource(R.string.ssh_cancel)
                     }
                     val isCancel = action == BlockAction.CANCEL
@@ -221,7 +227,8 @@ private fun RouteBlockedDialog(
 
 @Composable
 internal fun blockReasonLabel(reason: BlockReason): String = when (reason) {
-    BlockReason.NODE_NOT_AVAILABLE -> stringResource(R.string.ssh_block_reason_node)
+    BlockReason.NODE_UNAVAILABLE -> stringResource(R.string.ssh_block_reason_node)
+    BlockReason.NODE_NEEDS_PROXY_RESTART -> stringResource(R.string.ssh_block_reason_node_needs_restart)
     BlockReason.PROXY_NOT_RUNNING -> stringResource(R.string.ssh_block_reason_proxy_not_running)
     BlockReason.BLOCKED_NO_DIRECT -> stringResource(R.string.ssh_block_reason_no_direct)
     BlockReason.ALWAYS_BLOCK_NO_DIRECT -> stringResource(R.string.ssh_block_reason_always_block_no_direct)

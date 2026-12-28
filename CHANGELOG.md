@@ -8,6 +8,20 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.17] — 2026-12-29
+
+### Added
+
+- **SSH specific-node route (phase 2, segment I).** Hosts can now choose
+  **Specific node** as their route. The editor unlocks the route with a
+  grouped node picker (counts, selected tick, unavailable notice), the
+  terminal subtitle shows `Specific node · <name>`, and preflight reports a
+  deleted/renamed/ambiguous node or a node added while the proxy is running
+  (with **Restart proxy and connect**) before any dial — it never falls back
+  to direct. The running kernel config now carries `ssh-node-<hash>` users
+  and `auth_user` rules for every available node inside the single `ssh-in`
+  inbound, with hostnames resolved remotely by the proxy.
+
 ## [1.0.16] — 2026-12-28
 
 ### Added

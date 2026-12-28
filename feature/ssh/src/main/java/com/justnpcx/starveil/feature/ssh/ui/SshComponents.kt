@@ -577,29 +577,17 @@ internal fun SshRouteSegmented(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, label ->
-            val enabled = index != 2
             val selected = index == selectedIndex
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = StarveilSpacing.sshSegmentMinHeight)
-                    .alpha(if (enabled) 1f else 0.45f)
-                    .then(
-                        if (enabled) {
-                            Modifier.selectable(
-                                selected = selected,
-                                role = Role.RadioButton,
-                                onClick = { onSelect(index) },
-                            )
-                        } else {
-                            Modifier.semantics(mergeDescendants = true) {
-                                role = Role.RadioButton
-                                this.selected = selected
-                                disabled()
-                            }
-                        },
+                    .selectable(
+                        selected = selected,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(index) },
                     )
-                    .testTag(if (enabled) "ssh-route-option-$index" else "ssh-route-option-disabled")
+                    .testTag("ssh-route-option-$index")
                     .then(
                         if (selected) {
                             Modifier.shadow(

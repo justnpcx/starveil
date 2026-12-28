@@ -7,6 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.model.NodeRef
 import com.justnpcx.starveil.core.model.SshDialContract
 import com.justnpcx.starveil.core.model.SshInEndpoint
+import com.justnpcx.starveil.core.model.SshInSession
+import com.justnpcx.starveil.core.model.Profile
+import com.justnpcx.starveil.core.model.ProfileType
+import com.justnpcx.starveil.core.model.VlessSettings
 import com.justnpcx.starveil.core.model.SshKsMode
 import com.justnpcx.starveil.core.model.SshProxyContract
 import com.justnpcx.starveil.core.model.SshProxyState
@@ -15,6 +19,7 @@ import com.justnpcx.starveil.feature.ssh.connect.BlockReason
 import com.justnpcx.starveil.feature.ssh.connect.DirectDialer
 import com.justnpcx.starveil.feature.ssh.connect.KeyBlockReason
 import com.justnpcx.starveil.feature.ssh.connect.ManualPasswordReason
+import com.justnpcx.starveil.feature.ssh.connect.NodeResolver
 import com.justnpcx.starveil.feature.ssh.connect.Socks5hDialer
 import com.justnpcx.starveil.feature.ssh.connect.SshSocketDialer
 import com.justnpcx.starveil.feature.ssh.crypto.SecretCipher
@@ -53,7 +58,8 @@ private class FakeProxy : SshProxyContract {
     var startProxyCalls = 0
     var protectResult = true
     var protectCalls = 0
-    override fun nodes(): List<NodeRef> = emptyList()
+    var nodesList: List<NodeRef> = emptyList()
+    override fun nodes(): List<NodeRef> = nodesList
     override suspend fun requestStartProxy(): Boolean {
         startProxyCalls++
         return startProxyResult
@@ -117,8 +123,8 @@ class SshConnectionManagerTest {
         db.close()
     }
 
-    private fun manager(): SshConnectionManager {
-        val m = SshConnectionManager(store, proxy, FakeDial(), platform)
+    private fun manager(session: SshInSession = SshInSession()): SshConnectionManager {
+        val m = SshConnectionManager(store, proxy, FakeDial(), platform, session)
         managers += m
         m.delayFn = { delay(it) }
         val direct = DirectDialer(
@@ -137,6 +143,9 @@ class SshConnectionManagerTest {
         authMethod: String = "password",
         intent: Boolean = false,
         newPassword: String = "",
+        nodeName: String? = null,
+        nodeServer: String? = null,
+        nodePort: Int? = null,
     ): String = store.saveHost(
         HostSaveRequest(
             name = "Box",
@@ -144,11 +153,25 @@ class SshConnectionManagerTest {
             port = 22,
             username = "u",
             route = route,
+            nodeName = nodeName,
+            nodeServer = nodeServer,
+            nodePort = nodePort,
             authMethod = authMethod,
             passwordSaveIntent = intent,
             newPassword = newPassword,
         ),
     ).uuid
+
+    private fun nodeRef(name: String = "Tokyo", server: String = "1.2.3.4", port: Int = 443): NodeRef {
+        val p = Profile(
+            name = name,
+            type = ProfileType.VLESS,
+            server = server,
+            port = port,
+            settings = VlessSettings(uuid = "11111111-2222-3333-4444-555555555555"),
+        )
+        return NodeRef(name, p.nodeKey)
+    }
 
     @Test
     fun `ks block-when-disconnected with proxy stopped blocks before dial and cancel deletes the row`() = runBlocking {
@@ -395,4 +418,82 @@ class SshConnectionManagerTest {
         assertTrue(restored.restored)
         assertEquals(0, dialAttempts.get())
     }
+    @Test
+    fun `node route unavailable blocks before dial with change-node and retry-later actions`() = runBlocking {
+        proxy.proxyState.value = SshProxyState.Running
+        proxy.nodesList = listOf(nodeRef("Tokyo"))
+        val host = saveHost(
+            route = "node",
+            intent = true,
+            newPassword = "pw",
+            nodeName = "Gone",
+            nodeServer = "1.2.3.4",
+            nodePort = 443,
+        )
+        val m = manager()
+        val uuid = m.connect(host).getOrThrow()
+        withTimeout(10_000) { m.interactions.first { it[uuid]?.visible == true } }
+        val req = m.interactions.value[uuid]!!.request as InteractionRequest.RouteBlocked
+        assertEquals(BlockReason.NODE_UNAVAILABLE, req.decision.reason)
+        assertEquals(listOf(BlockAction.CHANGE_NODE, BlockAction.RETRY_LATER), req.decision.actions)
+        assertEquals("Gone", req.nodeName)
+        assertEquals(0, dialAttempts.get())
+        m.resolveInteraction(uuid, InteractionResponse.Block(BlockAction.RETRY_LATER))
+        withTimeout(10_000) { m.sessions.first { list -> list.none { it.uuid == uuid } } }
+        assertEquals(0, dialAttempts.get())
+    }
+
+    @Test
+    fun `node route present in current list but absent from snapshot asks for proxy restart`() = runBlocking {
+        proxy.proxyState.value = SshProxyState.Running
+        val node = nodeRef("Tokyo")
+        proxy.nodesList = listOf(node)
+        val host = saveHost(
+            route = "node",
+            intent = true,
+            newPassword = "pw",
+            nodeName = "Tokyo",
+            nodeServer = "1.2.3.4",
+            nodePort = 443,
+        )
+        val m = manager(SshInSession())
+        val uuid = m.connect(host).getOrThrow()
+        withTimeout(10_000) { m.interactions.first { it[uuid]?.visible == true } }
+        val req = m.interactions.value[uuid]!!.request as InteractionRequest.RouteBlocked
+        assertEquals(BlockReason.NODE_NEEDS_PROXY_RESTART, req.decision.reason)
+        assertEquals(
+            listOf(BlockAction.RESTART_PROXY_AND_CONNECT, BlockAction.CANCEL),
+            req.decision.actions,
+        )
+        assertEquals(0, dialAttempts.get())
+        m.resolveInteraction(uuid, InteractionResponse.Block(BlockAction.CANCEL))
+        withTimeout(10_000) { m.sessions.first { list -> list.none { it.uuid == uuid } } }
+        assertEquals(0, dialAttempts.get())
+    }
+
+    @Test
+    fun `node route ready in snapshot proceeds to dial instead of blocking`() = runBlocking {
+        proxy.proxyState.value = SshProxyState.Running
+        val node = nodeRef("Tokyo")
+        proxy.nodesList = listOf(node)
+        val session = SshInSession()
+        session.rotate(listOf(node.definitionId))
+        val host = saveHost(
+            route = "node",
+            intent = true,
+            newPassword = "pw",
+            nodeName = "Tokyo",
+            nodeServer = "1.2.3.4",
+            nodePort = 443,
+        )
+        val m = manager(session)
+        val uuid = m.connect(host).getOrThrow()
+        // No RouteBlocked interaction appears; the dial is attempted via ssh-in.
+        withTimeout(10_000) {
+            m.sessions.first { list -> list.any { it.uuid == uuid && it.phase == SessionPhase.FAILED } }
+        }
+        assertEquals(0, dialAttempts.get())
+        assertTrue(m.interactions.value[uuid] == null)
+    }
+
 }

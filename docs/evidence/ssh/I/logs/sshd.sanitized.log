@@ -1,0 +1,39 @@
+Connection from 192.0.2.218 port 40400 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 40400 ssh2
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 40400 id 0
+Connection closed by 192.0.2.218 port 40400
+Close session: user svtest from 192.0.2.218 port 40400 id 0
+Closing connection to 192.0.2.218 port 40400
+Connection from 192.0.2.218 port 45508 on 192.0.2.218 port 2222 rdomain ""
+Connection closed by 192.0.2.218 port 45508 [preauth]
+srclimit_penalise: ipv4: new 192.0.2.218/32 deferred penalty of 1 seconds for penalty: connections without attempting authentication
+Connection from 192.0.2.218 port 40842 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 40842 ssh2
+Received disconnect from 192.0.2.218 port 40842:2: Unexpected SSH packet SSH_MSG_GLOBAL_REQUEST in the current protocol state
+Disconnected from user svtest 192.0.2.218 port 40842
+Connection from 192.0.2.218 port 47134 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 47134 ssh2
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 47134 id 0
+Connection closed by 192.0.2.218 port 47134
+Close session: user svtest from 192.0.2.218 port 47134 id 0
+Closing connection to 192.0.2.218 port 47134
+Connection from 192.0.2.218 port 43904 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 43904 ssh2
+Received disconnect from 192.0.2.218 port 43904:2: Unexpected SSH packet SSH_MSG_GLOBAL_REQUEST in the current protocol state
+Disconnected from user svtest 192.0.2.218 port 43904
+Connection from 192.0.2.218 port 45302 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 45302 ssh2
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 45302 id 0
+Connection closed by 192.0.2.218 port 45302
+Close session: user svtest from 192.0.2.218 port 45302 id 0
+Closing connection to 192.0.2.218 port 45302
+Connection from 192.0.2.218 port 43348 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 43348 ssh2
+Received disconnect from 192.0.2.218 port 43348:2: Unexpected SSH packet SSH_MSG_GLOBAL_REQUEST in the current protocol state
+Disconnected from user svtest 192.0.2.218 port 43348
+Connection from 192.0.2.218 port 52424 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 52424 ssh2
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 52424 id 0
+Connection closed by 192.0.2.218 port 52424
+Close session: user svtest from 192.0.2.218 port 52424 id 0
+Closing connection to 192.0.2.218 port 52424

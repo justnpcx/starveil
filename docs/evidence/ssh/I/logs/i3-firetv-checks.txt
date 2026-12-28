@@ -1,0 +1,69 @@
+# I 段 Fire TV 真机检查记录（脱敏）
+# 设备：Fire TV Stick 4K Max 2 代（AFTKRT，Android 11 / API 30，192.0.2.118）
+# 测试包：com.justnpcx.starveil.spike（debug + 临时 applicationIdSuffix，验后已卸载）
+# 测试服务：sing-box 服务端（VLESS vless-a :18443 / vless-b :18444，direct outbound）
+#           + LAN sshd :2222（svtest 密码认证；/etc/hosts 指向 ssh-target.test / ssh-target2.test）
+
+## 1. I-1 出口来源与远端解析
+# 服务端 sshd 日志（见 sshd.sanitized.log）：连接来源为节点出口 192.0.2.218（脱敏自测试机地址），
+# 不是 Fire TV 地址 192.0.2.118；多次重连同样来自节点出口。
+grep -a 'Accepted password' logs/sshd.sanitized.log | head -3
+# Connection from 192.0.2.218 ... Accepted password for svtest from 192.0.2.218 ...
+# sing-box 服务端日志（见 singbox-server.sanitized.log）：
+# inbound/vless[vless-a]: [0] inbound connection to ssh-target.test:2222
+# outbound/direct[direct]: outbound connection to ssh-target.test:2222
+# 域名由服务端解析（Fire TV 本地 DNS 无该记录）。
+adb -s 192.0.2.118:5555 shell ping -c 1 ssh-target.test
+# ping: unknown host ssh-target.test
+# 终端顶栏副行：Connected · Specific node · NodeA · svtest@ssh-target.test
+# （截图 i1-connected-nodea-topbar.png；完整终端输出不入仓）
+
+## 2. I-2 代理运行中新加节点（NodeC）预检与重启
+# 代理运行中导入 NodeC 后，新建主机 itestc 指向 NodeC，点按连接：
+# 预检弹窗（截图 i2-new-node-restart-dialog.png）：
+#   Cannot connect / Route Specific node · NodeC
+#   A new node needs a proxy restart before it can be used.
+#   [Restart proxy and connect] [Cancel]
+# 点 Restart proxy and connect 后拉取运行配置（见 configuration.sanitized.json）：
+#   inbounds: tun-in, doctor-in(2081), ssh-in(127.0.0.1:2082)
+#   ssh-in.users: ssh-split + 3 个 ssh-node-<hash>（共用同一会话随机口令，证据中口令已脱敏）
+#   route.rules: 3 条 auth_user -> ssh-node-out-0/1/2
+# 重启后连接成功：顶栏副行 Connected · Specific node · NodeC · svtest@ssh-target2.test
+# （截图 i2-new-node-connected-nodec-topbar.png；未出现 socks auth 失败原始错误）
+
+## 3. I-2 改名 / 删除 / 换节点
+# NodeA 改名 NodeA2 后，存量主机 itest（仍指向 NodeA）点按连接：
+#   Cannot connect / Route Specific node · NodeA
+#   Specific node is unavailable; this will not fall back to direct.
+#   [Choose another node] [Connect later]
+#   期间 sshd 与 sing-box 服务端日志行数不变（零拨号、零到达）。
+# 编辑 itest：节点行显示 Unavailable + 红字提示
+#   （截图 i2-rename-unavailable-edit.png、i2-picker-unavailable-groups.png）
+#   选择 NodeC 保存 -> Reconnect conditions changed（Before NodeA / Now NodeC）
+#   （截图 i2-reconnect-node-changed.png）-> Reconnect 后经 NodeC 连接成功。
+# 删除 NodeC 后，itest（指向 NodeC）点按连接：
+#   Cannot connect / Route Specific node · NodeC
+#   Specific node is unavailable; this will not fall back to direct.
+#   （截图 i2-delete-preflight-blocked.png）日志行数不变（零拨号、零到达）。
+# 预检弹窗点 Choose another node -> 打开该主机的 Edit host 页面，节点行 Unavailable
+#   （截图 i2-change-node-opens-edit.png；hostUuid 导航修复后复验）。
+# 编辑 itest 改选 NodeB（显示名 192.0.2.218:18444，脱敏）保存 -> Reconnect 确认 -> 连接成功；
+#   sing-box 日志显示经 vless-b(18444) inbound 到 ssh-target.test:2222。
+
+## 4. I-3 单 inbound、凭据拒绝、停代理端口消失
+# 运行配置：唯一 SSH inbound 为 ssh-in (127.0.0.1:2082)（见 configuration.sanitized.json）。
+adb -s 192.0.2.118:5555 shell "printf '\\005\\001\\000' | nc 127.0.0.1 2082 | od -An -tx1"
+# 05 ff   （无凭据：无可接受认证方法，拒绝）
+adb -s 192.0.2.118:5555 shell "printf '\\005\\002\\000\\002\\001\\003bad\\003bad' | nc 127.0.0.1 2082 | od -An -tx1"
+# 05 02 01 01   （错误用户名/口令：认证失败）
+adb -s 192.0.2.118:5555 shell "grep -i ':0822' /proc/net/tcp"
+# 0100007F:0822 ... 0A   （127.0.0.1:2082 LISTEN）
+# Home 停止代理后：
+adb -s 192.0.2.118:5555 shell "grep -i ':0822' /proc/net/tcp"
+# （无输出）
+adb -s 192.0.2.118:5555 shell "printf '\\005\\001\\000' | nc 127.0.0.1 2082"
+# nc: connect to 127.0.0.1 port 2082 failed: Connection refused
+adb -s 192.0.2.118:5555 shell "ls files/libbox"
+# configuration.json   （command.sock 随内核会话消失）
+# 本段采用 auth_user 形态（S0 已验证可用），未采用 reload 形态；
+# “reload 期间现有会话与代理流量存活”不适用，见 evidence.md 声明。

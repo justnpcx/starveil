@@ -12,11 +12,39 @@ enum class SshProxyState { Running, Stopped }
 
 enum class SshKsMode { Off, BlockWhenDisconnected, AlwaysBlock }
 
-/** A node the user may route a host through: display name + definition identity. */
+/**
+ * A node the user may route a host through: display name + definition identity.
+ *
+ * [definitionId] is the full node definition key (`type|server|port|name`),
+ * the same identity a site lock resolves by (task book §数据模型 / §I 段).
+ * Optional group fields let the host editor's node picker show folder counts
+ * without leaking the subscription model into `:feature:ssh`.
+ */
 data class NodeRef(
     val name: String,
     val definitionId: String,
-)
+    val groupId: Long? = null,
+    val groupName: String? = null,
+) {
+    val definitionType: String? get() = parseDefinition()?.type
+    val definitionServer: String? get() = parseDefinition()?.server
+    val definitionPort: Int? get() = parseDefinition()?.port
+    val definitionName: String? get() = parseDefinition()?.name
+
+    private fun parseDefinition(): ParsedDefinition? {
+        val parts = definitionId.split('|', limit = 4)
+        if (parts.size != 4) return null
+        val port = parts[2].toIntOrNull() ?: return null
+        return ParsedDefinition(parts[0], parts[1], port, parts[3])
+    }
+
+    private data class ParsedDefinition(
+        val type: String,
+        val server: String,
+        val port: Int,
+        val name: String,
+    )
+}
 
 /**
  * The loopback SOCKS5 inbound the kernel owns for SSH.

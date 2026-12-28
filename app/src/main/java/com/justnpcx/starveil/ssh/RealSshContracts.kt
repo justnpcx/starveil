@@ -7,6 +7,7 @@ import android.net.VpnService
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
+import com.justnpcx.starveil.core.data.repository.GroupRepository
 import com.justnpcx.starveil.core.data.repository.ProfileRepository
 import com.justnpcx.starveil.core.kernel.KernelBridge
 import com.justnpcx.starveil.core.kernel.KernelState
@@ -57,6 +58,7 @@ class RealSshProxyContract @Inject constructor(
     private val kernel: KernelBridge,
     private val preferences: PreferencesRepository,
     private val profiles: ProfileRepository,
+    private val groups: GroupRepository,
     private val connection: ConnectionController,
 ) : SshProxyContract {
 
@@ -67,9 +69,18 @@ class RealSshProxyContract @Inject constructor(
 
     init {
         scope.launch {
-            profiles.observeAll().collect { list ->
-                cachedNodes = list.map { NodeRef(name = it.name, definitionId = it.nodeKey) }
-            }
+            combine(profiles.observeAll(), groups.observeAll()) { list, groupList ->
+                val names = groupList.associate { it.id to it.name }
+                list.map { profile ->
+                    val groupId = profile.groupId.takeIf { it != 0L && it in names }
+                    NodeRef(
+                        name = profile.name,
+                        definitionId = profile.nodeKey,
+                        groupId = groupId,
+                        groupName = groupId?.let { names[it] },
+                    )
+                }
+            }.collect { cachedNodes = it }
         }
     }
 

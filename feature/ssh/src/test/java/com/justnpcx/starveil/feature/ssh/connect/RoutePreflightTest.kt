@@ -15,8 +15,13 @@ class RoutePreflightTest {
     private val proxies = listOf(false, true)
     private val routes = SshRoute.values().toList()
 
-    private fun eval(ks: SshKsMode, proxy: Boolean, route: SshRoute, address: String = "host.example") =
-        RoutePreflight.evaluate(ks, proxy, route, address, evaluatedAt = 1234L)
+    private fun eval(
+        ks: SshKsMode,
+        proxy: Boolean,
+        route: SshRoute,
+        address: String = "host.example",
+        nodeStatus: NodeRouteStatus = NodeRouteStatus.UNSPECIFIED,
+    ) = RoutePreflight.evaluate(ks, proxy, route, address, evaluatedAt = 1234L, nodeStatus = nodeStatus)
 
     @Test
     fun `matrix has all 18 cells and every cell is either allowed or blocked with actions`() {
@@ -50,9 +55,31 @@ class RoutePreflightTest {
         assertEquals(DnsMode.REMOTE, split.dnsMode)
         assertFalse(split.protectRequired)
 
-        val node = eval(SshKsMode.Off, true, SshRoute.NODE) as RouteDecision.Blocked
-        assertEquals(BlockReason.NODE_NOT_AVAILABLE, node.reason)
-        assertEquals(listOf(BlockAction.SWITCH_TO_ROUTE, BlockAction.CANCEL), node.actions)
+        val node = eval(SshKsMode.Off, true, SshRoute.NODE, nodeStatus = NodeRouteStatus.READY) as RouteDecision.Allowed
+        assertEquals(DnsMode.REMOTE, node.dnsMode)
+        assertFalse(node.protectRequired)
+        assertFalse(node.bypassesProxy)
+    }
+
+    @Test
+    fun `specific node unavailable and needs-restart cells fail closed with their actions`() {
+        val unavailable = eval(
+            SshKsMode.Off,
+            true,
+            SshRoute.NODE,
+            nodeStatus = NodeRouteStatus.UNAVAILABLE,
+        ) as RouteDecision.Blocked
+        assertEquals(BlockReason.NODE_UNAVAILABLE, unavailable.reason)
+        assertEquals(listOf(BlockAction.CHANGE_NODE, BlockAction.RETRY_LATER), unavailable.actions)
+
+        val needsRestart = eval(
+            SshKsMode.Off,
+            true,
+            SshRoute.NODE,
+            nodeStatus = NodeRouteStatus.NEEDS_PROXY_RESTART,
+        ) as RouteDecision.Blocked
+        assertEquals(BlockReason.NODE_NEEDS_PROXY_RESTART, needsRestart.reason)
+        assertEquals(listOf(BlockAction.RESTART_PROXY_AND_CONNECT, BlockAction.CANCEL), needsRestart.actions)
     }
 
     @Test
@@ -66,7 +93,9 @@ class RoutePreflightTest {
         assertEquals(BlockReason.PROXY_NOT_RUNNING, split.reason)
         assertEquals(listOf(BlockAction.START_PROXY_AND_CONNECT, BlockAction.CANCEL), split.actions)
 
-        assertEquals(BlockReason.NODE_NOT_AVAILABLE, (eval(SshKsMode.Off, false, SshRoute.NODE) as RouteDecision.Blocked).reason)
+        val node = eval(SshKsMode.Off, false, SshRoute.NODE) as RouteDecision.Blocked
+        assertEquals(BlockReason.PROXY_NOT_RUNNING, node.reason)
+        assertEquals(listOf(BlockAction.START_PROXY_AND_CONNECT, BlockAction.CANCEL), node.actions)
     }
 
     @Test
@@ -77,9 +106,13 @@ class RoutePreflightTest {
         assertTrue(direct.bypassesProxy)
 
         assertTrue(eval(SshKsMode.BlockWhenDisconnected, true, SshRoute.SPLIT) is RouteDecision.Allowed)
-        assertEquals(
-            BlockReason.NODE_NOT_AVAILABLE,
-            (eval(SshKsMode.BlockWhenDisconnected, true, SshRoute.NODE) as RouteDecision.Blocked).reason,
+        assertTrue(
+            eval(
+                SshKsMode.BlockWhenDisconnected,
+                true,
+                SshRoute.NODE,
+                nodeStatus = NodeRouteStatus.READY,
+            ) is RouteDecision.Allowed,
         )
     }
 
@@ -103,6 +136,14 @@ class RoutePreflightTest {
         assertEquals(listOf(BlockAction.SWITCH_TO_SPLIT, BlockAction.CANCEL), direct.actions)
 
         assertTrue(eval(SshKsMode.AlwaysBlock, true, SshRoute.SPLIT) is RouteDecision.Allowed)
+        assertTrue(
+            eval(
+                SshKsMode.AlwaysBlock,
+                true,
+                SshRoute.NODE,
+                nodeStatus = NodeRouteStatus.READY,
+            ) is RouteDecision.Allowed,
+        )
     }
 
     @Test

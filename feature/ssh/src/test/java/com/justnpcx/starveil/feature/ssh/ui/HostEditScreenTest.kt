@@ -22,6 +22,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.justnpcx.starveil.core.model.NodeRef
+import com.justnpcx.starveil.core.model.Profile
+import com.justnpcx.starveil.core.model.ProfileType
+import com.justnpcx.starveil.core.model.VlessSettings
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import com.justnpcx.starveil.feature.ssh.R
@@ -73,6 +77,7 @@ class HostEditScreenTest {
         groups: List<SshGroupEntity> = emptyList(),
         keys: List<SshKeyEntity> = emptyList(),
         knownHosts: List<SshKnownHostEntity> = emptyList(),
+        nodes: List<NodeRef> = emptyList(),
         onSave: (HostSaveRequest, (Result<SaveOutcome>) -> Unit) -> Unit = { req, done ->
             done(Result.success(SaveOutcome(req.uuid ?: "new", true, false)))
         },
@@ -95,6 +100,7 @@ class HostEditScreenTest {
                             keys = keys,
                             allHosts = listOfNotNull(initialHost),
                             knownHosts = knownHosts,
+                            nodes = nodes,
                             onOpenKeyvault = {},
                             onSave = onSave,
                             onDelete = onDelete,
@@ -161,20 +167,77 @@ class HostEditScreenTest {
         assertFalse(req.passwordSyncIntent)
     }
 
+    private fun node(name: String, server: String, port: Int = 443, group: String? = null): NodeRef {
+        val profile = Profile(
+            name = name,
+            type = ProfileType.VLESS,
+            server = server,
+            port = port,
+            settings = VlessSettings(uuid = "11111111-2222-3333-4444-555555555555"),
+        )
+        return NodeRef(name, profile.nodeKey, groupName = group)
+    }
+
     @Test
-    fun `route segmented disables specific node at 45 percent and selects split`() {
+    fun `route segmented enables specific node and selects split`() {
         var saved: HostSaveRequest? = null
         setEdit(onSave = { req, _ -> saved = req })
         fillRequired()
-        val disabled = rule.onNodeWithTag("ssh-route-option-disabled")
-        disabled.assertExists()
-        disabled.assertHasNoClickAction()
+        rule.onNodeWithTag("ssh-route-option-2").assertExists()
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_route_node_footnote)).assertExists()
 
         rule.onNodeWithTag("ssh-route-option-1").performClick()
         saveButton().performClick()
         rule.waitForIdle()
         assertEquals("split", saved!!.route)
+    }
+
+    @Test
+    fun `specific node picker shows group counts selects node with tick and saves node fields`() {
+        var saved: HostSaveRequest? = null
+        val nodes = listOf(
+            node("Tokyo", "1.2.3.4", group = "Asia"),
+            node("Osaka", "5.6.7.8", group = "Asia"),
+            node("Frankfurt", "9.9.9.9", group = null),
+        )
+        setEdit(nodes = nodes, onSave = { req, _ -> saved = req })
+        fillRequired()
+        rule.onNodeWithTag("ssh-route-option-2").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-node-picker-dialog").assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_node_group_count, "Asia", 2)).assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_node_group_count, "Ungrouped", 1)).assertExists()
+
+        rule.onNodeWithText("Tokyo").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-edit-node-row").assertExists()
+        saveButton().performClick()
+        rule.waitForIdle()
+        val req = saved!!
+        assertEquals("node", req.route)
+        assertEquals("Tokyo", req.nodeName)
+        assertEquals("1.2.3.4", req.nodeServer)
+        assertEquals(443, req.nodePort)
+    }
+
+    @Test
+    fun `existing node host shows unavailable explicitly when node is gone`() {
+        val gone = SshHostEntity(
+            uuid = "h-node",
+            name = "legacy",
+            address = "10.0.0.20",
+            username = "root",
+            route = "node",
+            nodeName = "Gone",
+            nodeServer = "8.8.8.8",
+            nodePort = 443,
+            authMethod = "password",
+        )
+        setEdit(initialHost = gone, nodes = listOf(node("Tokyo", "1.2.3.4")))
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_route_node_unavailable_note)).assertExists()
+        rule.onNodeWithTag("ssh-edit-node-row").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-node-picker-unavailable").assertExists()
     }
 
     @Test

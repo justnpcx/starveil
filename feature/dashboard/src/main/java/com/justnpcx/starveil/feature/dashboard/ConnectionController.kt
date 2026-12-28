@@ -274,8 +274,11 @@ class ConnectionController @Inject constructor(
                 val locks = siteLocks.all()
                 // A fresh ssh-in password for every kernel start: it is in
                 // memory only, rotates on restart, and exists exactly as long
-                // as the proxy config carrying the ssh-in inbound.
-                val sshIn = sshInSession.rotate()
+                // as the proxy config carrying the ssh-in inbound. The node
+                // snapshot is fixed to the same available nodes emitted into
+                // this running config (segment I).
+                val sshNodeProfiles = configBuilder.usableSshNodeProfiles(allProfiles)
+                val sshIn = sshInSession.rotate(sshNodeProfiles.map { it.nodeKey })
                 // The nodes those locks name, even when the selected target
                 // does not contain them: a lock must not depend on the current
                 // selection. Matching mirrors SiteLockResolver — endpoint
@@ -298,6 +301,7 @@ class ConnectionController @Inject constructor(
                         locks = locks,
                         lockNodes = lockNodes,
                         sshIn = sshIn,
+                        sshNodeProfiles = sshNodeProfiles,
                     )
 
                     is Target.Group -> configBuilder.build(
@@ -317,6 +321,7 @@ class ConnectionController @Inject constructor(
                         locks = locks,
                         lockNodes = lockNodes,
                         sshIn = sshIn,
+                        sshNodeProfiles = sshNodeProfiles,
                     )
 
                     Target.None -> null
