@@ -2,7 +2,7 @@
 
 - 基线 SHA：`39f4082242aa51349fb942d6f79305d66484f144`（E 段 PR #195 合并后的 `origin/main`）
 - 分支：`feat/ssh-f`
-- PR：`#（推送后回填）`
+- PR：`https://github.com/justnpcx/starveil/pull/196`（首行 `基线 SHA: 39f4082242aa51349fb942d6f79305d66484f144`）
 - 版本：versionName 1.0.15（沿用基线）
 - 日期：2026-12-28（UTC）
 - flag 状态：提交时 `SSH_FEATURE_ENABLED = false`（`app/src/main/java/com/justnpcx/starveil/SshFeatureFlag.kt:10`）；Fire TV 验证使用临时把 flag 置 `true`、debug 加 `applicationIdSuffix = ".spike"` 的验证包（验后已还原）
@@ -149,4 +149,4 @@
 
 - F-1～F-5 验收项均按上述表格逐条验证：Fire TV 实测设备端 SQLCipher + AndroidKeyStore 跨清数据往返、独立 Python 解包脚本 T2 默认关检查、Fire TV 同步页/Hub UI 与门禁失败关闭、`FLAG_SECURE`、锁定/解锁/持久化；JVM/Robolectric 单测覆盖七类拒绝、槽位 AD、10001 次无轮换、前向兼容、分级、合并全分支、秘密应用、墓碑五分支、祖先链、确定性 uuid、trust_source、物化、恢复密钥/改口令/重入/旧 rev/rev 消耗/采纳事务/吊销；本地 fixture 通过 2 个合并活会话 E2E。平台不具备的能力与移 G 段项目已按 §5 偏差声明如实列出，未谎报。
 - 本段发现并修复 1 个真实构建基线问题（基线 worktree 缺失 termlib native 产物导致体积低估，重建后取得正确基线）；未发现生产代码缺陷（设备端失败均为临时测试断言口径问题，已修正后通过）。
-- CI 结果与 PR 号：PR `#（推送后回填）`（首行 `基线 SHA: 39f4082242aa51349fb942d6f79305d66484f144`）；合并/发版/清分支按用户偏好另行确认。
+- CI 结果与 PR 号：PR #196（首行 `基线 SHA: 39f4082242aa51349fb942d6f79305d66484f144`）；合并/发版/清分支按用户偏好另行确认。
