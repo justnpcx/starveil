@@ -65,6 +65,21 @@ object AncestorChain {
     }
 
     /**
+     * Tombstone chain validation: parent_hash must be non-null and the chain
+     * head (tombstone chains start with parent_hash and include it).
+     */
+    fun validateTombstone(parentHash: String, ancestors: List<String>): Validation {
+        if (ancestors.size > MAX) return Validation(false, "ancestor chain longer than $MAX")
+        if (ancestors.size != ancestors.distinct().size) {
+            return Validation(false, "ancestor chain has duplicates")
+        }
+        if (ancestors.firstOrNull() != parentHash) {
+            return Validation(false, "parent_hash does not match chain head")
+        }
+        return Validation(true)
+    }
+
+    /**
      * Deterministic union of two chains for conflict/merge (role-independent).
      * Pinned slots (parent_hash, other current hash) are never truncated.
      */
@@ -103,11 +118,22 @@ object AncestorChain {
 }
 
 /**
- * Deterministic content hash. A (this segment) defines the canonical payload
- * shape over the sync field set; F finalises the wire spec. Local-only columns
- * and updated_at never enter the hash.
+ * Deterministic content hash (task book §数据模型 + F segment wire spec).
+ *
+ * Canonical JSON: object keys sorted, UTF-8, no whitespace, numbers in
+ * canonical JSON form. Hash input = entity_type + uuid + the entity's sync
+ * field set (the envelope field set). Local-only columns, updated_at, and
+ * secret material/fingerprints never enter the hash.
  */
 object SshContentHash {
+    const val GROUP = "group"
+    const val HOST = "host"
+    const val KEY = "key"
+    const val KNOWN_HOST = "known_host"
+    const val SNIPPET = "snippet"
+    const val PREF = "pref"
+    const val SUBSCRIPTION = "subscription"
+
     private fun sha256Hex(text: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest(text.toByteArray(Charsets.UTF_8))
@@ -116,90 +142,194 @@ object SshContentHash {
     private fun canonical(map: Map<String, Any?>): String =
         Json.write(TreeMap(map))
 
-    fun group(e: SshGroupEntity): String = sha256Hex(
-        canonical(
-            linkedMapOf(
-                "uuid" to e.uuid,
-                "name" to e.name,
-                "sort_order" to e.sortOrder,
-            ),
+    /** Generic canonical hash over entity_type + uuid + field set. */
+    fun compute(entityType: String, uuid: String, fields: Map<String, Any?>): String {
+        val map = TreeMap<String, Any?>()
+        map["entity_type"] = entityType
+        map["uuid"] = uuid
+        map.putAll(fields)
+        return sha256Hex(Json.write(map))
+    }
+
+    fun groupFields(name: String, sortOrder: Int): Map<String, Any?> = linkedMapOf(
+        "name" to name,
+        "sort_order" to sortOrder,
+    )
+
+    fun hostFields(
+        groupUuid: String?,
+        name: String,
+        address: String,
+        port: Int,
+        username: String,
+        route: String,
+        nodeName: String?,
+        nodeServer: String?,
+        nodePort: Int?,
+        authMethod: String,
+        keyUuid: String?,
+        passwordSaveIntent: Int,
+        passwordSync: Int,
+        secretRev: String?,
+        tmuxEnabled: Int,
+        tmuxSession: String,
+        tmuxExclusive: Int,
+        osc52Enabled: Int,
+        fontSizeDp: Double?,
+        fontFamily: String?,
+        colorScheme: String?,
+        jumpHostUuid: String?,
+    ): Map<String, Any?> = linkedMapOf(
+        "group_uuid" to groupUuid,
+        "name" to name,
+        "address" to address,
+        "port" to port,
+        "username" to username,
+        "route" to route,
+        "node_name" to nodeName,
+        "node_server" to nodeServer,
+        "node_port" to nodePort,
+        "auth_method" to authMethod,
+        "key_uuid" to keyUuid,
+        "password_save_intent" to passwordSaveIntent,
+        "password_sync" to passwordSync,
+        "secret_rev" to secretRev,
+        "tmux_enabled" to tmuxEnabled,
+        "tmux_session" to tmuxSession,
+        "tmux_exclusive" to tmuxExclusive,
+        "osc52_enabled" to osc52Enabled,
+        "font_size_dp" to fontSizeDp,
+        "font_family" to fontFamily,
+        "color_scheme" to colorScheme,
+        "jump_host_uuid" to jumpHostUuid,
+    )
+
+    fun keyFields(
+        name: String,
+        algorithm: String,
+        publicKey: String,
+        fingerprint: String,
+        privateEncrypted: Int,
+        source: String,
+        syncOptIn: Int,
+        secretRev: String?,
+        requireAuthEachConnect: Int,
+        createdAt: Long,
+    ): Map<String, Any?> = linkedMapOf(
+        "name" to name,
+        "algorithm" to algorithm,
+        "public_key" to publicKey,
+        "fingerprint" to fingerprint,
+        "private_encrypted" to privateEncrypted,
+        "source" to source,
+        "sync_opt_in" to syncOptIn,
+        "secret_rev" to secretRev,
+        "require_auth_each_connect" to requireAuthEachConnect,
+        "created_at" to createdAt,
+    )
+
+    fun knownHostFields(
+        address: String,
+        port: Int,
+        algorithm: String,
+        fingerprint: String,
+    ): Map<String, Any?> = linkedMapOf(
+        "address" to address,
+        "port" to port,
+        "algorithm" to algorithm,
+        "fingerprint" to fingerprint,
+    )
+
+    fun snippetFields(
+        name: String,
+        command: String,
+        scope: String,
+        hostUuid: String?,
+        enabled: Int,
+        origin: String,
+        builtinKey: String?,
+    ): Map<String, Any?> = linkedMapOf(
+        "name" to name,
+        "command" to command,
+        "scope" to scope,
+        "host_uuid" to hostUuid,
+        "enabled" to enabled,
+        "origin" to origin,
+        "builtin_key" to builtinKey,
+    )
+
+    fun group(e: SshGroupEntity): String =
+        compute(GROUP, e.uuid, groupFields(e.name, e.sortOrder))
+
+    fun host(e: SshHostEntity): String = compute(
+        HOST,
+        e.uuid,
+        hostFields(
+            groupUuid = e.groupUuid,
+            name = e.name,
+            address = e.address,
+            port = e.port,
+            username = e.username,
+            route = e.route,
+            nodeName = e.nodeName,
+            nodeServer = e.nodeServer,
+            nodePort = e.nodePort,
+            authMethod = e.authMethod,
+            keyUuid = e.keyUuid,
+            passwordSaveIntent = e.passwordSaveIntent,
+            passwordSync = e.passwordSync,
+            secretRev = e.secretRev,
+            tmuxEnabled = e.tmuxEnabled,
+            tmuxSession = e.tmuxSession,
+            tmuxExclusive = e.tmuxExclusive,
+            osc52Enabled = e.osc52Enabled,
+            fontSizeDp = e.fontSizeDp,
+            fontFamily = e.fontFamily,
+            colorScheme = e.colorScheme,
+            jumpHostUuid = e.jumpHostUuid,
         ),
     )
 
-    fun host(e: SshHostEntity): String = sha256Hex(
-        canonical(
-            linkedMapOf(
-                "uuid" to e.uuid,
-                "group_uuid" to e.groupUuid,
-                "name" to e.name,
-                "address" to e.address,
-                "port" to e.port,
-                "username" to e.username,
-                "route" to e.route,
-                "node_name" to e.nodeName,
-                "node_server" to e.nodeServer,
-                "node_port" to e.nodePort,
-                "auth_method" to e.authMethod,
-                "key_uuid" to e.keyUuid,
-                "password_save_intent" to e.passwordSaveIntent,
-                "secret_rev" to e.secretRev,
-                "password_sync" to e.passwordSync,
-                "tmux_enabled" to e.tmuxEnabled,
-                "tmux_session" to e.tmuxSession,
-                "tmux_exclusive" to e.tmuxExclusive,
-                "osc52_enabled" to e.osc52Enabled,
-                "font_size_dp" to e.fontSizeDp,
-                "font_family" to e.fontFamily,
-                "color_scheme" to e.colorScheme,
-                "jump_host_uuid" to e.jumpHostUuid,
-            ),
+    fun key(e: SshKeyEntity): String = compute(
+        KEY,
+        e.uuid,
+        keyFields(
+            name = e.name,
+            algorithm = e.algorithm,
+            publicKey = e.publicKey,
+            fingerprint = e.fingerprint,
+            privateEncrypted = e.privateEncrypted,
+            source = e.source,
+            syncOptIn = e.syncOptIn,
+            secretRev = e.secretRev,
+            requireAuthEachConnect = e.requireAuthEachConnect,
+            createdAt = e.createdAt,
         ),
     )
 
-    fun key(e: SshKeyEntity): String = sha256Hex(
-        canonical(
-            linkedMapOf(
-                "uuid" to e.uuid,
-                "name" to e.name,
-                "algorithm" to e.algorithm,
-                "public_key" to e.publicKey,
-                "fingerprint" to e.fingerprint,
-                "private_encrypted" to e.privateEncrypted,
-                "source" to e.source,
-                "sync_opt_in" to e.syncOptIn,
-                "secret_rev" to e.secretRev,
-                "require_auth_each_connect" to e.requireAuthEachConnect,
-                "created_at" to e.createdAt,
-            ),
+    fun knownHost(e: SshKnownHostEntity): String = compute(
+        KNOWN_HOST,
+        e.uuid,
+        knownHostFields(e.address, e.port, e.algorithm, e.fingerprint),
+    )
+
+    fun snippet(e: SshSnippetEntity): String = compute(
+        SNIPPET,
+        e.uuid,
+        snippetFields(
+            name = e.name,
+            command = e.command,
+            scope = e.scope,
+            hostUuid = e.hostUuid,
+            enabled = e.enabled,
+            origin = e.origin,
+            builtinKey = e.builtinKey,
         ),
     )
 
-    fun knownHost(e: SshKnownHostEntity): String = sha256Hex(
-        canonical(
-            linkedMapOf(
-                "uuid" to e.uuid,
-                "address" to e.address,
-                "port" to e.port,
-                "algorithm" to e.algorithm,
-                "fingerprint" to e.fingerprint,
-                "trusted_at" to e.trustedAt,
-                "source_device" to e.sourceDevice,
-            ),
-        ),
-    )
+    fun pref(key: String, valueJson: String): String =
+        compute(PREF, key, linkedMapOf("key" to key, "value_json" to valueJson))
 
-    fun snippet(e: SshSnippetEntity): String = sha256Hex(
-        canonical(
-            linkedMapOf(
-                "uuid" to e.uuid,
-                "name" to e.name,
-                "command" to e.command,
-                "scope" to e.scope,
-                "host_uuid" to e.hostUuid,
-                "enabled" to e.enabled,
-                "origin" to e.origin,
-                "builtin_key" to e.builtinKey,
-            ),
-        ),
-    )
+    fun subscription(blobBase64: String): String =
+        compute(SUBSCRIPTION, "subscription", linkedMapOf("blob_base64" to blobBase64))
 }

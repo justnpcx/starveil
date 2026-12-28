@@ -176,6 +176,11 @@ internal fun HostListContent(
     val sections = remember(hosts, groups, query, recentLabel, ungroupedLabel) {
         HostListLogic.build(hosts, groups, query, recentLabel, ungroupedLabel)
     }
+    val duplicateTripleGroups = remember(hosts) {
+        hosts.groupBy {
+            Triple(it.address.trim().lowercase(java.util.Locale.ROOT), it.port, it.username.trim())
+        }.values.count { it.size > 1 }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -232,6 +237,22 @@ internal fun HostListContent(
                     onClick = onOpenKeyvault,
                     modifier = Modifier.testTag("ssh-keyvault-entry"),
                 )
+            }
+            if (duplicateTripleGroups > 0) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
+                StarveilCard(
+                    shape = StarveilShapes.sshCard,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("ssh-duplicate-host-warning"),
+                ) {
+                    Text(
+                        text = stringResource(R.string.ssh_duplicate_host_warning, duplicateTripleGroups),
+                        style = StarveilType.rowSub,
+                        color = sshErrorColor(),
+                        modifier = Modifier.padding(StarveilSpacing.cardInset),
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
 

@@ -85,7 +85,8 @@ import com.justnpcx.starveil.feature.ssh.ui.HostListScreen
 import com.justnpcx.starveil.feature.ssh.ui.SshKeepAliveRoute
 import com.justnpcx.starveil.feature.ssh.ui.TerminalScreen
 import com.justnpcx.starveil.feature.ssh.ui.KeyvaultScreen
-import com.justnpcx.starveil.feature.ssh.ui.SyncPlaceholderScreen
+import com.justnpcx.starveil.feature.ssh.ui.SshDbGuard
+import com.justnpcx.starveil.feature.ssh.ui.SyncScreen
 import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalSettingsScreen
 
 /** Destinations. Adding a screen = adding one entry here + one composable below. */
@@ -536,56 +537,70 @@ fun StarveilNavHost(
         if (sshEnabled) {
             navigation(startDestination = SSH_HOSTS_ROUTE, route = SSH_ROUTE) {
                 composable(SSH_HOSTS_ROUTE) {
-                    HostListScreen(
-                        onOpenEdit = { uuid ->
-                            if (uuid == null) navController.navigate(SSH_EDIT_NEW_ROUTE)
-                            else navController.navigate("ssh/edit/$uuid")
-                        },
-                        onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
-                        onConnect = { uuid -> navController.navigate("ssh/terminal/$uuid") },
-                        onOpenKeepAlive = { navController.navigate("ssh/keepalive") },
-                        onOpenHelp = { navController.navigate("ssh/help") },
-                    )
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        HostListScreen(
+                            onOpenEdit = { uuid ->
+                                if (uuid == null) navController.navigate(SSH_EDIT_NEW_ROUTE)
+                                else navController.navigate("ssh/edit/$uuid")
+                            },
+                            onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
+                            onConnect = { uuid -> navController.navigate("ssh/terminal/$uuid") },
+                            onOpenKeepAlive = { navController.navigate("ssh/keepalive") },
+                            onOpenHelp = { navController.navigate("ssh/help") },
+                        )
+                    }
                 }
                 composable(SSH_EDIT_NEW_ROUTE) {
-                    HostEditScreen(
-                        onDone = { navController.popBackStack() },
-                        onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
-                    )
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        HostEditScreen(
+                            onDone = { navController.popBackStack() },
+                            onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
+                        )
+                    }
                 }
                 composable(
                     route = SSH_EDIT_ROUTE,
                     arguments = listOf(navArgument("hostUuid") { type = NavType.StringType }),
                 ) {
-                    HostEditScreen(
-                        onDone = { navController.popBackStack() },
-                        onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
-                    )
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        HostEditScreen(
+                            onDone = { navController.popBackStack() },
+                            onOpenKeyvault = { navController.navigate(SSH_KEYVAULT_ROUTE) },
+                        )
+                    }
                 }
-                composable(SSH_KEYVAULT_ROUTE) { KeyvaultScreen() }
+                composable(SSH_KEYVAULT_ROUTE) {
+                    SshDbGuard(onBack = { navController.popBackStack() }) { KeyvaultScreen() }
+                }
                 composable(SSH_SYNC_ROUTE) {
-                    SyncPlaceholderScreen(onBack = { navController.popBackStack() })
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        SyncScreen(onBack = { navController.popBackStack() })
+                    }
                 }
                 composable(
                     route = SSH_TERMINAL_ROUTE,
                     arguments = listOf(navArgument("hostUuid") { type = NavType.StringType }),
                 ) { entry ->
-                    val terminalHostUuid = entry.arguments?.getString("hostUuid")
-                    TerminalScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenSettings = { uuid -> navController.navigate("ssh/settings/$uuid") },
-                        onOpenHelp = { navController.navigate("ssh/help?hostUuid=$terminalHostUuid") },
-                    )
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        val terminalHostUuid = entry.arguments?.getString("hostUuid")
+                        TerminalScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenSettings = { uuid -> navController.navigate("ssh/settings/$uuid") },
+                            onOpenHelp = { navController.navigate("ssh/help?hostUuid=$terminalHostUuid") },
+                        )
+                    }
                 }
                 composable(
                     route = SSH_SETTINGS_ROUTE,
                     arguments = listOf(navArgument("hostUuid") { type = NavType.StringType }),
                 ) {
-                    TerminalSettingsScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenKeepAlive = { navController.navigate("ssh/keepalive") },
-                        onOpenHelp = { navController.navigate("ssh/help") },
-                    )
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        TerminalSettingsScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenKeepAlive = { navController.navigate("ssh/keepalive") },
+                            onOpenHelp = { navController.navigate("ssh/help") },
+                        )
+                    }
                 }
                 composable(
                     route = SSH_KEEPALIVE_ROUTE,
@@ -597,7 +612,9 @@ fun StarveilNavHost(
                         },
                     ),
                 ) {
-                    SshKeepAliveRoute(onBack = { navController.popBackStack() })
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        SshKeepAliveRoute(onBack = { navController.popBackStack() })
+                    }
                 }
                 composable(
                     route = SSH_HELP_ROUTE,
@@ -609,7 +626,9 @@ fun StarveilNavHost(
                         },
                     ),
                 ) {
-                    SshHelpRoute(onBack = { navController.popBackStack() })
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        SshHelpRoute(onBack = { navController.popBackStack() })
+                    }
                 }
             }
         }

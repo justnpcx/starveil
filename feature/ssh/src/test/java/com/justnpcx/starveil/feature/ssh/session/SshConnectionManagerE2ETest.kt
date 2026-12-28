@@ -15,6 +15,7 @@ import com.justnpcx.starveil.feature.ssh.connect.DirectDialer
 import com.justnpcx.starveil.feature.ssh.connect.HostKeyTrust
 import com.justnpcx.starveil.feature.ssh.connect.KbdAnswer
 import com.justnpcx.starveil.feature.ssh.connect.Multiplexer
+import com.justnpcx.starveil.feature.ssh.connect.MultiplexerPolicy
 import com.justnpcx.starveil.feature.ssh.connect.Socks5hDialer
 import com.justnpcx.starveil.feature.ssh.connect.SshSocketDialer
 import com.justnpcx.starveil.feature.ssh.crypto.SecretCipher
@@ -833,5 +834,67 @@ class SshConnectionManagerE2ETest {
             delay(100)
         }
         return cond()
+    }
+
+    @Test
+    fun `sync host delete keeps connected session until transport drops then retains without redial`() = runBlocking {
+        val host = saveHost()
+        val m = manager()
+        val uuid = connectFixture(m, host)
+        assertEquals("connected", store.session(uuid)!!.state)
+        val dialsBefore = dials.get()
+
+        m.onHostsDeleted(setOf(host))
+        val still = awaitPhase(m, uuid, SessionPhase.CONNECTED)
+        assertEquals(SessionBanner.Retained(RetainReason.HOST_DELETED_BY_SYNC), still.banner)
+        assertEquals("connected", store.session(uuid)!!.state)
+        assertEquals(dialsBefore, dials.get())
+
+        val runtimesField = SshConnectionManager::class.java.getDeclaredField("runtimes")
+            .apply { isAccessible = true }
+        val runtime = (runtimesField.get(m) as Map<*, *>)[uuid]!!
+        val clientField = runtime.javaClass.getDeclaredField("client").apply { isAccessible = true }
+        val client = clientField.get(runtime) as org.connectbot.sshlib.SshClient
+        client.disconnect()
+
+        val retained = awaitPhase(m, uuid, SessionPhase.RETAINED)
+        assertEquals(SessionBanner.Retained(RetainReason.HOST_DELETED_BY_SYNC), retained.banner)
+        assertEquals("retained_disconnected", store.session(uuid)!!.state)
+        assertNotNull(store.session(uuid))
+        assertEquals(dialsBefore, dials.get())
+
+        m.onHostsChanged(setOf(host), emptySet())
+        val rebound = awaitPhase(m, uuid, SessionPhase.RETAINED)
+        assertNull(rebound.banner)
+        assertNotNull(store.session(uuid))
+    }
+
+    @Test
+    fun `sync tmux rename updates session row and banner without breaking connection`() = runBlocking {
+        val host = saveHost()
+        val m = manager()
+        val uuid = connectFixture(m, host)
+        val dialsBefore = dials.get()
+        store.saveHost(
+            HostSaveRequest(
+                uuid = host,
+                name = "Fixture",
+                address = "127.0.0.1",
+                port = 2222,
+                username = "svtest",
+                route = "direct",
+                authMethod = "password",
+                passwordSaveIntent = true,
+                newPassword = "SvTestPass123!",
+                tmuxEnabled = true,
+                tmuxSession = "newtmux",
+            ),
+        )
+        m.onHostsChanged(setOf(host), setOf(host))
+        val newName = MultiplexerPolicy.sessionNameFor("newtmux", 0)
+        val ui = awaitPhase(m, uuid, SessionPhase.CONNECTED)
+        assertEquals(SessionBanner.TmuxNameChanged(newName), ui.banner)
+        assertEquals(newName, store.session(uuid)!!.tmuxName)
+        assertEquals(dialsBefore, dials.get())
     }
 }

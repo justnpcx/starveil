@@ -1,0 +1,3 @@
+--------- beginning of system
+--------- beginning of main
+12-28 05:43:53.933  8757  8801 I FDevice : phase2 ok importMs=8196 added=12 updated=0 groups=1 hosts=1 snippets=7 knownHosts=1 keys=1 prefs=7 rev=2

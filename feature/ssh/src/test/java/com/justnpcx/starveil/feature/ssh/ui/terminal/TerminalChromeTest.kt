@@ -185,5 +185,6 @@ class TerminalChromeTest {
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_help_section_keys)).assertExists()
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_help_section_copy)).assertExists()
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_help_section_display)).assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_help_section_sync)).assertExists()
     }
 }

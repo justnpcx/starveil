@@ -1,0 +1,31 @@
+# F-3 live-session E2E (local paramiko fixture 127.0.0.1:2222, user svtest, password auth)
+# Command:
+#   ./gradlew :feature:ssh:testDebugUnitTest \
+#     --tests 'com.justnpcx.starveil.feature.ssh.session.SshConnectionManagerE2ETest.sync host delete*' \
+#     --tests 'com.justnpcx.starveil.feature.ssh.session.SshConnectionManagerE2ETest.sync tmux rename*'
+# Result: BUILD SUCCESSFUL (both tests passed, not skipped)
+
+[fixture] #2 start_server ok
+[fixture] #2 auth_password user=svtest ok=True
+[fixture] #2 channel_request kind=session id=0
+[fixture] #2 accept -> <paramiko.Channel 0 (open) window=65536 ... cipher aes128-ctr, 128 bits ...>
+[fixture] #2 pty_request term=b'xterm-256color' 24x80
+[fixture] #2 shell_request
+[fixture] #2 spawned bash pid=...
+[fixture] #2 channel eof
+
+[fixture] #4 start_server ok
+[fixture] #4 auth_password user=svtest ok=True
+[fixture] #4 channel_request kind=session id=0
+[fixture] #4 accept -> <paramiko.Channel 0 (open) window=65536 ... cipher aes128-ctr, 128 bits ...>
+[fixture] #4 pty_request term=b'xterm-256color' 24x80
+[fixture] #4 shell_request
+[fixture] #4 spawned bash pid=...
+[fixture] #4 channel eof
+
+# Test 1: sync host delete keeps connected session until transport drops then retains without redial
+#   - connected session stays CONNECTED with banner Retained(HOST_DELETED_BY_SYNC) after onHostsDeleted
+#   - transport disconnect -> RETAINED / retained_disconnected, session row preserved, dials unchanged
+#   - host resurrection onHostsChanged clears banner and keeps session row
+# Test 2: sync tmux rename updates session row and banner without breaking connection
+#   - connected session stays CONNECTED, banner TmuxNameChanged(newName), tmux_name updated, dials unchanged

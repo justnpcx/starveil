@@ -283,4 +283,23 @@ class HostListScreenTest {
         rule.waitForIdle()
         assertEquals("g1", deletedGroup)
     }
+
+    @Test
+    fun `duplicate host triple shows warning card and unique list hides it`() {
+        setList(
+            hosts = listOf(
+                host("d1", "dup-a", "10.0.0.20", "root"),
+                host("d2", "dup-b", "10.0.0.20", "root"),
+                host("d3", "other", "10.0.0.21", "root"),
+            ),
+        )
+        rule.onNodeWithTag("ssh-duplicate-host-warning").assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_duplicate_host_warning, 1)).assertExists()
+    }
+
+    @Test
+    fun `unique host triples do not show duplicate warning`() {
+        setList()
+        rule.onNodeWithTag("ssh-duplicate-host-warning").assertDoesNotExist()
+    }
 }
