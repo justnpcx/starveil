@@ -2,7 +2,7 @@
 
 - 基线 SHA：`8e45ffd58144ec6e2abb206fd6963df8d0af2ab7`（G 段 PR #197 合并后的 `origin/main`）
 - 分支：`feat/ssh-h`
-- PR：待创建（首行 `基线 SHA: 8e45ffd58144ec6e2abb206fd6963df8d0af2ab7`）
+- PR：`https://github.com/justnpcx/starveil/pull/198`（首行 `基线 SHA: 8e45ffd58144ec6e2abb206fd6963df8d0af2ab7`；CI build+unit 结果见 PR 检查）
 - 版本：versionName 1.0.16 / versionCode 10016（基线 1.0.15 → patch+1）
 - 日期：2026-12-28（UTC）
 - flag 状态：提交时 `SSH_FEATURE_ENABLED = true`（`app/src/main/java/com/justnpcx/starveil/SshFeatureFlag.kt:10`）
