@@ -523,4 +523,7 @@ object StarveilSpacing {
     val sshTerminalPadding = 12.dp
     /** B: fingerprint/help scroll blocks inside dialogs: 360dp. */
     val sshDialogScrollMaxHeight = 360.dp
+    /** D: source tag capsule padding (11sp/700, 50% corners): 9dp horizontal, 3dp vertical. */
+    val sshTagHorizontal = 9.dp
+    val sshTagVertical = 3.dp
 }

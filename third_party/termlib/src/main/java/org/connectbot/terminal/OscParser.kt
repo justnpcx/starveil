@@ -16,7 +16,6 @@
  */
 package org.connectbot.terminal
 
-import kotlin.io.encoding.Base64
 
 /**
  * Progress state for OSC 9;4 progress reporting.
@@ -117,11 +116,12 @@ internal class OscParser {
      * For security, reading clipboard (Pd = "?") is not supported.
      *
      * Note: When coming from libvterm's selection callback, the data is already
-     * base64-decoded. We handle both cases by trying base64 decode first, and
-     * falling back to using the raw data if decoding fails.
+     * base64-decoded (native Terminal.cpp passes the decoded bytes verbatim).
+     * Do not decode again: decoded text that happens to look like base64 (e.g.
+     * "TEST") would otherwise be corrupted.
      */
     private fun handleOsc52(payload: String): List<Action> {
-        // Payload format: "selection;data" (data may be base64-encoded or pre-decoded)
+        // Payload format: "selection;data" (data is already decoded by libvterm)
         val separatorIndex = payload.indexOf(';')
         if (separatorIndex < 0) return emptyList()
 
@@ -136,16 +136,7 @@ internal class OscParser {
             return listOf(Action.ClipboardCopy(selection, ""))
         }
 
-        // Try to decode as base64 first. If it fails, the data is likely
-        // already decoded (coming from libvterm's selection callback).
-        val decodedData = try {
-            Base64.Default.decode(data).toString(Charsets.UTF_8)
-        } catch (e: IllegalArgumentException) {
-            // Not valid base64 - assume data is already decoded
-            data
-        }
-
-        return listOf(Action.ClipboardCopy(selection, decodedData))
+        return listOf(Action.ClipboardCopy(selection, data))
     }
 
     /**

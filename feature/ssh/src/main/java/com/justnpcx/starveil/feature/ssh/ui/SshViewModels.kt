@@ -11,6 +11,8 @@ import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
+import com.justnpcx.starveil.feature.ssh.data.SshSnippetEntity
+import com.justnpcx.starveil.feature.ssh.data.SnippetSaveRequest
 import com.justnpcx.starveil.feature.ssh.session.RetainReason
 import com.justnpcx.starveil.feature.ssh.data.SshStore
 import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
@@ -211,6 +213,9 @@ class TerminalViewModel @Inject constructor(
     private val _prefs = MutableStateFlow(TerminalPrefs())
     val prefs: StateFlow<TerminalPrefs> = _prefs
 
+    val snippets: StateFlow<List<SshSnippetEntity>> = store.observeSnippets()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private val _prefsLoaded = MutableStateFlow(false)
     val prefsLoaded: StateFlow<Boolean> = _prefsLoaded
 
@@ -234,6 +239,7 @@ class TerminalViewModel @Inject constructor(
     var keybarPreviousIds: List<com.justnpcx.starveil.feature.ssh.ui.terminal.KeyId>? = null
 
     init {
+        viewModelScope.launch { runCatching { store.seedBuiltins() } }
         viewModelScope.launch {
             prefsStore.observe().collect { prefs ->
                 _prefs.value = prefs
@@ -396,6 +402,18 @@ class TerminalViewModel @Inject constructor(
 
     fun sendLine(uuid: String, text: String) {
         viewModelScope.launch { manager.sendLine(uuid, text) }
+    }
+
+    fun saveSnippet(request: SnippetSaveRequest) {
+        viewModelScope.launch { runCatching { store.saveSnippet(request) } }
+    }
+
+    fun setSnippetEnabled(uuid: String, enabled: Boolean) {
+        viewModelScope.launch { runCatching { store.setSnippetEnabled(uuid, enabled) } }
+    }
+
+    fun deleteSnippet(uuid: String) {
+        viewModelScope.launch { runCatching { store.deleteSnippet(uuid) } }
     }
 
     /** Sends a pre-encoded byte sequence from the key bar or an action menu. */
