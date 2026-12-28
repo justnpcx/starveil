@@ -144,6 +144,20 @@ sealed interface InteractionRequest {
         val wrongPassphrase: Boolean = false,
     ) : InteractionRequest
 
+    /**
+     * Per-connection biometric/device-credential gate for a key whose data
+     * key is bound to an auth-required Keystore key. [cipher] must be passed
+     * through BiometricPrompt.CryptoObject; on success the same Cipher
+     * instance is unlocked in place for the manager to decrypt the DEK.
+     */
+    data class KeyBiometric(
+        override val id: String,
+        override val sessionUuid: String,
+        val keyName: String,
+        val algorithm: String,
+        val cipher: javax.crypto.Cipher,
+    ) : InteractionRequest
+
     data class KeyboardInteractive(
         override val id: String,
         override val sessionUuid: String,
@@ -195,6 +209,7 @@ sealed interface InteractionResponse {
     data class Block(val action: BlockAction) : InteractionResponse
     data class Password(val value: String) : InteractionResponse
     data class Passphrase(val value: String, val tier: PassphraseCacheTier) : InteractionResponse
+    data object BiometricUnlocked : InteractionResponse
     data class Kbd(val answer: KbdAnswer) : InteractionResponse
     data class HostKeyUpdate(
         val externalVerified: Boolean,

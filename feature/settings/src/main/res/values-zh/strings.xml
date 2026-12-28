@@ -302,7 +302,7 @@
 <string name="diagnostics_export_title">导出诊断包</string>
     <string name="diagnostics_export_desc">版本、内核、DNS 统计、泄漏自检与最近日志，分享前先预览</string>
     <string name="diagnostics_preview_title">诊断包预览</string>
-    <string name="diagnostics_preview_note">在本机生成，已隐去敏感信息，不会上传。</string>
+    <string name="diagnostics_preview_note">在本机生成，已隐去敏感信息，不含 SSH 数据，不会上传。</string>
     <string name="diagnostics_preview_copy">复制诊断包</string>
     <string name="diagnostics_preview_cancel">取消</string>
 <string name="settings_dns_log_title">DNS 日志</string>

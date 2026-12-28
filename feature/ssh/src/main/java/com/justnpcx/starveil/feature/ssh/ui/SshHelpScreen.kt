@@ -113,6 +113,11 @@ fun SshHelpScreen(
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.md))
                     HelpSection(
+                        title = stringResource(R.string.ssh_help_section_key_gate),
+                        body = stringResource(R.string.ssh_help_key_gate_body),
+                    )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                    HelpSection(
                         title = stringResource(R.string.ssh_help_section_copy),
                         body = stringResource(R.string.ssh_help_copy_body),
                     )

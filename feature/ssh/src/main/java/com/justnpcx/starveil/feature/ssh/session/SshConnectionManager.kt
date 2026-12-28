@@ -48,6 +48,9 @@ import com.justnpcx.starveil.feature.ssh.connect.SshRoute
 import com.justnpcx.starveil.feature.ssh.connect.SshSocketDialer
 import com.justnpcx.starveil.feature.ssh.connect.SocketTransport
 import com.justnpcx.starveil.feature.ssh.connect.SuspendReason
+import com.justnpcx.starveil.feature.ssh.crypto.JcaKeyAuthCipher
+import com.justnpcx.starveil.feature.ssh.crypto.KeyAuthCipher
+import com.justnpcx.starveil.feature.ssh.crypto.SshKeyParser
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
@@ -81,6 +84,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.connectbot.sshlib.AuthHandler
+import org.connectbot.sshlib.AuthPublicKey
 import org.connectbot.sshlib.AuthResult
 import org.connectbot.sshlib.ConnectResult
 import org.connectbot.sshlib.HostKeyVerifier
@@ -91,6 +96,7 @@ import org.connectbot.sshlib.PublicKey
 import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshClientConfig
 import org.connectbot.sshlib.SshKeys
+import org.connectbot.sshlib.SshSigning
 import org.connectbot.sshlib.SshSession
 import org.connectbot.sshlib.transport.TransportFactory
 
@@ -181,7 +187,12 @@ class SshConnectionManager @Inject constructor(
         }
         scope.launch {
             SshAppForeground.foreground.collectLatest { fg ->
-                if (!fg) {
+                if (fg) {
+                    // Returning from the background drops expired passphrase
+                    // cache entries (15-minute tier); already-connected
+                    // terminals are not re-verified.
+                    passphraseCache.clearExpired()
+                } else {
                     for (rt in runtimes.values) {
                         if (rt.phase == SessionPhase.CONNECTED) {
                             runCatching { touchLastActive(rt, force = true) }
@@ -678,13 +689,39 @@ class SshConnectionManager @Inject constructor(
                         }
                         rt.passwordMemory.set(resp.value)
                     }
-                } else if (keyPreflight is KeyPreflight.Ok && keyPreflight.encrypted) {
-                    val pass = obtainPassphrase(rt, keyPreflight.key)
-                    if (pass == null) {
-                        if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
-                        return
+                } else if (keyPreflight is KeyPreflight.Ok) {
+                    if (store.keyMaterialRequiresAuth(keyPreflight.key)) {
+                        val cipher = store.newKeyAuthCipher(keyPreflight.key, encrypt = false)
+                        if (cipher == null) {
+                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                            return
+                        }
+                        val resp = ask(rt, InteractionNeed.PER_KEY_BIOMETRIC) { id ->
+                            InteractionRequest.KeyBiometric(
+                                id = id,
+                                sessionUuid = rt.uuid,
+                                keyName = keyPreflight.key.name,
+                                algorithm = keyPreflight.key.algorithm,
+                                cipher = cipher,
+                            )
+                        }
+                        if (resp !is InteractionResponse.BiometricUnlocked) {
+                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                            return
+                        }
+                        rt.attemptAuthCipher = cipher
+                    } else {
+                        rt.attemptAuthCipher = null
                     }
-                    rt.attemptPassphrase = pass
+                    if (keyPreflight.encrypted) {
+                        val pass = obtainPassphrase(rt, keyPreflight.key)
+                        if (pass == null) {
+                            rt.attemptAuthCipher = null
+                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                            return
+                        }
+                        rt.attemptPassphrase = pass
+                    }
                 }
 
                 // TOCTOU: re-check KS/proxy/route immediately before TCP connect.
@@ -757,6 +794,7 @@ class SshConnectionManager @Inject constructor(
                 setStep(rt, ConnectStep.AUTH)
                 val authOutcome = performAuth(rt, host, keyPreflight, passwordPlan, client)
                 rt.attemptPassphrase = null
+                rt.attemptAuthCipher = null
                 when (authOutcome) {
                     AuthOutcome.Success -> {
                         rt.authTracker.recordSuccess()
@@ -970,6 +1008,7 @@ class SshConnectionManager @Inject constructor(
     // ------------------------------------------------------------------ auth
 
     private suspend fun obtainPassphrase(rt: Runtime, key: SshKeyEntity): String? {
+        val authCipher = rt.attemptAuthCipher?.let { JcaKeyAuthCipher(it, encrypt = false) }
         var wrong = false
         while (true) {
             val cached = passphraseCache.get(key.uuid)
@@ -991,10 +1030,10 @@ class SshConnectionManager @Inject constructor(
                 candidate = resp.value
                 tier = resp.tier
             }
-            val pem = store.decryptPrivateKeyPem(key) ?: return null
+            val pem = runCatching { store.decryptPrivateKeyPem(key, authCipher) }.getOrNull() ?: return null
             val ok = runCatching {
                 SshKeys.ensureEd25519Support()
-                SshKeys.decodePemPrivateKey(pem, candidate)
+                SshKeyParser.decodeKeyPair(pem.toByteArray(Charsets.UTF_8), candidate)
             }.isSuccess
             if (!ok) {
                 if (cached != null) passphraseCache.remove(key.uuid)
@@ -1017,17 +1056,35 @@ class SshConnectionManager @Inject constructor(
             SshAuthMethod.KEY -> {
                 val key = (keyPreflight as? KeyPreflight.Ok)?.key
                     ?: return AuthOutcome.Failure(AuthFailure.ServerRejected)
-                val pem = store.decryptPrivateKeyPem(key)
+                val authCipher: KeyAuthCipher? = rt.attemptAuthCipher?.let {
+                    JcaKeyAuthCipher(it, encrypt = false)
+                }
+                val pem = runCatching { store.decryptPrivateKeyPem(key, authCipher) }.getOrNull()
                     ?: return AuthOutcome.Failure(AuthFailure.ServerRejected)
                 val passphrase = if (key.privateEncrypted != 0) rt.attemptPassphrase else null
-                val result = try {
-                    client.authenticatePublicKey(host.username, pem, passphrase)
+                // Decode with the local parser and sign with the JCA KeyPair:
+                // sshlib's private-key readers reference the Java 9
+                // BigInteger(int, byte[], int, int) constructor for ECDSA and
+                // the API 33 EdECPrivateKey interface for Ed25519 PKCS#8, both
+                // missing on Android 11.
+                val keyPair = try {
+                    SshKeyParser.decodeKeyPair(
+                        pem.toByteArray(Charsets.UTF_8),
+                        passphrase,
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     if (passphrase != null) {
                         return AuthOutcome.Failure(AuthFailure.PrivateKeyPassphraseWrong)
                     }
+                    return AuthOutcome.Failure(AuthFailure.ServerRejected)
+                }
+                val result = try {
+                    client.authenticate(host.username, KeyPairAuthHandler(keyPair, key.publicKey))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
                     AuthResult.Error(e.message ?: "error", e)
                 }
                 mapPublicKeyResult(key, result, passphrase != null)
@@ -1941,10 +1998,50 @@ class SshConnectionManager @Inject constructor(
         var wakeSignal: CompletableDeferred<Unit>? = null
         var hostKeyMismatch: Pair<HostKeyPin, String>? = null
         var attemptPassphrase: String? = null
+        var attemptAuthCipher: javax.crypto.Cipher? = null
     }
 
     companion object {
         const val MAX_OUTPUT_CHARS = 200_000
         const val LAST_ACTIVE_INTERVAL_MS = 60_000L
     }
+}
+
+
+/**
+ * Public-key auth handler that signs with an already-decoded JCA KeyPair,
+ * bypassing sshlib 0.4.0's Android-11-incompatible private-key readers.
+ */
+private class KeyPairAuthHandler(
+    private val keyPair: java.security.KeyPair,
+    publicKeyLine: String,
+) : AuthHandler {
+    private val publicKey: AuthPublicKey
+
+    init {
+        val trimmed = publicKeyLine.trim()
+        val space = trimmed.indexOf(' ')
+        val keyType = if (space > 0) trimmed.substring(0, space) else trimmed
+        val blob = if (space > 0) {
+            java.util.Base64.getDecoder().decode(trimmed.substring(space + 1).trim())
+        } else {
+            ByteArray(0)
+        }
+        publicKey = AuthPublicKey(keyType, blob)
+    }
+
+    override suspend fun onPublicKeysNeeded(): List<AuthPublicKey> = listOf(publicKey)
+
+    override suspend fun onSignatureRequest(
+        publicKey: AuthPublicKey,
+        dataToSign: ByteArray,
+    ): ByteArray = SshSigning.signWithKeyPair(publicKey.algorithmName, keyPair, dataToSign)
+
+    override suspend fun onKeyboardInteractivePrompt(
+        name: String,
+        instruction: String,
+        prompts: List<KeyboardInteractiveCallback.Prompt>,
+    ): List<String>? = null
+
+    override suspend fun onPasswordNeeded(): String? = null
 }

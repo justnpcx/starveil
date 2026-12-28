@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.justnpcx.starveil.feature.ssh.data.HostDeleteOutcome
 import com.justnpcx.starveil.feature.ssh.data.HostSaveRequest
 import com.justnpcx.starveil.feature.ssh.data.KeyDeleteOutcome
+import com.justnpcx.starveil.feature.ssh.data.KeyImportOutcome
 import com.justnpcx.starveil.feature.ssh.data.SaveOutcome
 import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
@@ -168,11 +169,49 @@ class KeyvaultViewModel @Inject constructor(
     val hosts: StateFlow<List<SshHostEntity>> = store.observeHosts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    suspend fun generateKey(name: String): Result<String> =
-        runCatching { store.createEd25519Key(name) }
+    suspend fun generateKey(
+        name: String,
+        algorithm: com.justnpcx.starveil.feature.ssh.crypto.SshKeyAlgorithm =
+            com.justnpcx.starveil.feature.ssh.crypto.SshKeyAlgorithm.ED25519,
+    ): Result<String> = runCatching { store.createKey(name, algorithm) }
+
+    suspend fun importKey(
+        name: String,
+        input: ByteArray,
+        passphrase: String?,
+    ): Result<KeyImportOutcome> = runCatching { store.importKey(name, input, passphrase) }
+
+    suspend fun renameKey(uuid: String, name: String): Result<SaveOutcome> =
+        runCatching { store.renameKey(uuid, name) }
+
+    suspend fun setSyncOptIn(uuid: String, enabled: Boolean): Result<SaveOutcome> =
+        runCatching { store.setSyncOptIn(uuid, enabled) }
 
     suspend fun deleteKey(uuid: String): Result<KeyDeleteOutcome> =
         runCatching { store.deleteKey(uuid) }
+
+    suspend fun exportKey(
+        key: SshKeyEntity,
+        originalPassphrase: String?,
+        exportPassphrase: String,
+        authCipher: com.justnpcx.starveil.feature.ssh.crypto.KeyAuthCipher? = null,
+    ): Result<String> = runCatching {
+        store.exportPrivateKeyOpenSsh(key, originalPassphrase, exportPassphrase, authCipher)
+    }
+
+    fun keyMaterialRequiresAuth(key: SshKeyEntity): Boolean =
+        store.keyMaterialRequiresAuth(key)
+
+    fun newAuthCipher(key: SshKeyEntity, encrypt: Boolean): javax.crypto.Cipher? =
+        store.newKeyAuthCipher(key, encrypt)
+
+    suspend fun setRequireAuthEachConnect(
+        uuid: String,
+        enabled: Boolean,
+        authCipher: com.justnpcx.starveil.feature.ssh.crypto.KeyAuthCipher?,
+    ): Result<SaveOutcome> = runCatching {
+        store.setRequireAuthEachConnect(uuid, enabled, authCipher)
+    }
 }
 
 /** Resolves the terminal color scheme for help / keep-alive pages. */

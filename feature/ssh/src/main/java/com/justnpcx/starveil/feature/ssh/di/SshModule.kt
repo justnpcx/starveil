@@ -2,7 +2,11 @@ package com.justnpcx.starveil.feature.ssh.di
 
 import android.content.Context
 import android.os.Build
+import com.justnpcx.starveil.feature.ssh.crypto.AndroidKeystoreAesGcm
+import com.justnpcx.starveil.feature.ssh.crypto.EnvelopeKeyMaterialCipher
+import com.justnpcx.starveil.feature.ssh.crypto.KeystoreAesGcm
 import com.justnpcx.starveil.feature.ssh.crypto.KeystoreSecretCipher
+import com.justnpcx.starveil.feature.ssh.crypto.KeyMaterialCipher
 import com.justnpcx.starveil.feature.ssh.crypto.SecretCipher
 import com.justnpcx.starveil.feature.ssh.crypto.SshKeystoreSecretStore
 import com.justnpcx.starveil.feature.ssh.data.SshDatabase
@@ -37,6 +41,15 @@ object SshModule {
 
     @Provides
     @Singleton
+    fun provideKeystoreAesGcm(): KeystoreAesGcm = AndroidKeystoreAesGcm()
+
+    @Provides
+    @Singleton
+    fun provideKeyMaterialCipher(keystore: KeystoreAesGcm): KeyMaterialCipher =
+        EnvelopeKeyMaterialCipher(keystore)
+
+    @Provides
+    @Singleton
     fun provideSshDatabase(
         @ApplicationContext context: Context,
         passphraseStore: SshKeystoreSecretStore,
@@ -51,7 +64,8 @@ object SshModule {
     fun provideSshStore(
         database: SshDatabase,
         cipher: SecretCipher,
-    ): SshStore = SshStore(database, cipher)
+        keyCipher: KeyMaterialCipher,
+    ): SshStore = SshStore(database, cipher, keyCipher = keyCipher)
 
     @Provides
     @Singleton

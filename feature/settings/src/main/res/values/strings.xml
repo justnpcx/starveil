@@ -314,7 +314,7 @@
 <string name="diagnostics_export_title">Export diagnostic bundle</string>
     <string name="diagnostics_export_desc">Version, kernel, DNS stats, leak check and recent log — preview before sharing</string>
     <string name="diagnostics_preview_title">Diagnostic bundle</string>
-    <string name="diagnostics_preview_note">Generated on this device; secrets are redacted and nothing is uploaded.</string>
+    <string name="diagnostics_preview_note">Generated on this device; secrets are redacted, SSH data is not included, and nothing is uploaded.</string>
     <string name="diagnostics_preview_copy">Copy bundle</string>
     <string name="diagnostics_preview_cancel">Cancel</string>
 <string name="settings_dns_log_title">DNS log</string>

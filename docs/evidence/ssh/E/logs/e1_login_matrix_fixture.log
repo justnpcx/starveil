@@ -1,0 +1,60 @@
+PK_ALG ecdsa-sha2-nistp256
+AUTH publickey user=sshprobe type=ecdsa-sha2-nistp256 fp_sha256_hex=9d39bb6510d71598fa987902e483aa5e ok=True
+SHELL OPEN
+SHELL CLOSED
+CONNECT ('127.0.0.1', 34109)
+PK_ALG ecdsa-sha2-nistp256
+AUTH publickey user=sshprobe type=ecdsa-sha2-nistp256 fp_sha256_hex=a0cf4d850e63eb604b5a4f187d21d2e1 ok=True
+PK_ALG ecdsa-sha2-nistp256
+AUTH publickey user=sshprobe type=ecdsa-sha2-nistp256 fp_sha256_hex=a0cf4d850e63eb604b5a4f187d21d2e1 ok=True
+SHELL OPEN
+SHELL CLOSED
+CONNECT ('127.0.0.1', 55531)
+PK_ALG rsa-sha2-512
+AUTH publickey user=sshprobe type=ssh-rsa fp_sha256_hex=3656d17e7d286d473c1209e65f0f3179 ok=True
+PK_ALG rsa-sha2-512
+AUTH publickey user=sshprobe type=ssh-rsa fp_sha256_hex=3656d17e7d286d473c1209e65f0f3179 ok=True
+SHELL OPEN
+SHELL CLOSED
+CONNECT ('127.0.0.1', 49155)
+PK_ALG ssh-ed25519
+AUTH publickey user=sshprobe type=ssh-ed25519 fp_sha256_hex=0ac87d7860c3aa8264166911e4dfcf9a ok=True
+PK_ALG ssh-ed25519
+AUTH publickey user=sshprobe type=ssh-ed25519 fp_sha256_hex=0ac87d7860c3aa8264166911e4dfcf9a ok=True
+SHELL OPEN
+SHELL CLOSED
+CONNECT ('127.0.0.1', 44959)
+PK_ALG ecdsa-sha2-nistp256
+AUTH publickey user=sshprobe type=ecdsa-sha2-nistp256 fp_sha256_hex=b632be70a90289e7c1f806f37791db8c ok=True
+PK_ALG ecdsa-sha2-nistp256
+AUTH publickey user=sshprobe type=ecdsa-sha2-nistp256 fp_sha256_hex=b632be70a90289e7c1f806f37791db8c ok=True
+SHELL OPEN
+SHELL CLOSED
+CONNECT ('127.0.0.1', 45523)
+PK_ALG ecdsa-sha2-nistp256
+AUTH publickey user=sshprobe type=ecdsa-sha2-nistp256 fp_sha256_hex=a0cf4d850e63eb604b5a4f187d21d2e1 ok=True
+PK_ALG ecdsa-sha2-nistp256
+AUTH publickey user=sshprobe type=ecdsa-sha2-nistp256 fp_sha256_hex=a0cf4d850e63eb604b5a4f187d21d2e1 ok=True
+SHELL OPEN
+SHELL CLOSED
+CONNECT ('127.0.0.1', 34403)
+PK_ALG rsa-sha2-512
+AUTH publickey user=sshprobe type=ssh-rsa fp_sha256_hex=3656d17e7d286d473c1209e65f0f3179 ok=True
+PK_ALG rsa-sha2-512
+AUTH publickey user=sshprobe type=ssh-rsa fp_sha256_hex=3656d17e7d286d473c1209e65f0f3179 ok=True
+SHELL OPEN
+SHELL CLOSED
+CONNECT ('127.0.0.1', 37649)
+PK_ALG rsa-sha2-512
+AUTH publickey user=sshprobe type=ssh-rsa fp_sha256_hex=241793edee59a66d3ec641ebdb214249 ok=True
+PK_ALG rsa-sha2-512
+AUTH publickey user=sshprobe type=ssh-rsa fp_sha256_hex=241793edee59a66d3ec641ebdb214249 ok=True
+SHELL OPEN
+SHELL CLOSED
+CONNECT ('127.0.0.1', 40535)
+PK_ALG ssh-ed25519
+AUTH publickey user=sshprobe type=ssh-ed25519 fp_sha256_hex=6f0a57a38cc120a22f8c3078ddaa012a ok=True
+PK_ALG ssh-ed25519
+AUTH publickey user=sshprobe type=ssh-ed25519 fp_sha256_hex=6f0a57a38cc120a22f8c3078ddaa012a ok=True
+SHELL OPEN
+SHELL CLOSED
