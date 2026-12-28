@@ -500,6 +500,7 @@
     <string name="ssh_key_delete_gate">验证后删除这把密钥</string>
     <string name="ssh_key_sync_gate">验证后修改私钥同步</string>
     <string name="ssh_key_export_gate">验证后导出私钥</string>
+    <string name="ssh_file_picker_unavailable">此设备没有可用的系统文件选择器。</string>
     <string name="ssh_key_gate_title">验证身份</string>
     <string name="ssh_connect_biometric_body">验证身份以使用 %1$s 连接</string>
     <string name="ssh_key_gate_subtitle">使用生物识别或设备凭据</string>

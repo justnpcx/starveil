@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -856,7 +857,13 @@ private fun ImportKeyDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StarveilButton(
                         text = stringResource(R.string.ssh_import_choose_file),
-                        onClick = { filePicker.launch(arrayOf("*/*")) },
+                        onClick = {
+                            try {
+                                filePicker.launch(arrayOf("*/*"))
+                            } catch (e: ActivityNotFoundException) {
+                                error = context.getString(R.string.ssh_file_picker_unavailable)
+                            }
+                        },
                         secondary = true,
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
@@ -1331,7 +1338,11 @@ internal fun KeyExportScreen(
                     }
                     else -> {
                         error = null
-                        createDocument.launch(suggestedExportName(key.name))
+                        try {
+                            createDocument.launch(suggestedExportName(key.name))
+                        } catch (e: ActivityNotFoundException) {
+                            error = context.getString(R.string.ssh_file_picker_unavailable)
+                        }
                     }
                 }
             },

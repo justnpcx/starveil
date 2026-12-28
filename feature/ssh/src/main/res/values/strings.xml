@@ -500,6 +500,7 @@
     <string name="ssh_key_delete_gate">Verify to delete this key</string>
     <string name="ssh_key_sync_gate">Verify to change private-key sync</string>
     <string name="ssh_key_export_gate">Verify to export the private key</string>
+    <string name="ssh_file_picker_unavailable">No system file picker is available on this device.</string>
     <string name="ssh_key_gate_title">Verify it is you</string>
     <string name="ssh_connect_biometric_body">Unlock %1$s to connect</string>
     <string name="ssh_key_gate_subtitle">Use biometrics or device credential</string>

@@ -500,6 +500,7 @@
     <string name="ssh_key_delete_gate">驗證後刪除這把金鑰</string>
     <string name="ssh_key_sync_gate">驗證後修改私鑰同步</string>
     <string name="ssh_key_export_gate">驗證後匯出私鑰</string>
+    <string name="ssh_file_picker_unavailable">此裝置沒有可用的系統檔案選擇器。</string>
     <string name="ssh_key_gate_title">驗證身分</string>
     <string name="ssh_connect_biometric_body">驗證身分以使用 %1$s 連線</string>
     <string name="ssh_key_gate_subtitle">使用生物辨識或裝置憑證</string>
