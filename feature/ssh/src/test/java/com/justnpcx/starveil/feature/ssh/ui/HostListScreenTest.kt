@@ -285,6 +285,22 @@ class HostListScreenTest {
     }
 
     @Test
+    fun `tap group header opens rename and delete menu`() {
+        var deletedGroup: String? = null
+        setList(onDeleteGroup = { deletedGroup = it })
+        val headers = rule.onAllNodesWithTag("ssh-group-header")
+        headers[2].performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_group_menu_rename)).assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_group_menu_delete)).performClick()
+        rule.waitForIdle()
+        val confirm = rule.activity.getString(R.string.ssh_delete_group_confirm, 6)
+        rule.onNodeWithText(confirm).assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_delete)).performClick()
+        rule.waitForIdle()
+        assertEquals("g1", deletedGroup)
+    }
+
+    @Test
     fun `duplicate host triple shows warning card and unique list hides it`() {
         setList(
             hosts = listOf(

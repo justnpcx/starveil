@@ -8,6 +8,25 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.16] — 2026-12-28
+
+### Added
+
+- **SSH terminal (phase 1, now on by default).** The More page opens with a
+  Remote tools group holding **SSH terminal** and **Encrypted sync**.
+- **Chinese direct input.** Terminal typing accepts Chinese IME composition
+  with the candidate bar alongside the key bar (standard / tmux / minimal
+  presets, paged keys, sticky Ctrl/Alt), without losing keys to the IME.
+- **Keep-alive, reconnect and tmux.** Foreground and background keep-alive
+  probes with 1/2/4/8/15/30/60 s backoff and jitter, host-key verification,
+  and tmux/screen session persistence (`tmux new-session -A -s <name>`).
+- **Key vault.** Ed25519 key generation and import, passphrase + biometric
+  unlock, per-host credential binding, and Keystore-wrapped secrets.
+- **Encrypted sync (P0 + P1).** Passphrase-encrypted export/import (P0) plus
+  WebDAV sync with merge, conflict recovery, old-version retention and device
+  revocation (P1); sync runs automatically when the app returns to the
+  foreground and is debounced while editing.
+
 ## [1.0.15] — 2026-12-26
 
 ### Added

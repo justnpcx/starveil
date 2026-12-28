@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +56,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
@@ -355,7 +362,11 @@ internal fun SshSwitchRow(
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.sshRowMinHeight)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-            .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
             .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -561,6 +572,7 @@ internal fun SshRouteSegmented(
             .heightIn(min = StarveilSpacing.sshSegmentContainerHeight)
             .clip(StarveilShapes.sshSegmentContainer)
             .background(StarveilColors.segBg)
+            .selectableGroup()
             .padding(StarveilSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -574,9 +586,17 @@ internal fun SshRouteSegmented(
                     .alpha(if (enabled) 1f else 0.45f)
                     .then(
                         if (enabled) {
-                            Modifier.clickable(role = Role.Tab) { onSelect(index) }
+                            Modifier.selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(index) },
+                            )
                         } else {
-                            Modifier
+                            Modifier.semantics(mergeDescendants = true) {
+                                role = Role.RadioButton
+                                this.selected = selected
+                                disabled()
+                            }
                         },
                     )
                     .testTag(if (enabled) "ssh-route-option-$index" else "ssh-route-option-disabled")

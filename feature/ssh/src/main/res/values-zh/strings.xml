@@ -406,6 +406,7 @@
     <string name="ssh_keybar_preset_standard">标准</string>
     <string name="ssh_keybar_preset_tmux">tmux</string>
     <string name="ssh_keybar_preset_minimal">极简</string>
+    <string name="ssh_keybar_page">键栏第 %1$d 页</string>
     <string name="ssh_keybar_ctrl_b">^B 常驻</string>
     <string name="ssh_keybar_ctrl_b_sub">让 ^B 留在中间键区</string>
     <string name="ssh_keybar_alt">显示 Alt</string>

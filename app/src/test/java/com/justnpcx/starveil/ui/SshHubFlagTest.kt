@@ -96,13 +96,13 @@ class SshHubFlagTest {
     }
 
     @Test
-    fun `shipped flag is off`() {
-        assertFalse("SSH_FEATURE_ENABLED must ship false in segment A", SSH_FEATURE_ENABLED)
+    fun `shipped flag is on`() {
+        assertTrue("SSH_FEATURE_ENABLED ships true in segment H", SSH_FEATURE_ENABLED)
         val root = File(System.getProperty("starveil.rootDir") ?: error("starveil.rootDir is not set"))
         val flagSource = File(root, "app/src/main/java/com/justnpcx/starveil/SshFeatureFlag.kt").readText()
         assertTrue(
-            "flag source must declare const val SSH_FEATURE_ENABLED: Boolean = false",
-            Regex("""const\s+val\s+SSH_FEATURE_ENABLED\s*:\s*Boolean\s*=\s*false\b""").containsMatchIn(flagSource),
+            "flag source must declare const val SSH_FEATURE_ENABLED: Boolean = true",
+            Regex("""const\s+val\s+SSH_FEATURE_ENABLED\s*:\s*Boolean\s*=\s*true\b""").containsMatchIn(flagSource),
         )
         val navSource = File(root, "app/src/main/java/com/justnpcx/starveil/ui/StarveilNavHost.kt").readText()
         assertTrue(
