@@ -7,4 +7,4 @@ package com.justnpcx.starveil
  * independent `starveil-ssh.db` are all invisible/absent while off. Segment H
  * flips this to true in the release PR.
  */
-const val SSH_FEATURE_ENABLED: Boolean = false
+const val SSH_FEATURE_ENABLED: Boolean = true

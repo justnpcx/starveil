@@ -406,6 +406,7 @@
     <string name="ssh_keybar_preset_standard">Standard</string>
     <string name="ssh_keybar_preset_tmux">tmux</string>
     <string name="ssh_keybar_preset_minimal">Minimal</string>
+    <string name="ssh_keybar_page">Key page %1$d</string>
     <string name="ssh_keybar_ctrl_b">Always show ^B</string>
     <string name="ssh_keybar_ctrl_b_sub">Keeps ^B in the middle keys</string>
     <string name="ssh_keybar_alt">Show Alt</string>

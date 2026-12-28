@@ -310,7 +310,10 @@ internal fun HostListContent(
                                         section.hosts.size,
                                     ),
                                     canManage = !section.isRecent && !section.isUngrouped,
-                                    onClick = {},
+                                    onClick = {
+                                        val group = groups.firstOrNull { it.uuid == section.groupUuid }
+                                        if (group != null) groupMenuFor = group
+                                    },
                                     onLongClick = {
                                         val group = groups.firstOrNull { it.uuid == section.groupUuid }
                                         if (group != null) groupMenuFor = group

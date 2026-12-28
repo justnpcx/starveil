@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,6 +50,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
@@ -91,7 +94,8 @@ internal fun TerminalKeyBar(
     }
     // Width is resolved by the parent through BoxWithConstraints-like width:
     // the key bar fills the screen width, so read it from the root layout.
-    BoxWithConstraintsCompat(modifier = modifier.fillMaxWidth().background(colors.keyBarBg).testTag(testTag)) { widthDp ->
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BoxWithConstraintsCompat(modifier = modifier.fillMaxWidth().background(colors.keyBarBg).testTag(testTag)) { widthDp ->
         val metrics = remember(keyIds.size, widthDp) { KeybarMath.metrics(keyIds.size, widthDp) }
         val scroll = rememberScrollState()
         val scope = rememberCoroutineScope()
@@ -263,6 +267,7 @@ internal fun TerminalKeyBar(
                     Row(horizontalArrangement = Arrangement.spacedBy(TerminalDimens.indicatorGap)) {
                         repeat(metrics.pageCount) { index ->
                             val active = index == currentPage
+                            val pageLabel = stringResource(R.string.ssh_keybar_page, index + 1)
                             Box(
                                 modifier = Modifier
                                     .size(TerminalDimens.indicatorDot)
@@ -270,7 +275,7 @@ internal fun TerminalKeyBar(
                                     .background(if (active) colors.accent else colors.muted)
                                     .semantics {
                                         role = Role.Button
-                                        contentDescription = "page ${index + 1}"
+                                        contentDescription = pageLabel
                                         onClick {
                                             scope.launch {
                                                 val target = with(density) {
@@ -303,6 +308,7 @@ internal fun TerminalKeyBar(
                     }
                 }
             }
+        }
         }
     }
 }

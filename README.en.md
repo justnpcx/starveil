@@ -19,7 +19,7 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 
 </div>
 
-> **Current release: 1.0.15 — feature-complete and ready for daily use.** Export an encrypted backup from the in-app **Backup & restore** before changing important settings.
+> **Current release: 1.0.16 — feature-complete and ready for daily use.** Export an encrypted backup from the in-app **Backup & restore** before changing important settings.
 >
 > **Disclaimer**: This is an open-source tool for network debugging and study. Follow the laws and network terms of your jurisdiction; you are responsible for any consequences of using it.
 
@@ -77,6 +77,12 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 - **Leak self-check & diagnostic bundle**: one-tap DNS/routing leak check; preview a diagnostic bundle (version, kernel, DNS stats, redacted logs) before sharing
 - **Doctor & service availability**: the doctor checks clock, network, captive portal, Private DNS, battery optimisation and other conditions that break a tunnel, with a verdict and one-tap fix; service availability in the same card shows how common services respond through the current route (manual trigger only)
 - **Flow logs**: kernel-level connection flows and app logs with level filters, search and export
+
+**SSH terminal**
+- Chinese direct input: Chinese IME composition and candidate bar work inside the terminal alongside the paged key bar (standard / tmux / minimal presets)
+- Keep-alive & reconnect: foreground and background keep-alive probes, exponential backoff reconnects, and tmux / screen session persistence
+- Key vault: Ed25519 key generation and import, passphrase + biometric unlock, per-host credential binding
+- Encrypted sync: passphrase-encrypted export/import (P0) and WebDAV sync (P1) with merge, conflict recovery, old-version retention and device revocation
 
 **Connection & routing**
 - Rule-based routing: domain / domain suffix / keyword / IP CIDR × proxy / direct / block, plus rule sets and presets (Bypass mainland China, Global proxy, Global direct)
