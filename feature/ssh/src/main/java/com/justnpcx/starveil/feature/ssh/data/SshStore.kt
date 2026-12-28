@@ -25,6 +25,8 @@ object SshEntityTypes {
     const val KEY = "key"
     const val KNOWN_HOST = "known_host"
     const val SNIPPET = "snippet"
+    const val PREF = "pref"
+    const val SUBSCRIPTION = "subscription"
 }
 
 class SshValidationException(
@@ -133,6 +135,10 @@ class SshStore(
     fun observeSnippets(): Flow<List<SshSnippetEntity>> = snippetDao.observeAll()
 
     fun observeSyncState(): Flow<SshSyncStateEntity?> = stateDao.observe()
+
+    fun observeDevices(): Flow<List<SshDeviceEntity>> = deviceDao.observeAll()
+
+    fun observeWebdavConfig(): Flow<SshWebdavConfigEntity?> = db.webdavDao().observe()
 
     suspend fun selfDevice(): SshDeviceEntity =
         deviceDao.getSelf() ?: error("ssh device seed missing")
@@ -898,37 +904,72 @@ class SshStore(
         sourceDevice: String? = null,
         historyReason: String = "user_update",
     ): SshKnownHostEntity = db.withTransaction {
+        val normalizedAddress = when (
+            val res = com.justnpcx.starveil.feature.ssh.connect.HostAddressNormalizer.normalize(address)
+        ) {
+            is com.justnpcx.starveil.feature.ssh.connect.HostAddressNormalizer.Result.Ok -> res.normalized
+            is com.justnpcx.starveil.feature.ssh.connect.HostAddressNormalizer.Result.Invalid ->
+                throw SshValidationException("address", "invalid")
+        }
+        val normalizedAlgorithm = com.justnpcx.starveil.feature.ssh.connect.HostKeyTrust
+            .normalizeAlgorithm(algorithm)
         val uuid = com.justnpcx.starveil.feature.ssh.connect.KnownHostId.uuidFor(
-            address,
+            normalizedAddress,
             port,
-            algorithm,
+            normalizedAlgorithm,
         )
         val existing = knownHostDao.getByUuid(uuid)
-            ?: knownHostDao.getByKey(address, port, algorithm)
+            ?: knownHostDao.getByKey(normalizedAddress, port, normalizedAlgorithm)
         if (existing == null) {
             val ctx = beginTxn()
             val base = SshKnownHostEntity(
                 uuid = uuid,
-                address = address,
+                address = normalizedAddress,
                 port = port,
-                algorithm = algorithm,
+                algorithm = normalizedAlgorithm,
                 fingerprint = fingerprint,
                 trustSource = trustSource,
                 trustedAt = trustedAt,
                 sourceDevice = sourceDevice,
             )
             val hash = SshContentHash.knownHost(base)
-            val entity = base.copy(
-                sync = SyncColumns(
-                    lamport = ctx.nextLamport(),
-                    deviceId = ctx.deviceId,
-                    parentHash = null,
-                    ancestorHashes = "[]",
-                    contentHash = hash,
-                    updatedAt = ctx.now,
-                ),
-            )
+            // Natural-key resurrection law: when this deterministic uuid has a
+            // tombstone (cleared pin then re-TOFU), the new version carries the
+            // tombstone's parent hash and chain so peers accept it via the
+            // "incoming ancestor contains tombstone parent" branch, and the
+            // tombstone is removed in the same transaction.
+            val tomb = tombstoneDao.get(SshEntityTypes.KNOWN_HOST, uuid)
+            val entity = if (tomb != null) {
+                base.copy(
+                    sync = SyncColumns(
+                        lamport = ctx.nextLamport(),
+                        deviceId = ctx.deviceId,
+                        parentHash = tomb.parentHash,
+                        ancestorHashes = AncestorChain.encode(
+                            AncestorChain.newChain(
+                                tomb.parentHash,
+                                AncestorChain.decode(tomb.ancestorHashes),
+                                hash,
+                            ),
+                        ),
+                        contentHash = hash,
+                        updatedAt = ctx.now,
+                    ),
+                )
+            } else {
+                base.copy(
+                    sync = SyncColumns(
+                        lamport = ctx.nextLamport(),
+                        deviceId = ctx.deviceId,
+                        parentHash = null,
+                        ancestorHashes = "[]",
+                        contentHash = hash,
+                        updatedAt = ctx.now,
+                    ),
+                )
+            }
             knownHostDao.upsert(entity)
+            if (tomb != null) tombstoneDao.delete(SshEntityTypes.KNOWN_HOST, uuid)
             ctx.recordChange()
             commitTxn(ctx)
             return@withTransaction entity
@@ -952,9 +993,9 @@ class SshStore(
             ),
         )
         val candidate = existing.copy(
-            address = address,
+            address = normalizedAddress,
             port = port,
-            algorithm = algorithm,
+            algorithm = normalizedAlgorithm,
             fingerprint = fingerprint,
             trustSource = trustSource,
             trustedAt = trustedAt,
@@ -1073,6 +1114,11 @@ class SshStore(
     ) = db.withTransaction {
         val existing = sessionDao.getByUuid(uuid) ?: return@withTransaction
         sessionDao.upsert(existing.copy(routeSnapshot = snapshot.canonicalJson()))
+    }
+
+    suspend fun updateSessionTmuxName(uuid: String, tmuxName: String) = db.withTransaction {
+        val existing = sessionDao.getByUuid(uuid) ?: return@withTransaction
+        sessionDao.upsert(existing.copy(tmuxName = tmuxName))
     }
 
     suspend fun touchSessionLastActive(uuid: String, at: Long = clock()) = db.withTransaction {

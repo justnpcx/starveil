@@ -10,9 +10,12 @@ import com.justnpcx.starveil.feature.ssh.data.KeyImportOutcome
 import com.justnpcx.starveil.feature.ssh.data.SaveOutcome
 import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
+import com.justnpcx.starveil.feature.ssh.data.SshDeviceEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshSnippetEntity
+import com.justnpcx.starveil.feature.ssh.data.SshSyncStateEntity
+import com.justnpcx.starveil.feature.ssh.data.SshWebdavConfigEntity
 import com.justnpcx.starveil.feature.ssh.data.SnippetSaveRequest
 import com.justnpcx.starveil.feature.ssh.session.RetainReason
 import com.justnpcx.starveil.feature.ssh.data.SshStore
@@ -22,6 +25,7 @@ import com.justnpcx.starveil.feature.ssh.session.Osc52Copy
 import com.justnpcx.starveil.feature.ssh.session.PendingInteraction
 import com.justnpcx.starveil.feature.ssh.session.SessionUi
 import com.justnpcx.starveil.feature.ssh.session.SshConnectionManager
+import com.justnpcx.starveil.feature.ssh.sync.SshSyncKeyManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.BufferOverflow
@@ -51,6 +55,7 @@ sealed interface SshSyncBadge {
 @HiltViewModel
 class RemoteToolsViewModel @Inject constructor(
     store: SshStore,
+    keyManager: SshSyncKeyManager,
 ) : ViewModel() {
     val hostCount: StateFlow<Int> = store.observeHosts()
         .map { it.size }
@@ -59,12 +64,53 @@ class RemoteToolsViewModel @Inject constructor(
     val activeSessionCount: StateFlow<Int> = store.observeActiveSessionCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    /** A only has the "未设置" placeholder state; F/G fill the other four. */
-    val syncBadge: StateFlow<SshSyncBadge> = store.observeSyncState()
-        .map { state ->
-            if (state?.pausedHeadRev != null) SshSyncBadge.Paused else SshSyncBadge.Unset
-        }
+    /**
+     * Hub subtitle priority (task book §入口钉死):
+     * paused warning > failed > locked > last sync time/rev > unset.
+     */
+    val syncBadge: StateFlow<SshSyncBadge> = combine(
+        store.observeSyncState(),
+        keyManager.lockState,
+        store.observeWebdavConfig(),
+        store.observeDevices(),
+    ) { state, _, webdav, devices ->
+        computeSyncBadge(
+            state = state,
+            unlocked = keyManager.isUnlocked(),
+            webdav = webdav,
+            devices = devices,
+        )
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SshSyncBadge.Unset)
+}
+
+/**
+ * Hub subtitle priority (task book §入口钉死):
+ * paused warning > failed > locked > last sync time/rev > unset.
+ */
+internal fun computeSyncBadge(
+    state: SshSyncStateEntity?,
+    unlocked: Boolean,
+    webdav: SshWebdavConfigEntity?,
+    devices: List<SshDeviceEntity>,
+): SshSyncBadge {
+    val configured = state?.wrappedVmkPassphrase != null
+    val paused = state?.pausedHeadRev != null
+    val failed = webdav?.lastResult?.startsWith("failed") == true
+    val locked = configured && !unlocked
+    return when {
+        paused -> SshSyncBadge.Paused
+        failed -> SshSyncBadge.Failed
+        !configured -> SshSyncBadge.Unset
+        locked -> SshSyncBadge.Locked
+        else -> {
+            val self = devices.firstOrNull { it.isSelf == 1 }
+            SshSyncBadge.Synced(
+                time = self?.lastSeenAt ?: 0L,
+                rev = state?.maxSeenRev ?: 0,
+            )
+        }
+    }
 }
 
 @HiltViewModel

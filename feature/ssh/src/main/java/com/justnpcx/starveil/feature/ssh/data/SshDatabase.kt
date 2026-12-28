@@ -6,7 +6,25 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import net.zetetic.database.sqlcipher.SQLiteDatabase as CipherSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+
+/**
+ * Process-wide flag for a downgraded install: the on-disk SSH database has a
+ * version newer than this build supports. The file is never migrated or wiped;
+ * the UI shows an upgrade-required error page instead.
+ */
+object SshDatabaseGate {
+    const val SUPPORTED_VERSION = 1
+    private val _downgradeDetected = MutableStateFlow(false)
+    val downgradeDetected: StateFlow<Boolean> = _downgradeDetected
+
+    fun markDowngrade(value: Boolean) {
+        _downgradeDetected.value = value
+    }
+}
 
 /**
  * The independent SSH database: `starveil-ssh.db`, version 1.
@@ -84,15 +102,50 @@ abstract class SshDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Checks the on-disk user_version without creating or modifying the
+         * database. Any failure is treated as "not a downgrade" and left to
+         * Room's normal open path.
+         */
+        private fun isDowngrade(context: Context, passphrase: ByteArray): Boolean {
+            val file = context.getDatabasePath(DATABASE_NAME)
+            if (!file.exists() || file.length() == 0L) return false
+            return try {
+                val db = CipherSQLiteDatabase.openDatabase(
+                    file.absolutePath,
+                    passphrase,
+                    null,
+                    CipherSQLiteDatabase.OPEN_READONLY,
+                    null,
+                )
+                try {
+                    db.version > SshDatabaseGate.SUPPORTED_VERSION
+                } finally {
+                    db.close()
+                }
+            } catch (e: Exception) {
+                false
+            }
+        }
+
         /** Production builder: SQLCipher + Keystore-wrapped passphrase, no destructive fallback. */
         fun build(
             context: Context,
             passphrase: ByteArray,
             deviceName: String,
-        ): SshDatabase =
-            Room.databaseBuilder(context, SshDatabase::class.java, DATABASE_NAME)
+        ): SshDatabase {
+            if (isDowngrade(context, passphrase)) {
+                SshDatabaseGate.markDowngrade(true)
+                // Never touch the newer on-disk file. Return an empty in-memory
+                // database so DI can construct; the UI blocks all SSH pages.
+                return Room.inMemoryDatabaseBuilder(context, SshDatabase::class.java)
+                    .addCallback(seedCallback(deviceName))
+                    .build()
+            }
+            return Room.databaseBuilder(context, SshDatabase::class.java, DATABASE_NAME)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
                 .addCallback(seedCallback(deviceName, seedBuiltinsOnOpen = true))
                 .build()
+        }
     }
 }

@@ -906,7 +906,9 @@ private fun BannerIfAny(session: SessionUi) {
             RetainReason.KS_ALWAYS_BLOCK -> stringResource(R.string.ssh_banner_retained_ks)
             RetainReason.PROXY_STOPPED -> stringResource(R.string.ssh_banner_retained_proxy)
             RetainReason.USER_DISCONNECT -> stringResource(R.string.ssh_banner_retained_user)
+            RetainReason.HOST_DELETED_BY_SYNC -> stringResource(R.string.ssh_banner_retained_host_deleted)
         }
+        is SessionBanner.TmuxNameChanged -> stringResource(R.string.ssh_banner_tmux_name_changed, banner.newName)
     }
     SshBanner(
         text = text,

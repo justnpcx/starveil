@@ -125,7 +125,7 @@ fun TerminalSettingsScreen(
                             SshSwitchRow(
                                 title = stringResource(R.string.ssh_osc52),
                                 subtitle = subtitle,
-                                checked = intent,
+                                checked = effective,
                                 onCheckedChange = { enabled ->
                                     host?.let { viewModel.setHostOsc52(it.uuid, enabled) }
                                 },

@@ -343,4 +343,31 @@ class HostEditScreenTest {
         capture("host-edit-new-en-360dp-1.0")
         rule.onNodeWithTag("ssh-edit-route").assertExists()
     }
+
+    @Test
+    fun `osc52 pending intent shows effective switch and confirms on tap`() {
+        val host = SshHostEntity(
+            uuid = "h1",
+            name = "prod",
+            address = "10.0.0.10",
+            username = "root",
+            authMethod = "password",
+            passwordSaveIntent = 1,
+            passwordCiphertext = byteArrayOf(1, 2, 3),
+            secretRev = "r1",
+            secretRevLocal = "r1",
+            osc52Enabled = 1,
+            osc52Effective = 0,
+        )
+        var saved: HostSaveRequest? = null
+        setEdit(initialHost = host, onSave = { req, _ -> saved = req })
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_osc52_pending_sub)).assertExists()
+        rule.onNodeWithTag("ssh-edit-osc52").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_osc52_on_sub)).assertExists()
+        saveButton().performClick()
+        rule.waitForIdle()
+        assertTrue(saved!!.osc52Intent)
+        assertTrue(saved!!.osc52Effective)
+    }
 }

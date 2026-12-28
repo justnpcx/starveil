@@ -170,6 +170,9 @@ interface SshTombstoneDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: SshTombstoneEntity)
+
+    @Query("DELETE FROM ssh_tombstone WHERE entity_type = :type AND uuid = :uuid")
+    suspend fun delete(type: String, uuid: String)
 }
 
 @Dao
@@ -177,8 +180,14 @@ interface SshDeviceDao {
     @Query("SELECT * FROM ssh_device WHERE is_self = 1 LIMIT 1")
     suspend fun getSelf(): SshDeviceEntity?
 
+    @Query("SELECT * FROM ssh_device WHERE device_id = :deviceId")
+    suspend fun getByDeviceId(deviceId: String): SshDeviceEntity?
+
     @Query("SELECT * FROM ssh_device ORDER BY first_seen_at ASC")
     suspend fun getAll(): List<SshDeviceEntity>
+
+    @Query("SELECT * FROM ssh_device ORDER BY first_seen_at ASC")
+    fun observeAll(): Flow<List<SshDeviceEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: SshDeviceEntity)
@@ -207,14 +216,23 @@ interface SshSyncBlobDao {
     @Query("SELECT * FROM ssh_sync_blob WHERE kind = :kind")
     suspend fun get(kind: String): SshSyncBlobEntity?
 
+    @Query("SELECT * FROM ssh_sync_blob ORDER BY kind ASC")
+    suspend fun getAll(): List<SshSyncBlobEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: SshSyncBlobEntity)
+
+    @Query("DELETE FROM ssh_sync_blob WHERE kind = :kind")
+    suspend fun delete(kind: String)
 }
 
 @Dao
 interface SshWebdavDao {
     @Query("SELECT * FROM ssh_webdav_config WHERE id = 1")
     suspend fun get(): SshWebdavConfigEntity?
+
+    @Query("SELECT * FROM ssh_webdav_config WHERE id = 1")
+    fun observe(): Flow<SshWebdavConfigEntity?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: SshWebdavConfigEntity)

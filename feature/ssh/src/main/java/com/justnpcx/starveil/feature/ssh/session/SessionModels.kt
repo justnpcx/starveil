@@ -60,12 +60,15 @@ enum class RetainReason {
     KS_ALWAYS_BLOCK,
     PROXY_STOPPED,
     USER_DISCONNECT,
+    HOST_DELETED_BY_SYNC,
 }
 
 sealed interface SessionBanner {
     /** No tmux and no screen: degraded to a plain shell. */
     data object NoMultiplexer : SessionBanner
     data class Retained(val reason: RetainReason) : SessionBanner
+    /** Host tmux session name changed by sync; applies on the next attach. */
+    data class TmuxNameChanged(val newName: String) : SessionBanner
 }
 
 /** Everything the connection UI renders for one session. */

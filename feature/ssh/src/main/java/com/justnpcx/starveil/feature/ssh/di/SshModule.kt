@@ -12,7 +12,11 @@ import com.justnpcx.starveil.feature.ssh.crypto.SshKeystoreSecretStore
 import com.justnpcx.starveil.feature.ssh.data.SshDatabase
 import com.justnpcx.starveil.feature.ssh.data.SshStore
 import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
+import com.justnpcx.starveil.feature.ssh.sync.SshSyncKeyManager
+import com.justnpcx.starveil.feature.ssh.sync.SshSyncService
+import com.justnpcx.starveil.core.model.SubscriptionCredentialContract
 import com.justnpcx.starveil.feature.ssh.session.AndroidSshSessionPlatform
+import com.justnpcx.starveil.feature.ssh.session.SshConnectionManager
 import com.justnpcx.starveil.feature.ssh.session.SshSessionPlatform
 import dagger.Module
 import dagger.Provides
@@ -79,4 +83,32 @@ object SshModule {
     fun provideSshSessionPlatform(@ApplicationContext context: Context): SshSessionPlatform =
         AndroidSshSessionPlatform(context)
 
+    @Provides
+    @Singleton
+    fun provideSshSyncKeyManager(
+        database: SshDatabase,
+        keystore: KeystoreAesGcm,
+    ): SshSyncKeyManager = SshSyncKeyManager(database, keystore)
+
+    @Provides
+    @Singleton
+    fun provideSshSyncService(
+        database: SshDatabase,
+        store: SshStore,
+        prefsStore: TerminalPrefsStore,
+        subscriptionContract: SubscriptionCredentialContract,
+        keyManager: SshSyncKeyManager,
+        cipher: SecretCipher,
+        keyCipher: KeyMaterialCipher,
+        notifier: SshConnectionManager,
+    ): SshSyncService = SshSyncService(
+        db = database,
+        store = store,
+        prefsStore = prefsStore,
+        subscriptionContract = subscriptionContract,
+        keyManager = keyManager,
+        cipher = cipher,
+        keyCipher = keyCipher,
+        notifier = notifier,
+    )
 }

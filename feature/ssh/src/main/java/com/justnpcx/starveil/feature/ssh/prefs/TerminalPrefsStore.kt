@@ -54,12 +54,101 @@ class TerminalPrefsStore(
         require(prefs.inputMode in INPUT_MODES) { "unknown input mode" }
         store.edit { p ->
             if (prefs.fontSizeDp == null) p.remove(FONT_SIZE_DP) else p[FONT_SIZE_DP] = prefs.fontSizeDp
+            // Explicit null (adaptive) is distinct from "never written": the
+            // marker lets sync materialize an explicit null version instead of
+            // silently treating it as absent.
+            p[FONT_SIZE_DP_PRESENT] = true
             p[FONT_FAMILY] = prefs.fontFamily
             p[COLOR_SCHEME] = prefs.colorScheme
             p[KEYBAR_PRESET] = prefs.keybarPreset
             p[KEYBAR_CTRL_B] = prefs.keybarCtrlB
             p[KEYBAR_ALT] = prefs.keybarAlt
             p[INPUT_MODE] = prefs.inputMode
+        }
+    }
+
+    /**
+     * Raw explicit-value snapshot used by sync materialization: only keys the
+     * user actually wrote are present (defaults never produce records).
+     * `term_font_size_dp` maps to null when explicitly reset to adaptive.
+     */
+    suspend fun explicitSnapshot(): Map<String, Any?> {
+        val p = store.data.first()
+        val out = LinkedHashMap<String, Any?>()
+        if (p.contains(FONT_SIZE_DP)) {
+            out["term_font_size_dp"] = p[FONT_SIZE_DP]
+        } else if (p[FONT_SIZE_DP_PRESENT] == true) {
+            out["term_font_size_dp"] = null
+        }
+        p[FONT_FAMILY]?.let { out["term_font_family"] = it }
+        p[COLOR_SCHEME]?.let { out["term_color_scheme"] = it }
+        p[KEYBAR_PRESET]?.let { out["keybar_preset"] = it }
+        p[KEYBAR_CTRL_B]?.let { out["keybar_ctrl_b"] = it }
+        p[KEYBAR_ALT]?.let { out["keybar_alt"] = it }
+        p[INPUT_MODE]?.let { out["input_mode"] = it }
+        return out
+    }
+
+    /** Write a single registry key explicitly (used when applying a sync record). */
+    suspend fun writeRaw(key: String, value: Any?) {
+        require(key in REGISTRY_KEYS) { "unknown pref key" }
+        when (key) {
+            "term_font_size_dp" -> {
+                val d = when (value) {
+                    null -> null
+                    is Number -> value.toDouble().also { require(it.isFinite()) { "invalid font size" } }
+                    else -> throw IllegalArgumentException("term_font_size_dp expects number|null")
+                }
+                store.edit { p ->
+                    if (d == null) p.remove(FONT_SIZE_DP) else p[FONT_SIZE_DP] = d
+                    p[FONT_SIZE_DP_PRESENT] = true
+                }
+            }
+            "term_font_family" -> {
+                val s = value as? String ?: throw IllegalArgumentException("string expected")
+                store.edit { p -> p[FONT_FAMILY] = s }
+            }
+            "term_color_scheme" -> {
+                val s = value as? String ?: throw IllegalArgumentException("string expected")
+                store.edit { p -> p[COLOR_SCHEME] = s }
+            }
+            "keybar_preset" -> {
+                val s = value as? String ?: throw IllegalArgumentException("string expected")
+                require(s in PRESETS) { "unknown keybar preset" }
+                store.edit { p -> p[KEYBAR_PRESET] = s }
+            }
+            "keybar_ctrl_b" -> {
+                val b = value as? Boolean ?: throw IllegalArgumentException("boolean expected")
+                store.edit { p -> p[KEYBAR_CTRL_B] = b }
+            }
+            "keybar_alt" -> {
+                val b = value as? Boolean ?: throw IllegalArgumentException("boolean expected")
+                store.edit { p -> p[KEYBAR_ALT] = b }
+            }
+            "input_mode" -> {
+                val s = value as? String ?: throw IllegalArgumentException("string expected")
+                require(s in INPUT_MODES) { "unknown input mode" }
+                store.edit { p -> p[INPUT_MODE] = s }
+            }
+        }
+    }
+
+    /** Remove a pref key (tombstone application); the key becomes absent. */
+    suspend fun removeRaw(key: String) {
+        require(key in REGISTRY_KEYS) { "unknown pref key" }
+        store.edit { p ->
+            when (key) {
+                "term_font_size_dp" -> {
+                    p.remove(FONT_SIZE_DP)
+                    p.remove(FONT_SIZE_DP_PRESENT)
+                }
+                "term_font_family" -> p.remove(FONT_FAMILY)
+                "term_color_scheme" -> p.remove(COLOR_SCHEME)
+                "keybar_preset" -> p.remove(KEYBAR_PRESET)
+                "keybar_ctrl_b" -> p.remove(KEYBAR_CTRL_B)
+                "keybar_alt" -> p.remove(KEYBAR_ALT)
+                "input_mode" -> p.remove(INPUT_MODE)
+            }
         }
     }
 
@@ -78,6 +167,7 @@ class TerminalPrefsStore(
             "input_mode",
         )
         private val FONT_SIZE_DP = doublePreferencesKey("term_font_size_dp")
+        private val FONT_SIZE_DP_PRESENT = booleanPreferencesKey("term_font_size_dp_present")
         private val FONT_FAMILY = stringPreferencesKey("term_font_family")
         private val COLOR_SCHEME = stringPreferencesKey("term_color_scheme")
         private val KEYBAR_PRESET = stringPreferencesKey("keybar_preset")

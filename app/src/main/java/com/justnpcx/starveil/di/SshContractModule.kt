@@ -7,6 +7,7 @@ import com.justnpcx.starveil.core.model.SshProxyContract
 import com.justnpcx.starveil.core.model.SubscriptionCredentialContract
 import com.justnpcx.starveil.ssh.RealSshDialContract
 import com.justnpcx.starveil.ssh.RealSshProxyContract
+import com.justnpcx.starveil.ssh.RealSubscriptionCredentialContract
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -41,14 +42,7 @@ object SshContractModule {
 
     @Provides
     @Singleton
-    fun provideSubscriptionCredentialContract(): SubscriptionCredentialContract =
-        StubSubscriptionCredentialContract()
-}
-
-private class StubSubscriptionCredentialContract : SubscriptionCredentialContract {
-    private var blob: ByteArray? = null
-    override fun read(): ByteArray? = blob?.copyOf()
-    override fun write(blob: ByteArray?): Result<Unit> = runCatching {
-        this.blob = blob?.copyOf()
-    }
+    fun provideSubscriptionCredentialContract(
+        impl: RealSubscriptionCredentialContract,
+    ): SubscriptionCredentialContract = impl
 }

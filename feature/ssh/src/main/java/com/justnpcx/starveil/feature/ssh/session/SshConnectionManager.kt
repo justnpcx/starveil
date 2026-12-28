@@ -56,6 +56,7 @@ import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshSessionEntity
 import com.justnpcx.starveil.feature.ssh.data.SshStore
+import com.justnpcx.starveil.feature.ssh.sync.SshSyncSessionNotifier
 import com.justnpcx.starveil.feature.ssh.data.SshValidationException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -112,7 +113,7 @@ class SshConnectionManager @Inject constructor(
     private val proxy: SshProxyContract,
     private val dial: SshDialContract,
     private val platform: SshSessionPlatform,
-) {
+) : SshSyncSessionNotifier {
     internal var clock: () -> Long = { System.currentTimeMillis() }
     internal var jitter: () -> Double = { Random.nextDouble() }
     internal var delayFn: suspend (Long) -> Unit = { delay(it) }
@@ -547,6 +548,10 @@ class SshConnectionManager @Inject constructor(
 
                 val host = store.host(rt.hostUuid)
                 if (host == null) {
+                    if (rt.syncDeletedHost) {
+                        retainHostDeletedBySync(rt)
+                        return
+                    }
                     failPermanent(rt, SessionError.HostMissing)
                     return
                 }
@@ -887,6 +892,10 @@ class SshConnectionManager @Inject constructor(
                 monitorConnected(rt, client, channel, transport)
                 closeConnection(rt)
                 if (rt.closing || rt.ended) return
+                if (rt.syncDeletedHost) {
+                    retainHostDeletedBySync(rt)
+                    return
+                }
 
                 // Connection dropped: reconnect with backoff.
                 val now = clock()
@@ -1942,6 +1951,105 @@ class SshConnectionManager @Inject constructor(
         rt.keepAliveJob = null
     }
 
+    // ------------------------------------------------------- sync notifier
+
+    private suspend fun retainHostDeletedBySync(rt: Runtime) {
+        rt.closing = true
+        closeConnection(rt)
+        rt.phase = SessionPhase.RETAINED
+        rt.step = null
+        rt.error = null
+        rt.suspendReason = null
+        rt.pending = null
+        rt.pendingDeferred?.let { if (!it.isCompleted) it.complete(InteractionResponse.Cancelled) }
+        rt.pendingDeferred = null
+        rt.banner = SessionBanner.Retained(RetainReason.HOST_DELETED_BY_SYNC)
+        rt.reconnectAttempt = 0
+        rt.nextRetryAt = null
+        rt.reconnectState = ReconnectState()
+        runCatching {
+            persistState(rt, "retained_disconnected", reconnectAttempt = 0, nextRetryAt = null, lastActiveAt = clock())
+        }
+        rt.loopJob?.cancel()
+        rt.loopJob = null
+        publish(rt)
+        publishInteractions()
+    }
+
+    override suspend fun onHostsDeleted(hostUuids: Set<String>) {
+        for (rt in runtimes.values.toList()) {
+            if (rt.hostUuid !in hostUuids) continue
+            rt.syncDeletedHost = true
+            rt.banner = SessionBanner.Retained(RetainReason.HOST_DELETED_BY_SYNC)
+            when (rt.phase) {
+                SessionPhase.CONNECTED -> {
+                    // Established transport is not force-closed by merge; the
+                    // session stops reconnecting once the connection drops.
+                    publish(rt)
+                }
+                SessionPhase.RECONNECTING,
+                SessionPhase.SUSPENDED,
+                SessionPhase.CONNECTING,
+                SessionPhase.RESTORED,
+                -> retainHostDeletedBySync(rt)
+                else -> publish(rt)
+            }
+        }
+    }
+
+    override suspend fun onHostsChanged(hostUuids: Set<String>, tmuxChanged: Set<String>) {
+        for (rt in runtimes.values.toList()) {
+            if (rt.hostUuid !in hostUuids) continue
+            val host = runCatching { store.host(rt.hostUuid) }.getOrNull()
+            if (host != null && rt.syncDeletedHost) {
+                // Host resurrected on the same uuid: the row auto-rebinds and
+                // can be retried; clear the deletion banner.
+                rt.syncDeletedHost = false
+                val banner = rt.banner
+                if (banner is SessionBanner.Retained && banner.reason == RetainReason.HOST_DELETED_BY_SYNC) {
+                    rt.banner = null
+                }
+                publish(rt)
+            }
+            if (rt.hostUuid in tmuxChanged && host != null) {
+                val newName = MultiplexerPolicy.sessionNameFor(host.tmuxSession, rt.entity.ordinal)
+                if (rt.entity.tmuxName != newName) {
+                    runCatching { store.updateSessionTmuxName(rt.uuid, newName) }
+                    rt.entity = rt.entity.copy(tmuxName = newName)
+                    // Next attach uses the new name; the current attach is not broken.
+                    rt.banner = SessionBanner.TmuxNameChanged(newName)
+                    publish(rt)
+                }
+            }
+        }
+    }
+
+    override suspend fun onKeysDeleted(keyUuids: Set<String>) {
+        for (keyUuid in keyUuids) passphraseCache.remove(keyUuid)
+        for (rt in runtimes.values.toList()) {
+            val host = runCatching { store.host(rt.hostUuid) }.getOrNull() ?: continue
+            if (host.keyUuid in keyUuids) {
+                rt.passwordMemory.clear()
+                rt.attemptPassphrase = null
+                rt.attemptAuthCipher = null
+            }
+        }
+    }
+
+    override suspend fun onSecretsCleared(hostUuids: Set<String>) {
+        for (rt in runtimes.values.toList()) {
+            if (rt.hostUuid !in hostUuids) continue
+            rt.passwordMemory.clear()
+            rt.attemptPassphrase = null
+            rt.attemptAuthCipher = null
+        }
+    }
+
+    override suspend fun onKnownHostsChanged(uuids: Set<String>) {
+        // Next dial reads the new pin / trust_source from the store; the live
+        // transport is left untouched.
+    }
+
     private sealed interface AuthOutcome {
         data object Success : AuthOutcome
         data object Aborted : AuthOutcome
@@ -1987,6 +2095,7 @@ class SshConnectionManager @Inject constructor(
         var transport: SocketTransport? = null
         var closing: Boolean = false
         var established: Boolean = false
+        var syncDeletedHost: Boolean = false
         var ended: Boolean = false
         var userInitiated: Boolean = false
         var lastKsMode: SshKsMode? = null

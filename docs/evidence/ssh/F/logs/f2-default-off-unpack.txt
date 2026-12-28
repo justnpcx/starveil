@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "bytes": 7785,
+  "format_ver": 1,
+  "kdf_id": 1,
+  "argon_m_kib": 65536,
+  "argon_t": 3,
+  "argon_p": 1,
+  "rev": 1,
+  "payload_len": 7562,
+  "header_sha256": "d6721ab40a26ceba313911425394cf665aab5225120b21fc2a2adc7e8227a06b",
+  "schema_ver": 1,
+  "record_counts": {
+    "group": 1,
+    "host": 1,
+    "key": 1,
+    "known_host": 1,
+    "pref": 7,
+    "snippet": 7
+  },
+  "tombstone_count": 0,
+  "checks": {
+    "host_password_fields": 0,
+    "key_private_key_fields": 0,
+    "subscription_records": 0
+  },
+  "t2_default_off_clean": true,
+  "pref_keys": [
+    "input_mode",
+    "keybar_alt",
+    "keybar_ctrl_b",
+    "keybar_preset",
+    "term_color_scheme",
+    "term_font_family",
+    "term_font_size_dp"
+  ]
+}
