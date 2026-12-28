@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
@@ -125,13 +126,26 @@ private fun resolveAuthenticators(context: Context): Int {
     val strong = BiometricManager.Authenticators.BIOMETRIC_STRONG
     val weak = BiometricManager.Authenticators.BIOMETRIC_WEAK
     val credential = BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    val biometric = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) strong else weak
     val candidates = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         listOf(strong or credential, strong, credential)
     } else {
         listOf(weak or credential, weak, credential)
     }
-    return candidates.firstOrNull { manager.canAuthenticate(it) == BiometricManager.BIOMETRIC_SUCCESS }
-        ?: 0
+    val chosen = candidates.firstOrNull {
+        manager.canAuthenticate(it) == BiometricManager.BIOMETRIC_SUCCESS
+    } ?: 0
+    if (chosen == 0) return 0
+    // Some TV builds report DEVICE_CREDENTIAL as available but ship no
+    // confirm-credential activity; fail closed instead of hanging forever.
+    val hasBiometric = manager.canAuthenticate(biometric) == BiometricManager.BIOMETRIC_SUCCESS
+    if (!hasBiometric && chosen and credential != 0) {
+        val km = context.getSystemService(KeyguardManager::class.java)
+        val intent = km?.createConfirmDeviceCredentialIntent("", "")
+        val resolved = intent?.let { context.packageManager.resolveActivity(it, 0) }
+        if (resolved == null) return 0
+    }
+    return chosen
 }
 
 /**

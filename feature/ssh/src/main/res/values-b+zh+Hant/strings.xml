@@ -504,7 +504,7 @@
     <string name="ssh_key_gate_title">驗證身分</string>
     <string name="ssh_connect_biometric_body">驗證身分以使用 %1$s 連線</string>
     <string name="ssh_key_gate_subtitle">使用生物辨識或裝置憑證</string>
-    <string name="ssh_key_gate_unavailable">請先設定螢幕鎖定或生物辨識後再使用此驗證</string>
+    <string name="ssh_key_gate_unavailable">此裝置無法使用鎖屏或生物辨識驗證</string>
     <string name="ssh_key_gate_locked">失敗次數過多，請稍後再試</string>
     <string name="ssh_key_gate_cancelled">已取消驗證</string>
     <string name="ssh_key_gate_failed">驗證失敗</string>

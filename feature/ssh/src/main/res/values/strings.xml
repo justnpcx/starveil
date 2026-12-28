@@ -504,7 +504,7 @@
     <string name="ssh_key_gate_title">Verify it is you</string>
     <string name="ssh_connect_biometric_body">Unlock %1$s to connect</string>
     <string name="ssh_key_gate_subtitle">Use biometrics or device credential</string>
-    <string name="ssh_key_gate_unavailable">Set up a screen lock or biometrics to use this verification</string>
+    <string name="ssh_key_gate_unavailable">Screen lock or biometric verification is unavailable on this device</string>
     <string name="ssh_key_gate_locked">Too many attempts; try again later</string>
     <string name="ssh_key_gate_cancelled">Verification cancelled</string>
     <string name="ssh_key_gate_failed">Verification failed</string>
