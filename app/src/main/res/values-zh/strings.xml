@@ -112,7 +112,7 @@
     <string name="hub_ssh_sub_active">主机 %1$d 台 · %2$d 个会话保持中</string>
     <string name="hub_sync_title">加密同步</string>
     <string name="hub_sync_sub_unset">未设置</string>
-    <string name="hub_sync_sub_paused">同步已暂停，点按查看</string>
+    <string name="hub_sync_sub_paused">服务器上的同步数据比本机旧或不一致，已暂停自动同步</string>
     <string name="hub_sync_sub_failed">同步失败，点按查看</string>
     <string name="hub_sync_sub_locked">同步待解锁</string>
     <string name="hub_sync_sub_last">上次同步 %1$s · rev %2$d</string>

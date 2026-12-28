@@ -112,7 +112,7 @@
     <string name="hub_ssh_sub_active">主機 %1$d 台 · %2$d 個工作階段保持中</string>
     <string name="hub_sync_title">加密同步</string>
     <string name="hub_sync_sub_unset">未設定</string>
-    <string name="hub_sync_sub_paused">同步已暫停，點按檢視</string>
+    <string name="hub_sync_sub_paused">伺服器上的同步資料比本機舊或不一致，已暫停自動同步</string>
     <string name="hub_sync_sub_failed">同步失敗，點按檢視</string>
     <string name="hub_sync_sub_locked">同步待解鎖</string>
     <string name="hub_sync_sub_last">上次同步 %1$s · rev %2$d</string>

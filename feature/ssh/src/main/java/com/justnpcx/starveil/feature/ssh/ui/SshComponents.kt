@@ -35,12 +35,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusProperties
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -92,10 +101,12 @@ internal fun SshField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     focusRequester: FocusRequester? = null,
+    focusProperties: (FocusProperties.() -> Unit)? = null,
     testTag: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     val borderColor = when {
         error != null -> sshErrorColor()
         focused -> StarveilColors.accent
@@ -141,6 +152,30 @@ internal fun SshField(
                         .then(
                             if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
                         )
+                        .then(
+                            if (focusProperties != null) Modifier.focusProperties(focusProperties) else Modifier,
+                        )
+                        .then(
+                            if (singleLine) {
+                                Modifier.onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyDown &&
+                                        (event.key == Key.DirectionDown || event.key == Key.DirectionUp)
+                                    ) {
+                                        focusManager.moveFocus(
+                                            if (event.key == Key.DirectionDown) {
+                                                FocusDirection.Down
+                                            } else {
+                                                FocusDirection.Up
+                                            },
+                                        )
+                                    } else {
+                                        false
+                                    }
+                                }
+                            } else {
+                                Modifier
+                            },
+                        )
                         .onFocusChanged { focused = it.isFocused },
                 )
             }
@@ -174,6 +209,10 @@ internal fun SshPasswordField(
     onToggleVisible: () -> Unit,
     requestFocus: Boolean = false,
     onFocusRequested: () -> Unit = {},
+    focusRequester: FocusRequester? = null,
+    focusProperties: (FocusProperties.() -> Unit)? = null,
+    toggleFocusRequester: FocusRequester? = null,
+    toggleFocusProperties: (FocusProperties.() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val borderColor = when {
@@ -204,7 +243,13 @@ internal fun SshPasswordField(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = StarveilSpacing.sshPasswordInputMinHeight)
-                    .testTag("ssh-password-input"),
+                    .testTag("ssh-password-input")
+                    .then(
+                        if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
+                    )
+                    .then(
+                        if (focusProperties != null) Modifier.focusProperties(focusProperties) else Modifier,
+                    ),
                 factory = { ctx ->
                     EditText(ctx).apply {
                         background = null
@@ -257,6 +302,20 @@ internal fun SshPasswordField(
                 modifier = Modifier
                     .widthIn(min = StarveilSpacing.touchTarget)
                     .heightIn(min = StarveilSpacing.touchTarget)
+                    .then(
+                        if (toggleFocusRequester != null) {
+                            Modifier.focusRequester(toggleFocusRequester)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .then(
+                        if (toggleFocusProperties != null) {
+                            Modifier.focusProperties(toggleFocusProperties)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clickable(role = Role.Button, onClick = onToggleVisible)
                     .testTag("ssh-password-toggle"),
                 contentAlignment = Alignment.Center,

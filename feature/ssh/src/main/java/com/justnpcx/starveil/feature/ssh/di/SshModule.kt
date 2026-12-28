@@ -14,6 +14,11 @@ import com.justnpcx.starveil.feature.ssh.data.SshStore
 import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
 import com.justnpcx.starveil.feature.ssh.sync.SshSyncKeyManager
 import com.justnpcx.starveil.feature.ssh.sync.SshSyncService
+import com.justnpcx.starveil.feature.ssh.sync.SocketWebdavTransport
+import com.justnpcx.starveil.feature.ssh.sync.WebdavSyncService
+import com.justnpcx.starveil.feature.ssh.sync.WebdavTransport
+import com.justnpcx.starveil.core.model.SshDialContract
+import com.justnpcx.starveil.core.model.SshProxyContract
 import com.justnpcx.starveil.core.model.SubscriptionCredentialContract
 import com.justnpcx.starveil.feature.ssh.session.AndroidSshSessionPlatform
 import com.justnpcx.starveil.feature.ssh.session.SshConnectionManager
@@ -110,5 +115,31 @@ object SshModule {
         cipher = cipher,
         keyCipher = keyCipher,
         notifier = notifier,
+    )
+
+    @Provides
+    @Singleton
+    fun provideWebdavTransport(): WebdavTransport = SocketWebdavTransport()
+
+    @Provides
+    @Singleton
+    fun provideWebdavSyncService(
+        database: SshDatabase,
+        store: SshStore,
+        syncService: SshSyncService,
+        keyManager: SshSyncKeyManager,
+        cipher: SecretCipher,
+        proxy: SshProxyContract,
+        dial: SshDialContract,
+        transport: WebdavTransport,
+    ): WebdavSyncService = WebdavSyncService(
+        db = database,
+        store = store,
+        syncService = syncService,
+        keyManager = keyManager,
+        cipher = cipher,
+        proxy = proxy,
+        dial = dial,
+        transport = transport,
     )
 }

@@ -131,6 +131,11 @@ fun SshHelpScreen(
                         title = stringResource(R.string.ssh_help_section_sync),
                         body = stringResource(R.string.ssh_help_sync_body),
                     )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                    HelpSection(
+                        title = stringResource(R.string.ssh_sync_section_webdav),
+                        body = stringResource(R.string.ssh_webdav_help_body),
+                    )
                 }
             }
         }

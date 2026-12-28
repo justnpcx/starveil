@@ -156,6 +156,30 @@ data class RevokeOutcome(
     val revokedDeviceId: String,
 )
 
+/** A sealed WebDAV version object ready to be registered and uploaded. */
+data class PreparedWebdavPublish(
+    val bytes: ByteArray,
+    val rev: Int,
+    val objectHash: String,
+    val parentHash: String?,
+    val changeCounter: Long,
+    val report: SyncExportReport,
+)
+
+/**
+ * State changes committed in the same Room transaction as a WebDAV pull merge
+ * (task book G segment). `advanceWebdavHeadRev` is true for a normal new-head
+ * pull and false for a forced old-head pull (never moves backwards).
+ */
+data class WebdavImportCommit(
+    val headHash: String,
+    val headRev: Int,
+    val advanceWebdavHeadRev: Boolean,
+    val clearPaused: Boolean = true,
+    val forcePendingUpload: Boolean = false,
+    val clearInflight: Boolean = true,
+)
+
 private class RetryImportException : Exception()
 
 /**
@@ -512,6 +536,291 @@ class SshSyncService(
         keyManager.markSyncOperation()
     }
 
+    // ------------------------------------------------------ WebDAV publish
+
+    /**
+     * Allocates a WebDAV rev, seals the package and returns the immutable
+     * object bytes. The rev lower bound includes the head rev read before this
+     * upload; the rev is persisted before bytes are returned and unpublished
+     * tombstones in the snapshot get this rev in the same transaction. The
+     * caller registers inflight and writes object -> head, then calls
+     * [completeWebdavPublish].
+     */
+    suspend fun prepareWebdavPublish(
+        parentHash: String?,
+        readHeadRev: Int,
+        now: Long = clock(),
+    ): PreparedWebdavPublish {
+        val stateCheck = stateDao.get() ?: error("ssh sync state seed missing")
+        if (stateCheck.wrappedVmkPassphrase == null) {
+            throw SshSyncRejectedException(SyncRejectCode.NOT_CONFIGURED)
+        }
+        if (keyManager.currentVmk() == null) {
+            throw SshSyncRejectedException(SyncRejectCode.LOCKED)
+        }
+        var retried = false
+        repeat(8) {
+            materializeLocal(now)
+            val snapshot = takeSnapshot()
+            fault?.invoke("export:after-snapshot")
+            val vmk = keyManager.currentVmk() ?: throw SshSyncRejectedException(SyncRejectCode.LOCKED)
+            try {
+                if (!externalHashesMatch(snapshot)) {
+                    retried = true
+                    return@repeat
+                }
+                val built = buildExportPayload(
+                    snapshot = snapshot,
+                    rev = 0,
+                    now = now,
+                )
+                val exportState = built.payload
+                val counters = built.counters
+                var restampedPreviousRev: Int? = null
+                val newRev = try {
+                    db.withTransaction {
+                        val state = stateDao.get() ?: error("ssh sync state seed missing")
+                        if (state.localChangeCounter != snapshot.counter) throw RetryImportException()
+                        val previousAllocated = state.rev
+                        val previousUnconfirmed = previousAllocated > state.webdavHeadRev
+                        val rev = maxOf(
+                            state.rev,
+                            state.maxSeenRev,
+                            state.webdavHeadRev,
+                            readHeadRev,
+                        ) + 1
+                        // Tombstone rev is the first WebDAV head rev that carries
+                        // the tombstone; only tombstones already in the snapshot
+                        // are marked (task book §数据模型 / F-G rev law). If a
+                        // previous allocation was never confirmed (e.g. head write
+                        // failed), its tombstones follow the new allocation.
+                        for (tomb in snapshot.tombstones.values) {
+                            val unpublished = tomb.rev == null ||
+                                (previousUnconfirmed && tomb.rev == previousAllocated)
+                            if (unpublished) {
+                                tombstoneDao.upsert(tomb.copy(rev = rev))
+                            }
+                        }
+                        if (previousUnconfirmed) restampedPreviousRev = previousAllocated
+                        stateDao.upsert(state.copy(rev = rev))
+                        rev
+                    }
+                } catch (e: RetryImportException) {
+                    retried = true
+                    return@repeat
+                }
+                val restamped = restampedPreviousRev
+                val payload = exportState.copy(
+                    rev = newRev.toLong(),
+                    devices = exportState.devices.map { device ->
+                        if (device.deviceId == snapshot.self.deviceId) {
+                            device.copy(ackRev = newRev)
+                        } else {
+                            device
+                        }
+                    },
+                    tombstones = exportState.tombstones.map { tomb ->
+                        val snapshotTomb = snapshot.tombstones[tomb.entityType to tomb.uuid]
+                        val unpublished = snapshotTomb != null &&
+                            (snapshotTomb.rev == null || (restamped != null && snapshotTomb.rev == restamped))
+                        if (unpublished) {
+                            tomb.copy(rev = newRev)
+                        } else {
+                            tomb
+                        }
+                    },
+                )
+                val payloadBytes = SshSyncPayloadCodec.encode(payload)
+                if (!externalHashesMatch(snapshot)) {
+                    retried = true
+                    return@repeat
+                }
+                val sealed = SshEnvelope.seal(
+                    rev = newRev.toLong(),
+                    deviceId = UUID.fromString(snapshot.self.deviceId),
+                    createdAt = now,
+                    payloadPlaintext = payloadBytes,
+                    vmk = vmk,
+                    passSlotBlob = snapshot.state.wrappedVmkPassphrase!!,
+                    recoverySlotBlob = snapshot.state.wrappedVmkRecovery ?: ByteArray(SshEnvelope.SLOT_LEN),
+                    kdfSalt = snapshot.state.kdfSalt!!,
+                    recoverySalt = snapshot.state.recoverySalt ?: ByteArray(SshEnvelope.SALT_LEN),
+                    kdfParams = SshEnvelope.KdfParams.parseJson(snapshot.state.kdfParams),
+                    aead = aead,
+                )
+                keyManager.markSyncOperation()
+                val report = SyncExportReport(
+                    newRev = newRev,
+                    recordCount = payload.records.size,
+                    tombstoneCount = payload.tombstones.size,
+                    secretSkippedEffectiveOff = counters.skippedOff,
+                    secretVersionMismatch = counters.mismatch,
+                    securityPending = counters.securityPending,
+                    directHostCount = counters.directCount,
+                    retriedForLocalChange = retried,
+                )
+                return PreparedWebdavPublish(
+                    bytes = sealed,
+                    rev = newRev,
+                    objectHash = webdavSha256Hex(sealed),
+                    parentHash = parentHash,
+                    changeCounter = snapshot.counter,
+                    report = report,
+                )
+            } finally {
+                vmk.fill(0)
+            }
+        }
+        throw SshSyncRejectedException(SyncRejectCode.IO_ERROR, "local_changed_during_export")
+    }
+
+    /** Registers the in-flight publish before the object is written. */
+    suspend fun registerInflight(prepared: PreparedWebdavPublish) {
+        db.withTransaction {
+            val state = stateDao.get() ?: error("ssh sync state seed missing")
+            stateDao.upsert(
+                state.copy(
+                    inflightRev = prepared.rev,
+                    inflightObjectHash = prepared.objectHash,
+                    inflightParentHash = prepared.parentHash,
+                    inflightChangeCounter = prepared.changeCounter,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Confirms a successful head update: advances both watermarks, records
+     * `last_head_hash`, clears paused and inflight in one transaction. Pending
+     * is cleared only when the snapshot counter still equals the current
+     * counter (local edits during upload stay pending).
+     */
+    suspend fun completeWebdavPublish(prepared: PreparedWebdavPublish, now: Long = clock()) {
+        db.withTransaction {
+            val state = stateDao.get() ?: error("ssh sync state seed missing")
+            val newHeadRev = maxOf(state.webdavHeadRev, prepared.rev)
+            val pending = if (state.localChangeCounter == prepared.changeCounter) 0 else 1
+            stateDao.upsert(
+                state.copy(
+                    maxSeenRev = maxOf(state.maxSeenRev, prepared.rev),
+                    webdavHeadRev = newHeadRev,
+                    lastHeadHash = prepared.objectHash,
+                    pendingUpload = pending,
+                    pausedHeadRev = null,
+                    pausedHeadHash = null,
+                    pausedReason = null,
+                    inflightRev = null,
+                    inflightObjectHash = null,
+                    inflightParentHash = null,
+                    inflightChangeCounter = null,
+                ),
+            )
+            val self = deviceDao.getSelf()
+            if (self != null) {
+                deviceDao.upsert(
+                    self.copy(
+                        lastSeenAt = maxOf(self.lastSeenAt, now),
+                        ackRev = newHeadRev,
+                    ),
+                )
+            }
+        }
+        keyManager.markSyncOperation()
+    }
+
+    /**
+     * Reconcile path: the server head already equals the inflight object hash,
+     * so the publish succeeded even though the local confirmation was lost.
+     * Confirms without re-uploading or self-merging.
+     */
+    suspend fun confirmInflightPublish(now: Long = clock()): Boolean {
+        var confirmed = false
+        db.withTransaction {
+            val state = stateDao.get() ?: error("ssh sync state seed missing")
+            val rev = state.inflightRev ?: return@withTransaction
+            val hash = state.inflightObjectHash ?: return@withTransaction
+            val counter = state.inflightChangeCounter
+            val newHeadRev = maxOf(state.webdavHeadRev, rev)
+            val pending = if (counter != null && state.localChangeCounter == counter) 0 else 1
+            stateDao.upsert(
+                state.copy(
+                    maxSeenRev = maxOf(state.maxSeenRev, rev),
+                    webdavHeadRev = newHeadRev,
+                    lastHeadHash = hash,
+                    pendingUpload = pending,
+                    pausedHeadRev = null,
+                    pausedHeadHash = null,
+                    pausedReason = null,
+                    inflightRev = null,
+                    inflightObjectHash = null,
+                    inflightParentHash = null,
+                    inflightChangeCounter = null,
+                ),
+            )
+            val self = deviceDao.getSelf()
+            if (self != null) {
+                deviceDao.upsert(
+                    self.copy(
+                        lastSeenAt = maxOf(self.lastSeenAt, now),
+                        ackRev = newHeadRev,
+                    ),
+                )
+            }
+            confirmed = true
+        }
+        if (confirmed) keyManager.markSyncOperation()
+        return confirmed
+    }
+
+    /** Explicit publish failure: rev stays consumed, inflight is cleared. */
+    suspend fun clearInflight() {
+        db.withTransaction {
+            val state = stateDao.get() ?: error("ssh sync state seed missing")
+            if (state.inflightRev == null && state.inflightObjectHash == null &&
+                state.inflightParentHash == null && state.inflightChangeCounter == null
+            ) {
+                return@withTransaction
+            }
+            stateDao.upsert(
+                state.copy(
+                    inflightRev = null,
+                    inflightObjectHash = null,
+                    inflightParentHash = null,
+                    inflightChangeCounter = null,
+                ),
+            )
+        }
+    }
+
+    suspend fun markPaused(headRev: Int, headHash: String, reason: String) {
+        db.withTransaction {
+            val state = stateDao.get() ?: error("ssh sync state seed missing")
+            stateDao.upsert(
+                state.copy(
+                    pausedHeadRev = headRev,
+                    pausedHeadHash = headHash,
+                    pausedReason = reason,
+                ),
+            )
+        }
+    }
+
+    suspend fun clearPaused() {
+        db.withTransaction {
+            val state = stateDao.get() ?: error("ssh sync state seed missing")
+            if (state.pausedHeadRev == null && state.pausedHeadHash == null && state.pausedReason == null) {
+                return@withTransaction
+            }
+            stateDao.upsert(
+                state.copy(
+                    pausedHeadRev = null,
+                    pausedHeadHash = null,
+                    pausedReason = null,
+                ),
+            )
+        }
+    }
+
     private data class ExportBuilt(
         val payload: WirePayload,
         val counters: ExportCounters,
@@ -673,6 +982,7 @@ class SshSyncService(
         val adoptSlots: Boolean,
         val oldPackage: Boolean,
         val vmkChanged: Boolean,
+        val webdavCommit: WebdavImportCommit? = null,
     )
 
     suspend fun importPackage(
@@ -683,6 +993,9 @@ class SshSyncService(
         decisions: Map<ConflictKey, ConflictChoice> = emptyMap(),
         biometricCipher: Cipher? = null,
         now: Long = clock(),
+        webdavCommit: WebdavImportCommit? = null,
+        noSlotAdoption: Boolean = false,
+        skipOldRevConfirm: Boolean = false,
     ): SyncImportOutcome {
         val parsed = try {
             SshEnvelope.parse(bytes)
@@ -705,11 +1018,11 @@ class SshSyncService(
         }
         val state0 = stateDao.get() ?: error("ssh sync state seed missing")
         val oldRev = header.rev < state0.maxSeenRev.toLong()
-        if (oldRev && !forceOldRev) {
+        if (oldRev && !forceOldRev && !skipOldRevConfirm) {
             return SyncImportOutcome.NeedsOldRevConfirm(header.rev.toInt(), state0.maxSeenRev)
         }
         val hasLocalSlot = state0.wrappedVmkPassphrase != null
-        val oldPackage = hasLocalSlot && oldRev
+        val oldPackage = hasLocalSlot && (oldRev || noSlotAdoption)
 
         var plain: ByteArray? = null
         var newVmk: ByteArray? = null
@@ -870,9 +1183,13 @@ class SshSyncService(
             adoptSlots = adoptSlots,
             oldPackage = oldPackage,
             vmkChanged = vmkChanged,
+            webdavCommit = webdavCommit,
         )
         return executeImportLoop(staged, decisions, biometricCipher, now)
     }
+
+    /** True when a staged conflict decision belongs to a WebDAV pull merge. */
+    fun stagedIsWebdav(token: String): Boolean = stagedImports[token]?.webdavCommit != null
 
     suspend fun resolveImport(
         token: String,
@@ -1871,6 +2188,32 @@ class SshSyncService(
                     pendingUpload = if (decisionChanges > 0) 1 else state.pendingUpload,
                     localChangeCounter = state.localChangeCounter + decisionChanges,
                 )
+                val webdavCommit = staged.webdavCommit
+                if (webdavCommit != null) {
+                    newState = newState.copy(
+                        maxSeenRev = maxOf(newState.maxSeenRev, webdavCommit.headRev),
+                        lastHeadHash = webdavCommit.headHash,
+                        webdavHeadRev = if (webdavCommit.advanceWebdavHeadRev) {
+                            maxOf(newState.webdavHeadRev, webdavCommit.headRev)
+                        } else {
+                            newState.webdavHeadRev
+                        },
+                        pausedHeadRev = if (webdavCommit.clearPaused) null else newState.pausedHeadRev,
+                        pausedHeadHash = if (webdavCommit.clearPaused) null else newState.pausedHeadHash,
+                        pausedReason = if (webdavCommit.clearPaused) null else newState.pausedReason,
+                        pendingUpload = if (webdavCommit.forcePendingUpload) 1 else newState.pendingUpload,
+                        inflightRev = if (webdavCommit.clearInflight) null else newState.inflightRev,
+                        inflightObjectHash = if (webdavCommit.clearInflight) null else newState.inflightObjectHash,
+                        inflightParentHash = if (webdavCommit.clearInflight) null else newState.inflightParentHash,
+                        inflightChangeCounter = if (webdavCommit.clearInflight) null else newState.inflightChangeCounter,
+                    )
+                    // Self ack_rev is always the WebDAV head watermark; file imports
+                    // never touch it (cross-channel law, task book G-5).
+                    val selfNow = deviceDao.getSelf()
+                    if (selfNow != null && selfNow.ackRev != newState.webdavHeadRev) {
+                        deviceDao.upsert(selfNow.copy(ackRev = newState.webdavHeadRev))
+                    }
+                }
                 fault?.invoke("import:before-commit")
                 stateDao.upsert(newState)
                 report
