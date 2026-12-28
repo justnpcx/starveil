@@ -37,6 +37,7 @@ profileinstaller = "1.4.1"
 uiautomator = "2.4.0"
 sshlib = "0.4.0"
 tink = "1.23.0"
+biometric = "1.1.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -112,6 +113,7 @@ ip2region = { group = "org.lionsoul", name = "ip2region", version.ref = "ip2regi
 bouncycastle-prov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 sshlib = { group = "org.connectbot.sshlib", name = "sshlib", version.ref = "sshlib" }
 tink = { group = "com.google.crypto.tink", name = "tink", version.ref = "tink" }
+androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 
 # Test
 junit = { group = "junit", name = "junit", version.ref = "junit" }

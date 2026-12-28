@@ -80,6 +80,8 @@ dependencies {
     implementation(project(":third_party:termlib"))
     // sshlib ships Tink at runtime; used for pure-Java Ed25519 Signature on API < 33.
     implementation(libs.tink)
+    // Key vault gate: BiometricPrompt with device-credential fallback.
+    implementation(libs.androidx.biometric)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -22,6 +24,7 @@ import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,7 +98,8 @@ class KeyvaultScreenTest {
     private fun setVault(
         keys: List<SshKeyEntity> = listOf(key),
         hosts: List<SshHostEntity> = emptyList(),
-        onGenerate: (String, (Boolean) -> Unit) -> Unit = { _, done -> done(true) },
+        onGenerate: (String, com.justnpcx.starveil.feature.ssh.crypto.SshKeyAlgorithm, (Boolean) -> Unit) -> Unit =
+            { _, _, done -> done(true) },
         onDelete: (String, (Boolean) -> Unit) -> Unit = { _, done -> done(true) },
     ) {
         rule.setContent {
@@ -172,7 +176,7 @@ class KeyvaultScreenTest {
         })
         rule.onNodeWithTag("ssh-key-row-k1").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("ssh-key-delete").performClick()
+        rule.onNodeWithTag("ssh-key-delete").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_delete_key_confirm, 1)).assertExists()
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_delete)).performClick()
@@ -185,8 +189,67 @@ class KeyvaultScreenTest {
         setVault()
         rule.onNodeWithTag("ssh-key-row-k1").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("ssh-key-delete").performClick()
+        rule.onNodeWithTag("ssh-key-delete").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_delete_key_confirm_zero)).assertExists()
     }
+    @Test
+    fun `imported key row shows source and sync and detail lists references`() {
+        val imported = key.copy(
+            source = "imported",
+            syncOptIn = 1,
+            syncOptInEffective = 1,
+            privateEncrypted = 1,
+        )
+        val host = SshHostEntity(
+            uuid = "h1",
+            name = "prod",
+            address = "10.0.0.10",
+            username = "root",
+            authMethod = "key",
+            keyUuid = "k1",
+        )
+        setVault(keys = listOf(imported), hosts = listOf(host))
+        rule.onNodeWithText("Imported · Sync on").assertExists()
+        rule.onNodeWithTag("ssh-key-row-k1").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("prod · 10.0.0.10").assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_key_copy_authorized)).assertExists()
+        rule.onNodeWithTag("ssh-key-copy-authorized").assertExists()
+    }
+
+    @Test
+    fun `require auth switch asks for confirmation before enabling`() {
+        setVault()
+        rule.onNodeWithTag("ssh-key-row-k1").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-key-require-auth-switch").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_key_auth_enable_title)).assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_key_auth_enable_body)).assertExists()
+    }
+
+    @Test
+    fun `export screen shows warning and sets flag secure`() {
+        rule.setContent {
+            StarveilTheme(darkTheme = false) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(StarveilColors.bg),
+                ) {
+                    KeyExportScreen(
+                        key = key.copy(privateEncrypted = 1),
+                        onBack = {},
+                        onExport = { _, _ -> Result.failure(IllegalStateException("no")) },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-key-export-warning").assertExists()
+        val flags = rule.activity.window.attributes.flags
+        assertTrue(flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+    }
+
 }

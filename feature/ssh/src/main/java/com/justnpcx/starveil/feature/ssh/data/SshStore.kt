@@ -16,6 +16,7 @@ import com.justnpcx.starveil.feature.ssh.crypto.SshKeyParseException
 import com.justnpcx.starveil.feature.ssh.crypto.SshKeyParser
 import java.util.Locale
 import java.util.UUID
+import javax.crypto.Cipher
 import kotlinx.coroutines.flow.Flow
 
 object SshEntityTypes {
@@ -778,6 +779,29 @@ class SshStore(
                 keyDao.upsert(latest.copy(privateCiphertext = migrated))
             }
         }
+    }
+
+    /**
+     * True when reading this key's private material requires a fresh
+     * biometric/device-credential authorization (per-key switch or an
+     * already auth-bound envelope).
+     */
+    fun keyMaterialRequiresAuth(key: SshKeyEntity): Boolean {
+        if (key.requireAuthEachConnect != 0) return true
+        val blob = key.privateCiphertext ?: return false
+        return keyCipher.isEnvelope(blob) && keyCipher.isAuthBound(blob)
+    }
+
+    /**
+     * Initialize a Cipher bound to the key's auth-required Keystore key for
+     * BiometricPrompt.CryptoObject. Encrypt mode is used when enabling the
+     * per-connection switch; decrypt mode when reading/rewrapping an
+     * auth-bound envelope. Returns null for legacy/public-only keys.
+     */
+    fun newKeyAuthCipher(key: SshKeyEntity, encrypt: Boolean): Cipher? {
+        val blob = key.privateCiphertext ?: return null
+        if (!keyCipher.supportsEnvelope || !keyCipher.isEnvelope(blob)) return null
+        return keyCipher.newAuthCipher(key.uuid, encrypt, if (encrypt) null else blob)
     }
 
     suspend fun decryptPrivateKeyPem(

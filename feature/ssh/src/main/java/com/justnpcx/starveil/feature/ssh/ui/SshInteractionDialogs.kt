@@ -24,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -127,6 +128,7 @@ internal fun SshInteractionDialog(
         is InteractionRequest.RouteOrKsChanged -> RouteOrKsChangedDialog(request, onResolve, onDismiss)
         is InteractionRequest.ManualPassword -> ManualPasswordDialog(request, onResolve, onDismiss)
         is InteractionRequest.PassphraseUnlock -> PassphraseDialog(request, onResolve, onDismiss)
+        is InteractionRequest.KeyBiometric -> KeyBiometricDialog(request, onResolve, onDismiss)
         is InteractionRequest.KeyboardInteractive -> KbdDialog(request, onResolve, onDismiss)
         is InteractionRequest.HostKeyFirstUse -> HostKeyFirstUseDialog(request, onResolve, onDismiss)
         is InteractionRequest.HostKeySyncConfirm -> HostKeySyncConfirmDialog(request, onResolve, onDismiss)
@@ -312,11 +314,81 @@ private fun RouteOrKsChangedDialog(
 }
 
 @Composable
+private fun KeyBiometricDialog(
+    request: InteractionRequest.KeyBiometric,
+    onResolve: (InteractionResponse) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val title = stringResource(R.string.ssh_key_gate_title)
+    val subtitle = stringResource(R.string.ssh_key_gate_subtitle)
+    val body = stringResource(R.string.ssh_connect_biometric_body, request.keyName)
+    var running by remember(request.id) { mutableStateOf(true) }
+    LaunchedEffect(request.id) {
+        val activity = context.findFragmentActivity()
+        if (activity == null) {
+            Toast.makeText(context, R.string.ssh_key_gate_unavailable, Toast.LENGTH_SHORT).show()
+            running = false
+            onResolve(InteractionResponse.Cancelled)
+            return@LaunchedEffect
+        }
+        val result = authenticateWithBiometric(activity, title, subtitle, request.cipher)
+        running = false
+        if (result == AuthGateResult.SUCCESS) {
+            onResolve(InteractionResponse.BiometricUnlocked)
+        } else {
+            val msg = when (result) {
+                AuthGateResult.LOCKED -> R.string.ssh_key_gate_locked
+                AuthGateResult.UNAVAILABLE -> R.string.ssh_key_gate_unavailable
+                AuthGateResult.CANCELLED -> R.string.ssh_key_gate_cancelled
+                else -> R.string.ssh_key_gate_failed
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            onResolve(InteractionResponse.Cancelled)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = StarveilColors.card,
+        shape = StarveilShapes.sshDialog,
+        modifier = Modifier.testTag("ssh-key-biometric-dialog"),
+        title = { Text(title, style = StarveilType.dialogTitle, color = StarveilColors.ink) },
+        text = {
+            Column {
+                Text(body, style = StarveilType.rowSub, color = StarveilColors.ink2)
+                if (running) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    Text(
+                        text = stringResource(R.string.ssh_key_gate_required),
+                        style = StarveilType.footnote,
+                        color = StarveilColors.ink2,
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            StarveilButton(
+                text = stringResource(R.string.ssh_cancel),
+                onClick = onDismiss,
+                secondary = true,
+                wide = true,
+                shape = StarveilShapes.sshButton,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(StarveilSpacing.buttonHeight),
+            )
+        },
+    )
+}
+
+@Composable
 private fun ManualPasswordDialog(
     request: InteractionRequest.ManualPassword,
     onResolve: (InteractionResponse) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    SecureScreenEffect()
     var value by remember(request.id) { mutableStateOf("") }
     var visible by remember(request.id) { mutableStateOf(false) }
     val subline = when (request.reason) {
@@ -403,6 +475,7 @@ private fun PassphraseDialog(
     onResolve: (InteractionResponse) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    SecureScreenEffect()
     var value by remember(request.id) { mutableStateOf("") }
     var visible by remember(request.id) { mutableStateOf(false) }
     var tier by remember(request.id) { mutableStateOf(PassphraseCacheTier.FIFTEEN_MINUTES) }
