@@ -111,12 +111,15 @@ sealed interface InteractionRequest {
     data class RouteBlocked(
         override val id: String,
         override val sessionUuid: String,
+        val hostUuid: String = "",
         val hostName: String,
         val hostAddress: String,
         val username: String,
         val decision: RouteDecision.Blocked,
         val route: SshRoute,
         val loginKind: String,
+        val nodeName: String? = null,
+        val nodeServer: String? = null,
     ) : InteractionRequest
 
     data class RouteOrKsChanged(

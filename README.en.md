@@ -19,7 +19,7 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 
 </div>
 
-> **Current release: 1.0.16 — feature-complete and ready for daily use.** Export an encrypted backup from the in-app **Backup & restore** before changing important settings.
+> **Current release: 1.0.17 — feature-complete and ready for daily use.** Export an encrypted backup from the in-app **Backup & restore** before changing important settings.
 >
 > **Disclaimer**: This is an open-source tool for network debugging and study. Follow the laws and network terms of your jurisdiction; you are responsible for any consequences of using it.
 
@@ -83,6 +83,7 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 - Keep-alive & reconnect: foreground and background keep-alive probes, exponential backoff reconnects, and tmux / screen session persistence
 - Key vault: Ed25519 key generation and import, passphrase + biometric unlock, per-host credential binding
 - Encrypted sync: passphrase-encrypted export/import (P0) and WebDAV sync (P1) with merge, conflict recovery, old-version retention and device revocation
+- Specific node: pin a host to a chosen node exit; an unavailable node or one added while the proxy is running is reported before dialling and never falls back to direct
 
 **Connection & routing**
 - Rule-based routing: domain / domain suffix / keyword / IP CIDR × proxy / direct / block, plus rule sets and presets (Bypass mainland China, Global proxy, Global direct)

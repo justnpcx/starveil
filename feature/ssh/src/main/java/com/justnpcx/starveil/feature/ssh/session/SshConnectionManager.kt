@@ -2,6 +2,7 @@ package com.justnpcx.starveil.feature.ssh.session
 
 import kotlinx.coroutines.cancel
 import com.justnpcx.starveil.core.model.SshInEndpoint
+import com.justnpcx.starveil.core.model.SshInSession
 import com.justnpcx.starveil.core.model.SshKsMode
 import com.justnpcx.starveil.core.model.SshProxyContract
 import com.justnpcx.starveil.core.model.SshProxyState
@@ -27,6 +28,9 @@ import com.justnpcx.starveil.feature.ssh.connect.KeepAliveDecision
 import com.justnpcx.starveil.feature.ssh.connect.KeepAliveOutcome
 import com.justnpcx.starveil.feature.ssh.connect.KeepAliveTracker
 import com.justnpcx.starveil.feature.ssh.connect.Multiplexer
+import com.justnpcx.starveil.feature.ssh.connect.NodeResolution
+import com.justnpcx.starveil.feature.ssh.connect.NodeResolver
+import com.justnpcx.starveil.feature.ssh.connect.NodeRouteStatus
 import com.justnpcx.starveil.feature.ssh.connect.MultiplexerPolicy
 import com.justnpcx.starveil.feature.ssh.connect.MultiplexerProbeCache
 import com.justnpcx.starveil.feature.ssh.connect.PassphraseCache
@@ -113,6 +117,7 @@ class SshConnectionManager @Inject constructor(
     private val proxy: SshProxyContract,
     private val dial: SshDialContract,
     private val platform: SshSessionPlatform,
+    private val sshInSession: SshInSession = SshInSession(),
 ) : SshSyncSessionNotifier {
     internal var clock: () -> Long = { System.currentTimeMillis() }
     internal var jitter: () -> Double = { Random.nextDouble() }
@@ -598,14 +603,32 @@ class SshConnectionManager @Inject constructor(
                     }
                 }
 
-                // Route preflight (18-cell matrix).
+                // Route preflight (18-cell matrix). For a node route the host's
+                // stored definition must resolve uniquely against the current
+                // node list and be present in the running kernel snapshot.
                 setStep(rt, ConnectStep.PREFLIGHT)
+                val nodeResolution = if (newRouteSnap.route == SshRoute.NODE) {
+                    NodeResolver.resolve(host.nodeName, host.nodeServer, host.nodePort, proxy.nodes())
+                } else {
+                    null
+                }
+                val nodeStatus = when (nodeResolution) {
+                    is NodeResolution.Available ->
+                        if (sshInSession.hasNodeInSnapshot(nodeResolution.node.definitionId)) {
+                            NodeRouteStatus.READY
+                        } else {
+                            NodeRouteStatus.NEEDS_PROXY_RESTART
+                        }
+                    null -> NodeRouteStatus.UNSPECIFIED
+                    else -> NodeRouteStatus.UNAVAILABLE
+                }
                 val decision = RoutePreflight.evaluate(
                     ksMode = ks,
                     proxyRunning = proxyRunning,
                     route = newRouteSnap.route,
                     address = host.address,
                     evaluatedAt = clock(),
+                    nodeStatus = nodeStatus,
                 )
                 if (decision is RouteDecision.Blocked) {
                     rt.error = SessionError.RouteBlocked(decision)
@@ -620,12 +643,15 @@ class SshConnectionManager @Inject constructor(
                         InteractionRequest.RouteBlocked(
                             id = id,
                             sessionUuid = rt.uuid,
+                            hostUuid = host.uuid,
                             hostName = host.name,
                             hostAddress = host.address,
                             username = host.username,
                             decision = decision,
                             route = newRouteSnap.route,
                             loginKind = host.authMethod,
+                            nodeName = host.nodeName,
+                            nodeServer = host.nodeServer,
                         )
                     }
                     rt.error = null
@@ -633,6 +659,15 @@ class SshConnectionManager @Inject constructor(
                         when (resp.action) {
                             BlockAction.START_PROXY_AND_CONNECT -> {
                                 proxy.requestStartProxy()
+                                continue
+                            }
+                            BlockAction.RESTART_PROXY_AND_CONNECT -> {
+                                // Rebuild the running kernel config so its node
+                                // snapshot includes the newly added node.
+                                if (!proxy.requestStartProxy()) {
+                                    if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                                    return
+                                }
                                 continue
                             }
                             BlockAction.SWITCH_TO_SPLIT -> {
@@ -643,7 +678,11 @@ class SshConnectionManager @Inject constructor(
                                 updateHostRoute(host, "direct")
                                 continue
                             }
-                            BlockAction.SWITCH_TO_ROUTE, BlockAction.CANCEL -> {
+                            BlockAction.CHANGE_NODE,
+                            BlockAction.RETRY_LATER,
+                            BlockAction.SWITCH_TO_ROUTE,
+                            BlockAction.CANCEL,
+                            -> {
                                 if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
                                 return
                             }
@@ -737,10 +776,27 @@ class SshConnectionManager @Inject constructor(
                 if (!RoutePreflight.stillValid(allowed, currentKs, currentProxy, currentRoute)) {
                     continue
                 }
+                val allowedNodeId = (nodeResolution as? NodeResolution.Available)?.node?.definitionId
+                if (allowed.route == SshRoute.NODE) {
+                    val recheck = currentHost?.let {
+                        NodeResolver.resolve(it.nodeName, it.nodeServer, it.nodePort, proxy.nodes())
+                    } as? NodeResolution.Available
+                    if (recheck == null ||
+                        recheck.node.definitionId != allowedNodeId ||
+                        !sshInSession.hasNodeInSnapshot(recheck.node.definitionId)
+                    ) {
+                        continue
+                    }
+                }
 
-                // Dial.
+                // Dial. Node intent uses the ssh-node-<hash> username from the
+                // running snapshot; split uses the plain ssh-split endpoint.
                 setStep(rt, ConnectStep.DIAL)
-                val endpoint: SshInEndpoint? = dial.sshInEndpoint()
+                val endpoint: SshInEndpoint? = if (allowed.route == SshRoute.NODE) {
+                    allowedNodeId?.let { sshInSession.endpointForNode(it) }
+                } else {
+                    dial.sshInEndpoint()
+                }
                 val socket = try {
                     dialer.dial(allowed, normalized, host.port, endpoint) { s -> proxy.protectSocket(s) }
                 } catch (e: SshDialException) {
@@ -1625,8 +1681,21 @@ class SshConnectionManager @Inject constructor(
                         clock(),
                     ),
             )
-            is SshDialException.SocksAuthRejected, is SshDialException.SocksRejected ->
+            is SshDialException.SocksAuthRejected -> if (rt.route == SshRoute.NODE) {
+                SessionError.RouteBlocked(
+                    RouteDecision.Blocked(
+                        route = rt.route,
+                        ksMode = proxy.ksMode.value,
+                        proxyRunning = proxy.proxyState.value == SshProxyState.Running,
+                        reason = BlockReason.NODE_NEEDS_PROXY_RESTART,
+                        actions = listOf(BlockAction.RESTART_PROXY_AND_CONNECT, BlockAction.CANCEL),
+                        evaluatedAt = clock(),
+                    ),
+                )
+            } else {
                 SessionError.Protocol("socks-rejected")
+            }
+            is SshDialException.SocksRejected -> SessionError.Protocol("socks-rejected")
             is SshDialException.InvalidTarget -> SessionError.AddressInvalid(e.message ?: "invalid")
             is SshDialException.PreflightChanged -> SessionError.Protocol("preflight-changed")
         }

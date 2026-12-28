@@ -79,6 +79,13 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         ipv6: Boolean = false,
         /** ssh-in loopback endpoint + per-kernel-session password; null = no inbound. */
         sshIn: SshInEndpoint? = null,
+        /**
+         * All currently available node definitions for the ssh-in node intent
+         * (segment I). Emitted as `ssh-node-out-<n>` outbounds with concrete
+         * `ssh-node-<hash>` users and `auth_user` rules; ignored when [sshIn]
+         * is null. The caller fixes the same list as the running snapshot.
+         */
+        sshNodeProfiles: List<Profile> = emptyList(),
     ): String {
         // A front that is the node itself, or one the caller could not resolve,
         // is not a chain: emitting a detour for it produces a config the core
@@ -96,6 +103,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         val perAppEmission = emitPerApp(perApp)
         val candidates = listOf(LockCandidate(profile.name, profile.server, profile.port, PROXY_TAG))
         val lockEmission = emitLockNodes(lockNodes, candidates)
+        val sshNodes = if (sshIn == null) SshNodeEmission() else emitSshNodes(sshNodeProfiles)
         return render(
             outbounds = buildList {
                 if (!isEndpoint) add(proxy)
@@ -107,6 +115,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 }
                 addAll(perAppEmission.outbounds)
                 addAll(lockEmission.outbounds)
+                addAll(sshNodes.outbounds)
                 add(directOutbound())
                 add(blockOutbound())
             },
@@ -115,7 +124,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                     listOf(fragment(it, FRONT_TAG))
                 } ?: emptyList()) +
                 perAppEmission.endpoints +
-                lockEmission.endpoints,
+                lockEmission.endpoints +
+                sshNodes.endpoints,
             // "Direct everything" still builds the proxy outbound: the node is
             // what the user configured, and switching the policy back must not
             // require reconnecting to something else.
@@ -137,6 +147,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 candidates + lockEmission.candidates,
             ),
             sshIn = sshIn,
+            sshNodeUsernames = sshNodes.usernames,
+            sshNodeRules = sshNodes.rules,
         )
     }
 
@@ -187,6 +199,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         ipv6: Boolean = false,
         /** ssh-in loopback endpoint + per-kernel-session password; null = no inbound. */
         sshIn: SshInEndpoint? = null,
+        /** All currently available node definitions for ssh-in node intents; see the single build. */
+        sshNodeProfiles: List<Profile> = emptyList(),
     ): String {
         require(profiles.isNotEmpty()) { "profiles must not be empty" }
         require(mode != GroupMode.MANUAL) {
@@ -221,6 +235,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             LockCandidate(node.name, node.server, node.port, "proxy-" + index)
         }
         val lockEmission = emitLockNodes(lockNodes, candidates)
+        val sshNodes = if (sshIn == null) SshNodeEmission() else emitSshNodes(sshNodeProfiles)
 
         val outbounds = buildList {
             profiles.indices
@@ -231,6 +246,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
             }
             addAll(perAppEmission.outbounds)
             addAll(lockEmission.outbounds)
+            addAll(sshNodes.outbounds)
             add(
                 when (mode) {
                     GroupMode.URL_TEST -> linkedMapOf<String, Any?>(
@@ -262,7 +278,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         }
         return render(
             outbounds = outbounds,
-            endpoints = endpoints + perAppEmission.endpoints + lockEmission.endpoints,
+            endpoints = endpoints + perAppEmission.endpoints + lockEmission.endpoints + sshNodes.endpoints,
             finalTag = if (preset == RoutePreset.GLOBAL_DIRECT) DIRECT_TAG else AUTO_TAG,
             rules = rules,
             mainland = mainland,
@@ -281,6 +297,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 candidates + lockEmission.candidates,
             ),
             sshIn = sshIn,
+            sshNodeUsernames = sshNodes.usernames,
+            sshNodeRules = sshNodes.rules,
         )
     }
 
@@ -419,6 +437,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
          */
         lanOutbound: String = DIRECT_TAG,
         sshIn: SshInEndpoint? = null,
+        sshNodeRules: List<Map<String, Any?>> = emptyList(),
     ): List<Map<String, Any?>> {
         // Sniffing first, and this is not a preference: every domain rule in
         // this config is unreachable without it. A connection arriving at the
@@ -444,21 +463,14 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 "sniffer" to listOf("tls", "http", "quic"),
             ),
         )
-        // ssh-in intent guard: node-routed usernames are rejected by the
-        // kernel itself (phase one never provisions one; segment I adds the
-        // concrete ssh-node-<hash> reject rules). `ssh-split` deliberately has
-        // no rule: it falls through the normal split routing below, so a dead
-        // node fails instead of silently falling back to direct.
-        val sshInGuard = if (sshIn == null) {
-            emptyList()
-        } else {
-            listOf(
-                linkedMapOf<String, Any?>(
-                    "auth_user" to listOf(com.justnpcx.starveil.core.model.SshInSession.NODE_REJECT_SENTINEL),
-                    "action" to "reject",
-                ),
-            )
-        }
+        // ssh-in intent rules (segment I): each concrete `ssh-node-<hash>`
+        // user routes straight to its own node outbound and never falls
+        // through to split/direct. Unknown node usernames are not in the
+        // inbound's `users` list, so SOCKS auth rejects them before routing.
+        // `ssh-split` deliberately has no rule: it falls through the normal
+        // split routing below, so a dead node fails instead of silently
+        // falling back to direct.
+        val sshInGuard = if (sshIn == null) emptyList() else sshNodeRules
         // Site locks come first, and only after sniffing: a lock matches a
         // domain, and without the sniffer there is no name to match. Before
         // everything else because the first rule wins — a lock that a pack or
@@ -623,6 +635,61 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
     private class PerAppEmission(
         val outbounds: List<Map<String, Any?>> = emptyList(),
         val endpoints: List<Map<String, Any?>> = emptyList(),
+        val rules: List<Map<String, Any?>> = emptyList(),
+    )
+
+    /**
+     * The node definitions that can actually be emitted for ssh-in intents.
+     *
+     * A profile whose protocol fragment cannot be built is not available: it
+     * is dropped from the emitted set and from the running snapshot together,
+     * so a corrupt subscription entry cannot fail the whole proxy start or
+     * leave a snapshot entry with no matching outbound.
+     */
+    fun usableSshNodeProfiles(profiles: List<Profile>): List<Profile> =
+        profiles.distinctBy { it.nodeKey }.filter { profile ->
+            runCatching { fragment(profile, "ssh-node-probe") }.isSuccess
+        }
+
+    /**
+     * Segment I: emit every currently available node as an ssh-in target.
+     *
+     * Each node gets its own `ssh-node-out-<n>` outbound/endpoint, a concrete
+     * `ssh-node-<definition hash>` username (same session password) and an
+     * `auth_user` rule routing that user to the outbound. Definitions are
+     * deduplicated by `nodeKey`; the caller passes the same list to
+     * [SshInSession.rotate] so the running config and snapshot agree.
+     */
+    private fun emitSshNodes(profiles: List<Profile>): SshNodeEmission {
+        if (profiles.isEmpty()) return SshNodeEmission()
+        val unique = profiles.distinctBy { it.nodeKey }
+        val outbounds = mutableListOf<Map<String, Any?>>()
+        val endpoints = mutableListOf<Map<String, Any?>>()
+        val usernames = mutableListOf<String>()
+        val rules = mutableListOf<Map<String, Any?>>()
+        unique.forEachIndexed { index, node ->
+            val tag = SSH_NODE_TAG_PREFIX + index
+            val block = fragment(node, tag)
+            if (placementOf(node) == ConfigPlacement.ENDPOINT) {
+                endpoints += block
+            } else {
+                outbounds += block
+            }
+            val username = com.justnpcx.starveil.core.model.SshInSession.nodeUsername(node.nodeKey)
+            usernames += username
+            rules += linkedMapOf<String, Any?>(
+                "auth_user" to listOf(username),
+                "action" to "route",
+                "outbound" to tag,
+            )
+        }
+        return SshNodeEmission(outbounds, endpoints, usernames, rules)
+    }
+
+    private class SshNodeEmission(
+        val outbounds: List<Map<String, Any?>> = emptyList(),
+        val endpoints: List<Map<String, Any?>> = emptyList(),
+        val usernames: List<String> = emptyList(),
         val rules: List<Map<String, Any?>> = emptyList(),
     )
 
@@ -1172,6 +1239,8 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
         lanOutbound: String = DIRECT_TAG,
         /** ssh-in loopback endpoint; null means the proxy is not carrying SSH. */
         sshIn: SshInEndpoint? = null,
+        sshNodeUsernames: List<String> = emptyList(),
+        sshNodeRules: List<Map<String, Any?>> = emptyList(),
     ): String {
         val config = linkedMapOf<String, Any?>(
             "log" to linkedMapOf("level" to "warn", "timestamp" to true),
@@ -1221,18 +1290,29 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 // Username is the fixed intent word `ssh-split`; the password
                 // is random per kernel session and never persisted/logged.
                 sshIn?.let { endpoint ->
+                    val users = buildList {
+                        add(
+                            linkedMapOf<String, Any?>(
+                                "username" to endpoint.username,
+                                "password" to endpoint.password,
+                            ),
+                        )
+                        sshNodeUsernames.distinct().forEach { username ->
+                            add(
+                                linkedMapOf<String, Any?>(
+                                    "username" to username,
+                                    "password" to endpoint.password,
+                                ),
+                            )
+                        }
+                    }
                     add(
                         linkedMapOf<String, Any?>(
                             "type" to "socks",
                             "tag" to SSH_IN_TAG,
                             "listen" to "127.0.0.1",
                             "listen_port" to endpoint.port,
-                            "users" to listOf(
-                                linkedMapOf<String, Any?>(
-                                    "username" to endpoint.username,
-                                    "password" to endpoint.password,
-                                ),
-                            ),
+                            "users" to users,
                         ),
                     )
                 }
@@ -1259,6 +1339,7 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
                 siteLocks,
                 lanOutbound,
                 sshIn,
+                sshNodeRules,
             ),
             "final" to finalTag,
             // On: this is the platform path, and it is the one we want.
@@ -1432,6 +1513,9 @@ class ConfigBuilder(private val registry: ProtocolRegistry) {
 
         /** Tag prefix for a node emitted only because a site lock names it. */
         const val LOCK_TAG_PREFIX = "lock-"
+
+        /** Tag prefix for outbounds emitted for ssh-in node intents (segment I). */
+        const val SSH_NODE_TAG_PREFIX = "ssh-node-out-"
 
         /** AliDNS over HTTPS: reachable from the mainland without a proxy. */
         const val DNS_CN_SERVER = "223.5.5.5"

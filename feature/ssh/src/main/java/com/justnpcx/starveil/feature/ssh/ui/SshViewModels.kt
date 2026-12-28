@@ -3,6 +3,8 @@ package com.justnpcx.starveil.feature.ssh.ui
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.justnpcx.starveil.core.model.NodeRef
+import com.justnpcx.starveil.core.model.SshProxyContract
 import com.justnpcx.starveil.feature.ssh.data.HostDeleteOutcome
 import com.justnpcx.starveil.feature.ssh.data.HostSaveRequest
 import com.justnpcx.starveil.feature.ssh.data.KeyDeleteOutcome
@@ -153,9 +155,13 @@ class HostListViewModel @Inject constructor(
 class HostEditViewModel @Inject constructor(
     private val store: SshStore,
     private val connectionManager: SshConnectionManager,
+    private val proxy: SshProxyContract,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val hostUuid: String? = savedStateHandle.get<String>("hostUuid")?.takeIf { it.isNotBlank() }
+
+    /** Current available nodes for the specific-node picker (definition identity). */
+    fun nodes(): List<NodeRef> = proxy.nodes()
 
     private val _host = MutableStateFlow<SshHostEntity?>(null)
     val host: StateFlow<SshHostEntity?> = _host

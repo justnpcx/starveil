@@ -1476,6 +1476,33 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `connect emits ssh-in node users and auth_user rules for all profiles and fixes snapshot`() = runBlocking {
+        val session = SshInSession()
+        val one = profile(ONE, "one")
+        val two = profile(TWO, "two")
+        val kernel = RecordingKernel()
+        val viewModel = viewModel(
+            FakePreferences(ONE),
+            kernel,
+            nodes = listOf(one, two),
+            sshInSession = session,
+        )
+
+        viewModel.onCoreClick()
+        yield()
+
+        val config = kernel.lastConfig.orEmpty()
+        val userOne = SshInSession.nodeUsername(one.nodeKey)
+        val userTwo = SshInSession.nodeUsername(two.nodeKey)
+        assertTrue(config.contains("\"username\":\"$userOne\""))
+        assertTrue(config.contains("\"username\":\"$userTwo\""))
+        assertTrue(config.contains("\"auth_user\":[\"$userOne\"],\"action\":\"route\",\"outbound\":\"ssh-node-out-0\""))
+        assertTrue(config.contains("\"auth_user\":[\"$userTwo\"],\"action\":\"route\",\"outbound\":\"ssh-node-out-1\""))
+        assertEquals(setOf(one.nodeKey, two.nodeKey), session.snapshotNodeIds())
+        assertNotNull(session.endpointForNode(one.nodeKey))
+    }
+
+    @Test
     fun `home stays loading until the first profile read lands`() = runBlocking {
         val profiles = GatedProfiles()
         val viewModel = viewModel(
@@ -1534,6 +1561,7 @@ class DashboardViewModelTest {
         exitProbe: ExitProbe = NoExit,
         subscriptionRefresher: SubscriptionRefresher = SubscriptionRefresher { _, _ -> true },
         connectionHook: (ConnectionController) -> Unit = {},
+        sshInSession: SshInSession = SshInSession(),
     ): DashboardViewModel {
         val profiles = profilesRepo
         // The view model delegates the connect path to this; giving both the
@@ -1551,7 +1579,7 @@ class DashboardViewModelTest {
             timing = ConnectClock { },
             localSubnets = NoLocalSubnets,
             siteLocks = SiteLockRepository(NoSiteLocks),
-            sshInSession = SshInSession(),
+            sshInSession = sshInSession,
         ).apply {
             // Config building hops threads in production; in a test that
             // asserts immediately after connect(), that hop is a suspension it

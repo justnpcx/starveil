@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.connect
 
 import com.justnpcx.starveil.core.model.SshInEndpoint
+import com.justnpcx.starveil.core.model.SshInSession
 import java.net.Socket
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,7 +56,9 @@ class SocketTransport(
  *   throws [SshDialException.ProtectFailed]; connect is never called).
  * - Split: dials the loopback ssh-in SOCKS5 endpoint with socks5h wire rules
  *   (ATYP=0x03 domain, no local DNS). Null endpoint means the proxy is gone.
- * - Node: never reaches here (preflight blocks every cell in phase one).
+ * - Node: same ssh-in single inbound with the `ssh-node-<hash>` intent
+ *   username. A non-node username here is a fail-closed bug, never a silent
+ *   fallback to split.
  */
 class SshSocketDialer(
     private val socksDialer: Socks5hDialer = Socks5hDialer(),
@@ -80,6 +83,12 @@ class SshSocketDialer(
             socksDialer.openSocket(ep, host, port)
         }
 
-        SshRoute.NODE -> throw SshDialException.ProxyUnavailable()
+        SshRoute.NODE -> {
+            val ep = endpoint ?: throw SshDialException.ProxyUnavailable()
+            if (!ep.username.startsWith(SshInSession.NODE_PREFIX)) {
+                throw SshDialException.ProxyUnavailable()
+            }
+            socksDialer.openSocket(ep, host, port)
+        }
     }
 }

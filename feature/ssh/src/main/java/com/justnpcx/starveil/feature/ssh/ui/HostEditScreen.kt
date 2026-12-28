@@ -18,10 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,11 +50,14 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.feature.ssh.R
+import com.justnpcx.starveil.feature.ssh.connect.NodeResolution
+import com.justnpcx.starveil.feature.ssh.connect.NodeResolver
 import com.justnpcx.starveil.feature.ssh.data.HostSaveRequest
 import com.justnpcx.starveil.feature.ssh.data.SaveOutcome
 import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
@@ -60,6 +66,7 @@ import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshStore
 import com.justnpcx.starveil.feature.ssh.data.SshValidationException
+import com.justnpcx.starveil.core.model.NodeRef
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -75,6 +82,7 @@ fun HostEditScreen(
     val keys by viewModel.keys.collectAsStateWithLifecycle()
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
     val knownHosts by viewModel.knownHosts.collectAsStateWithLifecycle()
+    val nodes = viewModel.nodes()
     val scope = rememberCoroutineScope()
 
     if (!loaded) return
@@ -84,6 +92,7 @@ fun HostEditScreen(
         keys = keys,
         allHosts = hosts,
         knownHosts = knownHosts,
+        nodes = nodes,
         onOpenKeyvault = onOpenKeyvault,
         onSave = { req, done ->
             scope.launch {
@@ -221,6 +230,7 @@ internal fun HostEditContent(
     keys: List<SshKeyEntity>,
     allHosts: List<SshHostEntity>,
     knownHosts: List<SshKnownHostEntity>,
+    nodes: List<NodeRef> = emptyList(),
     onOpenKeyvault: () -> Unit,
     onSave: (HostSaveRequest, (Result<SaveOutcome>) -> Unit) -> Unit,
     onDelete: () -> Unit,
@@ -237,11 +247,13 @@ internal fun HostEditContent(
     var usernameError by remember { mutableStateOf<String?>(null) }
     var sessionError by remember { mutableStateOf<String?>(null) }
     var keyError by remember { mutableStateOf<String?>(null) }
+    var nodeError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
     var passwordFocusRequest by remember { mutableStateOf(false) }
 
     var showLoginSheet by remember { mutableStateOf(false) }
     var showGroupPicker by remember { mutableStateOf(false) }
+    var showNodePicker by remember { mutableStateOf(false) }
     var showTrusted by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf(false) }
     var pendingClearPassword by remember { mutableStateOf(false) }
@@ -261,6 +273,7 @@ internal fun HostEditContent(
     val usernameRequired = stringResource(R.string.ssh_error_username_required)
     val sessionFormat = stringResource(R.string.ssh_error_session_format)
     val keyMissing = stringResource(R.string.ssh_error_key_missing)
+    val nodeRequired = stringResource(R.string.ssh_error_node_required)
     val passwordRequired = stringResource(R.string.ssh_error_password_required)
 
     val isPasswordAuth = form.authMethod == "password" || form.authMethod == "password_2fa"
@@ -322,6 +335,13 @@ internal fun HostEditContent(
         keyError = if (keyIsMissing) {
             ok = false
             keyMissing
+        } else null
+        nodeError = if (
+            form.route == "node" &&
+            (form.nodeName.isNullOrBlank() || form.nodeServer.isNullOrBlank() || form.nodePort == null)
+        ) {
+            ok = false
+            nodeRequired
         } else null
         passwordError = if (passwordRowVisible && !form.hasStoredPassword && form.passwordInput.isEmpty()) {
             ok = false
@@ -478,6 +498,16 @@ internal fun HostEditContent(
             onSelect = { index ->
                 if (index == 0) form = form.copy(route = "direct")
                 if (index == 1) form = form.copy(route = "split")
+                if (index == 2) {
+                    form = form.copy(route = "node")
+                    if (
+                        form.nodeName.isNullOrBlank() ||
+                        form.nodeServer.isNullOrBlank() ||
+                        form.nodePort == null
+                    ) {
+                        showNodePicker = true
+                    }
+                }
             },
             modifier = Modifier.testTag("ssh-edit-route"),
         )
@@ -489,13 +519,42 @@ internal fun HostEditContent(
             modifier = Modifier.testTag("ssh-route-footnote"),
         )
         if (form.route == "node") {
-            Spacer(modifier = Modifier.height(StarveilSpacing.xs))
-            Text(
-                text = stringResource(R.string.ssh_route_node_imported_note),
-                style = StarveilType.rowSub,
-                color = sshErrorColor(),
-                modifier = Modifier.testTag("ssh-route-node-note"),
+            val resolution = NodeResolver.resolve(
+                form.nodeName,
+                form.nodeServer,
+                form.nodePort,
+                nodes,
             )
+            val available = resolution as? NodeResolution.Available
+            Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+            SshValueRow(
+                title = stringResource(R.string.ssh_node_picker_field),
+                value = when {
+                    form.nodeName.isNullOrBlank() -> stringResource(R.string.ssh_node_picker_select)
+                    available != null -> form.nodeName
+                    else -> stringResource(R.string.ssh_node_unavailable_short)
+                },
+                onClick = { showNodePicker = true },
+                testTag = "ssh-edit-node-row",
+            )
+            if (!form.nodeName.isNullOrBlank() && available == null) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = stringResource(R.string.ssh_route_node_unavailable_note),
+                    style = StarveilType.rowSub,
+                    color = sshErrorColor(),
+                    modifier = Modifier.testTag("ssh-route-node-note"),
+                )
+            }
+            if (nodeError != null) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                Text(
+                    text = nodeError!!,
+                    style = StarveilType.rowSub,
+                    color = sshErrorColor(),
+                    modifier = Modifier.testTag("ssh-edit-node-error"),
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(StarveilSpacing.xl))
@@ -973,6 +1032,105 @@ internal fun HostEditContent(
         )
     }
 
+    // ---- Node picker dialog ------------------------------------------------
+    if (showNodePicker) {
+        val ungroupedLabel = stringResource(R.string.ssh_group_ungrouped)
+        val sections = remember(nodes, ungroupedLabel) {
+            val map = LinkedHashMap<String, MutableList<NodeRef>>()
+            nodes.forEach { node ->
+                val key = node.groupName?.takeIf { it.isNotBlank() } ?: ungroupedLabel
+                map.getOrPut(key) { mutableListOf() }.add(node)
+            }
+            map.toList()
+        }
+        val current = NodeResolver.resolve(form.nodeName, form.nodeServer, form.nodePort, nodes)
+        val selectedDefinition = (current as? NodeResolution.Available)?.node?.definitionId
+        AlertDialog(
+            onDismissRequest = { showNodePicker = false },
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.sshDialog,
+            modifier = Modifier.testTag("ssh-node-picker-dialog"),
+            title = {
+                Text(
+                    stringResource(R.string.ssh_node_picker_title),
+                    style = StarveilType.dialogTitle,
+                    color = StarveilColors.ink,
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    if (!form.nodeName.isNullOrBlank() && current !is NodeResolution.Available) {
+                        Text(
+                            text = stringResource(R.string.ssh_node_picker_unavailable),
+                            style = StarveilType.rowSub,
+                            color = sshErrorColor(),
+                            modifier = Modifier
+                                .padding(horizontal = StarveilSpacing.cardInset)
+                                .testTag("ssh-node-picker-unavailable"),
+                        )
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    }
+                    if (nodes.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.ssh_node_picker_empty),
+                            style = StarveilType.rowSub,
+                            color = StarveilColors.ink2,
+                            modifier = Modifier.padding(horizontal = StarveilSpacing.cardInset),
+                        )
+                    } else {
+                        sections.forEachIndexed { sectionIndex, (title, members) ->
+                            if (sectionIndex > 0) StarveilDivider(startInset = StarveilSpacing.cardInset)
+                            Text(
+                                text = stringResource(R.string.ssh_node_group_count, title, members.size),
+                                style = SshLabelStyle,
+                                color = StarveilColors.ink2,
+                                modifier = Modifier
+                                    .padding(horizontal = StarveilSpacing.cardInset)
+                                    .padding(top = StarveilSpacing.sm, bottom = StarveilSpacing.xs)
+                                    .testTag("ssh-node-group-$sectionIndex"),
+                            )
+                            members.forEach { node ->
+                                NodePickerRow(
+                                    label = node.name,
+                                    description = node.definitionServer?.let { server ->
+                                        node.definitionPort?.let { port -> "$server:$port" }
+                                    },
+                                    selected = selectedDefinition == node.definitionId,
+                                    onClick = {
+                                        form = form.copy(
+                                            route = "node",
+                                            nodeName = node.name,
+                                            nodeServer = node.definitionServer,
+                                            nodePort = node.definitionPort,
+                                        )
+                                        nodeError = null
+                                        showNodePicker = false
+                                    },
+                                    testTag = "ssh-node-option-${node.definitionId}",
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                StarveilButton(
+                    text = stringResource(R.string.ssh_close),
+                    onClick = { showNodePicker = false },
+                    secondary = true,
+                    wide = true,
+                    shape = StarveilShapes.sshButton,
+                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                )
+            },
+        )
+    }
+
     // ---- Trusted fingerprints dialog --------------------------------------
     if (showTrusted) {
         AlertDialog(
@@ -1137,6 +1295,40 @@ internal fun HostEditContent(
             },
             onDismiss = { pendingClearPassword = false },
         )
+    }
+}
+
+@Composable
+private fun NodePickerRow(
+    label: String,
+    description: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.xs)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, style = StarveilType.rowTitle, color = StarveilColors.ink)
+            if (description != null) {
+                Text(text = description, style = StarveilType.rowSub, color = StarveilColors.ink2)
+            }
+        }
+        if (selected) {
+            Icon(
+                imageVector = StarveilIcons.Check,
+                contentDescription = stringResource(R.string.ssh_node_selected),
+                tint = StarveilColors.accent,
+                modifier = Modifier.size(StarveilSpacing.sshGlyphSize),
+            )
+        }
     }
 }
 

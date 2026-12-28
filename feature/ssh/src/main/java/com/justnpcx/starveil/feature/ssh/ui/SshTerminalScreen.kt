@@ -146,6 +146,7 @@ fun TerminalScreen(
     onBack: () -> Unit = {},
     onOpenSettings: (String) -> Unit = {},
     onOpenHelp: () -> Unit = {},
+    onOpenEdit: (String) -> Unit = {},
 ) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val interactions by viewModel.interactions.collectAsStateWithLifecycle()
@@ -510,7 +511,16 @@ fun TerminalScreen(
                 val req = visiblePending.request
                 SshInteractionDialog(
                     request = req,
-                    onResolve = { resp -> viewModel.resolveInteraction(req.sessionUuid, resp) },
+                    onResolve = { resp ->
+                        viewModel.resolveInteraction(req.sessionUuid, resp)
+                        if (req is InteractionRequest.RouteBlocked &&
+                            resp is InteractionResponse.Block &&
+                            resp.action == com.justnpcx.starveil.feature.ssh.connect.BlockAction.CHANGE_NODE &&
+                            req.hostUuid.isNotEmpty()
+                        ) {
+                            onOpenEdit(req.hostUuid)
+                        }
+                    },
                     onDismiss = { viewModel.dismissInteraction(req.sessionUuid) },
                 )
             }
