@@ -64,6 +64,16 @@ data class KeyDeleteOutcome(val affectedHosts: Int)
 
 data class HostDeleteOutcome(val tombstonedSnippets: Int, val deletedSessions: Int)
 
+data class SnippetSaveRequest(
+    val uuid: String? = null,
+    val name: String,
+    val command: String,
+    val scope: String = "global",
+    val hostUuid: String? = null,
+    /** null keeps the existing enabled flag (new snippets default to enabled). */
+    val enabled: Boolean? = null,
+)
+
 /**
  * Every write to the SSH database goes through here.
  *
@@ -95,6 +105,8 @@ class SshStore(
     fun observeKnownHosts(address: String): Flow<List<SshKnownHostEntity>> =
         knownHostDao.observeByAddress(address)
 
+    fun observeSnippets(): Flow<List<SshSnippetEntity>> = snippetDao.observeAll()
+
     fun observeSyncState(): Flow<SshSyncStateEntity?> = stateDao.observe()
 
     suspend fun selfDevice(): SshDeviceEntity =
@@ -116,6 +128,8 @@ class SshStore(
 
     suspend fun hostSnippets(hostUuid: String): List<SshSnippetEntity> =
         snippetDao.getHostSnippets(hostUuid)
+
+    suspend fun snippets(): List<SshSnippetEntity> = snippetDao.getAll()
 
     suspend fun tombstones(): List<SshTombstoneEntity> = tombstoneDao.getAll()
 
@@ -772,6 +786,139 @@ class SshStore(
         rows.size
     }
 
+    // ---------------------------------------------------------------- snippets
+
+    /**
+     * Seed law: only builtin_key entries introduced after the stored watermark
+     * are considered; a matching record or a tombstone (same deterministic
+     * uuid) blocks seeding. Rows get lamport counter+1 with parent null and an
+     * empty ancestor chain, but never set pending_upload or bump
+     * local_change_counter (their content is deterministic and seeded by every
+     * device). The batch and the watermark advance commit in one transaction.
+     */
+    suspend fun seedBuiltins() = db.withTransaction {
+        val state = stateDao.get() ?: error("ssh sync state seed missing")
+        if (state.builtinSeedVersion >= SshBuiltins.SEED_VERSION) return@withTransaction
+        val self = deviceDao.getSelf() ?: error("ssh self device seed missing")
+        var counter = state.lamportCounter
+        val now = clock()
+        for (builtin in SshBuiltins.BUILTINS) {
+            if (builtin.seedVersion <= state.builtinSeedVersion) continue
+            val uuid = SshBuiltins.uuidFor(builtin.key)
+            val exists = snippetDao.getByUuid(uuid) != null ||
+                snippetDao.getByBuiltinKey(builtin.key) != null
+            val tomb = tombstoneDao.get(SshEntityTypes.SNIPPET, uuid) != null
+            if (exists || tomb) continue
+            counter += 1
+            snippetDao.upsert(SshBuiltins.seedEntity(builtin, self.deviceId, counter, now))
+        }
+        fault?.invoke("seedBuiltins:before-commit")
+        stateDao.upsert(
+            state.copy(
+                lamportCounter = counter,
+                builtinSeedVersion = SshBuiltins.SEED_VERSION,
+            ),
+        )
+    }
+
+    suspend fun saveSnippet(req: SnippetSaveRequest): SaveOutcome = db.withTransaction {
+        val name = req.name.trim()
+        if (name.isEmpty()) throw SshValidationException("snippet_name", "required")
+        if (req.command.trim().isEmpty()) {
+            throw SshValidationException("snippet_command", "required")
+        }
+        if (SnippetRules.containsControlChars(req.command)) {
+            throw SshValidationException("snippet_command", "control_chars")
+        }
+        if (req.command.toByteArray(Charsets.UTF_8).size > SnippetRules.MAX_BYTES) {
+            throw SshValidationException("snippet_command", "too_long")
+        }
+        if (req.scope !in setOf("global", "host")) {
+            throw SshValidationException("snippet_scope", "invalid")
+        }
+        val hostUuid = if (req.scope == "host") {
+            val target = req.hostUuid?.takeIf { it.isNotBlank() }
+                ?: throw SshValidationException("snippet_scope", "host_required")
+            if (hostDao.getByUuid(target) == null) {
+                throw SshValidationException("snippet_host", "missing")
+            }
+            target
+        } else {
+            null
+        }
+        val existing = req.uuid?.let { snippetDao.getByUuid(it) }
+        if (req.uuid != null && existing == null) {
+            throw SshValidationException("snippet", "missing")
+        }
+        // Editing a builtin turns it into a user snippet with the same uuid;
+        // builtin_key stays so import validation can still derive its uuid.
+        val origin = if (existing?.origin == "builtin") "user" else (existing?.origin ?: "user")
+        val base = SshSnippetEntity(
+            uuid = existing?.uuid ?: UUID.randomUUID().toString(),
+            name = name,
+            command = req.command,
+            scope = req.scope,
+            hostUuid = hostUuid,
+            enabled = req.enabled?.let { if (it) 1 else 0 } ?: existing?.enabled ?: 1,
+            origin = origin,
+            builtinKey = existing?.builtinKey,
+        )
+        val hash = SshContentHash.snippet(base)
+        if (existing != null && hash == existing.sync.contentHash) {
+            return@withTransaction SaveOutcome(existing.uuid, versioned = false, secretChanged = false)
+        }
+        val ctx = beginTxn()
+        val entity = if (existing == null) {
+            base.copy(
+                sync = SyncColumns(
+                    lamport = ctx.nextLamport(),
+                    deviceId = ctx.deviceId,
+                    parentHash = null,
+                    ancestorHashes = "[]",
+                    contentHash = hash,
+                    updatedAt = ctx.now,
+                ),
+            )
+        } else {
+            base.withVersion(ctx, existing.sync)
+        }
+        snippetDao.upsert(entity)
+        ctx.recordChange()
+        commitTxn(ctx)
+        SaveOutcome(entity.uuid, versioned = true, secretChanged = false)
+    }
+
+    suspend fun setSnippetEnabled(uuid: String, enabled: Boolean): SaveOutcome =
+        db.withTransaction {
+            val existing = snippetDao.getByUuid(uuid)
+                ?: throw SshValidationException("snippet", "missing")
+            val next = if (enabled) 1 else 0
+            if (existing.enabled == next) {
+                return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+            }
+            val candidate = existing.copy(enabled = next)
+            val hash = SshContentHash.snippet(candidate)
+            if (hash == existing.sync.contentHash) {
+                snippetDao.upsert(candidate)
+                return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+            }
+            val ctx = beginTxn()
+            snippetDao.upsert(candidate.withVersion(ctx, existing.sync))
+            ctx.recordChange()
+            commitTxn(ctx)
+            SaveOutcome(uuid, versioned = true, secretChanged = false)
+        }
+
+    suspend fun deleteSnippet(uuid: String) = db.withTransaction {
+        val existing = snippetDao.getByUuid(uuid)
+            ?: throw SshValidationException("snippet", "missing")
+        val ctx = beginTxn()
+        writeTombstone(ctx, SshEntityTypes.SNIPPET, existing.uuid, existing.sync)
+        snippetDao.deleteByUuid(uuid)
+        fault?.invoke("deleteSnippet:before-commit")
+        commitTxn(ctx)
+    }
+
     // ---------------------------------------------------------------- internals
 
     private class TxnCtx(
@@ -817,6 +964,26 @@ class SshStore(
 
     private suspend fun SshHostEntity.withVersion(ctx: TxnCtx, old: SyncColumns): SshHostEntity {
         val hash = SshContentHash.host(this)
+        return copy(
+            sync = SyncColumns(
+                lamport = ctx.nextLamport(),
+                deviceId = ctx.deviceId,
+                parentHash = old.contentHash,
+                ancestorHashes = AncestorChain.encode(
+                    AncestorChain.newChain(
+                        old.contentHash,
+                        AncestorChain.decode(old.ancestorHashes),
+                        hash,
+                    ),
+                ),
+                contentHash = hash,
+                updatedAt = ctx.now,
+            ),
+        )
+    }
+
+    private suspend fun SshSnippetEntity.withVersion(ctx: TxnCtx, old: SyncColumns): SshSnippetEntity {
+        val hash = SshContentHash.snippet(this)
         return copy(
             sync = SyncColumns(
                 lamport = ctx.nextLamport(),

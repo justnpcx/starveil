@@ -102,8 +102,17 @@ interface SshKnownHostDao {
 
 @Dao
 interface SshSnippetDao {
+    @Query("SELECT * FROM ssh_snippet ORDER BY enabled DESC, origin DESC, name COLLATE NOCASE ASC, uuid ASC")
+    fun observeAll(): Flow<List<SshSnippetEntity>>
+
+    @Query("SELECT * FROM ssh_snippet ORDER BY enabled DESC, origin DESC, name COLLATE NOCASE ASC, uuid ASC")
+    suspend fun getAll(): List<SshSnippetEntity>
+
     @Query("SELECT * FROM ssh_snippet WHERE uuid = :uuid")
     suspend fun getByUuid(uuid: String): SshSnippetEntity?
+
+    @Query("SELECT * FROM ssh_snippet WHERE builtin_key = :builtinKey LIMIT 1")
+    suspend fun getByBuiltinKey(builtinKey: String): SshSnippetEntity?
 
     @Query("SELECT * FROM ssh_snippet WHERE scope = 'host' AND host_uuid = :hostUuid ORDER BY uuid ASC")
     suspend fun getHostSnippets(hostUuid: String): List<SshSnippetEntity>

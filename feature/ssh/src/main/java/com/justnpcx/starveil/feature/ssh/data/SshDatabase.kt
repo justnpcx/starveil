@@ -59,6 +59,7 @@ abstract class SshDatabase : RoomDatabase() {
         fun seedCallback(
             deviceName: String,
             now: () -> Long = { System.currentTimeMillis() },
+            seedBuiltinsOnOpen: Boolean = false,
         ) = object : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 val ts = now()
@@ -75,6 +76,12 @@ abstract class SshDatabase : RoomDatabase() {
                         "builtin_seed_version, lamport_counter) VALUES (1, 0, 0, 0, 0, 0, 0, 0, 0)",
                 )
             }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                if (seedBuiltinsOnOpen) {
+                    SshBuiltins.seedRaw(db, now())
+                }
+            }
         }
 
         /** Production builder: SQLCipher + Keystore-wrapped passphrase, no destructive fallback. */
@@ -85,7 +92,7 @@ abstract class SshDatabase : RoomDatabase() {
         ): SshDatabase =
             Room.databaseBuilder(context, SshDatabase::class.java, DATABASE_NAME)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
-                .addCallback(seedCallback(deviceName))
+                .addCallback(seedCallback(deviceName, seedBuiltinsOnOpen = true))
                 .build()
     }
 }

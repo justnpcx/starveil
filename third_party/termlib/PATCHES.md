@@ -133,3 +133,12 @@ following local patches. Everything else is unmodified upstream source.
       popped rows from scrollback and garbled CJK lines ("中文选区测试-甲乙丙丁"
       became "中甲"). Cells are now expanded to column positions again, with
       blanks filling the second column of wide chars and the row tail.
+16. **D-4 OSC 52 payload must not be base64-decoded twice**
+    - Native `Terminal::termSelectionSet` receives the clipboard bytes already
+      decoded by libvterm and forwards them verbatim as `"c;" + decoded` to
+      `TerminalEmulator`'s OSC callback.
+    - `OscParser.handleOsc52` still tried `Base64.Default.decode(data)` first
+      and only fell back to the raw string on failure, so any decoded text
+      that happens to be valid base64 (e.g. `TEST`) was corrupted
+      (`TEST` -> `LD?`). It now uses the payload after `;` as-is (libvterm is
+      the single base64 decoder); `?` read requests remain ignored.
