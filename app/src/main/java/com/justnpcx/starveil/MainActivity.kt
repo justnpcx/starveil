@@ -36,6 +36,7 @@ import com.justnpcx.starveil.core.probe.NodeHealthSampler
 import com.justnpcx.starveil.core.probe.NodeLatencyTester
 import com.justnpcx.starveil.deeplink.DeepLinkInbox
 import com.justnpcx.starveil.feature.ssh.session.SshAppForeground
+import com.justnpcx.starveil.feature.ssh.sync.WebdavAutoSync
 import com.justnpcx.starveil.notification.FailureNotifications
 import com.justnpcx.starveil.ui.StarveilNavHost
 import com.justnpcx.starveil.ui.StarveilShell
@@ -86,6 +87,10 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var deepLinks: DeepLinkInbox
 
+    /** Foreground WebDAV auto sync (no WorkManager; see WebdavAutoSync). */
+    @Inject
+    lateinit var webdavAutoSync: WebdavAutoSync
+
     /** A failure notification tap asked for the diagnostics page. */
     private val openDiagnosticsRequest = MutableStateFlow(false)
 
@@ -100,6 +105,7 @@ class MainActivity : AppCompatActivity() {
         // from being re-read at all.
         if (savedInstanceState == null) offerDeepLink(intent)
         consumeDiagnosticsIntent(intent)
+        webdavAutoSync.start()
 
         // Sampling stops when the app is not visible and resumes when it is.
         // The sampler loops until its coroutine is cancelled, so there is no

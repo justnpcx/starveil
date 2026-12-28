@@ -120,7 +120,7 @@
     <string name="hub_ssh_sub_active">%1$d hosts · %2$d sessions active</string>
     <string name="hub_sync_title">Encrypted sync</string>
     <string name="hub_sync_sub_unset">Not set</string>
-    <string name="hub_sync_sub_paused">Sync paused, tap to view</string>
+    <string name="hub_sync_sub_paused">Server sync data is older or inconsistent; auto sync paused</string>
     <string name="hub_sync_sub_failed">Sync failed, tap to view</string>
     <string name="hub_sync_sub_locked">Sync locked</string>
     <string name="hub_sync_sub_last">Last sync %1$s · rev %2$d</string>

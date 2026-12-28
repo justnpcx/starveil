@@ -66,6 +66,14 @@ import com.justnpcx.starveil.feature.ssh.sync.SyncExportReport
 import com.justnpcx.starveil.feature.ssh.sync.SyncImportOutcome
 import com.justnpcx.starveil.feature.ssh.sync.SyncMergeReport
 import com.justnpcx.starveil.feature.ssh.sync.SyncRejectCode
+import com.justnpcx.starveil.feature.ssh.sync.WebdavBlockReason
+import com.justnpcx.starveil.feature.ssh.sync.WebdavErrorCode
+import com.justnpcx.starveil.feature.ssh.sync.WebdavException
+import com.justnpcx.starveil.feature.ssh.sync.WebdavRoute
+import com.justnpcx.starveil.feature.ssh.sync.WebdavSyncOutcome
+import com.justnpcx.starveil.feature.ssh.sync.WebdavSyncService
+import com.justnpcx.starveil.feature.ssh.sync.WebdavTestOutcome
+import com.justnpcx.starveil.core.model.SshProxyContract
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.ByteArrayOutputStream
 import java.text.DateFormat
@@ -85,6 +93,8 @@ class SyncViewModel @Inject constructor(
     private val service: SshSyncService,
     private val keyManager: SshSyncKeyManager,
     private val store: SshStore,
+    private val webdavService: WebdavSyncService,
+    private val proxy: SshProxyContract,
 ) : ViewModel() {
 
     data class UiState(
@@ -98,34 +108,57 @@ class SyncViewModel @Inject constructor(
         val devices: List<SshDeviceEntity> = emptyList(),
         val keys: List<SshKeyEntity> = emptyList(),
         val webdavConfigured: Boolean = false,
+        val webdavUrl: String? = null,
+        val webdavUsername: String? = null,
+        val webdavAutoSync: Boolean = false,
+        val webdavLastSyncAt: Long? = null,
+        val webdavLastResult: String? = null,
+        val webdavHeadRev: Int = 0,
         val pausedHeadRev: Int? = null,
+        val pausedHeadHash: String? = null,
+        val pausedReason: String? = null,
         val webdavFailed: Boolean = false,
+        val webdavRoute: WebdavRoute? = null,
     )
 
     val ui: StateFlow<UiState> = combine(
-        store.observeSyncState(),
-        keyManager.lockState,
-        store.observeDevices(),
-        store.observeKeys(),
-        store.observeWebdavConfig(),
-    ) { state, _, devices, keys, webdav ->
-        val configured = state?.wrappedVmkPassphrase != null
-        val unlocked = configured && keyManager.isUnlocked()
-        val self = devices.firstOrNull { it.isSelf == 1 }
-        UiState(
-            configured = configured,
-            unlocked = unlocked,
-            lastSyncAt = self?.lastSeenAt,
-            maxSeenRev = state?.maxSeenRev ?: 0,
-            pendingUpload = state?.pendingUpload == 1,
-            subscriptionSyncEnabled = state?.subscriptionSyncEnabled == 1,
-            recoveryKeyViewable = state?.wrappedRecoveryKey != null,
-            devices = devices,
-            keys = keys,
-            webdavConfigured = !webdav?.url.isNullOrBlank(),
-            pausedHeadRev = state?.pausedHeadRev,
-            webdavFailed = webdav?.lastResult?.startsWith("failed") == true,
-        )
+        combine(
+            store.observeSyncState(),
+            keyManager.lockState,
+            store.observeDevices(),
+            store.observeKeys(),
+            store.observeWebdavConfig(),
+        ) { state, _, devices, keys, webdav ->
+            val configured = state?.wrappedVmkPassphrase != null
+            val unlocked = configured && keyManager.isUnlocked()
+            val self = devices.firstOrNull { it.isSelf == 1 }
+            UiState(
+                configured = configured,
+                unlocked = unlocked,
+                lastSyncAt = self?.lastSeenAt,
+                maxSeenRev = state?.maxSeenRev ?: 0,
+                pendingUpload = state?.pendingUpload == 1,
+                subscriptionSyncEnabled = state?.subscriptionSyncEnabled == 1,
+                recoveryKeyViewable = state?.wrappedRecoveryKey != null,
+                devices = devices,
+                keys = keys,
+                webdavConfigured = !webdav?.url.isNullOrBlank(),
+                webdavUrl = webdav?.url,
+                webdavUsername = webdav?.username,
+                webdavAutoSync = webdav?.autoSync == 1,
+                webdavLastSyncAt = webdav?.lastSyncAt,
+                webdavLastResult = webdav?.lastResult,
+                webdavHeadRev = state?.webdavHeadRev ?: 0,
+                pausedHeadRev = state?.pausedHeadRev,
+                pausedHeadHash = state?.pausedHeadHash,
+                pausedReason = state?.pausedReason,
+                webdavFailed = webdav?.lastResult?.startsWith("failed") == true,
+            )
+        },
+        proxy.proxyState,
+        proxy.ksMode,
+    ) { base, _, _ ->
+        base.copy(webdavRoute = webdavService.previewRoute())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
     init {
@@ -207,13 +240,39 @@ class SyncViewModel @Inject constructor(
     suspend fun resolveImport(
         token: String,
         decisions: Map<ConflictKey, ConflictChoice>,
-    ): SyncImportOutcome = service.resolveImport(token, decisions)
+    ): SyncImportOutcome {
+        val webdav = service.stagedIsWebdav(token)
+        val outcome = service.resolveImport(token, decisions)
+        if (webdav) runCatching { webdavService.onImportResolved(outcome) }
+        return outcome
+    }
 
     suspend fun cancelImport(token: String): SyncImportOutcome = service.cancelImport(token)
 
-    suspend fun setSubscriptionSyncEnabled(enabled: Boolean) {
-        runCatching { service.setSubscriptionSyncEnabled(enabled) }
-    }
+    suspend fun setSubscriptionSyncEnabled(enabled: Boolean): WebdavSyncOutcome? =
+        runCatching { webdavService.setSubscriptionSyncEnabled(enabled) }.getOrNull()
+
+    suspend fun saveWebdavConfig(
+        url: String,
+        username: String,
+        password: String?,
+        autoSync: Boolean? = null,
+    ): Result<Unit> = webdavService.saveConfig(url, username, password, autoSync)
+
+    suspend fun setWebdavAutoSync(enabled: Boolean): Result<Unit> =
+        webdavService.setAutoSync(enabled)
+
+    suspend fun testWebdavConnection(): WebdavTestOutcome = webdavService.testConnection()
+
+    suspend fun syncWebdavNow(): WebdavSyncOutcome = webdavService.syncNow()
+
+    suspend fun forcePullPaused(): WebdavSyncOutcome = webdavService.forcePullPaused()
+
+    suspend fun forceUploadPaused(): WebdavSyncOutcome = webdavService.forceUploadPaused()
+
+    suspend fun clearAllOldVersions(): Result<Int> = webdavService.clearAllOldVersions()
+
+    suspend fun cleanupOldVersions(): Result<Int> = webdavService.cleanupOldVersions()
 
     suspend fun setSyncOptIn(uuid: String, enabled: Boolean): Result<Any> =
         runCatching { store.setSyncOptIn(uuid, enabled) }
@@ -223,15 +282,12 @@ class SyncViewModel @Inject constructor(
         newPassphrase: String,
         oldPassphrase: String?,
         webdavAck: Boolean,
-    ): Result<RevokeOutcome> = runCatching {
-        service.revokeDevice(
-            deviceId = deviceId,
-            newPassphrase = newPassphrase,
-            oldPassphrase = oldPassphrase,
-            webdavConfigured = ui.value.webdavConfigured,
-            webdavAcknowledged = webdavAck,
-        )
-    }
+    ): Result<RevokeOutcome> = webdavService.revokeDevice(
+        deviceId = deviceId,
+        newPassphrase = newPassphrase,
+        oldPassphrase = oldPassphrase,
+        webdavAck = webdavAck,
+    )
 }
 
 private sealed interface SyncDialog {
@@ -262,6 +318,10 @@ private sealed interface SyncDialog {
         val canRegenerate: Boolean,
     ) : SyncDialog
     data class Revoke(val device: SshDeviceEntity) : SyncDialog
+    data object WebdavConfig : SyncDialog
+    data object ForcePullConfirm : SyncDialog
+    data object ForceUploadConfirm : SyncDialog
+    data object ClearOldConfirm : SyncDialog
 }
 
 private const val MAX_ENVELOPE_FILE_BYTES = SshEnvelope.HEADER_LEN + SshEnvelope.MAX_PAYLOAD_LEN
@@ -293,7 +353,7 @@ private fun readEnvelopeFile(context: Context, uri: Uri): FileReadResult {
     }
 }
 
-private fun formatSyncTime(ms: Long): String = DateFormat.getDateTimeInstance(
+internal fun formatSyncTime(ms: Long): String = DateFormat.getDateTimeInstance(
     DateFormat.SHORT,
     DateFormat.SHORT,
 ).format(Date(ms))
@@ -366,6 +426,55 @@ fun SyncScreen(
             else -> context.getString(R.string.ssh_sync_import_rejected, if (message.isNotBlank()) message else code)
         }
         return base
+    }
+
+    fun webdavFailureText(code: WebdavErrorCode, blockReason: WebdavBlockReason? = null): String {
+        if (code == WebdavErrorCode.BLOCKED && blockReason != null) {
+            return context.getString(
+                if (blockReason == WebdavBlockReason.KS_BLOCKED_NO_PROXY) {
+                    R.string.ssh_webdav_route_blocked_ks
+                } else {
+                    R.string.ssh_webdav_route_blocked_endpoint
+                },
+            )
+        }
+        return context.getString(webdavFailureRes(code.wire))
+    }
+
+    fun handleWebdavOutcome(outcome: WebdavSyncOutcome, recovery: Boolean = false) {
+        when (outcome) {
+            is WebdavSyncOutcome.Synced -> {
+                val msg = when {
+                    outcome.conflictMerged -> context.getString(R.string.ssh_webdav_sync_done_conflict)
+                    outcome.uploadedRev != null -> context.getString(
+                        R.string.ssh_webdav_sync_done_rev,
+                        outcome.uploadedRev,
+                    )
+                    recovery -> context.getString(R.string.ssh_webdav_force_done)
+                    else -> context.getString(R.string.ssh_webdav_sync_done)
+                }
+                toast(msg)
+            }
+            is WebdavSyncOutcome.Paused -> toastRes(R.string.ssh_webdav_sync_paused_toast)
+            is WebdavSyncOutcome.NeedsDecision ->
+                setDialog(SyncDialog.Conflicts(outcome.token, outcome.conflicts, null))
+            is WebdavSyncOutcome.NeedsPassphrase -> toastRes(R.string.ssh_webdav_sync_need_passphrase)
+            is WebdavSyncOutcome.Cancelled -> toastRes(R.string.ssh_webdav_sync_paused_toast)
+            is WebdavSyncOutcome.Failed -> {
+                val label = if (outcome.detail == "head_changed") {
+                    context.getString(R.string.ssh_webdav_force_conflict_changed)
+                } else {
+                    context.getString(
+                        R.string.ssh_webdav_test_failed,
+                        webdavFailureText(outcome.code, outcome.blockReason),
+                    )
+                }
+                toast(label)
+            }
+            WebdavSyncOutcome.NotConfigured -> toastRes(R.string.ssh_webdav_not_configured)
+            WebdavSyncOutcome.NeedsSetup -> toastRes(R.string.ssh_webdav_need_setup)
+            WebdavSyncOutcome.Locked -> toastRes(R.string.ssh_webdav_need_unlock)
+        }
     }
 
     suspend fun handleImportOutcome(
@@ -611,6 +720,90 @@ fun SyncScreen(
         }
     }
 
+    fun onTestWebdav() {
+        scope.launch {
+            busy = true
+            val outcome = runCatching { viewModel.testWebdavConnection() }.getOrNull()
+            busy = false
+            when (outcome) {
+                is WebdavTestOutcome.Success -> toastRes(R.string.ssh_webdav_test_ok)
+                is WebdavTestOutcome.Failure -> toast(
+                    context.getString(
+                        R.string.ssh_webdav_test_failed,
+                        webdavFailureText(outcome.code, outcome.blockReason),
+                    ),
+                )
+                null -> toastRes(R.string.ssh_webdav_fail_unknown)
+            }
+        }
+    }
+
+    fun onSyncWebdavNow() {
+        scope.launch {
+            busy = true
+            val outcome = runCatching { viewModel.syncWebdavNow() }.getOrNull()
+            busy = false
+            if (outcome == null) {
+                toastRes(R.string.ssh_webdav_fail_unknown)
+            } else {
+                handleWebdavOutcome(outcome)
+            }
+        }
+    }
+
+    fun onForcePullClick() {
+        scope.launch {
+            val g = gate(R.string.ssh_webdav_force_pull_gate)
+            if (g != AuthGateResult.SUCCESS) {
+                showGateResult(g)
+                return@launch
+            }
+            setDialog(null)
+            busy = true
+            val outcome = runCatching { viewModel.forcePullPaused() }.getOrNull()
+            busy = false
+            if (outcome == null) {
+                toastRes(R.string.ssh_webdav_fail_unknown)
+            } else {
+                handleWebdavOutcome(outcome, recovery = true)
+            }
+        }
+    }
+
+    fun onForceUploadClick() {
+        scope.launch {
+            val g = gate(R.string.ssh_webdav_force_upload_gate)
+            if (g != AuthGateResult.SUCCESS) {
+                showGateResult(g)
+                return@launch
+            }
+            setDialog(null)
+            busy = true
+            val outcome = runCatching { viewModel.forceUploadPaused() }.getOrNull()
+            busy = false
+            if (outcome == null) {
+                toastRes(R.string.ssh_webdav_fail_unknown)
+            } else {
+                handleWebdavOutcome(outcome, recovery = true)
+            }
+        }
+    }
+
+    fun onClearOldVersions() {
+        scope.launch {
+            setDialog(null)
+            busy = true
+            val res = viewModel.clearAllOldVersions()
+            busy = false
+            val count = res.getOrNull()
+            if (count != null) {
+                toastRes(R.string.ssh_webdav_clear_old_done, count)
+            } else {
+                toastRes(R.string.ssh_webdav_clear_old_failed)
+            }
+        }
+    }
+
     SyncScreenContent(
         ui = ui,
         busy = busy,
@@ -633,7 +826,8 @@ fun SyncScreen(
                     showGateResult(g)
                     return@launch
                 }
-                viewModel.setSubscriptionSyncEnabled(enabled)
+                val outcome = viewModel.setSubscriptionSyncEnabled(enabled)
+                if (outcome != null) handleWebdavOutcome(outcome)
             }
         },
         onKeySyncToggle = { key, enabled ->
@@ -647,6 +841,21 @@ fun SyncScreen(
             }
         },
         onRevokeDevice = { device -> onRevokeClick(device) },
+        onEditWebdav = {
+            dialogError = null
+            setDialog(SyncDialog.WebdavConfig)
+        },
+        onTestWebdav = { onTestWebdav() },
+        onSyncWebdavNow = { onSyncWebdavNow() },
+        onWebdavAutoToggle = { enabled ->
+            scope.launch {
+                val res = viewModel.setWebdavAutoSync(enabled)
+                if (res.isFailure) toastRes(R.string.ssh_webdav_not_configured)
+            }
+        },
+        onForcePull = { setDialog(SyncDialog.ForcePullConfirm) },
+        onForceUpload = { setDialog(SyncDialog.ForceUploadConfirm) },
+        onClearOldVersions = { setDialog(SyncDialog.ClearOldConfirm) },
     )
 
     when (val d = dialog) {
@@ -839,6 +1048,51 @@ fun SyncScreen(
                 }
             },
         )
+        SyncDialog.WebdavConfig -> WebdavConfigDialog(
+            initialUrl = ui.webdavUrl,
+            initialUsername = ui.webdavUsername,
+            error = dialogError,
+            onDismiss = { setDialog(null) },
+            onSave = { url, user, pass ->
+                scope.launch {
+                    val res = viewModel.saveWebdavConfig(url, user, pass)
+                    if (res.isSuccess) {
+                        toastRes(R.string.ssh_webdav_config_saved)
+                        setDialog(null)
+                    } else {
+                        val e = res.exceptionOrNull()
+                        dialogError = if (e is WebdavException) {
+                            webdavFailureText(e.code)
+                        } else {
+                            context.getString(R.string.ssh_webdav_config_invalid)
+                        }
+                    }
+                }
+            },
+        )
+        SyncDialog.ForcePullConfirm -> SshConfirmDialog(
+            title = stringResource(R.string.ssh_webdav_force_pull),
+            text = stringResource(R.string.ssh_webdav_force_warning),
+            confirmLabel = stringResource(R.string.ssh_webdav_force_pull),
+            onDismiss = { setDialog(null) },
+            onConfirm = { onForcePullClick() },
+        )
+        SyncDialog.ForceUploadConfirm -> SshConfirmDialog(
+            title = stringResource(R.string.ssh_webdav_force_upload),
+            text = stringResource(R.string.ssh_webdav_force_warning) + "\n" +
+                stringResource(R.string.ssh_webdav_force_upload_sub),
+            confirmLabel = stringResource(R.string.ssh_webdav_force_upload),
+            onDismiss = { setDialog(null) },
+            onConfirm = { onForceUploadClick() },
+        )
+        SyncDialog.ClearOldConfirm -> SshConfirmDialog(
+            title = stringResource(R.string.ssh_webdav_clear_old_confirm_title),
+            text = stringResource(R.string.ssh_webdav_clear_old_confirm_body),
+            confirmLabel = stringResource(R.string.ssh_webdav_clear_old),
+            destructive = true,
+            onDismiss = { setDialog(null) },
+            onConfirm = { onClearOldVersions() },
+        )
         is SyncDialog.Revoke -> RevokeDeviceDialog(
             device = d.device,
             webdavConfigured = ui.webdavConfigured,
@@ -897,6 +1151,13 @@ internal fun SyncScreenContent(
     onSubscriptionToggle: (Boolean) -> Unit = {},
     onKeySyncToggle: (SshKeyEntity, Boolean) -> Unit = { _, _ -> },
     onRevokeDevice: (SshDeviceEntity) -> Unit = {},
+    onEditWebdav: () -> Unit = {},
+    onTestWebdav: () -> Unit = {},
+    onSyncWebdavNow: () -> Unit = {},
+    onWebdavAutoToggle: (Boolean) -> Unit = {},
+    onForcePull: () -> Unit = {},
+    onForceUpload: () -> Unit = {},
+    onClearOldVersions: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -1019,6 +1280,17 @@ internal fun SyncScreenContent(
         }
 
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+        WebdavSection(
+            ui = ui,
+            busy = busy,
+            onEditConfig = onEditWebdav,
+            onTest = onTestWebdav,
+            onSyncNow = onSyncWebdavNow,
+            onAutoSyncToggle = onWebdavAutoToggle,
+            onForcePull = onForcePull,
+            onForceUpload = onForceUpload,
+            onClearOld = onClearOldVersions,
+        )
         SyncGroupLabel(stringResource(R.string.ssh_sync_section_backup))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(
@@ -1200,7 +1472,7 @@ internal fun SyncScreenContent(
 }
 
 @Composable
-private fun SyncGroupLabel(text: String) {
+internal fun SyncGroupLabel(text: String) {
     Text(
         text = text,
         style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(700), lineHeight = 16.sp),
