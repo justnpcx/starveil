@@ -176,5 +176,5 @@
 
 - 分支：`feat/ssh-i`，提交见 PR。
 - PR：`https://github.com/justnpcx/starveil/pull/199`（首行 `基线 SHA: fb09b64035b20a366a9cb2a775e7bb5ca8301f85`；CI build+unit 结果见 PR 检查）。
-- CI `build` + `unit`：待运行（PR 创建后以 GitHub 检查为准）。
+- CI `build` + `unit`：PR #199 head `80011ca7` 的 `Build` 工作流 completed / success（含 checkTranslations、leak-scan、uiTokenCheck、motionTokenCheck、assembleDebug、testDebugUnitTest --rerun-tasks、ci-watch 测试、lintDebug）。
 - 合并/tag/Release/清分支：等用户确认后执行（tag 钉 bump merge commit `v1.0.17`，Release 三 ABI + `SHA256SUMS`）。
