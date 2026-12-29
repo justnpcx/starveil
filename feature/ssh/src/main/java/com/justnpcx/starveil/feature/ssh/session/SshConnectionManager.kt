@@ -57,6 +57,7 @@ import com.justnpcx.starveil.feature.ssh.connect.SuspendReason
 import com.justnpcx.starveil.feature.ssh.crypto.JcaKeyAuthCipher
 import com.justnpcx.starveil.feature.ssh.crypto.KeyAuthCipher
 import com.justnpcx.starveil.feature.ssh.crypto.SshKeyParser
+import com.justnpcx.starveil.feature.ssh.data.SshForwardRuleEntity
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
@@ -64,6 +65,13 @@ import com.justnpcx.starveil.feature.ssh.data.SshSessionEntity
 import com.justnpcx.starveil.feature.ssh.data.SshStore
 import com.justnpcx.starveil.feature.ssh.sync.SshSyncSessionNotifier
 import com.justnpcx.starveil.feature.ssh.data.SshValidationException
+import com.justnpcx.starveil.feature.ssh.forward.ForwardErrors
+import com.justnpcx.starveil.feature.ssh.forward.ForwardRuleStatus
+import com.justnpcx.starveil.feature.ssh.forward.DynamicSocksForwarder
+import com.justnpcx.starveil.feature.ssh.forward.ForwardRules
+import com.justnpcx.starveil.feature.ssh.forward.ForwardRunState
+import java.net.BindException
+import java.net.InetSocketAddress
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -73,6 +81,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -99,6 +108,7 @@ import org.connectbot.sshlib.HostKeyVerifier
 import org.connectbot.sshlib.KeyFingerprint
 import org.connectbot.sshlib.KeyboardInteractiveCallback
 import org.connectbot.sshlib.PingResult
+import org.connectbot.sshlib.PortForwarder
 import org.connectbot.sshlib.PublicKey
 import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshClientConfig
@@ -143,6 +153,9 @@ class SshConnectionManager @Inject constructor(
 
     private val _interactions = MutableStateFlow<Map<String, PendingInteraction>>(emptyMap())
     val interactions: StateFlow<Map<String, PendingInteraction>> = _interactions.asStateFlow()
+
+    private val _forwardStatuses = MutableStateFlow<Map<String, ForwardRuleStatus>>(emptyMap())
+    val forwardStatuses: StateFlow<Map<String, ForwardRuleStatus>> = _forwardStatuses.asStateFlow()
 
     // Raw PTY bytes for the terminal emulator (the text outputBuffer above stays
     // for B-segment tests and notifications).
@@ -1068,6 +1081,7 @@ class SshConnectionManager @Inject constructor(
                 persistState(rt, "connected", reconnectAttempt = 0, nextRetryAt = null, lastActiveAt = clock())
                 runCatching { store.touchLastConnected(host.uuid, clock()) }
                 publish(rt)
+                runCatching { startForwarding(rt, client) }
 
                 monitorConnected(rt, client, channel, baseTransport!!)
                 closeConnection(rt)
@@ -2259,6 +2273,17 @@ class SshConnectionManager @Inject constructor(
         withContext(NonCancellable) {
             rt.keepAliveJob?.cancel()
             rt.keepAliveJob = null
+            stopForwarders(rt)
+            synchronized(rt.forwardLock) {
+                for ((key, value) in rt.forwardStatuses) {
+                    rt.forwardStatuses[key] = ForwardRuleStatus(
+                        ruleUuid = value.ruleUuid,
+                        hostUuid = value.hostUuid,
+                        state = ForwardRunState.STOPPED,
+                    )
+                }
+            }
+            publishForwardStatuses()
             val sftpClients = synchronized(rt.sftpClients) {
                 rt.sftpClients.toList().also { rt.sftpClients.clear() }
             }
@@ -2275,6 +2300,242 @@ class SshConnectionManager @Inject constructor(
             rt.transport = null
             for (transport in transports) runCatching { transport.close() }
         }
+    }
+
+    // ---------------------------------------------------------- forwarding
+
+    /**
+     * Reconciles active port forwarders for [hostUuid] with the stored rules.
+     * Called by the forwarding page after rule add/edit/toggle/delete; the
+     * session itself starts enabled rules on connect and stops them on close.
+     */
+    suspend fun reconcileForwarding(hostUuid: String) {
+        for (rt in runtimes.values.toList()) {
+            if (rt.hostUuid != hostUuid) continue
+            if (rt.phase == SessionPhase.CONNECTED && !rt.closing && !rt.ended) {
+                val client = rt.client
+                if (client != null) {
+                    runCatching { reconcileForwardingRuntime(rt, client) }
+                }
+            } else {
+                stopForwarders(rt)
+                synchronized(rt.forwardLock) { rt.forwardStatuses.clear() }
+            }
+        }
+        publishForwardStatuses()
+    }
+
+    /**
+     * Incremental reconcile used by the forwarding page: only stops/starts
+     * rules that were removed, disabled or edited. Restarting every forwarder
+     * would churn active listeners and remote-forward registrations on the
+     * same SSH session.
+     */
+    private suspend fun reconcileForwardingRuntime(rt: Runtime, client: SshClient) {
+        val rules = runCatching { store.forwardRules(rt.hostUuid) }.getOrDefault(emptyList())
+        val byUuid = rules.associateBy { it.uuid }
+        val activeSnapshot = synchronized(rt.forwardLock) { rt.forwarders.toList() }
+        val kept = HashMap<String, ActiveForwarder>()
+        for (item in activeSnapshot) {
+            val rule = byUuid[item.ruleUuid]
+            if (rule == null || rule.enabled != 1 || forwardFingerprint(rule) != item.fingerprint) {
+                runCatching { item.forwarder.stop() }
+                synchronized(rt.forwardLock) { rt.forwarders.remove(item) }
+            } else {
+                kept[item.ruleUuid] = item
+            }
+        }
+        val previous = synchronized(rt.forwardLock) { rt.forwardStatuses.toMap() }
+        val statuses = LinkedHashMap<String, ForwardRuleStatus>()
+        for (rule in rules) {
+            statuses[rule.uuid] = when {
+                rule.enabled != 1 -> ForwardRuleStatus(rule.uuid, rt.hostUuid, ForwardRunState.STOPPED)
+                kept.containsKey(rule.uuid) -> {
+                    val item = kept.getValue(rule.uuid)
+                    previous[rule.uuid]?.takeIf { it.state == ForwardRunState.ACTIVE }
+                        ?: ForwardRuleStatus(
+                            ruleUuid = rule.uuid,
+                            hostUuid = rt.hostUuid,
+                            state = ForwardRunState.ACTIVE,
+                            boundHost = item.forwarder.boundHost,
+                            boundPort = item.forwarder.boundPort,
+                        )
+                }
+                else -> startOneForwarder(rt, client, rule)
+            }
+        }
+        synchronized(rt.forwardLock) {
+            rt.forwardStatuses.clear()
+            rt.forwardStatuses.putAll(statuses)
+        }
+        publishForwardStatuses()
+    }
+
+    private fun forwardFingerprint(rule: SshForwardRuleEntity): String {
+        val listenHost = ForwardRules.effectiveListenHost(rule)
+        return listOf(
+            rule.type,
+            listenHost,
+            rule.listenPort,
+            rule.targetAddress ?: "",
+            rule.targetPort ?: 0,
+        ).joinToString("|")
+    }
+
+    private suspend fun startForwarding(rt: Runtime, client: SshClient) {
+        val rules = runCatching { store.forwardRules(rt.hostUuid) }.getOrDefault(emptyList())
+        stopForwarders(rt)
+        val statuses = LinkedHashMap<String, ForwardRuleStatus>()
+        for (rule in rules) {
+            statuses[rule.uuid] = if (rule.enabled == 1) {
+                startOneForwarder(rt, client, rule)
+            } else {
+                ForwardRuleStatus(rule.uuid, rt.hostUuid, ForwardRunState.STOPPED)
+            }
+        }
+        synchronized(rt.forwardLock) {
+            rt.forwardStatuses.clear()
+            rt.forwardStatuses.putAll(statuses)
+        }
+        publishForwardStatuses()
+    }
+
+    private suspend fun startOneForwarder(
+        rt: Runtime,
+        client: SshClient,
+        rule: SshForwardRuleEntity,
+    ): ForwardRuleStatus {
+        val listenHost = ForwardRules.effectiveListenHost(rule)
+        return try {
+            suspend fun openForwarder(): PortForwarder? = when (rule.type) {
+                ForwardRules.DYNAMIC -> DynamicSocksForwarder.create(
+                    client,
+                    listenHost,
+                    rule.listenPort,
+                )
+                ForwardRules.REMOTE -> client.remotePortForward(
+                    listenHost,
+                    rule.listenPort,
+                    rule.targetAddress ?: "127.0.0.1",
+                    rule.targetPort ?: 0,
+                )
+                else -> client.localPortForward(
+                    InetSocketAddress(listenHost, rule.listenPort),
+                    rule.targetAddress ?: "127.0.0.1",
+                    rule.targetPort ?: 0,
+                )
+            }
+            // Reconciliation stops and immediately restarts every rule; the OS
+            // may not have released a just-closed listener yet, so retry once.
+            val forwarder: PortForwarder = openForwarder()
+                ?: run {
+                    delay(120)
+                    openForwarder()
+                }
+                ?: throw IllegalStateException("forward-start-failed")
+            synchronized(rt.forwardLock) {
+                rt.forwarders.add(ActiveForwarder(rule.uuid, forwardFingerprint(rule), forwarder))
+            }
+            if (rt.closing || rt.ended || rt.phase != SessionPhase.CONNECTED) {
+                stopForwarders(rt)
+                return ForwardRuleStatus(rule.uuid, rt.hostUuid, ForwardRunState.STOPPED)
+            }
+            ForwardRuleStatus(
+                ruleUuid = rule.uuid,
+                hostUuid = rt.hostUuid,
+                state = ForwardRunState.ACTIVE,
+                boundHost = forwarder.boundHost,
+                boundPort = forwarder.boundPort,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            val (code, detail) = classifyForwardStartFailure(rule, listenHost, e)
+            ForwardRuleStatus(
+                ruleUuid = rule.uuid,
+                hostUuid = rt.hostUuid,
+                state = ForwardRunState.ERROR,
+                errorCode = code,
+                errorDetail = detail,
+            )
+        }
+    }
+
+    private suspend fun stopForwarders(rt: Runtime) {
+        val active = synchronized(rt.forwardLock) {
+            rt.forwarders.toList().also { rt.forwarders.clear() }
+        }
+        for (item in active) {
+            runCatching { item.forwarder.stop() }
+        }
+    }
+
+    /**
+     * sshlib swallows the underlying exception in localPortForward/remotePortForward
+     * and returns null, so a null result is reported as "forward-start-failed".
+     * Probe the local bind to distinguish a port collision from other failures;
+     * a failed tcpip-forward request is reported as a server rejection.
+     */
+    private fun classifyForwardStartFailure(
+        rule: SshForwardRuleEntity,
+        listenHost: String,
+        e: Throwable,
+    ): Pair<String, String?> {
+        if (e is IllegalStateException && e.message == "forward-start-failed") {
+            if (rule.type == ForwardRules.REMOTE) {
+                return ForwardErrors.REMOTE_DENIED to "remote-forward-rejected"
+            }
+            if (isLocalPortOccupied(listenHost, rule.listenPort)) {
+                return ForwardErrors.PORT_IN_USE to "address already in use: $listenHost:${rule.listenPort}"
+            }
+        }
+        return classifyForwardError(rule, e)
+    }
+
+    private fun isLocalPortOccupied(host: String, port: Int): Boolean {
+        return try {
+            java.net.ServerSocket().use { socket ->
+                socket.reuseAddress = true
+                socket.bind(InetSocketAddress(host, port))
+            }
+            false
+        } catch (e: BindException) {
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun classifyForwardError(rule: SshForwardRuleEntity, e: Throwable): Pair<String, String?> {
+        val causes = generateSequence(e) { it.cause }.toList()
+        val text = causes.joinToString(" | ") { it.message ?: it.javaClass.simpleName }
+        val lower = text.lowercase()
+        if (rule.type == ForwardRules.REMOTE) {
+            val denied = lower.contains("administratively prohibited") ||
+                lower.contains("prohibited") ||
+                lower.contains("denied") ||
+                lower.contains("not allowed") ||
+                lower.contains("gatewayports") ||
+                lower.contains("tcpip-forward") ||
+                (lower.contains("forward") && (lower.contains("fail") || lower.contains("refus")))
+            if (denied) return ForwardErrors.REMOTE_DENIED to text
+        }
+        val bindFailed = causes.any { it is BindException } ||
+            lower.contains("address already in use") ||
+            lower.contains("eaddrinuse") ||
+            lower.contains("bind failed") ||
+            lower.contains("failed to bind") ||
+            lower.contains("cannot assign requested address")
+        if (bindFailed) return ForwardErrors.PORT_IN_USE to text
+        return ForwardErrors.FAILED to text
+    }
+
+    private fun publishForwardStatuses() {
+        val map = LinkedHashMap<String, ForwardRuleStatus>()
+        for (rt in runtimes.values) {
+            synchronized(rt.forwardLock) { map.putAll(rt.forwardStatuses) }
+        }
+        _forwardStatuses.value = map
     }
 
     private suspend fun cleanupRuntime(rt: Runtime) {
@@ -2387,6 +2648,12 @@ class SshConnectionManager @Inject constructor(
         data class Failure(val failure: AuthFailure) : AuthOutcome
     }
 
+    private class ActiveForwarder(
+        val ruleUuid: String,
+        val fingerprint: String,
+        val forwarder: PortForwarder,
+    )
+
     private class Runtime(
         var entity: SshSessionEntity,
         host: SshHostEntity?,
@@ -2424,6 +2691,9 @@ class SshConnectionManager @Inject constructor(
         var client: SshClient? = null
         val clients = ArrayList<SshClient>()
         val sftpClients = ArrayList<SftpClient>()
+        val forwardLock = Any()
+        val forwarders = ArrayList<ActiveForwarder>()
+        val forwardStatuses = LinkedHashMap<String, ForwardRuleStatus>()
         var channel: SshSession? = null
         var transport: SocketTransport? = null
         val transports = ArrayList<Transport>()

@@ -36,6 +36,7 @@ benchmark = "1.5.0"
 profileinstaller = "1.4.1"
 uiautomator = "2.4.0"
 sshlib = "0.4.0"
+ktor = "3.5.1"
 tink = "1.23.0"
 biometric = "1.1.0"
 
@@ -112,6 +113,7 @@ sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version
 ip2region = { group = "org.lionsoul", name = "ip2region", version.ref = "ip2region" }
 bouncycastle-prov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 sshlib = { group = "org.connectbot.sshlib", name = "sshlib", version.ref = "sshlib" }
+ktor-io = { group = "io.ktor", name = "ktor-io", version.ref = "ktor" }
 tink = { group = "com.google.crypto.tink", name = "tink", version.ref = "tink" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 

@@ -157,6 +157,27 @@ data class SshSnippetEntity(
     @Embedded val sync: SyncColumns = SyncColumns(),
 )
 
+@Entity(
+    tableName = "ssh_forward_rule",
+    indices = [Index("host_uuid")],
+)
+data class SshForwardRuleEntity(
+    @PrimaryKey @ColumnInfo(name = "uuid") val uuid: String,
+    @ColumnInfo(name = "host_uuid") val hostUuid: String,
+    /** local / remote / dynamic (UI labels L / R / D) */
+    @ColumnInfo(name = "type") val type: String,
+    @ColumnInfo(name = "listen_address") val listenAddress: String = "127.0.0.1",
+    @ColumnInfo(name = "listen_port") val listenPort: Int,
+    @ColumnInfo(name = "target_address") val targetAddress: String? = null,
+    @ColumnInfo(name = "target_port") val targetPort: Int? = null,
+    @ColumnInfo(name = "enabled", defaultValue = "1") val enabled: Int = 1,
+    /** Synced intent: allow binding a non-loopback address (LAN). */
+    @ColumnInfo(name = "bind_lan", defaultValue = "0") val bindLan: Int = 0,
+    /** Local-only effective value (F-segment degradation law). */
+    @ColumnInfo(name = "bind_lan_effective", defaultValue = "0") val bindLanEffective: Int = 0,
+    @Embedded val sync: SyncColumns = SyncColumns(),
+)
+
 /** Local-only, never synced. */
 @Entity(
     tableName = "ssh_session",

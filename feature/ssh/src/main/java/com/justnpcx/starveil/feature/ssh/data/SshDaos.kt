@@ -128,6 +128,38 @@ interface SshSnippetDao {
 }
 
 @Dao
+interface SshForwardRuleDao {
+    @Query(
+        "SELECT * FROM ssh_forward_rule WHERE host_uuid = :hostUuid " +
+            "ORDER BY CASE type WHEN 'local' THEN 0 WHEN 'remote' THEN 1 ELSE 2 END, " +
+            "listen_port ASC, uuid ASC",
+    )
+    fun observeByHost(hostUuid: String): Flow<List<SshForwardRuleEntity>>
+
+    @Query(
+        "SELECT * FROM ssh_forward_rule WHERE host_uuid = :hostUuid " +
+            "ORDER BY CASE type WHEN 'local' THEN 0 WHEN 'remote' THEN 1 ELSE 2 END, " +
+            "listen_port ASC, uuid ASC",
+    )
+    suspend fun getByHost(hostUuid: String): List<SshForwardRuleEntity>
+
+    @Query("SELECT * FROM ssh_forward_rule ORDER BY uuid ASC")
+    suspend fun getAll(): List<SshForwardRuleEntity>
+
+    @Query("SELECT * FROM ssh_forward_rule WHERE uuid = :uuid")
+    suspend fun getByUuid(uuid: String): SshForwardRuleEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: SshForwardRuleEntity)
+
+    @Query("DELETE FROM ssh_forward_rule WHERE uuid = :uuid")
+    suspend fun deleteByUuid(uuid: String)
+
+    @Query("DELETE FROM ssh_forward_rule WHERE host_uuid = :hostUuid")
+    suspend fun deleteByHost(hostUuid: String)
+}
+
+@Dao
 interface SshSessionDao {
     @Query("SELECT * FROM ssh_session WHERE uuid = :uuid")
     suspend fun getByUuid(uuid: String): SshSessionEntity?

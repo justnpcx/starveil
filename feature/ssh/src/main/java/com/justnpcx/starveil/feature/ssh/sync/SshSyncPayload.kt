@@ -7,6 +7,7 @@ import com.justnpcx.starveil.feature.ssh.data.AncestorChain
 import com.justnpcx.starveil.feature.ssh.data.SnippetRules
 import com.justnpcx.starveil.feature.ssh.data.SshBuiltins
 import com.justnpcx.starveil.feature.ssh.data.SshDeviceEntity
+import com.justnpcx.starveil.feature.ssh.data.SshForwardRuleEntity
 import com.justnpcx.starveil.feature.ssh.data.SshContentHash
 import com.justnpcx.starveil.feature.ssh.data.SshEntityTypes
 import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
@@ -89,7 +90,7 @@ data class WirePayload(
     val devices: List<WireDevice>,
 ) {
     companion object {
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 3
     }
 }
 
@@ -143,6 +144,7 @@ object SshSyncPayloadCodec {
     val KEY_SOURCES = setOf("generated", "imported")
     val SNIPPET_SCOPES = setOf("global", "host")
     val SNIPPET_ORIGINS = setOf("builtin", "user")
+    val FORWARD_TYPES = setOf("local", "remote", "dynamic")
     val ENTITY_TYPES = setOf(
         SshEntityTypes.GROUP,
         SshEntityTypes.HOST,
@@ -151,6 +153,7 @@ object SshSyncPayloadCodec {
         SshEntityTypes.SNIPPET,
         SshEntityTypes.PREF,
         SshEntityTypes.SUBSCRIPTION,
+        SshEntityTypes.FORWARD_RULE,
     )
     val PREF_TYPES = mapOf(
         "term_font_size_dp" to "number_or_null",
@@ -453,6 +456,7 @@ object SshSyncPayloadCodec {
             SshEntityTypes.SNIPPET -> validateSnippet(r)
             SshEntityTypes.PREF -> validatePref(r)
             SshEntityTypes.SUBSCRIPTION -> validateSubscription(r)
+            SshEntityTypes.FORWARD_RULE -> validateForwardRule(r)
             else -> throw SshSyncRejectedException(SyncRejectCode.UPGRADE_REQUIRED)
         }
     }
@@ -632,6 +636,41 @@ object SshSyncPayloadCodec {
         if (decodeCanonicalBase64(blob) == null) throw RecordRejectedException("non_canonical_base64")
     }
 
+    private fun validateForwardRule(r: WireRecord) {
+        val f = r.fields
+        val hostUuid = requireString(f["host_uuid"], "host_uuid", 128)
+        if (hostUuid.isBlank()) throw RecordRejectedException("bad_host_uuid")
+        val type = requireString(f["type"], "type", 32)
+        if (type !in FORWARD_TYPES) throw SshSyncRejectedException(SyncRejectCode.UPGRADE_REQUIRED)
+        val listenAddress = requireString(f["listen_address"], "listen_address", MAX_ADDRESS)
+        if (listenAddress.isBlank() || listenAddress.any { it.isWhitespace() }) {
+            throw RecordRejectedException("bad_listen_address")
+        }
+        requirePort(f["listen_port"], "listen_port")
+        val targetAddress = nullableString(f["target_address"], "target_address", MAX_ADDRESS)
+        val targetPortRaw = f["target_port"]
+        if (type == "dynamic") {
+            if (targetAddress != null || targetPortRaw != null) {
+                throw RecordRejectedException("unexpected_target")
+            }
+        } else {
+            if (targetAddress == null || targetAddress.isBlank() ||
+                targetAddress.any { it.isWhitespace() }
+            ) {
+                throw RecordRejectedException("bad_target_address")
+            }
+            requirePort(targetPortRaw, "target_port")
+        }
+        requireBit(f["enabled"], "enabled")
+        val bindLan = requireBit(f["bind_lan"], "bind_lan")
+        if (bindLan == 0 && listenAddress != "127.0.0.1") {
+            throw RecordRejectedException("loopback_invariant")
+        }
+        if (f.containsKey("bind_lan_effective")) {
+            throw RecordRejectedException("unexpected_local_field")
+        }
+    }
+
     fun validateTombstones(tombstones: List<WireTombstone>): Pair<List<WireTombstone>, List<RejectedRecord>> {
         val valid = ArrayList<WireTombstone>()
         val rejected = ArrayList<RejectedRecord>()
@@ -744,6 +783,16 @@ object SshSyncPayloadCodec {
             SshEntityTypes.SUBSCRIPTION -> linkedMapOf(
                 "blob_base64" to requireString(f["blob_base64"], "blob_base64", MAX_SUBSCRIPTION_BASE64),
             )
+            SshEntityTypes.FORWARD_RULE -> SshContentHash.forwardRuleFields(
+                hostUuid = requireString(f["host_uuid"], "host_uuid", 128),
+                type = requireString(f["type"], "type", 32),
+                listenAddress = requireString(f["listen_address"], "listen_address", MAX_ADDRESS),
+                listenPort = requireInt(f["listen_port"], "listen_port"),
+                targetAddress = f["target_address"] as? String,
+                targetPort = (f["target_port"] as? Number)?.toInt(),
+                enabled = requireInt(f["enabled"], "enabled"),
+                bindLan = requireInt(f["bind_lan"], "bind_lan"),
+            )
             else -> throw RecordRejectedException("unknown_entity")
         }
     }
@@ -835,6 +884,22 @@ object SshSyncPayloadCodec {
             enabled = e.enabled,
             origin = e.origin,
             builtinKey = e.builtinKey,
+        ),
+        WireSync.from(e.sync),
+    )
+
+    fun forwardRuleWire(e: SshForwardRuleEntity): WireRecord = WireRecord(
+        SshEntityTypes.FORWARD_RULE,
+        e.uuid,
+        SshContentHash.forwardRuleFields(
+            hostUuid = e.hostUuid,
+            type = e.type,
+            listenAddress = e.listenAddress,
+            listenPort = e.listenPort,
+            targetAddress = e.targetAddress,
+            targetPort = e.targetPort,
+            enabled = e.enabled,
+            bindLan = e.bindLan,
         ),
         WireSync.from(e.sync),
     )
@@ -966,6 +1031,23 @@ object SshSyncPayloadCodec {
             enabled = requireInt(f["enabled"], "enabled"),
             origin = requireString(f["origin"], "origin", 32),
             builtinKey = f["builtin_key"] as? String,
+            sync = r.sync.toSyncColumns(),
+        )
+    }
+
+    fun wireToForwardRule(r: WireRecord): SshForwardRuleEntity {
+        val f = r.fields
+        return SshForwardRuleEntity(
+            uuid = r.uuid,
+            hostUuid = requireString(f["host_uuid"], "host_uuid", 128),
+            type = requireString(f["type"], "type", 32),
+            listenAddress = requireString(f["listen_address"], "listen_address", MAX_ADDRESS),
+            listenPort = requireInt(f["listen_port"], "listen_port"),
+            targetAddress = f["target_address"] as? String,
+            targetPort = (f["target_port"] as? Number)?.toInt(),
+            enabled = requireInt(f["enabled"], "enabled"),
+            bindLan = requireInt(f["bind_lan"], "bind_lan"),
+            bindLanEffective = 0,
             sync = r.sync.toSyncColumns(),
         )
     }

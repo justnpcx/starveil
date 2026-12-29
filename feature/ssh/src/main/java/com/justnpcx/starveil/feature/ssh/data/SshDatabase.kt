@@ -19,7 +19,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * the UI shows an upgrade-required error page instead.
  */
 object SshDatabaseGate {
-    const val SUPPORTED_VERSION = 2
+    const val SUPPORTED_VERSION = 3
     private val _downgradeDetected = MutableStateFlow(false)
     val downgradeDetected: StateFlow<Boolean> = _downgradeDetected
 
@@ -56,11 +56,45 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
 }
 
 /**
- * The independent SSH database: `starveil-ssh.db`, version 2.
+ * Explicit 2 -> 3 migration (segment L): adds the per-host port forwarding
+ * rule table. Never destructive; no physical foreign keys.
+ */
+val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `ssh_forward_rule` (" +
+                "`uuid` TEXT NOT NULL, " +
+                "`host_uuid` TEXT NOT NULL, " +
+                "`type` TEXT NOT NULL, " +
+                "`listen_address` TEXT NOT NULL, " +
+                "`listen_port` INTEGER NOT NULL, " +
+                "`target_address` TEXT, " +
+                "`target_port` INTEGER, " +
+                "`enabled` INTEGER NOT NULL DEFAULT 1, " +
+                "`bind_lan` INTEGER NOT NULL DEFAULT 0, " +
+                "`bind_lan_effective` INTEGER NOT NULL DEFAULT 0, " +
+                "`lamport` INTEGER NOT NULL, " +
+                "`device_id` TEXT NOT NULL, " +
+                "`parent_hash` TEXT, " +
+                "`ancestor_hashes` TEXT NOT NULL DEFAULT '[]', " +
+                "`content_hash` TEXT NOT NULL, " +
+                "`updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`uuid`))",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_ssh_forward_rule_host_uuid` " +
+                "ON `ssh_forward_rule` (`host_uuid`)",
+        )
+    }
+}
+
+/**
+ * The independent SSH database: `starveil-ssh.db`, version 3.
  *
  * RED LINES:
  * - No destructive fallback. A future schema change must ship an explicit
- *   Migration; version 2 adds `ssh_host.jump_chain_json` via MIGRATION_1_2.
+ *   Migration; version 2 adds `ssh_host.jump_chain_json` via MIGRATION_1_2,
+ *   version 3 adds `ssh_forward_rule` via MIGRATION_2_3.
  * - No physical FOREIGN KEY: references are logical and indexed only.
  * - The device seed (device_id + self ssh_device row + ssh_sync_state row) is
  *   written in the same transaction as database creation.
@@ -73,6 +107,7 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
         SshKnownHostEntity::class,
         SshKnownHostHistoryEntity::class,
         SshSnippetEntity::class,
+        SshForwardRuleEntity::class,
         SshSessionEntity::class,
         SshTombstoneEntity::class,
         SshDeviceEntity::class,
@@ -80,7 +115,7 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
         SshSyncBlobEntity::class,
         SshWebdavConfigEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class SshDatabase : RoomDatabase() {
@@ -89,6 +124,7 @@ abstract class SshDatabase : RoomDatabase() {
     abstract fun keyDao(): SshKeyDao
     abstract fun knownHostDao(): SshKnownHostDao
     abstract fun snippetDao(): SshSnippetDao
+    abstract fun forwardDao(): SshForwardRuleDao
     abstract fun sessionDao(): SshSessionDao
     abstract fun tombstoneDao(): SshTombstoneDao
     abstract fun deviceDao(): SshDeviceDao
@@ -226,7 +262,7 @@ abstract class SshDatabase : RoomDatabase() {
             val built = try {
                 Room.databaseBuilder(context, SshDatabase::class.java, DATABASE_NAME)
                     .openHelperFactory(SupportOpenHelperFactory(passphrase))
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .addCallback(seedCallback(deviceName, seedBuiltinsOnOpen = true))
                     .build()
             } catch (e: Exception) {

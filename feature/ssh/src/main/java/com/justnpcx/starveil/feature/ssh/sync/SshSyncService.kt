@@ -15,6 +15,7 @@ import com.justnpcx.starveil.feature.ssh.data.SshGroupEntity
 import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKeyEntity
 import com.justnpcx.starveil.feature.ssh.data.SshKnownHostEntity
+import com.justnpcx.starveil.feature.ssh.data.SshForwardRuleEntity
 import com.justnpcx.starveil.feature.ssh.data.SshSnippetEntity
 import com.justnpcx.starveil.feature.ssh.data.SshStore
 import com.justnpcx.starveil.feature.ssh.data.SshSyncBlobEntity
@@ -210,6 +211,7 @@ class SshSyncService(
     private val keyDao = db.keyDao()
     private val knownHostDao = db.knownHostDao()
     private val snippetDao = db.snippetDao()
+    private val forwardDao = db.forwardDao()
     private val tombstoneDao = db.tombstoneDao()
     private val blobDao = db.syncBlobDao()
     private val sessionDao = db.sessionDao()
@@ -326,6 +328,7 @@ class SshSyncService(
         val keys: Map<String, SshKeyEntity>,
         val knownHosts: Map<String, SshKnownHostEntity>,
         val snippets: Map<String, SshSnippetEntity>,
+        val forwardRules: Map<String, SshForwardRuleEntity>,
         val blobs: Map<String, SshSyncBlobEntity>,
         val prefValues: Map<String, String>,
         val subscriptionBase64: String?,
@@ -355,6 +358,7 @@ class SshSyncService(
                 keys = keyDao.getAll().associateBy { it.uuid },
                 knownHosts = knownHostDao.getAll().associateBy { it.uuid },
                 snippets = snippetDao.getAll().associateBy { it.uuid },
+                forwardRules = forwardDao.getAll().associateBy { it.uuid },
                 blobs = blobDao.getAll().associateBy { it.kind },
                 tombstones = tombstoneDao.getAll().associateBy { it.entityType to it.uuid },
                 devices = deviceDao.getAll(),
@@ -378,6 +382,7 @@ class SshSyncService(
             keys = dbPart.keys,
             knownHosts = dbPart.knownHosts,
             snippets = dbPart.snippets,
+            forwardRules = dbPart.forwardRules,
             blobs = dbPart.blobs,
             prefValues = prefValues,
             subscriptionBase64 = subBase64,
@@ -396,6 +401,7 @@ class SshSyncService(
         val keys: Map<String, SshKeyEntity>,
         val knownHosts: Map<String, SshKnownHostEntity>,
         val snippets: Map<String, SshSnippetEntity>,
+        val forwardRules: Map<String, SshForwardRuleEntity>,
         val blobs: Map<String, SshSyncBlobEntity>,
         val tombstones: Map<Pair<String, String>, SshTombstoneEntity>,
         val devices: List<SshDeviceEntity>,
@@ -908,6 +914,16 @@ class SshSyncService(
         for (snippet in snapshot.snippets.values.sortedBy { it.uuid }) {
             records += SshSyncPayloadCodec.snippetWire(snippet)
         }
+        for (rule in snapshot.forwardRules.values.sortedBy { it.uuid }) {
+            if (rule.bindLan == 1 && rule.bindLanEffective == 0) {
+                securityPending += SecurityPending(
+                    SshEntityTypes.FORWARD_RULE,
+                    rule.uuid,
+                    "bind_lan",
+                )
+            }
+            records += SshSyncPayloadCodec.forwardRuleWire(rule)
+        }
         for (key in SshSyncPayloadCodec.PREF_TYPES.keys) {
             val blob = snapshot.blobs["pref:$key"] ?: continue
             val valueJson = snapshot.prefValues[key] ?: continue
@@ -1352,6 +1368,7 @@ class SshSyncService(
         SshEntityTypes.KEY -> snapshot.keys[uuid]?.sync
         SshEntityTypes.KNOWN_HOST -> snapshot.knownHosts[uuid]?.sync
         SshEntityTypes.SNIPPET -> snapshot.snippets[uuid]?.sync
+        SshEntityTypes.FORWARD_RULE -> snapshot.forwardRules[uuid]?.sync
         SshEntityTypes.PREF -> snapshot.blobs["pref:$uuid"]?.toSync()
         SshEntityTypes.SUBSCRIPTION -> snapshot.blobs["subscription"]?.toSync()
         else -> null
@@ -1364,6 +1381,7 @@ class SshSyncService(
             SshEntityTypes.KEY -> snapshot.keys.containsKey(uuid)
             SshEntityTypes.KNOWN_HOST -> snapshot.knownHosts.containsKey(uuid)
             SshEntityTypes.SNIPPET -> snapshot.snippets.containsKey(uuid)
+            SshEntityTypes.FORWARD_RULE -> snapshot.forwardRules.containsKey(uuid)
             SshEntityTypes.PREF -> snapshot.blobs.containsKey("pref:$uuid") && snapshot.prefValues.containsKey(uuid)
             SshEntityTypes.SUBSCRIPTION -> snapshot.blobs.containsKey("subscription") && snapshot.subscriptionBase64 != null
             else -> false
@@ -1376,6 +1394,7 @@ class SshSyncService(
         SshEntityTypes.KEY -> snapshot.keys[uuid]?.let { SshSyncPayloadCodec.keyWire(it) }
         SshEntityTypes.KNOWN_HOST -> snapshot.knownHosts[uuid]?.let { SshSyncPayloadCodec.knownHostWire(it) }
         SshEntityTypes.SNIPPET -> snapshot.snippets[uuid]?.let { SshSyncPayloadCodec.snippetWire(it) }
+        SshEntityTypes.FORWARD_RULE -> snapshot.forwardRules[uuid]?.let { SshSyncPayloadCodec.forwardRuleWire(it) }
         SshEntityTypes.PREF -> {
             val meta = snapshot.blobs["pref:$uuid"]
             val value = snapshot.prefValues[uuid]
@@ -1431,6 +1450,7 @@ class SshSyncService(
             SshEntityTypes.KEY -> "${f["name"]} ${f["fingerprint"]}"
             SshEntityTypes.KNOWN_HOST -> "${f["address"]}:${f["port"]} ${f["algorithm"]}"
             SshEntityTypes.SNIPPET -> "${f["name"]}"
+            SshEntityTypes.FORWARD_RULE -> "${f["type"]} ${f["listen_address"]}:${f["listen_port"]}"
             SshEntityTypes.PREF -> "${f["key"]}=${f["value_json"]}"
             SshEntityTypes.SUBSCRIPTION -> "subscription"
             else -> record.uuid
@@ -2134,7 +2154,9 @@ class SshSyncService(
                     )
                 }
                 val phase3 = classification.recordPlans.filter {
-                    it.entityType == SshEntityTypes.HOST || it.entityType == SshEntityTypes.SNIPPET
+                    it.entityType == SshEntityTypes.HOST ||
+                        it.entityType == SshEntityTypes.SNIPPET ||
+                        it.entityType == SshEntityTypes.FORWARD_RULE
                 }
                 for (plan in phase2 + phase3) {
                     val sync = if (plan.decisionVersion) {
@@ -2311,6 +2333,7 @@ class SshSyncService(
             SshEntityTypes.KEY -> keyDao.deleteByUuid(uuid)
             SshEntityTypes.KNOWN_HOST -> knownHostDao.deleteByUuid(uuid)
             SshEntityTypes.SNIPPET -> snippetDao.deleteByUuid(uuid)
+            SshEntityTypes.FORWARD_RULE -> forwardDao.deleteByUuid(uuid)
         }
     }
 
@@ -2430,6 +2453,11 @@ class SshSyncService(
                     SshEntityTypes.SNIPPET -> {
                         snippetDao.upsert(SshSyncPayloadCodec.wireToSnippet(wire).copy(sync = sync))
                     }
+                    SshEntityTypes.FORWARD_RULE -> {
+                        val localRule = snapshot.forwardRules[uuid]
+                        val base = SshSyncPayloadCodec.wireToForwardRule(wire).copy(sync = sync)
+                        forwardDao.upsert(applyForwardLocalRules(base, localRule, report))
+                    }
                 }
             }
             RecordMode.LocalChainOnly, RecordMode.LocalSecretTouch, RecordMode.LocalDecisionKeep -> {
@@ -2533,6 +2561,11 @@ class SshSyncService(
                     SshEntityTypes.SNIPPET -> {
                         val local = snapshot.snippets[uuid] ?: return
                         snippetDao.upsert(local.copy(sync = sync))
+                    }
+                    SshEntityTypes.FORWARD_RULE -> {
+                        val local = snapshot.forwardRules[uuid] ?: return
+                        val base = local.copy(sync = sync)
+                        forwardDao.upsert(applyForwardLocalRules(base, local, report))
                     }
                 }
             }
@@ -2717,6 +2750,28 @@ class SshSyncService(
             secretRevLocal = secretRevLocal,
             syncOptInEffective = eff,
         )
+    }
+
+    private fun applyForwardLocalRules(
+        base: SshForwardRuleEntity,
+        localBefore: SshForwardRuleEntity?,
+        report: SyncMergeReport,
+    ): SshForwardRuleEntity {
+        val localEff = localBefore?.bindLanEffective ?: 0
+        val eff = if (base.bindLan == 1) localEff else 0
+        if (base.bindLan == 1 && eff == 0 &&
+            (localBefore == null || localBefore.bindLan != 1 || localBefore.bindLanEffective == 0)
+        ) {
+            if (report.securityPending.none {
+                    it.entityType == SshEntityTypes.FORWARD_RULE &&
+                        it.uuid == base.uuid &&
+                        it.field == "bind_lan"
+                }
+            ) {
+                report.securityPending += SecurityPending(SshEntityTypes.FORWARD_RULE, base.uuid, "bind_lan")
+            }
+        }
+        return base.copy(bindLanEffective = eff)
     }
 
     private fun decodeIncomingPrivateKey(text: String, privateEncrypted: Int): ByteArray? {

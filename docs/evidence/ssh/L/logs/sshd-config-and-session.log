@@ -1,0 +1,18 @@
+# Fixture sshd config (port 2224) used for L verification
+Port 2224
+ListenAddress 0.0.0.0
+PasswordAuthentication yes
+PubkeyAuthentication yes
+AllowTcpForwarding yes
+GatewayPorts no
+LogLevel VERBOSE
+
+# Server-side listener evidence for the remote-forward rule 0.0.0.0:18092 under GatewayPorts no:
+# rule declares 0.0.0.0 but sshd only bound 127.0.0.1 / ::1 (see curlx-connectivity.txt).
+# Redacted session excerpt (192.168.50.218 -> 192.0.2.218, 192.168.50.118 -> 192.0.2.118):
+Connection from 192.0.2.118 port 44278 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 44278 ssh2
+Starting session: shell on pts/4 for svtest from 192.0.2.118 port 44278 id 0
+Connection from 192.0.2.118 port 44288 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 44288 ssh2
+Starting session: shell on pts/3 for svtest from 192.0.2.118 port 44288 id 0

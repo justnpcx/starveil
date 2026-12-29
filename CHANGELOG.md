@@ -8,6 +8,23 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.20] — 2026-12-29
+
+### Added
+
+- **SSH port forwarding (phase 2, segment L).** The terminal overflow menu now
+  has a **Forwarding** action opening a per-host rule page for local (`-L`),
+  remote (`-R`) and dynamic SOCKS5 (`-D`) forwarding. Rules are stored in a new
+  `ssh_forward_rule` table (database migration 2→3 with a pre-migration
+  backup) and sync with `schema_ver=3` (the rule carries no credentials).
+  Rules start automatically when the session connects, stop on disconnect and
+  restart on reconnect when enabled; a port already in use names the rule and
+  address, and a server-rejected remote forward shows the `GatewayPorts` fix
+  hint. Forwarding binds `127.0.0.1` by default; LAN binding needs an explicit
+  warning switch and a local confirmation — an imported LAN intent is degraded
+  to loopback-only until confirmed on this device, and the merge report lists
+  it as a pending security decision. Agent and X11 forwarding remain disabled.
+
 ## [1.0.19] — 2026-12-29
 
 ### Added
