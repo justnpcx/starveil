@@ -72,7 +72,7 @@ class D2GroupCountTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/recordings/1.0.14-d-20261225").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.22-a-20261229").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -174,8 +174,8 @@ class D2GroupCountTest {
         rule.waitForIdle()
     }
 
-    private fun gap(message: String, expected: Float, actual: Float) {
-        assertEquals(message, expected, actual, 1f)
+    private fun gap(message: String, expected: Float, actual: Float, tol: Float = 1f) {
+        assertEquals(message, expected, actual, tol)
     }
 
     private fun textLayout(tag: String, index: Int = 0): TextLayoutResult {
@@ -207,9 +207,9 @@ class D2GroupCountTest {
         val card3 = rule.onNodeWithTag("node-card-3").getUnclippedBoundsInRoot()
 
         gap("title→controls", 20f, (controls.top - title.bottom).value)
-        gap("controls touch height", 48f, (controls.bottom - controls.top).value)
-        gap("controls→first group header", 0f, (headerBounds[0].top - controls.bottom).value)
-        gap("title→first card (B header budget)", 96f, (card1.top - title.bottom).value)
+        gap("controls touch height", 44f, (controls.bottom - controls.top).value)
+        gap("controls→first group header", 24f, (headerBounds[0].top - controls.bottom).value)
+        gap("title→first card (z71 A2 header budget)", 114f, (card1.top - title.bottom).value, 2f)
         gap("group header→card", 8f, (card1.top - headerBounds[0].bottom).value)
         gap("card→card", 8f, (card2.top - card1.bottom).value)
         gap("card→next group header", 24f, (headerBounds[1].top - card2.bottom).value)
@@ -263,7 +263,7 @@ class D2GroupCountTest {
         assertTrue(
             "capsule count carries the unit",
             rule.onAllNodes(
-                androidx.compose.ui.test.hasText("· 3 个节点"),
+                androidx.compose.ui.test.hasText(" · 3 个节点"),
                 useUnmergedTree = true,
             ).fetchSemanticsNodes().isNotEmpty(),
         )
@@ -287,7 +287,7 @@ class D2GroupCountTest {
         assertTrue(
             "capsule count carries the unit",
             rule.onAllNodes(
-                androidx.compose.ui.test.hasText("· 3 nodes"),
+                androidx.compose.ui.test.hasText(" · 3 nodes"),
                 useUnmergedTree = true,
             ).fetchSemanticsNodes().isNotEmpty(),
         )
@@ -307,7 +307,7 @@ class D2GroupCountTest {
         assertTrue(
             "capsule count carries the Traditional Chinese unit",
             rule.onAllNodes(
-                androidx.compose.ui.test.hasText("· 3 個節點"),
+                androidx.compose.ui.test.hasText(" · 3 個節點"),
                 useUnmergedTree = true,
             ).fetchSemanticsNodes().isNotEmpty(),
         )

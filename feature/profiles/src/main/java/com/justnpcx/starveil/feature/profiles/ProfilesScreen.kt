@@ -50,6 +50,7 @@ import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.NodeControlBar
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilNodeRow
 import com.justnpcx.starveil.core.ui.components.animateToNearestFullyVisible
 import com.justnpcx.starveil.core.ui.components.animateToItem
@@ -214,6 +215,13 @@ fun ProfilesScreen(
      */
     onTestNodes: (ids: List<Long>, onResult: (String) -> Unit) -> Unit = { _, _ -> },
     /**
+     * z71 A3: measures a set of nodes and returns each node's latency in ms
+     * (null when that node failed). The Auto tap uses this to pick the lowest.
+     */
+    onMeasureNodes: (ids: List<Long>, onResult: (Map<Long, Long?>) -> Unit) -> Unit = { _, onResult ->
+        onResult(emptyMap())
+    },
+    /**
      * A link that arrived from outside the app, to import on arrival.
      *
      * Passed in rather than read here: the inbox lives in :app, and this screen
@@ -234,6 +242,8 @@ fun ProfilesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val selectionMode by viewModel.selectionMode.collectAsStateWithLifecycle()
+    val autoTesting by viewModel.autoTesting.collectAsStateWithLifecycle()
+    val autoHintSeen by viewModel.autoHintSeen.collectAsStateWithLifecycle()
     val probeState by probeViewModel.state.collectAsStateWithLifecycle()
     val subscriptionImport by viewModel.lastSubscriptionImport.collectAsStateWithLifecycle()
     val linkImport by viewModel.lastLinkImport.collectAsStateWithLifecycle()
@@ -700,6 +710,37 @@ fun ProfilesScreen(
                         },
                         controlCount,
                     )
+                    val autoScope = when {
+                        controlGroup != null -> state.allProfiles.filter { it.groupId == controlGroup.id }
+                        ungroupedActive -> state.allProfiles.filter { it.groupId !in knownGroupIds }
+                        else -> state.allProfiles
+                    }
+                    val onModeChange: (NodeSelectionMode) -> Unit = { mode ->
+                        if (mode == NodeSelectionMode.MANUAL) {
+                            viewModel.setSelectionMode(NodeSelectionMode.MANUAL)
+                        } else if (!viewModel.autoTesting.value) {
+                            if (!autoHintSeen) {
+                                viewModel.postAutoHint()
+                                viewModel.markAutoHintSeen()
+                            }
+                            viewModel.setSelectionMode(NodeSelectionMode.AUTO)
+                            viewModel.beginAutoTest()
+                            val ids = autoScope.map { it.id }
+                            val names = state.allProfiles.associate { it.id to it.name }
+                            onMeasureNodes(ids) { results ->
+                                val winner = ids
+                                    .mapNotNull { id -> results[id]?.let { id to it } }
+                                    .minByOrNull { it.second }
+                                if (winner != null) {
+                                    viewModel.applyAutoChoice(winner.first)
+                                    viewModel.postAutoPicked(names[winner.first] ?: "", winner.second)
+                                } else {
+                                    viewModel.postAutoPickFailed()
+                                }
+                                viewModel.endAutoTest()
+                            }
+                        }
+                    }
                     NodeControlBar(
                         groupName = controlName,
                         groupCountText = controlCountText,
@@ -710,9 +751,14 @@ fun ProfilesScreen(
                         ),
                         onGroupClick = { capsuleMenu = true },
                         mode = selectionMode,
-                        onModeChange = { mode -> viewModel.setSelectionMode(mode) },
+                        onModeChange = onModeChange,
                         manualLabel = stringResource(R.string.profiles_control_manual),
                         autoLabel = stringResource(R.string.profiles_control_auto),
+                        autoTesting = autoTesting,
+                        onAutoLongClick = {
+                            viewModel.postAutoHint()
+                            viewModel.markAutoHintSeen()
+                        },
                         modifier = Modifier.testTag("profiles-controls"),
                     )
                 }
@@ -724,7 +770,11 @@ fun ProfilesScreen(
                     contentPadding = PaddingValues(
                         start = StarveilSpacing.pageMargin,
                         end = StarveilSpacing.pageMargin,
-                        top = StarveilSpacing.none,
+                        top = if (showHeaders) {
+                            StarveilSpacing.controlToGroupHeading
+                        } else {
+                            StarveilSpacing.controlToFirstCard
+                        },
                         bottom = StarveilSpacing.lg,
                     ),
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.none),
@@ -1781,7 +1831,9 @@ private val QR_SIZE = 200.dp
 @Composable
 private fun ProfilesMessage.text(): String = when (this) {
     is ProfilesMessage.AutoPicked ->
-        stringResource(R.string.profiles_auto_picked, name)
+        stringResource(R.string.profiles_auto_picked, name, ms)
+    ProfilesMessage.AutoPickFailed -> stringResource(R.string.profiles_auto_pick_failed)
+    ProfilesMessage.AutoHint -> stringResource(R.string.profiles_auto_hint)
     is ProfilesMessage.AddedNode -> stringResource(R.string.profiles_msg_added, name)
     is ProfilesMessage.ImportedNodes ->
         if (dropped == 0) {
@@ -1895,93 +1947,28 @@ internal fun ProfileGroupHeader(
         nodeCount,
     )
     val a11y = stringResource(R.string.profiles_group_a11y, name, countText)
-    // D2: a long name may truncate (middle ellipsis) but never below 96dp;
-    // a short name still hugs its count instead of reserving a 96dp slot.
+    // D2: a long name may truncate but never below 96dp; a short name still
+    // hugs its count instead of reserving a 96dp slot.
     val density = LocalDensity.current
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val nameKeepsMinWidth = remember(name, density.fontScale) {
-        measurer.measure(name, StarveilType.rowTitle, maxLines = 1, softWrap = false).size.width >=
+        measurer.measure(name, StarveilType.sectionHeading, maxLines = 1, softWrap = false).size.width >=
             with(density) { StarveilSpacing.groupNameMinWidth.toPx() }
     }
-    val rowHeight = with(density) { StarveilType.rowTitle.lineHeight.toDp() }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(rowHeight)
-            .testTag("profile-group-header"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .semantics(mergeDescendants = true) { contentDescription = a11y },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MiddleEllipsisText(
-                text = name,
-                style = StarveilType.rowTitle,
-                color = StarveilColors.ink,
-                fillWidth = false,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .then(
-                        if (nameKeepsMinWidth) {
-                            Modifier.widthIn(min = StarveilSpacing.groupNameMinWidth)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .testTag("group-name"),
-            )
-            Text(
-                text = "·",
-                style = StarveilType.tech,
-                color = StarveilColors.ink2,
-                modifier = Modifier.padding(horizontal = StarveilSpacing.xs),
-            )
-            Text(
-                text = countText,
-                style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier.testTag("group-count"),
-            )
-            if (mode != null && mode != GroupMode.MANUAL) {
-                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                Text(
-                    text = stringResource(mode.labelRes()).uppercase(),
-                    style = StarveilType.tech.copy(letterSpacing = 0.6.sp),
-                    color = StarveilColors.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (onMenu != null) {
-            // The ⋮ keeps its 48dp touch target but reports only the label's
-            // line height, so the header row is the group name's line box and
-            // the name-bottom → card-top gap stays the one 8dp layer.
-            Box(
-                modifier = Modifier.layout { measurable, constraints ->
-                    val placeable = measurable.measure(
-                        constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity),
-                    )
-                    val h = with(density) { rowHeight.roundToPx() }
-                    layout(placeable.width, h) {
-                        placeable.place(0, (h - placeable.height) / 2)
-                    }
-                },
-            ) {
-                SmallAction(
-                    icon = StarveilIcons.More,
-                    contentDescription = stringResource(R.string.profiles_group_actions),
-                    onClick = onMenu,
-                )
-            }
-        }
-    }
+    StarveilGroupHeading(
+        name = name,
+        countText = countText,
+        a11y = a11y,
+        modeLabel = if (mode != null && mode != GroupMode.MANUAL) {
+            stringResource(mode.labelRes()).uppercase()
+        } else {
+            null
+        },
+        menuDescription = stringResource(R.string.profiles_group_actions),
+        onMenu = onMenu,
+        nameMinWidth = if (nameKeepsMinWidth) StarveilSpacing.groupNameMinWidth else null,
+        modifier = modifier.testTag("profile-group-header"),
+    )
 }
 
 /** A group's name, mode and count, over its half of the grid. */
@@ -2766,16 +2753,16 @@ private fun GroupMenuRow(
         ) {
             Text(
                 text = name,
-                style = StarveilType.rowTitle,
+                style = StarveilType.rowTitleStrong,
                 color = StarveilColors.ink,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             Text(
-                text = "· $countText",
-                style = StarveilType.tech,
+                text = " · $countText",
+                style = StarveilType.rowTitle.withWeight(androidx.compose.ui.text.font.FontWeight.Normal),
                 color = StarveilColors.ink2,
                 maxLines = 1,
                 softWrap = false,

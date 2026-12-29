@@ -137,6 +137,9 @@ data class StarveilPalette(
  */
 val CoolShadow = Color(0xFF1C1C1E)
 
+/** z71 A1: the pressed wash behind a control-row phrase (ink at 8%). */
+const val PressWashAlpha = 0.08f
+
 /** Light table: Apple cool grey (§8.1). */
 val LightPalette = StarveilPalette(
     dark = false,

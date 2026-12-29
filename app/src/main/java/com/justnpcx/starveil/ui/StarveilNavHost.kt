@@ -48,6 +48,7 @@ import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import com.justnpcx.starveil.feature.dashboard.DashboardScreen
 import com.justnpcx.starveil.feature.logs.LogsScreen
@@ -191,6 +192,17 @@ fun StarveilNavHost(
     // sheet's single test measures one.
     val onTestNodes: (List<Long>, (String) -> Unit) -> Unit = { ids, onResult ->
         scope.launch { onResult(latencyTester.testNodes(ids)) }
+    }
+    // z71 A3: the Auto tap measures the selector's scope and picks the lowest.
+    val onMeasureNodes: (List<Long>, (Map<Long, Long?>) -> Unit) -> Unit = { ids, onResult ->
+        scope.launch {
+            val results = kotlinx.coroutines.coroutineScope {
+                ids.map { id ->
+                    kotlinx.coroutines.async { id to latencyTester.testNode(id).measuredMs }
+                }.awaitAll().toMap()
+            }
+            onResult(results)
+        }
     }
 
     val onRunLeakCheck: () -> Unit = {
@@ -386,6 +398,7 @@ fun StarveilNavHost(
         composable(Destination.PROFILES.route) {
             ProfilesScreen(
                 onTestNodes = onTestNodes,
+                onMeasureNodes = onMeasureNodes,
                 onNewNode = { type -> navController.navigate(editorRouteFor(type)) },
                 onEditNode = { type, id -> navController.navigate("${editorRouteFor(type)}?id=$id") },
                 incomingLink = pendingLink,

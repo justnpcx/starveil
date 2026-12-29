@@ -91,6 +91,14 @@ class StarveilTypeSet(val families: StarveilFontFamilies) {
         lineHeight = 20.sp,
     )
 
+    /** A row's main line, emphasized (control-bar group name): 15/20 SemiBold. */
+    val rowTitleStrong = TextStyle(
+        fontFamily = families.sansSemiBold,
+        fontWeight = FontWeight(600),
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+    )
+
     /** A row's secondary line: 12.5/18 ink2. */
     val rowSub = TextStyle(
         fontFamily = families.sansRegular,
@@ -114,6 +122,22 @@ class StarveilTypeSet(val families: StarveilFontFamilies) {
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
+    )
+
+    /** A list group heading (z71 A2): 13/18 SemiBold. */
+    val sectionHeading = TextStyle(
+        fontFamily = families.sansSemiBold,
+        fontWeight = FontWeight(600),
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    )
+
+    /** A list group heading's unit count: 13/18 Regular, secondary ink. */
+    val sectionCount = TextStyle(
+        fontFamily = families.sansRegular,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
     )
 
     /**
@@ -337,9 +361,12 @@ object StarveilType {
     val subPageTitle: TextStyle get() = StarveilFonts.current.subPageTitle
     val dialogTitle: TextStyle get() = StarveilFonts.current.dialogTitle
     val rowTitle: TextStyle get() = StarveilFonts.current.rowTitle
+    val rowTitleStrong: TextStyle get() = StarveilFonts.current.rowTitleStrong
     val rowSub: TextStyle get() = StarveilFonts.current.rowSub
     val mono: TextStyle get() = StarveilFonts.current.mono
     val groupLabel: TextStyle get() = StarveilFonts.current.groupLabel
+    val sectionHeading: TextStyle get() = StarveilFonts.current.sectionHeading
+    val sectionCount: TextStyle get() = StarveilFonts.current.sectionCount
     val tech: TextStyle get() = StarveilFonts.current.tech
     val footnote: TextStyle get() = StarveilFonts.current.footnote
     val caption: TextStyle get() = StarveilFonts.current.caption

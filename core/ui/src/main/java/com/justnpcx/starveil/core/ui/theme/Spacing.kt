@@ -236,6 +236,33 @@ object StarveilSpacing {
 
     /** A chip's visual capsule is 40dp; its touch target stays 48dp. */
     val chipHeight = 40.dp
+    /** z71 A1: the nodes control row is a fixed 44dp hit height, never wraps. */
+    val controlRowHeight = 44.dp
+    /** z71 A1: the left group selector region: 184dp fixed, shrinks on narrow screens. */
+    val controlGroupWidth = 184.dp
+    /** z71 A1: each mode radio hit cell is 44dp; the pair is 88dp. */
+    val controlModeItemWidth = 44.dp
+    val controlModeGroupWidth = 88.dp
+    /** z71 A1: gap between the group selector and the mode pair: 16dp. */
+    val controlModeGap = lg
+    /** z71 A1: chevron sits 4dp after the unit count. */
+    val controlChevronGap = xs
+    /** z71 A1: selected-mode underline: 14x2dp, 1dp corner, 6dp below baseline. */
+    val controlUnderlineWidth = 14.dp
+    val controlUnderlineHeight = 2.dp
+    val controlUnderlineCorner = 1.dp
+    val controlUnderlineGap = 6.dp
+    /** z71 B1: the one line chevron's containers: 18dp inline, 20dp row-end. */
+    val chevronInline = 18.dp
+    val chevronRowEnd = 20.dp
+    /** z71 A2/F4: gap from the control row to the first group heading: 24dp. */
+    val controlToGroupHeading = groupGap
+    /** z71 A2: gap from the control row to the first card in single-group state: 16dp. */
+    val controlToFirstCard = lg
+    /** z71 A2/F4: a group heading's row height: 13sp/18 line box. */
+    val sectionHeadingHeight = 18.dp
+    /** z71 F4: SSH host list heading ink → card: 16dp (an explicit per-surface exception). */
+    val sshHeadingToCard = lg
     /** B (z45②): the 12×12 ink box of the control-bar group capsule's down arrow. */
     val controlArrowSize = 12.dp
     /** C (z45③): baseline pixel ink gap between adjacent DNS view tabs (14sp). */

@@ -254,14 +254,16 @@
     <string name="profiles_node_current">Current node</string>
     <string name="profiles_auto_title">Auto — fastest</string>
     <string name="profiles_control_manual">Manual</string>
-    <string name="profiles_control_auto">Auto fastest</string>
+    <string name="profiles_control_auto">Auto</string>
     <string name="profiles_search_open">Search nodes</string>
     <string name="profiles_search_cancel">Cancel</string>
     <string name="profiles_group_menu_title">Groups</string>
     <string name="profiles_auto_manual">Now: manual pick</string>
     <string name="profiles_auto_current_none">No node picked yet</string>
     <string name="profiles_auto_picking">Now: picking the fastest node</string>
-    <string name="profiles_auto_picked">Auto picked %1$s</string>
+    <string name="profiles_auto_picked">Fastest selected: %1$s · %2$dms</string>
+    <string name="profiles_auto_pick_failed">Speed test failed, node unchanged</string>
+    <string name="profiles_auto_hint">Auto = automatically picks the lowest-latency node</string>
     <string name="profiles_auto_current">Now: %1$s · %2$d ms</string>
     <string name="profiles_auto_current_plain">Now: %1$s</string>
     <string name="profiles_filter_open">Filter nodes</string>

@@ -1106,100 +1106,51 @@ class ProfilesViewModelTest {
     }
 
     @Test
-    fun `auto fastest runs the picker - picks when nothing selected, switches only past the margin`() =
-        runBlocking {
-            val now = System.currentTimeMillis()
-            fun ok(ms: Long) = List(5) { i ->
-                LatencySample(atMs = now - (5 - i) * 1_000L, latencyMs = ms)
-            }
-            val profiles = FakeProfiles(
-                mutableListOf(profile(ONE, "fast"), profile(TWO, "slow")),
-            )
-            val health = FixedNodeHealth(
-                mapOf(ONE to ok(100L), TWO to ok(300L)),
-            )
-            val preferences = FakePreferences(0L)
-            val viewModel = viewModel(profiles, preferences, nodeHealth = health)
+    fun `selection mode switches only the mode and applyAutoChoice keeps the mode`() = runBlocking {
+        val profiles = FakeProfiles(mutableListOf(profile(ONE, "fast"), profile(TWO, "slow")))
+        val preferences = FakePreferences(0L)
+        val viewModel = viewModel(profiles, preferences)
 
-            // Nothing selected -> the picker decides and writes the selection.
-            viewModel.setSelectionMode(NodeSelectionMode.AUTO)
-            yield()
-            assertEquals(NodeSelectionMode.AUTO, preferences.nodeSelectionMode.first())
-            assertEquals(ONE, preferences.selectedProfileId.first())
+        // z71 A3: the mode switch itself does not pick; the screen's latency
+        // sweep applies the measured winner through applyAutoChoice.
+        viewModel.setSelectionMode(NodeSelectionMode.AUTO)
+        yield()
+        assertEquals(NodeSelectionMode.AUTO, preferences.nodeSelectionMode.first())
+        assertEquals(0L, preferences.selectedProfileId.first())
 
-            // Current node is much worse -> switches to the faster one.
-            preferences.setSelectedProfileId(TWO)
-            viewModel.setSelectionMode(NodeSelectionMode.AUTO)
-            yield()
-            assertEquals(ONE, preferences.selectedProfileId.first())
+        viewModel.applyAutoChoice(ONE)
+        yield()
+        assertEquals(ONE, preferences.selectedProfileId.first())
+        assertEquals(NodeSelectionMode.AUTO, preferences.nodeSelectionMode.first())
 
-            // Repeating the tap while already AUTO still runs the picker: a
-            // stale slow selection is moved again.
-            preferences.setSelectedProfileId(TWO)
-            viewModel.setSelectionMode(NodeSelectionMode.AUTO)
-            yield()
-            assertEquals(ONE, preferences.selectedProfileId.first())
-
-            // A challenger inside the stickiness margin does not move it.
-            val close = FixedNodeHealth(
-                mapOf(ONE to ok(100L), TWO to ok(105L)),
-            )
-            val closeVm = viewModel(profiles, preferences, nodeHealth = close)
-            preferences.setSelectedProfileId(TWO)
-            closeVm.setSelectionMode(NodeSelectionMode.AUTO)
-            yield()
-            assertEquals(TWO, preferences.selectedProfileId.first())
-        }
+        // Manual keeps the current node and applyAutoChoice does not flip it back.
+        preferences.setSelectedProfileId(TWO)
+        viewModel.setSelectionMode(NodeSelectionMode.MANUAL)
+        yield()
+        viewModel.applyAutoChoice(ONE)
+        yield()
+        assertEquals(ONE, preferences.selectedProfileId.first())
+        assertEquals(NodeSelectionMode.MANUAL, preferences.nodeSelectionMode.first())
+    }
 
     @Test
-    fun `auto fastest handles no nodes, failed nodes, disconnected group target and manual keeps current`() =
-        runBlocking {
-            // No nodes: the picker returns null, mode still changes, nothing crashes.
-            val empty = FakeProfiles(mutableListOf())
-            val emptyPrefs = FakePreferences(0L)
-            val emptyVm = viewModel(empty, emptyPrefs)
-            emptyVm.setSelectionMode(NodeSelectionMode.AUTO)
-            yield()
-            assertEquals(NodeSelectionMode.AUTO, emptyPrefs.nodeSelectionMode.first())
-            assertEquals(0L, emptyPrefs.selectedProfileId.first())
+    fun `auto testing state and hint seen are tracked on the view model`() = runBlocking {
+        val profiles = FakeProfiles(mutableListOf(profile(ONE, "one")))
+        val preferences = FakePreferences(0L).apply { autoHint.value = false }
+        val viewModel = viewModel(profiles, preferences)
 
-            val now = System.currentTimeMillis()
-            fun failed() = List(3) { i ->
-                LatencySample(atMs = now - (3 - i) * 1_000L, latencyMs = -1L)
-            }
-            fun ok(ms: Long) = List(5) { i ->
-                LatencySample(atMs = now - (5 - i) * 1_000L, latencyMs = ms)
-            }
-            val profiles = FakeProfiles(mutableListOf(profile(ONE, "one"), profile(TWO, "two")))
-            // All nodes failing: still picks one (soonest to recover), not a no-op.
-            val failing = FixedNodeHealth(mapOf(ONE to failed(), TWO to failed()))
-            val failingPrefs = FakePreferences(0L)
-            val failingVm = viewModel(profiles, failingPrefs, nodeHealth = failing)
-            failingVm.setSelectionMode(NodeSelectionMode.AUTO)
-            yield()
-            assertEquals(ONE, failingPrefs.selectedProfileId.first())
+        assertFalse(viewModel.autoTesting.value)
+        viewModel.beginAutoTest()
+        assertTrue(viewModel.autoTesting.value)
+        viewModel.endAutoTest()
+        assertFalse(viewModel.autoTesting.value)
 
-            // A group was the connection target (no node selected): auto picks a node.
-            val groupPrefs = FakePreferences(0L)
-            groupPrefs.setSelectedGroupId(SUB)
-            val groupVm = viewModel(
-                profiles,
-                groupPrefs,
-                groupsWithSub(),
-                nodeHealth = FixedNodeHealth(mapOf(ONE to ok(100L), TWO to ok(300L))),
-            )
-            groupVm.setSelectionMode(NodeSelectionMode.AUTO)
-            yield()
-            assertEquals(ONE, groupPrefs.selectedProfileId.first())
-
-            // Manual cancels AUTO without touching the current node.
-            val manualPrefs = FakePreferences(TWO)
-            val manualVm = viewModel(profiles, manualPrefs)
-            manualVm.setSelectionMode(NodeSelectionMode.MANUAL)
-            yield()
-            assertEquals(NodeSelectionMode.MANUAL, manualPrefs.nodeSelectionMode.first())
-            assertEquals(TWO, manualPrefs.selectedProfileId.first())
-        }
+        assertEquals(false, viewModel.autoHintSeen.first { !it })
+        viewModel.markAutoHintSeen()
+        yield()
+        assertTrue(preferences.autoHint.value)
+        assertTrue(viewModel.autoHintSeen.first())
+    }
 
     private fun viewModel(
         profiles: ProfileRepository,
@@ -1340,6 +1291,11 @@ internal class FakePreferences(
     private val mode = MutableStateFlow(NodeSelectionMode.AUTO)
 
     override val nodeSelectionMode: Flow<NodeSelectionMode> = mode
+    val autoHint = MutableStateFlow(true)
+    override val autoHintSeen: Flow<Boolean> = autoHint
+    override suspend fun markAutoHintSeen() {
+        autoHint.value = true
+    }
     override suspend fun setNodeSelectionMode(mode: NodeSelectionMode) {
         this.mode.value = mode
     }
