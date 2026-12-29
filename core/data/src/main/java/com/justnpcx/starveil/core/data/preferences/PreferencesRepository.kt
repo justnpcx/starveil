@@ -334,6 +334,12 @@ interface PreferencesRepository {
 
     suspend fun markNodeHintSeen() = Unit
 
+    /** True once the "Auto = picks the lowest-latency node" hint has been shown. */
+    val autoHintSeen: Flow<Boolean>
+        get() = kotlinx.coroutines.flow.flowOf(true)
+
+    suspend fun markAutoHintSeen() = Unit
+
     /** Epoch ms of the last successful subscription refresh; 0 = never. */
     val subscriptionLastSuccessAt: Flow<Long>
 
@@ -659,6 +665,7 @@ class DataStorePreferencesRepository @Inject constructor(
         val MANUAL_PRESET_AT = longPreferencesKey("manual_preset_at")
         val HAS_CONNECTED_ONCE = booleanPreferencesKey("has_connected_once")
         val NODE_HINT_SEEN = booleanPreferencesKey("node_hint_seen")
+        val AUTO_HINT_SEEN = booleanPreferencesKey("auto_hint_seen")
         val LAST_EXIT_ADDRESS = stringPreferencesKey("last_exit_address")
         val LAST_EXIT_RTT_MS = longPreferencesKey("last_exit_rtt_ms")
         val LAST_EXIT_SESSION_AT = longPreferencesKey("last_exit_session_at")
@@ -793,6 +800,14 @@ class DataStorePreferencesRepository @Inject constructor(
 
     override suspend fun markNodeHintSeen() {
         dataStore.edit { it[Keys.NODE_HINT_SEEN] = true }
+    }
+
+    override val autoHintSeen: Flow<Boolean> = dataStore.data
+        .catch { if (it is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw it }
+        .map { prefs -> prefs[Keys.AUTO_HINT_SEEN] ?: false }
+
+    override suspend fun markAutoHintSeen() {
+        dataStore.edit { it[Keys.AUTO_HINT_SEEN] = true }
     }
 
     override val lastLeakCheck: Flow<LeakCheckRecord> = dataStore.data

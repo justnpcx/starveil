@@ -163,7 +163,13 @@ sealed interface ProfilesMessage {
     data class FrontInvalidated(val exitName: String) : ProfilesMessage
 
     /** The automatic pick ran, so a tap on Auto is never silent. */
-    data class AutoPicked(val name: String) : ProfilesMessage
+    data class AutoPicked(val name: String, val ms: Long) : ProfilesMessage
+
+    /** Every node failed the sweep: the current node stays and the mode stays Auto. */
+    data object AutoPickFailed : ProfilesMessage
+
+    /** The one-time explanation of what Auto does. */
+    data object AutoHint : ProfilesMessage
 
     /** Nothing in the node names could be recognised as a region. */
     data object NoRegionsFound : ProfilesMessage
@@ -458,14 +464,52 @@ class ProfilesViewModel @Inject constructor(
      */
     fun setSelectionMode(mode: NodeSelectionMode) {
         viewModelScope.launch {
-            // Deliberately not guarded on "already this mode": tapping
-            // "Fastest" while already automatic is a request to pick now, and
-            // a guard would make the row's first tap do nothing at all.
+            // z71 A3: switching the mode is only the mode switch. Tapping
+            // Auto also runs an immediate latency sweep from the screen and
+            // applies the measured winner through [applyAutoChoice]; the old
+            // health-only pick here would race that result.
             preferences.setNodeSelectionMode(mode)
-            if (mode != NodeSelectionMode.AUTO) return@launch
-            val pick = autoPicker.pick() ?: return@launch
-            if (pick.switch) preferences.setSelectedProfileId(pick.recommendation.profileId)
         }
+    }
+
+    /** z71 A3: apply the measured fastest node without flipping the mode to manual. */
+    fun applyAutoChoice(id: Long) {
+        viewModelScope.launch { preferences.setSelectedProfileId(id) }
+    }
+
+    /** z71 A3: true while the Auto sweep is in flight; repeated taps are ignored. */
+    private val _autoTesting = MutableStateFlow(false)
+    val autoTesting: StateFlow<Boolean> = _autoTesting.asStateFlow()
+
+    fun beginAutoTest() {
+        _autoTesting.value = true
+    }
+
+    fun endAutoTest() {
+        _autoTesting.value = false
+    }
+
+    /** The one-time Auto explanation has been read (tap or long-press). */
+    val autoHintSeen: StateFlow<Boolean> = preferences.autoHintSeen.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = true,
+    )
+
+    fun markAutoHintSeen() {
+        viewModelScope.launch { preferences.markAutoHintSeen() }
+    }
+
+    fun postAutoHint() {
+        message.value = ProfilesMessage.AutoHint
+    }
+
+    fun postAutoPickFailed() {
+        message.value = ProfilesMessage.AutoPickFailed
+    }
+
+    fun postAutoPicked(name: String, ms: Long) {
+        message.value = ProfilesMessage.AutoPicked(name, ms)
     }
 
     /** The hint has been read (or a long-press made it moot). */

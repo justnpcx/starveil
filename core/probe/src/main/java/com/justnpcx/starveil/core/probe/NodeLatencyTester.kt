@@ -47,6 +47,8 @@ data class LatencyTestResult(
     val message: String,
     /** True only when the probe reached the node and a latency was stored. */
     val measured: Boolean,
+    /** The measured round-trip in ms when [measured], else null (z71 A3). */
+    val measuredMs: Long? = null,
 )
 
 @Singleton
@@ -99,6 +101,7 @@ class NodeLatencyTester @Inject constructor(
                 LatencyTestResult(
                     message = context.getString(R.string.latency_measured, result.latencyMs),
                     measured = true,
+                    measuredMs = result.latencyMs,
                 )
             }
 
