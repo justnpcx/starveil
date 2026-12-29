@@ -18,6 +18,8 @@ import com.justnpcx.starveil.feature.ssh.connect.HostKeyPin
 import com.justnpcx.starveil.feature.ssh.connect.HostKeyTrust
 import com.justnpcx.starveil.feature.ssh.connect.HardenedUpdateResult
 import com.justnpcx.starveil.feature.ssh.connect.InteractionNeed
+import com.justnpcx.starveil.feature.ssh.connect.JumpChain
+import com.justnpcx.starveil.feature.ssh.connect.JumpResolution
 import com.justnpcx.starveil.feature.ssh.connect.KbdAnswer
 import com.justnpcx.starveil.feature.ssh.connect.KbdPrompt
 import com.justnpcx.starveil.feature.ssh.connect.KbdRound
@@ -103,6 +105,7 @@ import org.connectbot.sshlib.SshClientConfig
 import org.connectbot.sshlib.SshKeys
 import org.connectbot.sshlib.SshSigning
 import org.connectbot.sshlib.SshSession
+import org.connectbot.sshlib.transport.Transport
 import org.connectbot.sshlib.transport.TransportFactory
 
 /**
@@ -539,7 +542,7 @@ class SshConnectionManager @Inject constructor(
 
     private suspend fun runLoop(rt: Runtime) {
         try {
-            while (kotlinx.coroutines.currentCoroutineContext().isActive && !rt.ended && !rt.closing) {
+            runLoop@ while (kotlinx.coroutines.currentCoroutineContext().isActive && !rt.ended && !rt.closing) {
                 // Backoff wait for reconnect attempts (skipped on the very first dial).
                 if (rt.established && rt.phase == SessionPhase.RECONNECTING && rt.reconnectState.nextRetryAtMs != null) {
                     val delayMs = (rt.reconnectState.nextRetryAtMs!! - clock()).coerceAtLeast(0L)
@@ -564,9 +567,48 @@ class SshConnectionManager @Inject constructor(
                 rt.hostAddress = host.address
                 rt.username = host.username
                 rt.authMethod = host.authMethod
-                val newRouteSnap = RouteSnapshot.of(host)
+                // Resolve the jump chain before any dial: missing/deleted,
+                // self/cycle, duplicate or >3 hops fail closed with zero dial.
+                val jumpResolution = JumpChain.resolve(host, store.hosts())
+                if (jumpResolution is JumpResolution.Blocked) {
+                    rt.error = SessionError.JumpBlocked(
+                        reason = jumpResolution.reason,
+                        hopIndex = jumpResolution.hopIndex,
+                        hopName = jumpResolution.hopName,
+                        missingUuid = jumpResolution.missingUuid,
+                    )
+                    rt.phase = SessionPhase.FAILED
+                    rt.step = null
+                    rt.permanent = true
+                    runCatching {
+                        persistState(rt, "retained_disconnected", reconnectAttempt = 0, nextRetryAt = null)
+                    }
+                    publish(rt)
+                    return
+                }
+                val jumpHops = (jumpResolution as JumpResolution.Ready).hops
+                val routeHost = jumpHops.firstOrNull() ?: host
+                val jumpChainUuids = jumpHops.map { it.uuid }
+                val newRouteSnap = RouteSnapshot(
+                    route = SshRoute.fromStorage(routeHost.route),
+                    nodeName = routeHost.nodeName,
+                    nodeServer = routeHost.nodeServer,
+                    nodePort = routeHost.nodePort,
+                    jumpChain = jumpChainUuids,
+                )
                 rt.routeSnapshot = newRouteSnap
                 rt.route = newRouteSnap.route
+                rt.jumpHostNames = jumpHops.map { it.name }
+                rt.hopRoute = if (jumpHops.isNotEmpty()) {
+                    RouteSnapshot(
+                        route = SshRoute.fromStorage(routeHost.route),
+                        nodeName = routeHost.nodeName,
+                        nodeServer = routeHost.nodeServer,
+                        nodePort = routeHost.nodePort,
+                    )
+                } else {
+                    null
+                }
                 val ks = proxy.ksMode.value
                 val proxyRunning = proxy.proxyState.value == SshProxyState.Running
 
@@ -608,7 +650,7 @@ class SshConnectionManager @Inject constructor(
                 // node list and be present in the running kernel snapshot.
                 setStep(rt, ConnectStep.PREFLIGHT)
                 val nodeResolution = if (newRouteSnap.route == SshRoute.NODE) {
-                    NodeResolver.resolve(host.nodeName, host.nodeServer, host.nodePort, proxy.nodes())
+                    NodeResolver.resolve(routeHost.nodeName, routeHost.nodeServer, routeHost.nodePort, proxy.nodes())
                 } else {
                     null
                 }
@@ -626,7 +668,7 @@ class SshConnectionManager @Inject constructor(
                     ksMode = ks,
                     proxyRunning = proxyRunning,
                     route = newRouteSnap.route,
-                    address = host.address,
+                    address = routeHost.address,
                     evaluatedAt = clock(),
                     nodeStatus = nodeStatus,
                 )
@@ -639,19 +681,23 @@ class SshConnectionManager @Inject constructor(
 
                         else -> InteractionNeed.ROUTE_CHANGED
                     }
+                    val firstHopIndex = if (jumpHops.isNotEmpty()) 1 else null
+                    val firstHopName = if (jumpHops.isNotEmpty()) routeHost.name else null
                     val resp = ask(rt, need) { id ->
                         InteractionRequest.RouteBlocked(
                             id = id,
                             sessionUuid = rt.uuid,
-                            hostUuid = host.uuid,
-                            hostName = host.name,
-                            hostAddress = host.address,
-                            username = host.username,
+                            hostUuid = routeHost.uuid,
+                            hostName = routeHost.name,
+                            hostAddress = routeHost.address,
+                            username = routeHost.username,
                             decision = decision,
                             route = newRouteSnap.route,
-                            loginKind = host.authMethod,
-                            nodeName = host.nodeName,
-                            nodeServer = host.nodeServer,
+                            loginKind = routeHost.authMethod,
+                            nodeName = routeHost.nodeName,
+                            nodeServer = routeHost.nodeServer,
+                            hopIndex = firstHopIndex,
+                            hopName = firstHopName,
                         )
                     }
                     rt.error = null
@@ -671,11 +717,11 @@ class SshConnectionManager @Inject constructor(
                                 continue
                             }
                             BlockAction.SWITCH_TO_SPLIT -> {
-                                updateHostRoute(host, "split")
+                                updateHostRoute(routeHost, "split")
                                 continue
                             }
                             BlockAction.SWITCH_TO_DIRECT -> {
-                                updateHostRoute(host, "direct")
+                                updateHostRoute(routeHost, "direct")
                                 continue
                             }
                             BlockAction.CHANGE_NODE,
@@ -693,196 +739,235 @@ class SshConnectionManager @Inject constructor(
                 }
                 val allowed = decision as RouteDecision.Allowed
 
-                // Normalise the address for known_host + socks5h.
-                val normalized = when (val n = HostAddressNormalizer.normalize(host.address)) {
-                    is HostAddressNormalizer.Result.Ok -> n.normalized
-                    is HostAddressNormalizer.Result.Invalid -> {
-                        failPermanent(rt, SessionError.AddressInvalid(n.reason))
-                        return
-                    }
-                }
-
-                // Auth preflight (key blocks with zero dial).
-                val keyPreflight = if (SshAuthMethod.fromStorage(host.authMethod) == SshAuthMethod.KEY) {
-                    AuthPreflight.evaluateKey(host, host.keyUuid?.let { store.key(it) })
-                } else {
-                    null
-                }
-                if (keyPreflight is KeyPreflight.Blocked) {
-                    failPermanent(rt, SessionError.KeyBlocked(keyPreflight.reason))
-                    return
-                }
-                val passwordPlan = AuthPreflight.evaluatePassword(host)
-
-                // Pre-dial interactions: manual password and encrypted-key passphrase
-                // suspend before any TCP connect (zero dial while suspended).
-                if (SshAuthMethod.fromStorage(host.authMethod) != SshAuthMethod.KEY) {
-                    if (passwordPlan.needsManualInput && rt.passwordMemory.peek() == null) {
-                        val resp = ask(rt, InteractionNeed.MANUAL_PASSWORD) { id ->
-                            InteractionRequest.ManualPassword(
-                                id = id,
-                                sessionUuid = rt.uuid,
-                                hostName = host.name,
-                                username = host.username,
-                                reason = passwordPlan.manualReason,
+                val hopsToConnect = jumpHops + host
+                val hasJumps = jumpHops.isNotEmpty()
+                var prevClient: SshClient? = null
+                var baseTransport: SocketTransport? = null
+                var targetClient: SshClient? = null
+                for ((hopIdx, hopHost) in hopsToConnect.withIndex()) {
+                    val hopNumber = if (hasJumps) hopIdx + 1 else null
+                    val hopLabel = if (hasJumps) hopHost.name else null
+                    // Normalise the address for known_host + socks5h / direct-tcpip.
+                    val normalized = when (val n = HostAddressNormalizer.normalize(hopHost.address)) {
+                        is HostAddressNormalizer.Result.Ok -> n.normalized
+                        is HostAddressNormalizer.Result.Invalid -> {
+                            closeConnection(rt)
+                            failPermanent(
+                                rt,
+                                wrapHop(
+                                    SessionError.AddressInvalid(n.reason),
+                                    hopNumber,
+                                    hopLabel,
+                                    ConnectStep.PREFLIGHT,
+                                ),
                             )
-                        }
-                        if (resp !is InteractionResponse.Password || resp.value.isEmpty()) {
-                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
                             return
                         }
-                        rt.passwordMemory.set(resp.value)
                     }
-                } else if (keyPreflight is KeyPreflight.Ok) {
-                    if (store.keyMaterialRequiresAuth(keyPreflight.key)) {
-                        val cipher = store.newKeyAuthCipher(keyPreflight.key, encrypt = false)
-                        if (cipher == null) {
-                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
-                            return
-                        }
-                        val resp = ask(rt, InteractionNeed.PER_KEY_BIOMETRIC) { id ->
-                            InteractionRequest.KeyBiometric(
-                                id = id,
-                                sessionUuid = rt.uuid,
-                                keyName = keyPreflight.key.name,
-                                algorithm = keyPreflight.key.algorithm,
-                                cipher = cipher,
-                            )
-                        }
-                        if (resp !is InteractionResponse.BiometricUnlocked) {
-                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
-                            return
-                        }
-                        rt.attemptAuthCipher = cipher
-                    } else {
-                        rt.attemptAuthCipher = null
-                    }
-                    if (keyPreflight.encrypted) {
-                        val pass = obtainPassphrase(rt, keyPreflight.key)
-                        if (pass == null) {
-                            rt.attemptAuthCipher = null
-                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
-                            return
-                        }
-                        rt.attemptPassphrase = pass
-                    }
-                }
 
-                // TOCTOU: re-check KS/proxy/route immediately before TCP connect.
-                val currentKs = proxy.ksMode.value
-                val currentProxy = proxy.proxyState.value == SshProxyState.Running
-                val currentHost = store.host(rt.hostUuid)
-                val currentRoute = currentHost?.let { SshRoute.fromStorage(it.route) } ?: newRouteSnap.route
-                if (!RoutePreflight.stillValid(allowed, currentKs, currentProxy, currentRoute)) {
-                    continue
-                }
-                val allowedNodeId = (nodeResolution as? NodeResolution.Available)?.node?.definitionId
-                if (allowed.route == SshRoute.NODE) {
-                    val recheck = currentHost?.let {
-                        NodeResolver.resolve(it.nodeName, it.nodeServer, it.nodePort, proxy.nodes())
-                    } as? NodeResolution.Available
-                    if (recheck == null ||
-                        recheck.node.definitionId != allowedNodeId ||
-                        !sshInSession.hasNodeInSnapshot(recheck.node.definitionId)
-                    ) {
-                        continue
+                    // Per-hop auth preflight + pre-dial interactions (zero dial
+                    // while suspended). Each hop dialog names its hop.
+                    val prep = prepareHopAuth(rt, hopHost, hopNumber, hopLabel)
+                    val keyPreflight: KeyPreflight?
+                    val passwordPlan: com.justnpcx.starveil.feature.ssh.connect.PasswordPlan
+                    when (prep) {
+                        is HopPrepResult.Blocked -> {
+                            closeConnection(rt)
+                            failPermanent(rt, prep.error)
+                            return
+                        }
+                        HopPrepResult.Aborted -> {
+                            closeConnection(rt)
+                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                            return
+                        }
+                        is HopPrepResult.Ready -> {
+                            keyPreflight = prep.keyPreflight
+                            passwordPlan = prep.passwordPlan
+                        }
                     }
-                }
 
-                // Dial. Node intent uses the ssh-node-<hash> username from the
-                // running snapshot; split uses the plain ssh-split endpoint.
-                setStep(rt, ConnectStep.DIAL)
-                val endpoint: SshInEndpoint? = if (allowed.route == SshRoute.NODE) {
-                    allowedNodeId?.let { sshInSession.endpointForNode(it) }
-                } else {
-                    dial.sshInEndpoint()
-                }
-                val socket = try {
-                    dialer.dial(allowed, normalized, host.port, endpoint) { s -> proxy.protectSocket(s) }
-                } catch (e: SshDialException) {
-                    handleDialFailure(rt, e)
-                    if (!rt.established || rt.phase == SessionPhase.FAILED) return
-                    continue
-                }
-                val transport = SocketTransport(socket)
-                rt.transport = transport
-                val verifier = ManagerHostKeyVerifier(rt, host, normalized)
-                val client = SshClient(
-                    SshClientConfig {
-                        this.host = normalized
-                        this.port = host.port
-                        hostKeyVerifier = verifier
+                    val transportFactory: TransportFactory
+                    if (hopIdx == 0) {
+                        // TOCTOU: re-check KS/proxy/route immediately before TCP connect.
+                        val currentKs = proxy.ksMode.value
+                        val currentProxy = proxy.proxyState.value == SshProxyState.Running
+                        val currentRouteHost = store.host(routeHost.uuid)
+                        val currentRoute = currentRouteHost?.let { SshRoute.fromStorage(it.route) } ?: newRouteSnap.route
+                        if (!RoutePreflight.stillValid(allowed, currentKs, currentProxy, currentRoute)) {
+                            closeConnection(rt)
+                            continue@runLoop
+                        }
+                        val allowedNodeId = (nodeResolution as? NodeResolution.Available)?.node?.definitionId
+                        if (allowed.route == SshRoute.NODE) {
+                            val recheck = currentRouteHost?.let {
+                                NodeResolver.resolve(it.nodeName, it.nodeServer, it.nodePort, proxy.nodes())
+                            } as? NodeResolution.Available
+                            if (recheck == null ||
+                                recheck.node.definitionId != allowedNodeId ||
+                                !sshInSession.hasNodeInSnapshot(recheck.node.definitionId)
+                            ) {
+                                closeConnection(rt)
+                                continue@runLoop
+                            }
+                        }
+                        // Dial first hop. Node intent uses the ssh-node-<hash>
+                        // username from the running snapshot; split uses ssh-split.
+                        setStep(rt, ConnectStep.DIAL)
+                        val endpoint: SshInEndpoint? = if (allowed.route == SshRoute.NODE) {
+                            allowedNodeId?.let { sshInSession.endpointForNode(it) }
+                        } else {
+                            dial.sshInEndpoint()
+                        }
+                        val socket = try {
+                            dialer.dial(allowed, normalized, hopHost.port, endpoint) { s -> proxy.protectSocket(s) }
+                        } catch (e: SshDialException) {
+                            closeConnection(rt)
+                            handleDialFailure(rt, e, hopNumber, hopLabel)
+                            if (!rt.established || rt.phase == SessionPhase.FAILED) return
+                            continue@runLoop
+                        }
+                        val transport = SocketTransport(socket)
+                        baseTransport = transport
+                        rt.transports.add(transport)
                         transportFactory = TransportFactory { transport }
-                        hostKeyAlgorithms = SshAlgorithms.HOST_KEY_ALGORITHMS
-                        this@SshConnectionManager.encryptionAlgorithms?.let { encryptionAlgorithms = it }
-                        obscureKeystrokeTimingIntervalMs = 0
-                    },
-                )
-                rt.client = client
-                rt.hostKeyMismatch = null
-                setStep(rt, ConnectStep.HOST_KEY)
-                val connectResult = try {
-                    client.connect()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    ConnectResult.TransportError(e)
-                }
-                if (connectResult !is ConnectResult.Success) {
-                    closeConnection(rt)
-                    if (connectResult is ConnectResult.HostKeyRejected) {
-                        val mismatch = rt.hostKeyMismatch
-                        if (mismatch != null) {
-                            failPermanent(rt, SessionError.Fingerprint(mismatch.first, mismatch.second))
-                        } else {
-                            // Cancelled host key dialog: initial aborts, reconnect stays suspended.
-                            if (!rt.established) abortInitial(rt)
-                        }
-                        return
-                    }
-                    val mapped = mapConnectError(connectResult)
-                    if (rt.established) {
-                        handleReconnectFailure(rt, mapped, permanent = mapped is SessionError.Protocol)
-                        if (rt.phase == SessionPhase.FAILED) return
-                        continue
                     } else {
-                        failInitial(rt, mapped)
-                        return
+                        // Later hops (and the target behind them) run inside the
+                        // previous hop's tunnel via direct-tcpip; no device route.
+                        setStep(rt, ConnectStep.DIAL)
+                        val parent = prevClient!!
+                        transportFactory = try {
+                            parent.openDirectTcpipTransport(hopHost.address.trim(), hopHost.port)
+                                ?: throw java.io.IOException("jump-channel-null")
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            closeConnection(rt)
+                            val err = wrapHop(
+                                SessionError.Protocol("jump-channel-failed"),
+                                hopNumber,
+                                hopLabel,
+                                ConnectStep.DIAL,
+                            )
+                            if (rt.established) {
+                                handleReconnectFailure(rt, err, permanent = false)
+                                if (rt.phase == SessionPhase.FAILED) return
+                                continue@runLoop
+                            } else {
+                                failInitial(rt, err)
+                                return
+                            }
+                        }
                     }
-                }
 
-                // Authenticate.
-                setStep(rt, ConnectStep.AUTH)
-                val authOutcome = performAuth(rt, host, keyPreflight, passwordPlan, client)
-                rt.attemptPassphrase = null
-                rt.attemptAuthCipher = null
-                when (authOutcome) {
-                    AuthOutcome.Success -> {
-                        rt.authTracker.recordSuccess()
-                        rt.passwordMemory.clear()
+                    val verifier = ManagerHostKeyVerifier(rt, hopHost, normalized, hopNumber, hopLabel)
+                    val client = SshClient(
+                        SshClientConfig {
+                            this.host = normalized
+                            this.port = hopHost.port
+                            hostKeyVerifier = verifier
+                            this.transportFactory = transportFactory
+                            hostKeyAlgorithms = SshAlgorithms.HOST_KEY_ALGORITHMS
+                            this@SshConnectionManager.encryptionAlgorithms?.let { encryptionAlgorithms = it }
+                            obscureKeystrokeTimingIntervalMs = 0
+                        },
+                    )
+                    rt.clients.add(client)
+                    rt.client = client
+                    rt.hostKeyMismatch = null
+                    setStep(rt, ConnectStep.HOST_KEY)
+                    val connectResult = try {
+                        client.connect()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        ConnectResult.TransportError(e)
                     }
-                    AuthOutcome.Aborted -> {
+                    if (connectResult !is ConnectResult.Success) {
                         closeConnection(rt)
-                        if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
-                        return
-                    }
-                    is AuthOutcome.Failure -> {
-                        closeConnection(rt)
-                        rt.authTracker.recordFailure()
-                        val error = SessionError.Auth(authOutcome.failure)
-                        if (rt.authTracker.isStopped()) {
-                            failPermanent(rt, error)
+                        if (connectResult is ConnectResult.HostKeyRejected) {
+                            val mismatch = rt.hostKeyMismatch
+                            if (mismatch != null) {
+                                failPermanent(
+                                    rt,
+                                    wrapHop(
+                                        SessionError.Fingerprint(mismatch.first, mismatch.second),
+                                        hopNumber,
+                                        hopLabel,
+                                        ConnectStep.HOST_KEY,
+                                    ),
+                                )
+                            } else {
+                                // Cancelled host key dialog: initial aborts, reconnect stays suspended.
+                                if (!rt.established) abortInitial(rt)
+                            }
                             return
                         }
-                        if (rt.established) {
-                            handleReconnectFailure(rt, error, permanent = false)
-                            continue
+                        val failStep = if (hopIdx > 0 && connectResult is ConnectResult.TransportError) {
+                            ConnectStep.DIAL
                         } else {
-                            failInitial(rt, error)
+                            ConnectStep.HOST_KEY
+                        }
+                        val mapped = wrapHop(
+                            mapConnectError(connectResult),
+                            hopNumber,
+                            hopLabel,
+                            failStep,
+                        )
+                        if (rt.established) {
+                            handleReconnectFailure(rt, mapped, permanent = isPermanentError(mapped))
+                            if (rt.phase == SessionPhase.FAILED) return
+                            continue@runLoop
+                        } else {
+                            failInitial(rt, mapped)
                             return
                         }
                     }
+
+                    // Authenticate this hop (per-hop host key already verified).
+                    setStep(rt, ConnectStep.AUTH)
+                    val authOutcome = performAuth(rt, hopHost, keyPreflight, passwordPlan, client, hopNumber, hopLabel)
+                    rt.attemptPassphrase = null
+                    rt.attemptAuthCipher = null
+                    when (authOutcome) {
+                        AuthOutcome.Success -> {
+                            rt.authTracker.recordSuccess()
+                            rt.passwordMemory.clear(hopHost.uuid)
+                        }
+                        AuthOutcome.Aborted -> {
+                            closeConnection(rt)
+                            if (rt.established) cancelReconnectInternal(rt) else abortInitial(rt)
+                            return
+                        }
+                        is AuthOutcome.Failure -> {
+                            closeConnection(rt)
+                            rt.authTracker.recordFailure()
+                            val error = wrapHop(
+                                SessionError.Auth(authOutcome.failure),
+                                hopNumber,
+                                hopLabel,
+                                ConnectStep.AUTH,
+                            )
+                            if (rt.authTracker.isStopped()) {
+                                failPermanent(rt, error)
+                                return
+                            }
+                            if (rt.established) {
+                                handleReconnectFailure(rt, error, permanent = false)
+                                if (rt.phase == SessionPhase.FAILED) return
+                                continue@runLoop
+                            } else {
+                                failInitial(rt, error)
+                                return
+                            }
+                        }
+                    }
+                    prevClient = client
+                    if (hopIdx == hopsToConnect.lastIndex) targetClient = client
                 }
+                val client = targetClient!!
+                rt.client = client
+                rt.transport = baseTransport
 
                 // Shell first, then multiplexer probe on an exec channel.
                 // sshlib 0.4.0 cannot open a new session channel after a closed
@@ -945,7 +1030,7 @@ class SshConnectionManager @Inject constructor(
                 runCatching { store.touchLastConnected(host.uuid, clock()) }
                 publish(rt)
 
-                monitorConnected(rt, client, channel, transport)
+                monitorConnected(rt, client, channel, baseTransport!!)
                 closeConnection(rt)
                 if (rt.closing || rt.ended) return
                 if (rt.syncDeletedHost) {
@@ -985,7 +1070,7 @@ class SshConnectionManager @Inject constructor(
         rt: Runtime,
         client: SshClient,
         channel: SshSession,
-        transport: SocketTransport,
+        transport: Transport,
     ) {
         val lost = CompletableDeferred<Unit>()
         rt.lostSignal = lost
@@ -1026,7 +1111,7 @@ class SshConnectionManager @Inject constructor(
     private fun startKeepAlive(
         rt: Runtime,
         client: SshClient,
-        transport: SocketTransport,
+        transport: Transport,
         lost: CompletableDeferred<Unit>,
     ) {
         rt.keepAliveJob?.cancel()
@@ -1072,7 +1157,12 @@ class SshConnectionManager @Inject constructor(
 
     // ------------------------------------------------------------------ auth
 
-    private suspend fun obtainPassphrase(rt: Runtime, key: SshKeyEntity): String? {
+    private suspend fun obtainPassphrase(
+        rt: Runtime,
+        key: SshKeyEntity,
+        hopIndex: Int? = null,
+        hopName: String? = null,
+    ): String? {
         val authCipher = rt.attemptAuthCipher?.let { JcaKeyAuthCipher(it, encrypt = false) }
         var wrong = false
         while (true) {
@@ -1089,6 +1179,8 @@ class SshConnectionManager @Inject constructor(
                         keyName = key.name,
                         algorithm = key.algorithm,
                         wrongPassphrase = wrong,
+                        hopIndex = hopIndex,
+                        hopName = hopName,
                     )
                 }
                 if (resp !is InteractionResponse.Passphrase) return null
@@ -1116,6 +1208,8 @@ class SshConnectionManager @Inject constructor(
         keyPreflight: KeyPreflight?,
         passwordPlan: com.justnpcx.starveil.feature.ssh.connect.PasswordPlan,
         client: SshClient,
+        hopIndex: Int? = null,
+        hopName: String? = null,
     ): AuthOutcome {
         return when (SshAuthMethod.fromStorage(host.authMethod)) {
             SshAuthMethod.KEY -> {
@@ -1157,7 +1251,7 @@ class SshConnectionManager @Inject constructor(
 
             SshAuthMethod.PASSWORD, SshAuthMethod.PASSWORD_2FA -> {
                 val method = SshAuthMethod.fromStorage(host.authMethod)
-                var password = rt.passwordMemory.peek()
+                var password = rt.passwordMemory.peek(host.uuid)
                 if (password == null && passwordPlan.canAutoUseStored) {
                     password = store.decryptPassword(host)
                 }
@@ -1169,13 +1263,15 @@ class SshConnectionManager @Inject constructor(
                             hostName = host.name,
                             username = host.username,
                             reason = passwordPlan.manualReason,
+                            hopIndex = hopIndex,
+                            hopName = hopName,
                         )
                     }
                     if (resp !is InteractionResponse.Password || resp.value.isEmpty()) {
                         return AuthOutcome.Aborted
                     }
                     password = resp.value
-                    rt.passwordMemory.set(password)
+                    rt.passwordMemory.set(host.uuid, password)
                 }
                 var result = try {
                     client.authenticatePassword(host.username, password)
@@ -1185,7 +1281,7 @@ class SshConnectionManager @Inject constructor(
                     AuthResult.Error(e.message ?: "error", e)
                 }
                 if (method == SshAuthMethod.PASSWORD_2FA && result !is AuthResult.Success) {
-                    when (val kbd = runKeyboardInteractive(rt, host, client)) {
+                    when (val kbd = runKeyboardInteractive(rt, host, client, hopIndex, hopName)) {
                         is AuthOutcome.Aborted -> return AuthOutcome.Aborted
                         is AuthOutcome.Failure -> return kbd
                         AuthOutcome.Success -> result = AuthResult.Success
@@ -1202,13 +1298,15 @@ class SshConnectionManager @Inject constructor(
                             username = host.username,
                             reason = reason,
                             wrongPassword = true,
+                            hopIndex = hopIndex,
+                            hopName = hopName,
                         )
                     }
                     if (resp !is InteractionResponse.Password || resp.value.isEmpty()) {
-                        rt.passwordMemory.clear()
+                        rt.passwordMemory.clear(host.uuid)
                         return AuthOutcome.Aborted
                     }
-                    rt.passwordMemory.set(resp.value)
+                    rt.passwordMemory.set(host.uuid, resp.value)
                     result = try {
                         client.authenticatePassword(host.username, resp.value)
                     } catch (e: CancellationException) {
@@ -1217,13 +1315,13 @@ class SshConnectionManager @Inject constructor(
                         AuthResult.Error(e.message ?: "error", e)
                     }
                     if (method == SshAuthMethod.PASSWORD_2FA && result !is AuthResult.Success) {
-                        when (val kbd = runKeyboardInteractive(rt, host, client)) {
+                        when (val kbd = runKeyboardInteractive(rt, host, client, hopIndex, hopName)) {
                             is AuthOutcome.Aborted -> {
-                                rt.passwordMemory.clear()
+                                rt.passwordMemory.clear(host.uuid)
                                 return AuthOutcome.Aborted
                             }
                             is AuthOutcome.Failure -> {
-                                rt.passwordMemory.clear()
+                                rt.passwordMemory.clear(host.uuid)
                                 return kbd
                             }
                             AuthOutcome.Success -> result = AuthResult.Success
@@ -1231,7 +1329,7 @@ class SshConnectionManager @Inject constructor(
                     }
                 }
                 // Manual passwords are session-only and cleared after the attempt.
-                if (!passwordPlan.canAutoUseStored) rt.passwordMemory.clear()
+                if (!passwordPlan.canAutoUseStored) rt.passwordMemory.clear(host.uuid)
                 mapPasswordResult(result)
             }
         }
@@ -1241,6 +1339,8 @@ class SshConnectionManager @Inject constructor(
         rt: Runtime,
         host: SshHostEntity,
         client: SshClient,
+        hopIndex: Int? = null,
+        hopName: String? = null,
     ): AuthOutcome {
         val driver = KeyboardInteractiveDriver { round ->
             val resp = ask(rt, InteractionNeed.KEYBOARD_INTERACTIVE) { id ->
@@ -1249,6 +1349,8 @@ class SshConnectionManager @Inject constructor(
                     sessionUuid = rt.uuid,
                     hostName = host.name,
                     round = round,
+                    hopIndex = hopIndex,
+                    hopName = hopName,
                 )
             }
             when (resp) {
@@ -1342,6 +1444,8 @@ class SshConnectionManager @Inject constructor(
         private val rt: Runtime,
         private val host: SshHostEntity,
         private val normalizedAddress: String,
+        private val hopIndex: Int? = null,
+        private val hopName: String? = null,
     ) : HostKeyVerifier {
         override suspend fun verify(key: PublicKey): Boolean {
             val algorithm = HostKeyTrust.normalizeAlgorithm(key.type)
@@ -1372,6 +1476,8 @@ class SshConnectionManager @Inject constructor(
                             fingerprint = fingerprint,
                             sourceDeviceName = evaluation.sourceDeviceName,
                             trustedAt = evaluation.trustedAt,
+                            hopIndex = hopIndex,
+                            hopName = hopName,
                         )
                     }
                     if (resp is InteractionResponse.Confirm && resp.value) {
@@ -1395,6 +1501,8 @@ class SshConnectionManager @Inject constructor(
                             weakAlgorithm = evaluation.weakAlgorithm,
                             algorithmChanged = evaluation.algorithmChanged,
                             previousAlgorithms = evaluation.previousAlgorithms,
+                            hopIndex = hopIndex,
+                            hopName = hopName,
                         )
                     }
                     if (resp is InteractionResponse.Confirm && resp.value) {
@@ -1426,6 +1534,8 @@ class SshConnectionManager @Inject constructor(
                             oldPin = evaluation.pin,
                             presentedFingerprint = fingerprint,
                             history = history,
+                            hopIndex = hopIndex,
+                            hopName = hopName,
                         )
                     }
                     when (resp) {
@@ -1657,10 +1767,109 @@ class SshConnectionManager @Inject constructor(
         return resp
     }
 
+    // --------------------------------------------------------------- jump auth
+
+    private sealed interface HopPrepResult {
+        data class Ready(
+            val keyPreflight: KeyPreflight?,
+            val passwordPlan: com.justnpcx.starveil.feature.ssh.connect.PasswordPlan,
+        ) : HopPrepResult
+
+        data object Aborted : HopPrepResult
+        data class Blocked(val error: SessionError) : HopPrepResult
+    }
+
+    private fun wrapHop(
+        error: SessionError,
+        hopIndex: Int?,
+        hopName: String?,
+        step: ConnectStep,
+    ): SessionError =
+        if (hopIndex == null) error else SessionError.HopFailure(hopIndex, hopName ?: "", step, error)
+
+    private fun isPermanentError(error: SessionError): Boolean = when (error) {
+        is SessionError.Protocol -> true
+        is SessionError.HopFailure -> isPermanentError(error.cause)
+        else -> false
+    }
+
+    /** Auth preflight + pre-dial interactions for one hop (jump or target). */
+    private suspend fun prepareHopAuth(
+        rt: Runtime,
+        hopHost: SshHostEntity,
+        hopIndex: Int?,
+        hopName: String?,
+    ): HopPrepResult {
+        val keyPreflight = if (SshAuthMethod.fromStorage(hopHost.authMethod) == SshAuthMethod.KEY) {
+            AuthPreflight.evaluateKey(hopHost, hopHost.keyUuid?.let { store.key(it) })
+        } else {
+            null
+        }
+        if (keyPreflight is KeyPreflight.Blocked) {
+            return HopPrepResult.Blocked(
+                wrapHop(SessionError.KeyBlocked(keyPreflight.reason), hopIndex, hopName, ConnectStep.PREFLIGHT),
+            )
+        }
+        val passwordPlan = AuthPreflight.evaluatePassword(hopHost)
+        if (SshAuthMethod.fromStorage(hopHost.authMethod) != SshAuthMethod.KEY) {
+            if (passwordPlan.needsManualInput && rt.passwordMemory.peek(hopHost.uuid) == null) {
+                val resp = ask(rt, InteractionNeed.MANUAL_PASSWORD) { id ->
+                    InteractionRequest.ManualPassword(
+                        id = id,
+                        sessionUuid = rt.uuid,
+                        hostName = hopHost.name,
+                        username = hopHost.username,
+                        reason = passwordPlan.manualReason,
+                        hopIndex = hopIndex,
+                        hopName = hopName,
+                    )
+                }
+                if (resp !is InteractionResponse.Password || resp.value.isEmpty()) {
+                    return HopPrepResult.Aborted
+                }
+                rt.passwordMemory.set(hopHost.uuid, resp.value)
+            }
+        } else if (keyPreflight is KeyPreflight.Ok) {
+            if (store.keyMaterialRequiresAuth(keyPreflight.key)) {
+                val cipher = store.newKeyAuthCipher(keyPreflight.key, encrypt = false)
+                    ?: return HopPrepResult.Aborted
+                val resp = ask(rt, InteractionNeed.PER_KEY_BIOMETRIC) { id ->
+                    InteractionRequest.KeyBiometric(
+                        id = id,
+                        sessionUuid = rt.uuid,
+                        keyName = keyPreflight.key.name,
+                        algorithm = keyPreflight.key.algorithm,
+                        cipher = cipher,
+                        hopIndex = hopIndex,
+                        hopName = hopName,
+                    )
+                }
+                if (resp !is InteractionResponse.BiometricUnlocked) return HopPrepResult.Aborted
+                rt.attemptAuthCipher = cipher
+            } else {
+                rt.attemptAuthCipher = null
+            }
+            if (keyPreflight.encrypted) {
+                val pass = obtainPassphrase(rt, keyPreflight.key, hopIndex, hopName)
+                if (pass == null) {
+                    rt.attemptAuthCipher = null
+                    return HopPrepResult.Aborted
+                }
+                rt.attemptPassphrase = pass
+            }
+        }
+        return HopPrepResult.Ready(keyPreflight, passwordPlan)
+    }
+
     // --------------------------------------------------------------- failures
 
-    private suspend fun handleDialFailure(rt: Runtime, e: SshDialException) {
-        val error = when (e) {
+    private suspend fun handleDialFailure(
+        rt: Runtime,
+        e: SshDialException,
+        hopIndex: Int? = null,
+        hopName: String? = null,
+    ) {
+        val rawError = when (e) {
             is SshDialException.DnsResolution -> SessionError.Dns
             is SshDialException.Timeout, is SshDialException.ConnectRefused -> SessionError.TimeoutOrPort
             is SshDialException.ProtectFailed -> SessionError.ProtectFailed
@@ -1699,10 +1908,15 @@ class SshConnectionManager @Inject constructor(
             is SshDialException.InvalidTarget -> SessionError.AddressInvalid(e.message ?: "invalid")
             is SshDialException.PreflightChanged -> SessionError.Protocol("preflight-changed")
         }
+        val error = wrapHop(rawError, hopIndex, hopName, ConnectStep.DIAL)
         if (rt.established) {
-            handleReconnectFailure(rt, error, permanent = error is SessionError.ProtectFailed || error is SessionError.AddressInvalid)
+            handleReconnectFailure(
+                rt,
+                error,
+                permanent = isPermanentError(error) || rawError is SessionError.ProtectFailed || rawError is SessionError.AddressInvalid,
+            )
         } else {
-            if (error is SessionError.ProtectFailed) {
+            if (isPermanentError(error) || rawError is SessionError.ProtectFailed) {
                 failPermanent(rt, error)
             } else {
                 failInitial(rt, error)
@@ -1878,6 +2092,7 @@ class SshConnectionManager @Inject constructor(
                     fontFamily = host.fontFamily,
                     colorScheme = host.colorScheme,
                     jumpHostUuid = host.jumpHostUuid,
+                    jumpChainJson = host.jumpChainJson,
                 ),
             )
         }
@@ -1979,6 +2194,8 @@ class SshConnectionManager @Inject constructor(
         ordinal = entity.ordinal,
         route = route,
         routeSnapshot = routeSnapshot,
+        jumpHostNames = jumpHostNames,
+        hopRoute = hopRoute,
         phase = phase,
         step = step,
         suspendReason = suspendReason,
@@ -2006,12 +2223,14 @@ class SshConnectionManager @Inject constructor(
             val channel = rt.channel
             rt.channel = null
             runCatching { channel?.close() }
-            val client = rt.client
+            val clients = rt.clients.toList()
+            rt.clients.clear()
             rt.client = null
-            runCatching { client?.disconnect() }
-            val transport = rt.transport
+            for (client in clients) runCatching { client.disconnect() }
+            val transports = rt.transports.toList()
+            rt.transports.clear()
             rt.transport = null
-            runCatching { transport?.close() }
+            for (transport in transports) runCatching { transport.close() }
         }
     }
 
@@ -2160,8 +2379,12 @@ class SshConnectionManager @Inject constructor(
         var loopJob: Job? = null
         var keepAliveJob: Job? = null
         var client: SshClient? = null
+        val clients = ArrayList<SshClient>()
         var channel: SshSession? = null
         var transport: SocketTransport? = null
+        val transports = ArrayList<Transport>()
+        var jumpHostNames: List<String> = emptyList()
+        var hopRoute: RouteSnapshot? = null
         var closing: Boolean = false
         var established: Boolean = false
         var syncDeletedHost: Boolean = false

@@ -400,6 +400,7 @@ class SshConnectionManagerE2ETest {
                 fontFamily = h.fontFamily,
                 colorScheme = h.colorScheme,
                 jumpHostUuid = h.jumpHostUuid,
+                jumpChainJson = h.jumpChainJson,
             ),
         )
         val suspended = awaitPhase(m, uuid, SessionPhase.SUSPENDED)

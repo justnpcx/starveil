@@ -74,6 +74,7 @@ class HostEditScreenTest {
 
     private fun setEdit(
         initialHost: SshHostEntity? = null,
+        allHosts: List<SshHostEntity>? = null,
         groups: List<SshGroupEntity> = emptyList(),
         keys: List<SshKeyEntity> = emptyList(),
         knownHosts: List<SshKnownHostEntity> = emptyList(),
@@ -98,7 +99,7 @@ class HostEditScreenTest {
                             initialHost = initialHost,
                             groups = groups,
                             keys = keys,
-                            allHosts = listOfNotNull(initialHost),
+                            allHosts = allHosts ?: listOfNotNull(initialHost),
                             knownHosts = knownHosts,
                             nodes = nodes,
                             onOpenKeyvault = {},
@@ -432,5 +433,83 @@ class HostEditScreenTest {
         rule.waitForIdle()
         assertTrue(saved!!.osc52Intent)
         assertTrue(saved!!.osc52Effective)
+    }
+
+    @Test
+    fun `jump picker selects chain up to three hops and blocks fourth`() {
+        val host = SshHostEntity(
+            uuid = "t1",
+            name = "target",
+            address = "10.0.0.10",
+            username = "root",
+            authMethod = "password",
+        )
+        val u1 = "11111111-1111-4111-8111-111111111111"
+        val u2 = "22222222-2222-4222-8222-222222222222"
+        val u3 = "33333333-3333-4333-8333-333333333333"
+        val u4 = "44444444-4444-4444-8444-444444444444"
+        val jumps = listOf(
+            SshHostEntity(uuid = u1, name = "jump1", address = "10.0.0.1", username = "root", authMethod = "password"),
+            SshHostEntity(uuid = u2, name = "jump2", address = "10.0.0.2", username = "root", authMethod = "password"),
+            SshHostEntity(uuid = u3, name = "jump3", address = "10.0.0.3", username = "root", authMethod = "password"),
+            SshHostEntity(uuid = u4, name = "jump4", address = "10.0.0.4", username = "root", authMethod = "password"),
+        )
+        var saved: HostSaveRequest? = null
+        setEdit(
+            initialHost = host,
+            allHosts = listOf(host) + jumps,
+            onSave = { req, done ->
+                saved = req
+                done(Result.success(SaveOutcome(req.uuid ?: "new", true, false)))
+            },
+        )
+        rule.onNodeWithTag("ssh-edit-jump-row").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-jump-option-$u1").performClick()
+        rule.onNodeWithTag("ssh-jump-option-$u2").performClick()
+        rule.onNodeWithTag("ssh-jump-option-$u3").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("3 / 3 hops").assertExists()
+        rule.onNodeWithTag("ssh-jump-option-$u4").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-jump-picker-error").assertExists()
+        rule.onAllNodesWithText(rule.activity.getString(R.string.ssh_jump_err_too_long))[0].assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_close)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-jump-remove-1").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("2 / 3 hops").assertExists()
+        saveButton().performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(u1, saved!!.jumpHostUuid)
+        assertEquals("[\"$u3\"]", saved!!.jumpChainJson)
+    }
+
+    @Test
+    fun `jump picker reports cycle when a jump host points back`() {
+        val u1 = "11111111-1111-4111-8111-111111111111"
+        val u2 = "22222222-2222-4222-8222-222222222222"
+        val host = SshHostEntity(
+            uuid = u1,
+            name = "a",
+            address = "10.0.0.1",
+            username = "root",
+            authMethod = "password",
+        )
+        val b = SshHostEntity(
+            uuid = u2,
+            name = "b",
+            address = "10.0.0.2",
+            username = "root",
+            authMethod = "password",
+            jumpHostUuid = u1,
+        )
+        setEdit(initialHost = host, allHosts = listOf(host, b))
+        rule.onNodeWithTag("ssh-edit-jump-row").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-jump-option-$u2").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-jump-picker-error").assertExists()
+        rule.onAllNodesWithText(rule.activity.getString(R.string.ssh_jump_err_cycle))[0].assertExists()
     }
 }

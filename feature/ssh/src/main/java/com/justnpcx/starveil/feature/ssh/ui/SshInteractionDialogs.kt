@@ -115,6 +115,19 @@ internal fun formatDateTime(ms: Long): String =
 internal fun formatTime(ms: Long): String =
     DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(ms))
 
+/** Shows which hop a per-hop interaction belongs to (jump chains only). */
+@Composable
+private fun HopBadge(hopIndex: Int?, hopName: String?) {
+    if (hopIndex == null) return
+    Text(
+        text = stringResource(R.string.ssh_jump_hop_order, hopIndex, hopName ?: ""),
+        style = StarveilType.rowSub,
+        color = StarveilColors.ink,
+        modifier = Modifier.testTag("ssh-hop-badge"),
+    )
+    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+}
+
 // ------------------------------------------------------------------ host host
 
 @Composable
@@ -161,6 +174,7 @@ private fun RouteBlockedDialog(
                     .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
+                HopBadge(request.hopIndex, request.hopName)
                 Text(
                     text = "${request.hostName} · ${request.hostAddress}",
                     style = StarveilType.rowSub,
@@ -362,6 +376,7 @@ private fun KeyBiometricDialog(
         title = { Text(title, style = StarveilType.dialogTitle, color = StarveilColors.ink) },
         text = {
             Column {
+                HopBadge(request.hopIndex, request.hopName)
                 Text(body, style = StarveilType.rowSub, color = StarveilColors.ink2)
                 if (running) {
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -416,6 +431,7 @@ private fun ManualPasswordDialog(
                     .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
+                HopBadge(request.hopIndex, request.hopName)
                 Text(
                     text = "${request.username}@${request.hostName}",
                     style = StarveilType.rowSub,
@@ -498,6 +514,7 @@ private fun PassphraseDialog(
                     .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
+                HopBadge(request.hopIndex, request.hopName)
                 Text(
                     text = stringResource(R.string.ssh_passphrase_body, request.keyName, request.algorithm),
                     style = StarveilType.rowSub,
@@ -587,6 +604,7 @@ private fun KbdDialog(
                     .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
+                HopBadge(request.hopIndex, request.hopName)
                 if (round.name.isNotBlank()) {
                     Text(round.name, style = StarveilType.rowTitle, color = StarveilColors.ink)
                     Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
@@ -717,6 +735,7 @@ private fun HostKeyFirstUseDialog(
                     .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
+                HopBadge(request.hopIndex, request.hopName)
                 Text(
                     text = stringResource(R.string.ssh_hostkey_first_use_body),
                     style = StarveilType.rowSub,
@@ -817,6 +836,7 @@ private fun HostKeySyncConfirmDialog(
                     .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
+                HopBadge(request.hopIndex, request.hopName)
                 Text(
                     text = stringResource(
                         R.string.ssh_hostkey_sync_body,
@@ -929,6 +949,7 @@ internal fun HostKeyMismatchPage(
             .testTag("ssh-hostkey-mismatch-page"),
     ) {
         Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
+        HopBadge(request.hopIndex, request.hopName)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = StarveilIcons.Warning,

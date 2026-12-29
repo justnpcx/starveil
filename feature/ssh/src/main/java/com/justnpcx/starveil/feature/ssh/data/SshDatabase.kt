@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,21 +19,48 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * the UI shows an upgrade-required error page instead.
  */
 object SshDatabaseGate {
-    const val SUPPORTED_VERSION = 1
+    const val SUPPORTED_VERSION = 2
     private val _downgradeDetected = MutableStateFlow(false)
     val downgradeDetected: StateFlow<Boolean> = _downgradeDetected
+
+    private val _migrationFailed = MutableStateFlow(false)
+    val migrationFailed: StateFlow<Boolean> = _migrationFailed
+
+    private val _migrationBackupPath = MutableStateFlow<String?>(null)
+    val migrationBackupPath: StateFlow<String?> = _migrationBackupPath
 
     fun markDowngrade(value: Boolean) {
         _downgradeDetected.value = value
     }
+
+    fun markMigrationFailed(backupPath: String?) {
+        _migrationBackupPath.value = backupPath
+        _migrationFailed.value = true
+    }
+
+    fun resetForTest() {
+        _downgradeDetected.value = false
+        _migrationFailed.value = false
+        _migrationBackupPath.value = null
+    }
 }
 
 /**
- * The independent SSH database: `starveil-ssh.db`, version 1.
+ * Explicit 1 -> 2 migration (segment J): adds the remaining jump hops JSON
+ * column to ssh_host. Never destructive; no physical foreign keys.
+ */
+val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE ssh_host ADD COLUMN jump_chain_json TEXT")
+    }
+}
+
+/**
+ * The independent SSH database: `starveil-ssh.db`, version 2.
  *
  * RED LINES:
  * - No destructive fallback. A future schema change must ship an explicit
- *   Migration; version 1 already contains every table from the task book.
+ *   Migration; version 2 adds `ssh_host.jump_chain_json` via MIGRATION_1_2.
  * - No physical FOREIGN KEY: references are logical and indexed only.
  * - The device seed (device_id + self ssh_device row + ssh_sync_state row) is
  *   written in the same transaction as database creation.
@@ -51,7 +80,7 @@ object SshDatabaseGate {
         SshSyncBlobEntity::class,
         SshWebdavConfigEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class SshDatabase : RoomDatabase() {
@@ -129,6 +158,46 @@ abstract class SshDatabase : RoomDatabase() {
         }
 
         /** Production builder: SQLCipher + Keystore-wrapped passphrase, no destructive fallback. */
+        private fun onDiskVersion(context: Context, passphrase: ByteArray): Int? {
+            val file = context.getDatabasePath(DATABASE_NAME)
+            if (!file.exists() || file.length() == 0L) return null
+            return try {
+                val db = CipherSQLiteDatabase.openDatabase(
+                    file.absolutePath,
+                    passphrase,
+                    null,
+                    CipherSQLiteDatabase.OPEN_READONLY,
+                    null,
+                )
+                try {
+                    db.version
+                } finally {
+                    db.close()
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+        /** Copies the encrypted database (and WAL/SHM if present) before migration. */
+        private fun backupBeforeMigration(context: Context, oldVersion: Int): String? {
+            return try {
+                val file = context.getDatabasePath(DATABASE_NAME)
+                if (!file.exists()) return null
+                val backup = File(file.parentFile, "$DATABASE_NAME.v$oldVersion.bak")
+                file.copyTo(backup, overwrite = true)
+                for (suffix in listOf("-wal", "-shm")) {
+                    val side = File(file.absolutePath + suffix)
+                    if (side.exists()) {
+                        side.copyTo(File(backup.absolutePath + suffix), overwrite = true)
+                    }
+                }
+                backup.absolutePath
+            } catch (e: Exception) {
+                null
+            }
+        }
+
         fun build(
             context: Context,
             passphrase: ByteArray,
@@ -142,10 +211,42 @@ abstract class SshDatabase : RoomDatabase() {
                     .addCallback(seedCallback(deviceName))
                     .build()
             }
-            return Room.databaseBuilder(context, SshDatabase::class.java, DATABASE_NAME)
-                .openHelperFactory(SupportOpenHelperFactory(passphrase))
-                .addCallback(seedCallback(deviceName, seedBuiltinsOnOpen = true))
-                .build()
+            val oldVersion = onDiskVersion(context, passphrase)
+            var backupPath: String? = null
+            if (oldVersion != null && oldVersion < SshDatabaseGate.SUPPORTED_VERSION) {
+                backupPath = backupBeforeMigration(context, oldVersion)
+                if (backupPath == null) {
+                    // Cannot secure a backup: do not touch the file.
+                    SshDatabaseGate.markMigrationFailed(null)
+                    return Room.inMemoryDatabaseBuilder(context, SshDatabase::class.java)
+                        .addCallback(seedCallback(deviceName))
+                        .build()
+                }
+            }
+            val built = try {
+                Room.databaseBuilder(context, SshDatabase::class.java, DATABASE_NAME)
+                    .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                    .addMigrations(MIGRATION_1_2)
+                    .addCallback(seedCallback(deviceName, seedBuiltinsOnOpen = true))
+                    .build()
+            } catch (e: Exception) {
+                SshDatabaseGate.markMigrationFailed(backupPath)
+                return Room.inMemoryDatabaseBuilder(context, SshDatabase::class.java)
+                    .addCallback(seedCallback(deviceName))
+                    .build()
+            }
+            // Force the migration synchronously so a failure lands on the
+            // explicit migration-error page instead of a broken screen.
+            try {
+                built.openHelper.writableDatabase
+            } catch (e: Exception) {
+                runCatching { built.close() }
+                SshDatabaseGate.markMigrationFailed(backupPath)
+                return Room.inMemoryDatabaseBuilder(context, SshDatabase::class.java)
+                    .addCallback(seedCallback(deviceName))
+                    .build()
+            }
+            return built
         }
     }
 }

@@ -126,22 +126,34 @@ object AuthPreflight {
 
 /** In-memory-only manual password for the current session; cleared on auth success. */
 class SessionPasswordMemory {
-    private var password: String? = null
+    private val passwords = HashMap<String, String>()
 
     fun set(value: String) {
-        password = value
+        passwords[UNSCOPED] = value
     }
 
-    fun peek(): String? = password
+    fun set(scope: String, value: String) {
+        passwords[scope] = value
+    }
+
+    fun peek(): String? = passwords[UNSCOPED]
+
+    fun peek(scope: String): String? = passwords[scope]
 
     fun clear() {
-        password = null
+        passwords.clear()
     }
 
-    fun take(): String? {
-        val v = password
-        password = null
-        return v
+    fun clear(scope: String) {
+        passwords.remove(scope)
+    }
+
+    fun take(): String? = passwords.remove(UNSCOPED)
+
+    fun take(scope: String): String? = passwords.remove(scope)
+
+    private companion object {
+        const val UNSCOPED = ""
     }
 }
 

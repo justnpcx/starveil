@@ -8,6 +8,19 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.18] — 2026-12-29
+
+### Added
+
+- **SSH jump chain (phase 2, segment J).** Hosts can now route through up to
+  three existing hosts as jump hosts (`jump_chain_json` column, database
+  migration 1→2 with a pre-migration backup, sync `schema_ver=2`). Each hop
+  verifies its own host key and authenticates separately (dialogs name the
+  hop); the first hop follows the device route setting while later hops use
+  direct-tcpip inside the tunnel. Any failure names the hop and step without
+  changing the route, the terminal subtitle shows `Via <hops> · <route>`, and
+  a deleted jump host blocks before dial with a shortcut to edit the host.
+
 ## [1.0.17] — 2026-12-29
 
 ### Added

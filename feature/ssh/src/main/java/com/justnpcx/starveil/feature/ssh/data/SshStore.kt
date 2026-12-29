@@ -63,6 +63,8 @@ data class HostSaveRequest(
     val fontFamily: String? = null,
     val colorScheme: String? = null,
     val jumpHostUuid: String? = null,
+    /** Remaining hops after jumpHostUuid (JSON string array) or null. */
+    val jumpChainJson: String? = null,
 )
 
 data class SaveOutcome(
@@ -144,6 +146,8 @@ class SshStore(
         deviceDao.getSelf() ?: error("ssh device seed missing")
 
     suspend fun host(uuid: String): SshHostEntity? = hostDao.getByUuid(uuid)
+
+    suspend fun hosts(): List<SshHostEntity> = hostDao.getAll()
 
     suspend fun groups(): List<SshGroupEntity> = groupDao.getAll()
 
@@ -281,6 +285,26 @@ class SshStore(
         }
         if (clash) throw SshValidationException("address", "duplicate")
 
+        // Jump chain validation (<=3 hops, no self/duplicate/cycle, all hops exist).
+        val jumpChain = com.justnpcx.starveil.feature.ssh.connect.JumpChain.chainUuids(
+            req.jumpHostUuid,
+            req.jumpChainJson,
+        )
+        if (jumpChain.size > com.justnpcx.starveil.feature.ssh.connect.JumpChain.MAX_JUMPS) {
+            throw SshValidationException("jump", "too_long")
+        }
+        if (req.jumpChainJson != null && !com.justnpcx.starveil.feature.ssh.connect.JumpChain.isValidExtraJson(req.jumpChainJson)) {
+            throw SshValidationException("jump", "invalid")
+        }
+        if (jumpChain.isNotEmpty()) {
+            val jumpErr = com.justnpcx.starveil.feature.ssh.connect.JumpChain.validateForSave(
+                selfUuid = req.uuid,
+                chain = jumpChain,
+                allHosts = hostDao.getAll(),
+            )
+            if (jumpErr != null) throw SshValidationException("jump", jumpErr)
+        }
+
         if (req.groupUuid != null && req.groupUuid != existing?.groupUuid) {
             if (groupDao.getByUuid(req.groupUuid) == null) {
                 throw SshValidationException("group", "missing")
@@ -368,7 +392,10 @@ class SshStore(
             fontSizeDp = req.fontSizeDp,
             fontFamily = req.fontFamily,
             colorScheme = req.colorScheme,
-            jumpHostUuid = req.jumpHostUuid,
+            jumpHostUuid = jumpChain.firstOrNull(),
+            jumpChainJson = com.justnpcx.starveil.feature.ssh.connect.JumpChain.encodeExtra(
+                jumpChain.drop(1),
+            ),
             lastConnectedAt = existing?.lastConnectedAt,
         )
         val hash = SshContentHash.host(base)

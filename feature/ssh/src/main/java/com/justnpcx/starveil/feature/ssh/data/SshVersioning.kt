@@ -179,6 +179,7 @@ object SshContentHash {
         fontFamily: String?,
         colorScheme: String?,
         jumpHostUuid: String?,
+        jumpChainJson: String?,
     ): Map<String, Any?> = linkedMapOf(
         "group_uuid" to groupUuid,
         "name" to name,
@@ -202,6 +203,7 @@ object SshContentHash {
         "font_family" to fontFamily,
         "color_scheme" to colorScheme,
         "jump_host_uuid" to jumpHostUuid,
+        "jump_chain_json" to jumpChainJson,
     )
 
     fun keyFields(
@@ -287,6 +289,7 @@ object SshContentHash {
             fontFamily = e.fontFamily,
             colorScheme = e.colorScheme,
             jumpHostUuid = e.jumpHostUuid,
+            jumpChainJson = e.jumpChainJson,
         ),
     )
 

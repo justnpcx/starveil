@@ -4,6 +4,7 @@ import com.justnpcx.starveil.core.model.SshKsMode
 import com.justnpcx.starveil.feature.ssh.connect.AuthFailure
 import com.justnpcx.starveil.feature.ssh.connect.BlockAction
 import com.justnpcx.starveil.feature.ssh.connect.HostKeyPin
+import com.justnpcx.starveil.feature.ssh.connect.JumpReason
 import com.justnpcx.starveil.feature.ssh.connect.KbdAnswer
 import com.justnpcx.starveil.feature.ssh.connect.KbdRound
 import com.justnpcx.starveil.feature.ssh.connect.KeyBlockReason
@@ -54,6 +55,22 @@ sealed interface SessionError {
     data class AddressInvalid(val reason: String) : SessionError
     data class Protocol(val message: String) : SessionError
     data object HostMissing : SessionError
+
+    /** Jump chain blocked before dial (missing/cycle/too long/etc). */
+    data class JumpBlocked(
+        val reason: JumpReason,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
+        val missingUuid: String? = null,
+    ) : SessionError
+
+    /** Failure localized to one hop and one connection step. */
+    data class HopFailure(
+        val hopIndex: Int,
+        val hopName: String,
+        val step: ConnectStep,
+        val cause: SessionError,
+    ) : SessionError
 }
 
 enum class RetainReason {
@@ -83,6 +100,8 @@ data class SessionUi(
     val ordinal: Int,
     val route: SshRoute,
     val routeSnapshot: RouteSnapshot,
+    val jumpHostNames: List<String> = emptyList(),
+    val hopRoute: RouteSnapshot? = null,
     val phase: SessionPhase,
     val step: ConnectStep? = null,
     val suspendReason: SuspendReason? = null,
@@ -120,6 +139,8 @@ sealed interface InteractionRequest {
         val loginKind: String,
         val nodeName: String? = null,
         val nodeServer: String? = null,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
     ) : InteractionRequest
 
     data class RouteOrKsChanged(
@@ -140,6 +161,8 @@ sealed interface InteractionRequest {
         val username: String,
         val reason: ManualPasswordReason,
         val wrongPassword: Boolean = false,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
     ) : InteractionRequest
 
     data class PassphraseUnlock(
@@ -148,6 +171,8 @@ sealed interface InteractionRequest {
         val keyName: String,
         val algorithm: String,
         val wrongPassphrase: Boolean = false,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
     ) : InteractionRequest
 
     /**
@@ -162,6 +187,8 @@ sealed interface InteractionRequest {
         val keyName: String,
         val algorithm: String,
         val cipher: javax.crypto.Cipher,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
     ) : InteractionRequest
 
     data class KeyboardInteractive(
@@ -169,6 +196,8 @@ sealed interface InteractionRequest {
         override val sessionUuid: String,
         val hostName: String,
         val round: KbdRound,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
     ) : InteractionRequest
 
     data class HostKeyFirstUse(
@@ -182,6 +211,8 @@ sealed interface InteractionRequest {
         val weakAlgorithm: Boolean,
         val algorithmChanged: Boolean,
         val previousAlgorithms: List<String>,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
     ) : InteractionRequest
 
     data class HostKeySyncConfirm(
@@ -194,6 +225,8 @@ sealed interface InteractionRequest {
         val fingerprint: String,
         val sourceDeviceName: String?,
         val trustedAt: Long,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
     ) : InteractionRequest
 
     data class HostKeyMismatch(
@@ -206,6 +239,8 @@ sealed interface InteractionRequest {
         val oldPin: HostKeyPin,
         val presentedFingerprint: String,
         val history: List<SshKnownHostHistoryEntity>,
+        val hopIndex: Int? = null,
+        val hopName: String? = null,
     ) : InteractionRequest
 }
 

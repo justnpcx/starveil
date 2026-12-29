@@ -74,6 +74,8 @@ data class SshHostEntity(
     @ColumnInfo(name = "font_family") val fontFamily: String? = null,
     @ColumnInfo(name = "color_scheme") val colorScheme: String? = null,
     @ColumnInfo(name = "jump_host_uuid") val jumpHostUuid: String? = null,
+    /** Remaining jump hops after jump_host_uuid as a JSON string array (null = none). */
+    @ColumnInfo(name = "jump_chain_json") val jumpChainJson: String? = null,
     @ColumnInfo(name = "last_connected_at") val lastConnectedAt: Long? = null,
     @Embedded val sync: SyncColumns = SyncColumns(),
 ) {

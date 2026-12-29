@@ -324,6 +324,7 @@ class SshSyncMergeTest {
         "font_family" to null,
         "color_scheme" to null,
         "jump_host_uuid" to null,
+        "jump_chain_json" to null,
     )
 
     private fun prefFields(key: String, valueJson: String) = mapOf(
@@ -335,7 +336,7 @@ class SshSyncMergeTest {
         rev: Long,
         records: List<WireRecord> = emptyList(),
         tombstones: List<WireTombstone> = emptyList(),
-        schemaVer: Int = 1,
+        schemaVer: Int = 2,
         deviceId: String = "",
         devices: List<WireDevice> = emptyList(),
     ) = WirePayload(
@@ -431,7 +432,7 @@ class SshSyncMergeTest {
         val recBefore = stateBefore.wrappedVmkRecovery!!.copyOf()
         val saltBefore = stateBefore.kdfSalt!!.copyOf()
 
-        val schema2 = a.sealPayload(payload(rev = 2, schemaVer = 2))
+        val schema2 = a.sealPayload(payload(rev = 2, schemaVer = 3))
         val unknownEntity = a.sealPayload(
             payload(rev = 2, records = listOf(WireRecord("future_entity", "u1", mapOf("x" to 1), sync("0".repeat(64))))),
         )

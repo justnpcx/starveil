@@ -35,15 +35,19 @@ data class RouteSnapshot(
     val nodeName: String? = null,
     val nodeServer: String? = null,
     val nodePort: Int? = null,
+    /** Jump hop UUIDs in order (first..last); empty when not using jumps. */
+    val jumpChain: List<String> = emptyList(),
 ) {
-    fun canonicalJson(): String = Json.write(
-        linkedMapOf(
+    fun canonicalJson(): String {
+        val map = linkedMapOf<String, Any?>(
             "route" to SshRoute.storageValue(route),
             "node_name" to nodeName,
             "node_server" to nodeServer,
             "node_port" to nodePort,
-        ),
-    )
+        )
+        if (jumpChain.isNotEmpty()) map["jump_chain"] = jumpChain
+        return Json.write(map)
+    }
 
     companion object {
         fun fromJson(text: String): RouteSnapshot? = runCatching {
@@ -59,19 +63,33 @@ data class RouteSnapshot(
                 nodeName = map["node_name"] as? String,
                 nodeServer = map["node_server"] as? String,
                 nodePort = (map["node_port"] as? Number)?.toInt(),
+                jumpChain = (map["jump_chain"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
             )
         }.getOrNull()
 
-        fun of(route: String, nodeName: String?, nodeServer: String?, nodePort: Int?): RouteSnapshot =
+        fun of(
+            route: String,
+            nodeName: String?,
+            nodeServer: String?,
+            nodePort: Int?,
+            jumpChain: List<String> = emptyList(),
+        ): RouteSnapshot =
             RouteSnapshot(
                 route = SshRoute.fromStorage(route),
                 nodeName = nodeName,
                 nodeServer = nodeServer,
                 nodePort = nodePort,
+                jumpChain = jumpChain,
             )
 
         fun of(host: com.justnpcx.starveil.feature.ssh.data.SshHostEntity): RouteSnapshot =
-            of(host.route, host.nodeName, host.nodeServer, host.nodePort)
+            of(
+                host.route,
+                host.nodeName,
+                host.nodeServer,
+                host.nodePort,
+                JumpChain.chainUuids(host),
+            )
     }
 }
 

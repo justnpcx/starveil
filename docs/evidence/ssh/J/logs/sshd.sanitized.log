@@ -1,0 +1,111 @@
+# 本机测试 sshd 夹具日志摘录（已脱敏）
+# 脱敏规则：Fire TV 地址 192.168.50.118 → 192.0.2.118；测试机地址 192.168.50.218 → 192.0.2.218；
+# 端口保持原值（2222=jumpA, 2223=jumpB, 2224=target）。口令不落日志。
+# 已剔除 sshpass 连通性冒烟产生的 127.0.0.1 连接行。
+
+## 1. 单跳：target 经 jumpA 连接（Fire TV → jumpA:2222 → target:2224）
+[port 2222 jumpA]
+Connection from 192.0.2.118 port 37190 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 37190 ssh2
+User child is on pid 564731
+[port 2224 target]
+Connection from 192.0.2.218 port 54678 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 54678 ssh2
+User child is on pid 564806
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 54678 id 0
+# 说明：target 看到的来源是 192.0.2.218（jumpA 主机），不是 Fire TV 192.0.2.118，证明经第一跳转发。
+
+## 2. 双跳：target 经 jumpA → jumpB 连接（Fire TV → jumpA:2222 → jumpB:2223 → target:2224）
+[port 2222 jumpA]
+Connection from 192.0.2.118 port 37210 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 37210 ssh2
+User child is on pid 565382
+[port 2223 jumpB]
+Connection from 192.0.2.218 port 56176 on 192.0.2.218 port 2223 rdomain ""
+Accepted password for sshprobe from 192.0.2.218 port 56176 ssh2
+User child is on pid 565580
+[port 2224 target]
+Connection from 192.0.2.218 port 59388 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 59388 ssh2
+User child is on pid 565584
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 59388 id 0
+
+## 3. 中间跳（jumpB）断开后重连全链重建
+# 在 Fire TV 端手动终止 jumpB 的 sshd-session（模拟中间跳断开）；随后自动重连尝试重建整条链：
+[port 2222 jumpA]
+Connection from 192.0.2.118 port 37222 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 37222 ssh2
+User child is on pid 565720
+Read error from remote host 192.0.2.118 port 37222: Connection reset by peer
+[port 2223 jumpB]
+Connection from 192.0.2.218 port 44460 on 192.0.2.218 port 2223 rdomain ""
+Accepted password for sshprobe from 192.0.2.218 port 44460 ssh2
+User child is on pid 565723
+Connection closed by 192.0.2.218 port 44460
+[port 2224 target]
+Connection from 192.0.2.218 port 36676 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 36676 ssh2
+User child is on pid 565726
+Received disconnect from 192.0.2.218 port 36676:2: Unexpected SSH packet SSH_MSG_GLOBAL_REQUEST in the current protocol state
+Disconnected from user svtest 192.0.2.218 port 36676
+# 说明：该次自动重连已完成 3 跳的 TCP/认证重建（2222/2223/2224 均出现新连接），随后在 shell-open 阶段
+# 触发既有 sshlib 与 OpenSSH hostkeys-00@openssh.com 全局请求的竞态（I 段证据已记录同一既有现象，非 J 段引入）。
+# 点击 Retry 后整链再次重建并成功：
+[port 2222 jumpA]
+Connection from 192.0.2.118 port 37228 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 37228 ssh2
+User child is on pid 566469
+[port 2223 jumpB]
+Connection from 192.0.2.218 port 37020 on 192.0.2.218 port 2223 rdomain ""
+Accepted password for sshprobe from 192.0.2.218 port 37020 ssh2
+User child is on pid 566473
+[port 2224 target]
+Connection from 192.0.2.218 port 46192 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 46192 ssh2
+User child is on pid 566476
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 46192 id 0
+# 再次终止中间跳后，自动重连直接成功（无需人工 Retry）：
+[port 2222 jumpA]
+Connection from 192.0.2.118 port 37250 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 37250 ssh2
+User child is on pid 567401
+[port 2223 jumpB]
+Connection from 192.0.2.218 port 41684 on 192.0.2.218 port 2223 rdomain ""
+Accepted password for sshprobe from 192.0.2.218 port 41684 ssh2
+User child is on pid 567404
+[port 2224 target]
+Connection from 192.0.2.218 port 39094 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.218 port 39094 ssh2
+User child is on pid 567407
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 39094 id 0
+
+## 4. 中间跳（jumpB）监听停止时的失败定位
+# 停止 2223 监听后在 Fire TV 重新连接 target：第一跳 jumpA 正常接受认证，随后 direct-tcpip 拨号 2223 失败；
+# UI 显示「Hop 2 (jumpB) failed / Hop 2 · jumpB · failed at: Dial」；2223 与 2224 无连接记录。
+[port 2222 jumpA]
+Connection from 192.0.2.118 port 37264 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 37264 ssh2
+User child is on pid 568490
+connect_to 192.0.2.218 port 2223: failed.
+Connection closed by 192.0.2.118 port 37264
+Transferred: sent 2936, received 2232 bytes
+Closing connection to 192.0.2.118 port 37264
+# 再次尝试（重试退避）同样定位到第 2 跳：
+Connection from 192.0.2.118 port 37352 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 37352 ssh2
+connect_to 192.0.2.218 port 2223: failed.
+Connection from 192.0.2.118 port 37458 on 192.0.2.218 port 2222 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 37458 ssh2
+connect_to 192.0.2.218 port 2223: failed.
+# 恢复 2223 监听后点 Retry，整链重建成功：
+[port 2223 jumpB]
+Connection from 192.0.2.218 port 48332 on 192.0.2.218 port 2223 rdomain ""
+Accepted password for sshprobe from 192.0.2.218 port 48332 ssh2
+User child is on pid 574461
+[port 2224 target]
+Accepted password for svtest from 192.0.2.218 port 57790 ssh2
+User child is on pid 574464
+Starting session: shell on pts/4 for svtest from 192.0.2.218 port 57790 id 0
+
+## 5. 跳板被删引用报错
+# 删除 target 引用的 jumpB 后连接 target：客户端在拨号前直接报 Jump host unavailable，sshd 三端口均无新连接记录。

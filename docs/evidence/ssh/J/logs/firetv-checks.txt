@@ -1,0 +1,12 @@
+Fire TV 设备与验证包检查（2026-12-29）
+- 设备：192.168.50.118（脱敏 192.0.2.118）
+- 型号：AFTKRT
+- Android：11（SDK 30）
+- ABI：armeabi-v7a,armeabi
+- 验证包：com.justnpcx.starveil.spike（debug + applicationIdSuffix ".spike"，仅验证期间安装）
+  - versionName=1.0.18 / versionCode=10018 / minSdk=29 / targetSdk=35
+- 正式包：com.justnpcx.starveil（保留未动）
+  - versionName=1.0.15 / versionCode=10015
+- 验证结束后：卸载 com.justnpcx.starveil.spike；重新启用 FireTVIME 与搜狗输入法；正式包仍在。
+- 测试夹具：本机三套 sshd（2222=jumpA 用户 svtest，2223=jumpB 用户 sshprobe，2224=target 用户 svtest），
+  测试账号口令仅用于本次验证，未写入证据；验证结束后全部停止。
