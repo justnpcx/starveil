@@ -61,9 +61,9 @@
 
 ## 2. M-1 验收证据
 
-验证环境：本机临时 HTTPS WebDAV fixture（Python `ThreadingHTTPServer` + TLS，端口 18443，自签/通配证书 `*.justnpc.com`，Basic Auth，支持 OPTIONS/GET(ETag)/HEAD/PUT(`If-None-Match:*` → 412，临时文件原子替换)/DELETE/MKCOL，日志不记 Authorization/body），根目录 `/tmp/starveil-pairing-fixture/dav`。Fire TV `192.168.50.118`（Android 11/API 30，armeabi-v7a）安装 `.spike` 调试后缀包（1.0.21 / 10021），正式包 `com.justnpcx.starveil` 1.0.15 / 10015 未动。
+验证环境：本机临时 HTTPS WebDAV fixture（Python `ThreadingHTTPServer` + TLS，端口 18443，通配证书（域名已脱敏），Basic Auth，支持 OPTIONS/GET(ETag)/HEAD/PUT(`If-None-Match:*` → 412，临时文件原子替换)/DELETE/MKCOL，日志不记 Authorization/body），根目录 `/tmp/starveil-pairing-fixture/dav`。Fire TV `192.168.50.118`（Android 11/API 30，armeabi-v7a）安装 `.spike` 调试后缀包（1.0.21 / 10021），正式包 `com.justnpcx.starveil` 1.0.15 / 10015 未动。
 
-双端口径：**场景 A** Fire TV 为旧设备（host，UI 生成 QR/手动码/审批），JVM 侧 `PairingLiveIntegrationTest` 为另一台真实设备（joiner，使用真实 `SocketWebdavTransport` 严格 TLS + 主机名校验 `auth.justnpc.com`，仅 DNS 解析覆盖到本机 fixture IP），`logs/live-*.log` 为 joiner 断言输出；**场景 B** JVM 侧为旧设备（host），Fire TV 为新设备（joiner，UI 输入 WebDAV 凭据与手动码），`logs/host-*.log/.out` 为 host 断言输出。
+双端口径：**场景 A** Fire TV 为旧设备（host，UI 生成 QR/手动码/审批），JVM 侧 `PairingLiveIntegrationTest` 为另一台真实设备（joiner，使用真实 `SocketWebdavTransport` 严格 TLS + 主机名校验（真实域名已脱敏为 `auth.example.com`），仅 DNS 解析覆盖到本机 fixture IP），`logs/live-*.log` 为 joiner 断言输出；**场景 B** JVM 侧为旧设备（host），Fire TV 为新设备（joiner，UI 输入 WebDAV 凭据与手动码），`logs/host-*.log/.out` 为 host 断言输出。
 
 | 验收项 | 结果 | 证据 |
 |---|---|---|
@@ -104,7 +104,7 @@
 
 1. **双设备口径**：Fire TV 只有一台且无摄像头/无第二台 Android 真机；QR/手动码双端流程采用「Fire TV（真机）+ JVM 测试客户端（真实 `SocketWebdavTransport` 严格 TLS，仅 DNS 解析指向本机 fixture）」双向验证：场景 A Fire TV 为 host、JVM 为 joiner；场景 B JVM 为 host、Fire TV 为 joiner。JVM 侧使用 Robolectric 环境，但网络/加密/同步路径为生产实现（`SshPairingService` + `SocketWebdavTransport` + `SshSyncService`）。
 2. **QR 扫描相机路径未在真机端到端验证**：Fire TV 无摄像头，无法实际对准屏幕扫码；本段验证了 QR 生成与可解码（ZXing 解码截图 payload 并交给 JVM joiner 走 `startQrJoin` 成功），以及 Fire TV 上 `Scan QR code` 的权限请求与拒绝后手动码兜底 UI。相机取景解码逻辑依赖 `zxing-android-embedded` 既有 `ScanContract` 流程，未在带摄像头设备上实扫。
-3. **Fire TV 环境与脱敏**：验证使用 `.spike` 调试后缀包（1.0.21 / 10021），验后已卸载，正式包 `com.justnpcx.starveil` 保持 1.0.15 / 10015 未动；验证期间临时禁用 `com.amazon.tv.ime/.FireTVIME` 与 `com.sohu.inputmethod.sogou/.SogouIME` 以稳定输入注入，验后已恢复并设回 `FireTVIME`；`wm size`/`wm density`/`font_scale` 已恢复；`/sdcard/ui.xml` 已删除；临时 HTTPS WebDAV fixture、测试脚本/日志目录与辅助 APK 均已清理。截图中的真实地址 `auth.justnpc.com` 已用 Pillow 重绘替换为 `dav.example.com`，日志不含真实域名/IP/口令/VMK（`a-qr-payload.txt` 同步替换）。
+3. **Fire TV 环境与脱敏**：验证使用 `.spike` 调试后缀包（1.0.21 / 10021），验后已卸载，正式包 `com.justnpcx.starveil` 保持 1.0.15 / 10015 未动；验证期间临时禁用 `com.amazon.tv.ime/.FireTVIME` 与 `com.sohu.inputmethod.sogou/.SogouIME` 以稳定输入注入，验后已恢复并设回 `FireTVIME`；`wm size`/`wm density`/`font_scale` 已恢复；`/sdcard/ui.xml` 已删除；临时 HTTPS WebDAV fixture、测试脚本/日志目录与辅助 APK 均已清理。截图中的真实地址已用 Pillow 重绘替换为 `dav.example.com`，日志不含真实域名/IP/口令/VMK（`a-qr-payload.txt` 同步替换）。
 4. **测试凭证**：fixture 账号为一次性测试账号（不入证据）；同步口令与 VMK 仅存在于内存/测试进程，未写入任何证据文件。
 5. **对象存储 S3**：仅评估不实现（`s3-evaluation.md`），未改 schema、About、许可证，未新增依赖。
 6. **单字符校验碰撞**：手动码 5-bit 校验对固定码在少数位置存在 1/32 概率漏检（单测以 ≥25/27 拒绝与首字符必拒断言）；不宣称「任意单字符错误 100% 检出」。
