@@ -8,6 +8,16 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+### Changed
+
+- **z71 G1 — unified geometry.** Cards and dialogs now share a 20dp corner and
+  bottom sheets use 28dp on the top corners only; primary and secondary buttons
+  are 52dp capsules of the same height; search fields are 44dp capsules on the
+  shared field fill; list rows use a 60dp minimum height; the keyboard/D-pad
+  focus ring is a 2dp accent outline drawn 2dp outside the container with the
+  container's own corner; SSH value text is 16sp; check badges are 20dp with a
+  1.5-stroke mark; and every chevron is the shared 1.5-stroke line chevron.
+
 ## [1.0.21] — 2026-12-29
 
 ### Added
