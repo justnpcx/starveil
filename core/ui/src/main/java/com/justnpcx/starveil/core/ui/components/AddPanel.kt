@@ -227,11 +227,10 @@ fun AddActionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(
-                imageVector = if (expanded) StarveilIcons.Up else StarveilIcons.Down,
-                contentDescription = null,
+            InlineChevron(
+                size = StarveilSpacing.chevronRowEnd,
+                expanded = expanded,
                 tint = StarveilColors.ink2,
-                modifier = Modifier.size(18.dp),
             )
         }
     }

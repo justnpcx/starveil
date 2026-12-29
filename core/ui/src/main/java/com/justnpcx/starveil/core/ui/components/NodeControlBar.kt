@@ -180,6 +180,7 @@ private fun GroupSelector(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f, fill = false)
+                    .alignByBaseline()
                     .testTag("control-group-name"),
             )
             androidx.compose.material3.Text(
@@ -189,14 +190,18 @@ private fun GroupSelector(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
-                modifier = Modifier.testTag("control-group-count"),
+                modifier = Modifier
+                    .alignByBaseline()
+                    .testTag("control-group-count"),
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.controlChevronGap))
             InlineChevron(
                 size = StarveilSpacing.chevronInline,
                 direction = ChevronDirection.Down,
                 tint = StarveilColors.ink2,
-                modifier = Modifier.testTag("control-group-arrow"),
+                modifier = Modifier
+                    .alignByBaseline()
+                    .testTag("control-group-arrow"),
             )
         }
     }

@@ -110,6 +110,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.justnpcx.starveil.core.ui.components.InlineChevron
 
 /** What the screen has, and what it is waiting for. */
 sealed interface RuleTestUiState {
@@ -882,6 +883,7 @@ fun RuleTestScreen(
                         .fillMaxWidth()
                         .heightIn(min = StarveilSpacing.secondaryRowHeight)
                         .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
+                        .testTag("diagnostics-normal-row")
                         .clickable(role = Role.Button) { normalExpanded = !normalExpanded }
                         .padding(start = StarveilSpacing.cardInset, end = StarveilSpacing.cardInset),
                     verticalAlignment = Alignment.CenterVertically,
@@ -898,32 +900,40 @@ fun RuleTestScreen(
                         )
                     }
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                    Text(
-                        text = stringResource(
-                            if (normalItems.size == 1) R.string.doctor_normal_checks_one else R.string.doctor_normal_checks,
-                            normalItems.size,
-                        ),
-                        style = StarveilType.rowSub,
-                        color = StarveilColors.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
                         modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        imageVector = if (normalExpanded) StarveilIcons.Up else StarveilIcons.Down,
-                        contentDescription = null,
-                        tint = StarveilColors.ink2,
-                        modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (normalItems.size == 1) R.string.doctor_normal_checks_one else R.string.doctor_normal_checks,
+                                normalItems.size,
+                            ),
+                            style = StarveilType.rowSub,
+                            color = StarveilColors.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).alignByBaseline(),
+                        )
+                        InlineChevron(
+                            size = StarveilSpacing.chevronRowEnd,
+                            expanded = normalExpanded,
+                            tint = StarveilColors.ink2,
+                            textSize = StarveilType.rowSub.fontSize,
+                            modifier = Modifier.alignByBaseline().testTag("diagnostics-normal-chevron"),
+                        )
+                    }
                 }
                 if (normalExpanded) {
                     Column(
-                        modifier = Modifier.padding(
-                            start = StarveilSpacing.lg + StarveilSpacing.diagnosisIconColumn +
-                                StarveilSpacing.sm,
-                            end = StarveilSpacing.cardInset,
-                            bottom = StarveilSpacing.sm,
-                        ),
+                        modifier = Modifier
+                            .testTag("diagnostics-normal-details")
+                            .padding(
+                                start = StarveilSpacing.lg + StarveilSpacing.diagnosisIconColumn +
+                                    StarveilSpacing.sm,
+                                end = StarveilSpacing.cardInset,
+                                bottom = StarveilSpacing.sm,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
                     ) {
                         normalItems.forEach { item ->
@@ -1144,6 +1154,7 @@ internal fun DiagnosticsSummaryEntryRows(
     StarveilCard(modifier = Modifier.fillMaxWidth()) {
         StarveilEntryRow(
             height = StarveilSpacing.secondaryRowHeight,
+            modifier = Modifier.testTag("diagnostics-hits-row"),
             title = stringResource(R.string.diagnostics_hits_title),
             subtitle = hits.top.firstOrNull()?.let { hit ->
                 stringResource(
@@ -1165,6 +1176,7 @@ internal fun DiagnosticsSummaryEntryRows(
     StarveilCard(modifier = Modifier.fillMaxWidth()) {
         StarveilEntryRow(
             height = StarveilSpacing.secondaryRowHeight,
+            modifier = Modifier.testTag("diagnostics-dns-row"),
             title = stringResource(R.string.settings_dns_log_title),
             subtitle = dnsStatusLine(dnsStats),
             onClick = onOpenDnsLog,

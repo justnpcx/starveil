@@ -46,6 +46,8 @@ import com.justnpcx.starveil.core.ui.theme.TerminalColorsAccess
 import com.justnpcx.starveil.core.ui.theme.TerminalDimens
 import com.justnpcx.starveil.core.ui.theme.TerminalShapes
 import com.justnpcx.starveil.feature.ssh.R
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 internal data class LinkTarget(val url: String, val anchor: String?)
 
@@ -112,11 +114,11 @@ internal fun TerminalTopBar(
                 .testTag("ssh-terminal-back"),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = StarveilIcons.Back,
-                contentDescription = stringResource(R.string.ssh_terminal_back),
+            InlineChevron(
+                size = StarveilSpacing.chevronRowEnd,
+                direction = ChevronDirection.Left,
                 tint = colors.fg,
-                modifier = Modifier.size(TerminalDimens.toolbarGlyph),
+                contentDescription = stringResource(R.string.ssh_terminal_back),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
@@ -522,11 +524,11 @@ internal fun TerminalSubpageTopBar(
                 .testTag(backTestTag),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = StarveilIcons.Back,
-                contentDescription = stringResource(R.string.ssh_terminal_back),
+            InlineChevron(
+                size = StarveilSpacing.chevronRowEnd,
+                direction = ChevronDirection.Left,
                 tint = colors.fg,
-                modifier = Modifier.size(TerminalDimens.toolbarGlyph),
+                contentDescription = stringResource(R.string.ssh_terminal_back),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))

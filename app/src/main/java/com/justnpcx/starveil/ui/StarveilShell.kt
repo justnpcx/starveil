@@ -44,6 +44,8 @@ import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
+import com.justnpcx.starveil.core.ui.components.StarveilChevronAction
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 /** The four destinations the bar lists. Everything else is a page below one. */
 private val TOP_LEVEL_ROUTES = setOf("dashboard", "profiles", "rules", "hub")
@@ -239,8 +241,8 @@ internal fun StarveilTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBack) {
-                StarveilIconAction(
-                    icon = StarveilIcons.Back,
+                StarveilChevronAction(
+                    direction = ChevronDirection.Left,
                     contentDescription = stringResource(R.string.nav_back),
                     onClick = onBack,
                     tint = StarveilColors.ink,
@@ -288,8 +290,8 @@ internal fun StarveilTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBack) {
-                StarveilIconAction(
-                    icon = StarveilIcons.Back,
+                StarveilChevronAction(
+                    direction = ChevronDirection.Left,
                     contentDescription = stringResource(R.string.nav_back),
                     onClick = onBack,
                     tint = StarveilColors.ink,

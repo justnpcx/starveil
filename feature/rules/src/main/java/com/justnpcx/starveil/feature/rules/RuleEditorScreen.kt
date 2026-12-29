@@ -66,6 +66,8 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
+import com.justnpcx.starveil.core.ui.components.StarveilChevronAction
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 /**
  * Creating or editing one rule, as a page.
@@ -176,8 +178,8 @@ fun RuleEditorScreen(
                 .padding(horizontal = StarveilSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StarveilIconAction(
-                icon = StarveilIcons.Back,
+            StarveilChevronAction(
+                direction = ChevronDirection.Left,
                 contentDescription = stringResource(R.string.rules_cancel),
                 onClick = { close() },
                 tint = StarveilColors.ink,

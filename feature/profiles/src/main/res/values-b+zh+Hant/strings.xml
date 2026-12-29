@@ -111,8 +111,8 @@
     <string name="profiles_msg_no_regions">沒有節點名包含地區。把節點名改成含「香港」「日本」「US」這類詞即可分組。</string>
     <string name="profiles_msg_refresh_failed">重新整理失敗：%1$s</string>
     <string name="profiles_row_chain">鏈式代理</string>
-    <string name="profiles_row_chain_unset">未設定 ›</string>
-    <string name="profiles_row_chain_via">經 %1$s ›</string>
+    <string name="profiles_row_chain_unset">未設定</string>
+    <string name="profiles_row_chain_via">經 %1$s</string>
     <string name="profiles_chain_title">鏈式代理</string>
     <string name="profiles_chain_exit">出口節點：%1$s</string>
     <string name="profiles_chain_direct">直連：該節點自己撥號</string>

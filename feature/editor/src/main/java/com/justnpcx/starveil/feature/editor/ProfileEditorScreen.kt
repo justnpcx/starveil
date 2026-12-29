@@ -89,6 +89,8 @@ import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 import com.justnpcx.starveil.core.ui.util.focusRing
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 /**
  * The node editor, shared by all seven protocols.
@@ -298,13 +300,14 @@ internal fun ProfileEditorScreenContent(
                                 text = currentFront?.name ?: stringResource(CoreR.string.core_chain_none),
                                 style = StarveilType.rowSub,
                                 color = if (currentFront == null) StarveilColors.ink2 else StarveilColors.ink,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).alignByBaseline(),
                             )
-                            StarveilAutoMirroredIcon(
-                                imageVector = StarveilIcons.Chevron,
-                                contentDescription = null,
+                            InlineChevron(
+                                size = StarveilSpacing.chevronRowEnd,
+                                direction = ChevronDirection.Right,
                                 tint = StarveilColors.ink2,
-                                modifier = Modifier.size(16.dp),
+                                textSize = StarveilType.rowSub.fontSize,
+                                modifier = Modifier.alignByBaseline(),
                             )
                         }
                     }
@@ -1046,13 +1049,13 @@ internal fun AdvancedHeader(open: Boolean, onToggle: () -> Unit) {
             text = stringResource(R.string.editor_advanced),
             style = StarveilType.rowTitle,
             color = StarveilColors.ink,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).alignByBaseline(),
         )
-        StarveilAutoMirroredIcon(
-            imageVector = if (open) StarveilIcons.Up else StarveilIcons.Chevron,
-            contentDescription = null,
+        InlineChevron(
+            size = StarveilSpacing.chevronRowEnd,
+            expanded = open,
             tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.alignByBaseline(),
         )
     }
 }
