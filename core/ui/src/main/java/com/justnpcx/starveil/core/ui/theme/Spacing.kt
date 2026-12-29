@@ -216,6 +216,9 @@ object StarveilSpacing {
     /** The empty-state placeholder block: one height on every page. */
     val emptyStateHeight = 160.dp
 
+    /** z71 F1: an empty-state card's top edge sits 96dp below the top bar. */
+    val emptyStateTopInset = 96.dp
+
     /** The exit tile's status-dot column: fixed 8dp, colour only changes. */
     val exitStatusColumn = 8.dp
 

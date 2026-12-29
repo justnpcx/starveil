@@ -25,6 +25,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.feature.ssh.R
 import com.justnpcx.starveil.feature.ssh.sync.WebdavBlockReason
@@ -114,7 +115,7 @@ internal fun WebdavSection(
         else -> stringResource(R.string.ssh_webdav_fail_unknown)
     }
 
-    SyncGroupLabel(stringResource(R.string.ssh_sync_section_webdav))
+    StarveilGroupHeading(name = stringResource(R.string.ssh_sync_section_webdav), countText = "", a11y = stringResource(R.string.ssh_sync_section_webdav))
     Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
     StarveilCard(
         shape = StarveilShapes.sshCard,

@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
+import com.justnpcx.starveil.feature.ssh.data.SshHostEntity
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -62,7 +63,14 @@ class SshShellPagesETest {
                     Box(modifier = Modifier.weight(1f)) {
                         when (page) {
                             0 -> HostListContent(
-                                hosts = emptyList(),
+                                hosts = listOf(
+                                    SshHostEntity(
+                                        uuid = "h1",
+                                        name = "prod-web",
+                                        address = "10.0.0.10",
+                                        username = "root",
+                                    ),
+                                ),
                                 groups = emptyList(),
                                 keyCount = 0,
                                 query = "",

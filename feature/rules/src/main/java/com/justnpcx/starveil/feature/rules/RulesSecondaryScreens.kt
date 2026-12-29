@@ -104,7 +104,7 @@ import com.justnpcx.starveil.core.model.SiteLock
 import com.justnpcx.starveil.core.model.normalizeSiteLockTarget
 import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
 import com.justnpcx.starveil.core.ui.components.CountryCodeBadge
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
@@ -400,14 +400,13 @@ fun RulesCustomScreen(
                 if (state.isEmpty) {
                     Column {
                         StarveilCard(modifier = Modifier.testTag("rules-custom-first-card")) {
-                            EmptyState(
+                            StarveilEmptyState(
                                 modifier = Modifier
                                     .focusRequester(emptyFocus)
                                     .focusable(),
                                 title = stringResource(R.string.rules_empty_title),
                                 body = stringResource(R.string.rules_empty_body),
                                 icon = StarveilIcons.Shield,
-                                centered = true,
                                 action = {
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1050,11 +1049,10 @@ fun RulesSiteLocksScreen(
                     )
                 }
                 if (ui.rows.isEmpty()) {
-                    EmptyState(
+                    StarveilEmptyState(
                         title = stringResource(R.string.site_lock_empty_title),
                         body = stringResource(R.string.site_lock_empty),
                         icon = StarveilIcons.Lock,
-                        centered = true,
                         action = {
                             StarveilButton(
                                 text = stringResource(R.string.site_lock_add),

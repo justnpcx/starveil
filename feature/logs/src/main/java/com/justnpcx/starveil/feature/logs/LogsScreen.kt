@@ -46,7 +46,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.AppLogLevel
 import com.justnpcx.starveil.core.model.AppLogLine
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilChip
@@ -243,8 +243,10 @@ internal fun LogsContent(
                 )
             }
 
-            state.isEmpty -> EmptyState(
-                modifier = Modifier.testTag("logs-empty"),
+            state.isEmpty -> StarveilEmptyState(
+                modifier = Modifier
+                    .padding(horizontal = StarveilSpacing.pageMargin)
+                    .testTag("logs-empty"),
                 title = stringResource(R.string.logs_empty_title),
                 body = stringResource(R.string.logs_empty_body),
                 icon = StarveilIcons.Terminal,
@@ -259,8 +261,10 @@ internal fun LogsContent(
 
             // Lines exist but the filter hides them — say so, rather than
             // reusing the "nothing yet" copy, which would be a lie.
-            state.hasNoMatches -> EmptyState(
-                modifier = Modifier.testTag("logs-nomatch"),
+            state.hasNoMatches -> StarveilEmptyState(
+                modifier = Modifier
+                    .padding(horizontal = StarveilSpacing.pageMargin)
+                    .testTag("logs-nomatch"),
                 title = stringResource(R.string.logs_no_matches_title),
                 body = stringResource(R.string.logs_no_matches_body),
                 icon = StarveilIcons.Search,

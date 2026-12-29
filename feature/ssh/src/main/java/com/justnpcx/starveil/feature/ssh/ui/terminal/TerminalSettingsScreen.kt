@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -111,7 +112,7 @@ fun TerminalSettingsScreen(
                     Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
 
                     // ---- clipboard ----
-                    SettingsGroupLabel(stringResource(R.string.ssh_settings_group_clipboard))
+                    StarveilGroupHeading(name = stringResource(R.string.ssh_settings_group_clipboard), countText = "", a11y = stringResource(R.string.ssh_settings_group_clipboard))
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     StarveilCard(shape = StarveilShapes.sshCard) {
                         Column {
@@ -144,7 +145,7 @@ fun TerminalSettingsScreen(
                     Spacer(modifier = Modifier.height(StarveilSpacing.xl))
 
                     // ---- display ----
-                    SettingsGroupLabel(stringResource(R.string.ssh_settings_group_display))
+                    StarveilGroupHeading(name = stringResource(R.string.ssh_settings_group_display), countText = "", a11y = stringResource(R.string.ssh_settings_group_display))
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     StarveilCard(shape = StarveilShapes.sshCard) {
                         Column {
@@ -179,7 +180,7 @@ fun TerminalSettingsScreen(
                     Spacer(modifier = Modifier.height(StarveilSpacing.xl))
 
                     // ---- key bar ----
-                    SettingsGroupLabel(stringResource(R.string.ssh_settings_group_keybar))
+                    StarveilGroupHeading(name = stringResource(R.string.ssh_settings_group_keybar), countText = "", a11y = stringResource(R.string.ssh_settings_group_keybar))
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     StarveilCard(shape = StarveilShapes.sshCard) {
                         Column {
@@ -216,7 +217,7 @@ fun TerminalSettingsScreen(
                     Spacer(modifier = Modifier.height(StarveilSpacing.xl))
 
                     // ---- other ----
-                    SettingsGroupLabel(stringResource(R.string.ssh_settings_group_other))
+                    StarveilGroupHeading(name = stringResource(R.string.ssh_settings_group_other), countText = "", a11y = stringResource(R.string.ssh_settings_group_other))
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     StarveilCard(shape = StarveilShapes.sshCard) {
                         Column {
@@ -460,19 +461,6 @@ fun TerminalSettingsScreen(
             }
         }
     }
-}
-
-@Composable
-private fun SettingsGroupLabel(text: String) {
-    Text(
-        text = text,
-        style = androidx.compose.ui.text.TextStyle(
-            fontSize = 12.sp,
-            fontWeight = FontWeight(700),
-            lineHeight = 16.sp,
-        ),
-        color = StarveilColors.iconBedInk,
-    )
 }
 
 @Composable

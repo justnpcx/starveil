@@ -54,7 +54,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.justnpcx.starveil.core.model.ProxyGroup
 import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.displayName
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.NodeChoiceSection
 import com.justnpcx.starveil.core.ui.components.StarveilAutoRow
@@ -310,11 +310,10 @@ internal fun PickerContent(
 /** Picker with no nodes: say why, then the two ways out (add one, or close). */
 @Composable
 private fun PickerEmptyState(onAdd: () -> Unit, onClose: () -> Unit) {
-    EmptyState(
+    StarveilEmptyState(
         title = stringResource(R.string.dashboard_picker_empty_title),
         body = stringResource(R.string.dashboard_picker_empty_body),
         icon = StarveilIcons.Nodes,
-        centered = true,
         action = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

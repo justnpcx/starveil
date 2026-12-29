@@ -345,11 +345,10 @@ private fun ChoiceEmpty(
     body: String,
     onClear: (() -> Unit)? = null,
 ) {
-    EmptyState(
+    StarveilEmptyState(
         title = title,
         body = body,
         icon = icon,
-        centered = true,
         action = onClear?.let { clear ->
             {
                 StarveilPillAction(

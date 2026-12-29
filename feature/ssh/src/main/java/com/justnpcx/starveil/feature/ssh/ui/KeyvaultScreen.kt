@@ -51,13 +51,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -270,7 +271,8 @@ internal fun KeyvaultContent(
         ) {
             Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
             if (keys.isEmpty()) {
-                EmptyState(
+                StarveilEmptyState(
+                    icon = StarveilIcons.Lock,
                     title = stringResource(R.string.ssh_keyvault_empty_title),
                     body = stringResource(R.string.ssh_keyvault_empty_body),
                     modifier = Modifier.testTag("ssh-keyvault-empty"),

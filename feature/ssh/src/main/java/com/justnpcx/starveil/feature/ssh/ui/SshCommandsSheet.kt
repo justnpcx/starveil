@@ -33,10 +33,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilSegmented
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -124,10 +126,11 @@ internal fun SshCommandsSheet(
                 }
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 if (active.isEmpty() && disabled.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.ssh_commands_empty),
-                        style = StarveilType.rowSub,
-                        color = StarveilColors.ink2,
+                    StarveilEmptyState(
+                        icon = StarveilIcons.SshTerminal,
+                        title = stringResource(R.string.ssh_commands_empty),
+                        body = stringResource(R.string.ssh_commands_empty_body),
+                        modifier = Modifier.testTag("ssh-commands-empty"),
                     )
                 }
                 active.forEachIndexed { index, snippet ->

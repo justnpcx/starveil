@@ -33,7 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import com.justnpcx.starveil.core.subscription.LinkPreview
 import com.justnpcx.starveil.core.ui.components.AddResultLine
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.AddSuggestionCard
 import com.justnpcx.starveil.core.ui.components.AddTile
 import com.justnpcx.starveil.core.ui.components.AddTileRow
@@ -434,13 +434,12 @@ internal fun NodesEmptyState(onAdd: () -> Unit, onImport: () -> Unit) {
         modifier = Modifier.fillMaxWidth().fillMaxHeight(),
         contentAlignment = Alignment.Center,
     ) {
-        EmptyState(
+        StarveilEmptyState(
             title = stringResource(R.string.profiles_empty_title),
             body = stringResource(R.string.profiles_empty_body),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = StarveilSpacing.pageMargin),
-            centered = true,
             icon = StarveilIcons.Nodes,
             action = {
                 Column(

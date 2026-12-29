@@ -9,10 +9,12 @@
     <string name="ssh_group_recent">最近連線</string>
     <string name="ssh_group_ungrouped">未分組</string>
     <string name="ssh_group_header">%1$s · %2$d 台</string>
+    <string name="ssh_group_count">%1$d台主機</string>
     <string name="ssh_search_empty_title">沒有符合的主機</string>
     <string name="ssh_search_empty_body">換個關鍵字，或新增一台新的</string>
     <string name="ssh_empty_title">還沒有主機</string>
     <string name="ssh_empty_body">新增一台主機，儲存連線資訊並在這裡開啟終端。</string>
+    <string name="ssh_add_first_host">新增第一台主機</string>
     <string name="ssh_add_host">新增主機</string>
     <string name="ssh_footnote">點按一行直接連線；長按一行可編輯、刪除或複製位址。走法寫在每行副行裡，連不上先看走法。</string>
     <string name="ssh_host_subtitle">%1$s@%2$s · %3$s · %4$s</string>
@@ -468,6 +470,7 @@
     <string name="ssh_commands_delete_confirm_text">這條命令會從所有同步裝置刪除。</string>
     <string name="ssh_commands_delete_confirm_ok">刪除</string>
     <string name="ssh_commands_empty">還沒有命令</string>
+    <string name="ssh_commands_empty_body">儲存常用命令，點一下即可傳送到終端。</string>
     <string name="ssh_paste_multiline_title">貼上多行內容？</string>
     <string name="ssh_paste_multiline_text">將填入 %1$d 行到輸入行，不會逐行執行。</string>
     <string name="ssh_paste_multiline_control_suffix">已移除控制字元。</string>

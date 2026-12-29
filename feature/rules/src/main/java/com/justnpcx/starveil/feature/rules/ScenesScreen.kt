@@ -93,7 +93,7 @@ import com.justnpcx.starveil.core.ui.components.rememberSwipeDeleteGhost
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilChip
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.AppearOnFirstShow
 import com.justnpcx.starveil.core.ui.components.StarveilInlineError
 import com.justnpcx.starveil.core.ui.components.rememberAppearance
@@ -602,18 +602,16 @@ private fun ColumnScope.SceneEmptyState(
 ) {
     // Content height, not the rest of the page: a card that fills the screen
     // leaves its lower half empty and reads as a loading placeholder.
-    EmptyState(
+    StarveilEmptyState(
         title = stringResource(R.string.scenes_empty_title),
-        body = stringResource(R.string.scenes_empty_body),
+        body = stringResource(R.string.scenes_empty_body) + "\n" +
+            stringResource(R.string.scenes_empty_example),
         modifier = modifier
             .fillMaxWidth()
             .padding(
                 start = StarveilSpacing.pageMargin,
                 end = StarveilSpacing.pageMargin,
             ),
-        centered = true,
-        example = stringResource(R.string.scenes_empty_example),
-        card = true,
         icon = StarveilIcons.Scenes,
         action = {
             StarveilButton(

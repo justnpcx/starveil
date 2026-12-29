@@ -31,7 +31,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.FlowOutcome
 import com.justnpcx.starveil.core.model.FlowRecord
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
@@ -120,7 +120,8 @@ fun FlowScreen(
 
         if (records.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                EmptyState(
+                StarveilEmptyState(
+                    modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
                     title = stringResource(
                         if (!noMatch) {
                             R.string.rules_flow_empty_title

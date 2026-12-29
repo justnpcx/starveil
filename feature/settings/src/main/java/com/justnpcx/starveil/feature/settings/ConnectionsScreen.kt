@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.ConnectionDetail
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.SegmentedSubline
 import com.justnpcx.starveil.core.ui.components.SublineRole
 import com.justnpcx.starveil.core.ui.components.SublineSegment
@@ -185,16 +185,18 @@ fun ConnectionsScreen(
                 }
 
                 // One sentence, no second action (S1: 连接=一句说明无按钮).
-                state.total == 0 -> Empty(
+                state.total == 0 -> StarveilEmptyState(
                     title = stringResource(R.string.connections_empty_title),
                     body = stringResource(R.string.connections_empty_body),
                     icon = StarveilIcons.Activity,
+                    modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
                 )
 
-                state.rows.isEmpty() -> Empty(
+                state.rows.isEmpty() -> StarveilEmptyState(
                     title = stringResource(R.string.connections_no_matches_title),
                     body = stringResource(R.string.connections_no_matches_body),
                     icon = StarveilIcons.Filter,
+                    modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
                     action = {
                         StarveilPillAction(
                             text = stringResource(R.string.connections_clear_filter),
@@ -696,23 +698,6 @@ private fun ConnectionsLoadingState() {
         }
     }
 }
-
-@Composable
-private fun Empty(
-    title: String,
-    body: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    action: (@Composable () -> Unit)? = null,
-) {
-    EmptyState(
-        title = title,
-        body = body,
-        icon = icon,
-        centered = true,
-        action = action,
-    )
-}
-
 
 private val BYTE_UNITS = listOf("B", "KB", "MB", "GB")
 
