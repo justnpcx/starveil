@@ -197,7 +197,7 @@ internal fun SftpScreenContent(
                     .fillMaxWidth()
                     .padding(horizontal = StarveilSpacing.pageMargin),
             ) {
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
                 // Breadcrumb: clickable segments, current path at the end.
                 val crumbs = SftpPaths.breadcrumbs(state.path)
                 Row(

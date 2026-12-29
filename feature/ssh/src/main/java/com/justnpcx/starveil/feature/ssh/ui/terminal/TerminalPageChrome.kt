@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.components.StarveilButton
+import com.justnpcx.starveil.core.ui.components.StarveilChevronAction
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
@@ -50,12 +51,6 @@ import com.justnpcx.starveil.core.ui.components.InlineChevron
 import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 internal data class LinkTarget(val url: String, val anchor: String?)
-
-private val HostTitleStyle = TextStyle(
-    fontSize = 17.sp,
-    lineHeight = 22.sp,
-    fontWeight = FontWeight(750),
-)
 
 private val SublineStyle = TextStyle(
     fontSize = 12.5.sp,
@@ -97,35 +92,30 @@ internal fun TerminalTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.topBarBg)
-            .heightIn(min = TerminalDimens.topBarRow1)
+            .heightIn(min = StarveilSpacing.secondaryTopBarHeight)
             .testTag("ssh-terminal-topbar")
+            // z71 E1: 4dp start + 44dp hit + 8dp gap puts the title on x=56;
+            // the end inset puts the disconnect action on x=344.
             .padding(
-                horizontal = TerminalDimens.topBarPad,
-                vertical = TerminalDimens.topBarPad,
+                start = StarveilSpacing.xs,
+                end = StarveilSpacing.pageMargin,
+                top = StarveilSpacing.xxs,
+                bottom = StarveilSpacing.xxs,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(TerminalDimens.backSize)
-                .clip(TerminalShapes.back)
-                .background(colors.card)
-                .clickable(role = Role.Button, onClick = onBack)
-                .testTag("ssh-terminal-back"),
-            contentAlignment = Alignment.Center,
-        ) {
-            InlineChevron(
-                size = StarveilSpacing.chevronRowEnd,
-                direction = ChevronDirection.Left,
-                tint = colors.fg,
-                contentDescription = stringResource(R.string.ssh_terminal_back),
-            )
-        }
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
+        StarveilChevronAction(
+            direction = ChevronDirection.Left,
+            contentDescription = stringResource(R.string.ssh_terminal_back),
+            onClick = onBack,
+            tint = colors.fg,
+            modifier = Modifier.testTag("ssh-terminal-back"),
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = hostName,
-                style = HostTitleStyle,
+                style = StarveilType.subPageTitle,
                 color = colors.fg,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -508,37 +498,27 @@ internal fun TerminalSubpageTopBar(
         modifier = modifier
             .fillMaxWidth()
             .background(colors.topBarBg)
-            .heightIn(min = TerminalDimens.topBarRow1)
-            .padding(
-                horizontal = TerminalDimens.topBarPad,
-                vertical = TerminalDimens.topBarPad,
-            ),
+            .heightIn(min = StarveilSpacing.secondaryTopBarHeight)
+            .testTag("ssh-subpage-topbar")
+            // z71 E1: same 52dp law as the shell secondary bar.
+            .padding(start = StarveilSpacing.xs, end = StarveilSpacing.pageMargin),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(TerminalDimens.backSize)
-                .clip(TerminalShapes.back)
-                .background(colors.card)
-                .clickable(role = Role.Button, onClick = onBack)
-                .testTag(backTestTag),
-            contentAlignment = Alignment.Center,
-        ) {
-            InlineChevron(
-                size = StarveilSpacing.chevronRowEnd,
-                direction = ChevronDirection.Left,
-                tint = colors.fg,
-                contentDescription = stringResource(R.string.ssh_terminal_back),
-            )
-        }
-        Spacer(modifier = Modifier.width(StarveilSpacing.md))
+        StarveilChevronAction(
+            direction = ChevronDirection.Left,
+            contentDescription = stringResource(R.string.ssh_terminal_back),
+            onClick = onBack,
+            tint = colors.fg,
+            modifier = Modifier.testTag(backTestTag),
+        )
+        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
         Text(
             text = title,
             style = StarveilType.subPageTitle,
             color = colors.fg,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).testTag("ssh-subpage-title"),
         )
     }
 }

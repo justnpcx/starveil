@@ -53,7 +53,7 @@ class TerminalChromeTest {
     }
 
     @Test
-    fun `top bar is 64dp tall with 48dp back target and subline`() {
+    fun `top bar is 52dp tall with 44dp back target and subline`() {
         var back = 0
         var disconnect = 0
         show {
@@ -69,10 +69,10 @@ class TerminalChromeTest {
             )
         }
         val bar = rule.onNodeWithTag("ssh-terminal-topbar").getUnclippedBoundsInRoot()
-        assertEquals(64f, (bar.bottom - bar.top).value, 0.5f)
+        assertEquals(52f, (bar.bottom - bar.top).value, 0.5f)
         val backBounds = rule.onNodeWithTag("ssh-terminal-back").getUnclippedBoundsInRoot()
-        assertEquals(48f, (backBounds.right - backBounds.left).value, 0.5f)
-        assertEquals(48f, (backBounds.bottom - backBounds.top).value, 0.5f)
+        assertEquals(44f, (backBounds.right - backBounds.left).value, 0.5f)
+        assertEquals(44f, (backBounds.bottom - backBounds.top).value, 0.5f)
         rule.onNodeWithTag("ssh-terminal-subline").assertExists()
         rule.onNodeWithTag("ssh-top-disconnect").performClick()
         rule.onNodeWithTag("ssh-terminal-back").performClick()

@@ -75,6 +75,7 @@ fun SshHelpScreen(
                     HelpSection(
                         title = stringResource(R.string.ssh_help_section_keepalive),
                         body = stringResource(R.string.ssh_help_keepalive_body),
+                        modifier = Modifier.testTag("ssh-help-first-card"),
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.md))
                     HelpSection(
@@ -148,9 +149,9 @@ fun SshHelpScreen(
 }
 
 @Composable
-private fun HelpSection(title: String, body: String) {
+private fun HelpSection(title: String, body: String, modifier: Modifier = Modifier) {
     val colors = TerminalColorsAccess.current
-    StarveilCard(shape = StarveilShapes.sshCard, modifier = Modifier.fillMaxWidth()) {
+    StarveilCard(shape = StarveilShapes.sshCard, modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
             Text(
                 text = title,

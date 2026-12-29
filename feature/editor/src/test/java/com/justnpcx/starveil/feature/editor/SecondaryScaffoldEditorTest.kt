@@ -12,19 +12,24 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.SecurityMode
 import com.justnpcx.starveil.core.model.TransportType
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
-import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,10 +37,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * A (z45①): the profile editor is a secondary page with its own bar: 52dp,
- * Cancel is the first element container under the title slot (12dp visual
- * edge), and the form's first card starts 12dp below the bar (below 1.5) or
- * below the fixed Cancel row (at >= 1.5), at 1.0 and 2.0.
+ * z71 E1: the profile editor is a secondary page with its own bar — 52dp,
+ * bare 44×44 back chevron at x=4 (20dp container at x=16), title at x=56 in
+ * 22sp SemiBold, first card 12dp below the bar; at >= 1.5 the title may wrap
+ * to two lines instead of being clipped, and the back target stays 44dp.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "en-rUS-w360dp-h800dp-xxhdpi")
@@ -48,7 +53,7 @@ class SecondaryScaffoldEditorTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/evidence/1.0.15").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.22-e-20261229").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -78,12 +83,15 @@ class SecondaryScaffoldEditorTest {
         flow = "xtls-rprx-vision",
     )
 
-    private fun gap(message: String, actual: Float) {
-        assertEquals(message, 12f, actual, 1f)
+    private fun titleLayout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithTag("profile-editor-title", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.first()
     }
 
     @Test
-    fun `profile editor bar is 52dp and Cancel and first card sit 12dp below their slots`() {
+    fun `profile editor bar follows the 52dp title law at 1_0 1_3 1_5 and 2_0`() {
         var scale by mutableFloatStateOf(1.0f)
         rule.setContent {
             val base = LocalDensity.current
@@ -105,52 +113,52 @@ class SecondaryScaffoldEditorTest {
                 }
             }
         }
-        for (value in listOf(1.0f, 1.3f)) {
+        for ((value, label) in listOf(1.0f to "1.0", 1.3f to "1.3", 1.5f to "1.5", 2.0f to "2.0")) {
             scale = value
             rule.waitForIdle()
-            val label = if (value < 1.3f) "1.0" else "1.3"
             val bar = rule.onNodeWithTag("profile-editor-topbar").getUnclippedBoundsInRoot()
-            assertEquals(
-                "profile editor bar height $label",
-                StarveilSpacing.secondaryTopBarHeight.value,
-                (bar.bottom - bar.top).value,
-                0.5f,
-            )
-            val card = rule.onNodeWithTag("editor-first-card").getUnclippedBoundsInRoot()
-            gap("profile-editor first card below bar at $label", (card.top - bar.bottom).value)
-            capture("a-profile-editor-$label-en-light")
-            capture("rescan-profile-editor-$label-en-light")
-        }
-        for (value in listOf(1.5f, 2.0f)) {
-            scale = value
-            rule.waitForIdle()
-            val label = if (value < 2f) "1.5" else "2.0"
-            val titleRow = rule.onNodeWithTag("profile-editor-title-row").getUnclippedBoundsInRoot()
-            val capsule = rule.onNodeWithTag("pill-capsule", useUnmergedTree = true)
+            val height = (bar.bottom - bar.top).value
+            if (value < 1.5f) {
+                assertEquals("profile editor bar height $label", 52f, height, 0.5f)
+            } else {
+                assertTrue("profile editor bar height $label >= 52: $height", height >= 51.5f)
+            }
+            val title = rule.onNodeWithTag("profile-editor-title", useUnmergedTree = true)
                 .getUnclippedBoundsInRoot()
-            gap(
-                "profile-editor Cancel capsule below title row at $label",
-                (capsule.top - titleRow.bottom).value,
-            )
-            val cancelRow = rule.onNodeWithTag("profile-editor-cancel").getUnclippedBoundsInRoot()
+            assertEquals("profile editor title x $label", 56f, title.left.value, 1f)
+            val layout = titleLayout()
+            assertEquals("profile editor title size $label", 22f, layout.layoutInput.style.fontSize.value, 0.5f)
             assertEquals(
-                "profile-editor Cancel row height at $label",
-                StarveilSpacing.touchTarget.value,
-                (cancelRow.bottom - cancelRow.top).value,
-                0.5f,
+                "profile editor title weight $label",
+                FontWeight.SemiBold,
+                layout.layoutInput.style.fontWeight,
             )
+            val titleText = layout.layoutInput.text.text
+            assertTrue("profile editor title <= 2 lines $label", layout.lineCount in 1..2)
+            assertEquals(
+                "profile editor title whole $label",
+                titleText.length,
+                layout.getLineEnd(layout.lineCount - 1),
+            )
+            for (line in 0 until layout.lineCount) {
+                assertFalse("profile editor title line $line not ellipsized $label", layout.isLineEllipsized(line))
+            }
+            val back = rule.onNodeWithTag("profile-editor-back").getUnclippedBoundsInRoot()
+            assertEquals("profile editor back left $label", 4f, back.left.value, 1f)
+            assertEquals("profile editor back width $label", 44f, (back.right - back.left).value, 1f)
+            assertEquals("profile editor back height $label", 44f, (back.bottom - back.top).value, 1f)
+            val glyph = rule.onNodeWithTag("back-chevron", useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
+            assertEquals("profile editor chevron size $label", 20f, (glyph.right - glyph.left).value, 1f)
+            assertEquals("profile editor chevron x $label", 16f, glyph.left.value, 1f)
             val card = rule.onNodeWithTag("editor-first-card").getUnclippedBoundsInRoot()
-            gap(
-                "profile-editor first card below Cancel row at $label",
-                (card.top - cancelRow.bottom).value,
-            )
-            capture("a-profile-editor-$label-en-light")
-            capture("rescan-profile-editor-$label-en-light")
+            assertEquals("profile editor bar→card $label", 12f, (card.top - bar.bottom).value, 1f)
+            capture("e1-profile-editor-$label-en-ltr-light")
         }
     }
 
     @Test
-    fun `profile editor missing state starts 12dp below the title slot`() {
+    fun `profile editor missing state starts 12dp below the bar`() {
         var scale by mutableFloatStateOf(1.0f)
         rule.setContent {
             val base = LocalDensity.current
@@ -177,9 +185,7 @@ class SecondaryScaffoldEditorTest {
             rule.waitForIdle()
             val bar = rule.onNodeWithTag("profile-editor-topbar").getUnclippedBoundsInRoot()
             val missing = rule.onNodeWithTag("editor-missing").getUnclippedBoundsInRoot()
-            gap("profile-editor missing state below bar at $label", (missing.top - bar.bottom).value)
-            capture("a-profile-editor-missing-$label-en-light")
-            capture("rescan-profile-editor-missing-$label-en-light")
+            assertEquals("profile-editor missing below bar $label", 12f, (missing.top - bar.bottom).value, 1f)
         }
     }
 }

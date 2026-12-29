@@ -396,6 +396,7 @@ fun TerminalScreen(
                         onBack = onBack,
                         onDisconnect = { current?.let { pendingDisconnect = it.uuid } },
                     )
+                    Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
                     TerminalToolbar(
                         sessionsText = stringResource(R.string.ssh_sessions_title, sessions.size),
                         onSessions = { sheetOpen = true },

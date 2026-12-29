@@ -53,7 +53,7 @@ class RuleEditorTopBarTest {
     private val outDir: File by lazy {
         val root = System.getProperty("starveil.rootDir")
             ?: error("starveil.rootDir is not set")
-        File(root, "docs/evidence/1.0.15").apply { mkdirs() }
+        File(root, "docs/recordings/1.0.22-e-20261229").apply { mkdirs() }
     }
 
     private fun capture(name: String) {
@@ -101,6 +101,21 @@ class RuleEditorTopBarTest {
             rule.onAllNodes(androidx.compose.ui.test.hasTestTag("rule-editor-title"))
                 .fetchSemanticsNodes().isNotEmpty()
         }
+        val bar = rule.onNodeWithTag("rule-editor-topbar").getUnclippedBoundsInRoot()
+        assertEquals("rule editor bar height", 52f, (bar.bottom - bar.top).value, 1f)
+        val titleBounds1 = rule.onNodeWithTag("rule-editor-title", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals("rule editor title x", 56f, titleBounds1.left.value, 1f)
+        val backBounds1 = rule.onNodeWithContentDescription(back, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals("rule editor back left", 4f, backBounds1.left.value, 1f)
+        assertEquals("rule editor back width", 44f, (backBounds1.right - backBounds1.left).value, 1f)
+        assertEquals("rule editor back height", 44f, (backBounds1.bottom - backBounds1.top).value, 1f)
+        val chevron = rule.onNodeWithTag("back-chevron", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals("rule editor chevron x", 16f, chevron.left.value, 1f)
+        assertEquals("rule editor chevron size", 20f, (chevron.right - chevron.left).value, 1f)
+        capture("e1-rule-editor-1.0-en-ltr-light")
         fun titleLayout(): TextLayoutResult {
             val results = mutableListOf<TextLayoutResult>()
             rule.onNodeWithTag("rule-editor-title", useUnmergedTree = true)
@@ -138,7 +153,7 @@ class RuleEditorTopBarTest {
                 backBounds.right.value <= titleBounds.left.value + 1f,
             )
             assertTrue("$s title stays on screen: $titleBounds", titleBounds.right.value <= 360f)
-            capture("e-ruleeditor-topbar-${if (s == 1.5f) "1.5" else "2.0"}-en-light")
+            capture("e1-rule-editor-${if (s == 1.5f) "1.5" else "2.0"}-en-ltr-light")
         }
         scale = 1.0f
         rule.waitForIdle()

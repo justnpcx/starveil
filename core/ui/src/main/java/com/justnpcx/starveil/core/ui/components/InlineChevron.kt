@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -151,10 +152,11 @@ internal fun chevronRotationDegrees(
 }
 
 /**
- * The one back action: a bare 20dp chevron in a 48dp hit box.
+ * The one back action: a bare 20dp chevron in a 44dp hit box (z71 E1).
  *
  * Used by the secondary top bars so a back affordance is the same component
- * as every other chevron instead of a second vector.
+ * as every other chevron instead of a second vector. The 20dp container sits
+ * centred in the 44dp target, so a target at x=4 puts the glyph at x=16.
  */
 @Composable
 fun StarveilChevronAction(
@@ -168,7 +170,7 @@ fun StarveilChevronAction(
     val focused by interaction.collectIsFocusedAsState()
     Box(
         modifier = modifier
-            .size(StarveilSpacing.touchTarget)
+            .size(StarveilSpacing.secondaryBackHitSize)
             .clip(CircleShape)
             .clickable(
                 interactionSource = interaction,
@@ -184,6 +186,7 @@ fun StarveilChevronAction(
             size = StarveilSpacing.chevronRowEnd,
             direction = direction,
             tint = tint,
+            modifier = Modifier.testTag("back-chevron"),
         )
     }
 }

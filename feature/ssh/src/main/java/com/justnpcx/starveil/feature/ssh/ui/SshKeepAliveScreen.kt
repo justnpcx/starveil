@@ -211,7 +211,10 @@ fun SshKeepAliveScreen(
                     Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
 
         // ---- notification permission ----
-        StarveilCard(shape = StarveilShapes.sshCard) {
+        StarveilCard(
+            shape = StarveilShapes.sshCard,
+            modifier = Modifier.testTag("ssh-keepalive-first-card"),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

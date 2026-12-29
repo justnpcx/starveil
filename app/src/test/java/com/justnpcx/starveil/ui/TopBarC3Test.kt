@@ -153,7 +153,7 @@ class TopBarC3Test {
         val backBounds = rule.onNodeWithContentDescription(back).getUnclippedBoundsInRoot()
         assertNear("1.0 title left unchanged", 56f, titleBounds.left.value)
         assertNear("back arrow left unchanged", StarveilSpacing.xs.value, backBounds.left.value)
-        assertNear("back arrow width", 48f, (backBounds.right - backBounds.left).value)
+        assertNear("back arrow width", 44f, (backBounds.right - backBounds.left).value)
         capture("c3-logs-1.0-en-ltr-light")
 
         // en 2.0 LTR: copy pill and search field share the end line; the chip

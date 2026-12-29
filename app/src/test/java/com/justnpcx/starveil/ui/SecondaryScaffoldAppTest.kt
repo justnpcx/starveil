@@ -284,7 +284,7 @@ class SecondaryScaffoldAppTest {
 
 private fun appNotUsed(): Nothing = error("not used by this test")
 
-private class AppPrefs : PreferencesRepository {
+internal class AppPrefs : PreferencesRepository {
     override val autoReconnect: Flow<Boolean> = flowOf(true)
     override val autoSwitchOnDrop: Flow<Boolean> = flowOf(true)
     override val bypassMainland: Flow<Boolean> = flowOf(false)
@@ -331,7 +331,7 @@ private class AppPrefs : PreferencesRepository {
     override suspend fun setSubscriptionUsage(groupId: Long, info: SubscriptionUserInfo?) = Unit
 }
 
-private class AppKernel : KernelBridge {
+internal class AppKernel : KernelBridge {
     override suspend fun closeConnection(id: String): Result<Unit> = Result.success(Unit)
     override suspend fun closeConnections(): Result<Unit> = Result.success(Unit)
     override val state: StateFlow<KernelState> = MutableStateFlow(KernelState.Stopped)
@@ -346,21 +346,21 @@ private class AppKernel : KernelBridge {
     override suspend fun version(): String = ""
 }
 
-private object AppTokens : LocalApiTokenStore {
+internal object AppTokens : LocalApiTokenStore {
     override fun token(): String = "test-token"
     override fun reset(): String = "reset-token"
 }
 
-private object AppTransaction : RestoreTransaction {
+internal object AppTransaction : RestoreTransaction {
     override suspend fun <T> run(block: suspend () -> T): T = block()
 }
 
-private class AppFiles : BackupFileStore {
+internal class AppFiles : BackupFileStore {
     override suspend fun write(uri: Uri, bytes: ByteArray) = appNotUsed()
     override suspend fun read(uri: Uri): ByteArray = appNotUsed()
 }
 
-private class AppProfiles : ProfileRepository {
+internal class AppProfiles : ProfileRepository {
     override fun observeAll(): Flow<List<Profile>> = flowOf(emptyList())
     override fun observeByGroup(groupId: Long): Flow<List<Profile>> = flowOf(emptyList())
     override suspend fun getById(id: Long): Profile? = null
@@ -380,19 +380,19 @@ private class AppGroups : GroupRepository {
     override suspend fun deleteWithProfiles(id: Long, deleteProfiles: Boolean) = Unit
 }
 
-private class AppRules : RuleRepository {
+internal class AppRules : RuleRepository {
     override fun observeAllOrdered(): Flow<List<RoutingRule>> = flowOf(emptyList())
     override suspend fun getById(id: Long): RoutingRule? = null
     override suspend fun upsert(rule: RoutingRule): Long = rule.id
     override suspend fun deleteById(id: Long) = Unit
 }
 
-private class AppCrash : CrashReportingSwitch {
+internal class AppCrash : CrashReportingSwitch {
     override fun isEnabled(): Boolean = false
     override fun setEnabled(enabled: Boolean) = Unit
 }
 
-private class AppDownloads : UpdateDownloadPort {
+internal class AppDownloads : UpdateDownloadPort {
     override suspend fun download(info: UpdateInfo): UpdateDownloadPort.Result =
         UpdateDownloadPort.Result.Failed(com.justnpcx.starveil.core.data.update.UpdateFailure.Network)
 }
