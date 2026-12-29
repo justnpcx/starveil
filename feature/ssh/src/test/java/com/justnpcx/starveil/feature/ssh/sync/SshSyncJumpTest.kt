@@ -62,7 +62,7 @@ class SshSyncJumpTest {
     }
 
     @Test
-    fun `schema 2 carries jump chain and validates its hash`() {
+    fun `schema 3 carries jump chain and validates its hash`() {
         val uuid = UUID.randomUUID().toString()
         val rec = signed(uuid, hostFields(hopA, "[\"$hopB\"]"))
         val payload = WirePayload(
@@ -74,9 +74,9 @@ class SshSyncJumpTest {
             devices = emptyList(),
         )
         val bytes = SshSyncPayloadCodec.encode(payload)
-        assertTrue(String(bytes, Charsets.UTF_8).contains("\"schema_ver\":2"))
+        assertTrue(String(bytes, Charsets.UTF_8).contains("\"schema_ver\":3"))
         val decoded = SshSyncPayloadCodec.decode(bytes)
-        assertEquals(2, decoded.schemaVer)
+        assertEquals(3, decoded.schemaVer)
         val out = decoded.records.single()
         assertEquals(hopA, out.fields["jump_host_uuid"])
         assertEquals("[\"$hopB\"]", out.fields["jump_chain_json"])

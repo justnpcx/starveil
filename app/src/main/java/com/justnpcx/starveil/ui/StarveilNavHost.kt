@@ -79,6 +79,7 @@ import com.justnpcx.starveil.feature.settings.DnsLogScreen
 import com.justnpcx.starveil.feature.settings.RuleHitsScreen
 import com.justnpcx.starveil.feature.settings.RuleTestScreen
 import com.justnpcx.starveil.feature.settings.SettingsScreen
+import com.justnpcx.starveil.feature.ssh.ui.ForwardScreen
 import com.justnpcx.starveil.feature.ssh.ui.SshHelpRoute
 import com.justnpcx.starveil.feature.ssh.ui.HostEditScreen
 import com.justnpcx.starveil.feature.ssh.ui.HostListScreen
@@ -148,6 +149,7 @@ private const val SSH_KEYVAULT_ROUTE = "ssh/keyvault"
 private const val SSH_SYNC_ROUTE = "ssh/sync"
 private const val SSH_TERMINAL_ROUTE = "ssh/terminal/{hostUuid}"
 private const val SSH_SFTP_ROUTE = "ssh/sftp/{hostUuid}?sessionUuid={sessionUuid}"
+private const val SSH_FORWARD_ROUTE = "ssh/forward/{hostUuid}?sessionUuid={sessionUuid}"
 private const val SSH_SETTINGS_ROUTE = "ssh/settings/{hostUuid}"
 private const val SSH_KEEPALIVE_ROUTE = "ssh/keepalive?hostUuid={hostUuid}"
 private const val SSH_HELP_ROUTE = "ssh/help?hostUuid={hostUuid}"
@@ -593,6 +595,9 @@ fun StarveilNavHost(
                             onOpenFiles = { hostUuid, sessionUuid ->
                                 navController.navigate("ssh/sftp/$hostUuid?sessionUuid=$sessionUuid")
                             },
+                            onOpenForward = { hostUuid, sessionUuid ->
+                                navController.navigate("ssh/forward/$hostUuid?sessionUuid=$sessionUuid")
+                            },
                         )
                     }
                 }
@@ -609,6 +614,21 @@ fun StarveilNavHost(
                 ) {
                     SshDbGuard(onBack = { navController.popBackStack() }) {
                         SftpScreen(onBack = { navController.popBackStack() })
+                    }
+                }
+                composable(
+                    route = SSH_FORWARD_ROUTE,
+                    arguments = listOf(
+                        navArgument("hostUuid") { type = NavType.StringType },
+                        navArgument("sessionUuid") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) {
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        ForwardScreen(onBack = { navController.popBackStack() })
                     }
                 }
                 composable(

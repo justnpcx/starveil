@@ -1,0 +1,2 @@
+256 SHA256:LT9UxOs76wQ19LQN6rsvJvwyyMSzNXDMlHpZuM7q9ec root@docker (ED25519)
+UI (Fire TV, screenshot screenshots/l0-host-key.png): Algorithm ssh-ed25519; SHA256:LT9UxOs76wQ19LQN6rsvJvwyyMSzNXDMlHpZuM7q9ec

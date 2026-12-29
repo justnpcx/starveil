@@ -336,7 +336,7 @@ class SshSyncMergeTest {
         rev: Long,
         records: List<WireRecord> = emptyList(),
         tombstones: List<WireTombstone> = emptyList(),
-        schemaVer: Int = 2,
+        schemaVer: Int = 3,
         deviceId: String = "",
         devices: List<WireDevice> = emptyList(),
     ) = WirePayload(
@@ -432,7 +432,7 @@ class SshSyncMergeTest {
         val recBefore = stateBefore.wrappedVmkRecovery!!.copyOf()
         val saltBefore = stateBefore.kdfSalt!!.copyOf()
 
-        val schema2 = a.sealPayload(payload(rev = 2, schemaVer = 3))
+        val schemaNewer = a.sealPayload(payload(rev = 2, schemaVer = 4))
         val unknownEntity = a.sealPayload(
             payload(rev = 2, records = listOf(WireRecord("future_entity", "u1", mapOf("x" to 1), sync("0".repeat(64))))),
         )
@@ -443,7 +443,7 @@ class SshSyncMergeTest {
             payload(rev = 2, records = listOf(sign(SshEntityTypes.PREF, "future_pref", prefFields("future_pref", "1")))),
         )
 
-        for (bytes in listOf(schema2, unknownEntity, unknownEnum, unknownPref)) {
+        for (bytes in listOf(schemaNewer, unknownEntity, unknownEnum, unknownPref)) {
             val out = b.import(bytes, passphrase = "passphrase123")
             assertTrue(out is SyncImportOutcome.Rejected)
             assertEquals(SyncRejectCode.UPGRADE_REQUIRED.wire, (out as SyncImportOutcome.Rejected).code)

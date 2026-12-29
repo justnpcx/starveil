@@ -25,6 +25,7 @@ object SshEntityTypes {
     const val KEY = "key"
     const val KNOWN_HOST = "known_host"
     const val SNIPPET = "snippet"
+    const val FORWARD_RULE = "forward_rule"
     const val PREF = "pref"
     const val SUBSCRIPTION = "subscription"
 }
@@ -85,7 +86,26 @@ sealed interface KeyImportOutcome {
     data class Rejected(val error: SshKeyImportError) : KeyImportOutcome
 }
 
-data class HostDeleteOutcome(val tombstonedSnippets: Int, val deletedSessions: Int)
+data class ForwardRuleSaveRequest(
+    val uuid: String? = null,
+    val hostUuid: String,
+    val type: String,
+    val listenAddress: String = "127.0.0.1",
+    val listenPort: Int,
+    val targetAddress: String? = null,
+    val targetPort: Int? = null,
+    val enabled: Boolean = true,
+    /** Synced intent: allow binding a non-loopback address. */
+    val bindLanIntent: Boolean = false,
+    /** Local confirmation; only effective when bindLanIntent is true. */
+    val bindLanEffective: Boolean = false,
+)
+
+data class HostDeleteOutcome(
+    val tombstonedSnippets: Int,
+    val deletedSessions: Int,
+    val tombstonedForwardRules: Int = 0,
+)
 
 data class SnippetSaveRequest(
     val uuid: String? = null,
@@ -122,6 +142,7 @@ class SshStore(
     private val keyDao = db.keyDao()
     private val knownHostDao = db.knownHostDao()
     private val snippetDao = db.snippetDao()
+    private val forwardDao = db.forwardDao()
     private val sessionDao = db.sessionDao()
     private val tombstoneDao = db.tombstoneDao()
     private val deviceDao = db.deviceDao()
@@ -135,6 +156,9 @@ class SshStore(
         knownHostDao.observeByAddress(address)
 
     fun observeSnippets(): Flow<List<SshSnippetEntity>> = snippetDao.observeAll()
+
+    fun observeForwardRules(hostUuid: String): Flow<List<SshForwardRuleEntity>> =
+        forwardDao.observeByHost(hostUuid)
 
     fun observeSyncState(): Flow<SshSyncStateEntity?> = stateDao.observe()
 
@@ -168,6 +192,13 @@ class SshStore(
         snippetDao.getHostSnippets(hostUuid)
 
     suspend fun snippets(): List<SshSnippetEntity> = snippetDao.getAll()
+
+    suspend fun forwardRules(hostUuid: String): List<SshForwardRuleEntity> =
+        forwardDao.getByHost(hostUuid)
+
+    suspend fun forwardRule(uuid: String): SshForwardRuleEntity? = forwardDao.getByUuid(uuid)
+
+    suspend fun allForwardRules(): List<SshForwardRuleEntity> = forwardDao.getAll()
 
     suspend fun tombstones(): List<SshTombstoneEntity> = tombstoneDao.getAll()
 
@@ -539,13 +570,190 @@ class SshStore(
             writeTombstone(ctx, SshEntityTypes.SNIPPET, s.uuid, s.sync)
             snippetDao.deleteByUuid(s.uuid)
         }
+        val rules = forwardDao.getByHost(uuid).sortedBy { it.uuid }
+        for (r in rules) {
+            writeTombstone(ctx, SshEntityTypes.FORWARD_RULE, r.uuid, r.sync)
+            forwardDao.deleteByUuid(r.uuid)
+        }
         val sessions = sessionDao.getByHost(uuid)
         sessionDao.deleteByHost(uuid)
         writeTombstone(ctx, SshEntityTypes.HOST, host.uuid, host.sync)
         hostDao.deleteByUuid(uuid)
         fault?.invoke("deleteHost:after-host-tombstone")
         commitTxn(ctx)
-        HostDeleteOutcome(snippets.size, sessions.size)
+        HostDeleteOutcome(snippets.size, sessions.size, rules.size)
+    }
+
+    // ---------------------------------------------------------- port forwards
+
+    suspend fun saveForwardRule(req: ForwardRuleSaveRequest): SaveOutcome = db.withTransaction {
+        val type = req.type
+        if (type !in com.justnpcx.starveil.feature.ssh.forward.ForwardRules.TYPES) {
+            throw SshValidationException("forward_type", "invalid")
+        }
+        if (req.listenPort !in 1..65535) throw SshValidationException("listen_port", "range")
+        val existing = req.uuid?.let { forwardDao.getByUuid(it) }
+        if (req.uuid != null && existing == null) throw SshValidationException("forward_rule", "missing")
+        if (existing != null && existing.hostUuid != req.hostUuid) {
+            throw SshValidationException("forward_rule", "host_mismatch")
+        }
+        if (existing == null && hostDao.getByUuid(req.hostUuid) == null) {
+            throw SshValidationException("host", "missing")
+        }
+        val intent = req.bindLanIntent
+        val listenAddress = if (!intent) {
+            com.justnpcx.starveil.feature.ssh.forward.ForwardRules.LOOPBACK
+        } else {
+            val raw = req.listenAddress.trim().ifEmpty {
+                com.justnpcx.starveil.feature.ssh.forward.ForwardRules.LAN_WILDCARD
+            }
+            if (!com.justnpcx.starveil.feature.ssh.forward.ForwardRules.isValidAddress(raw)) {
+                throw SshValidationException("listen_address", "invalid")
+            }
+            raw
+        }
+        val targetAddress: String?
+        val targetPort: Int?
+        if (type == com.justnpcx.starveil.feature.ssh.forward.ForwardRules.DYNAMIC) {
+            if (!req.targetAddress.isNullOrBlank() || req.targetPort != null) {
+                throw SshValidationException("target", "not_allowed_for_dynamic")
+            }
+            targetAddress = null
+            targetPort = null
+        } else {
+            val rawTarget = req.targetAddress?.trim().orEmpty()
+            if (rawTarget.isEmpty() ||
+                !com.justnpcx.starveil.feature.ssh.forward.ForwardRules.isValidAddress(rawTarget)
+            ) {
+                throw SshValidationException("target_address", "required")
+            }
+            val port = req.targetPort ?: throw SshValidationException("target_port", "required")
+            if (port !in 1..65535) throw SshValidationException("target_port", "range")
+            targetAddress = rawTarget
+            targetPort = port
+        }
+        // Local confirmation: a degraded intent (intent on, effective off)
+        // can be confirmed locally without producing a new version. A new
+        // local rule defaults effective to the intent.
+        val effective = if (!intent) {
+            false
+        } else if (existing == null) {
+            req.bindLanEffective
+        } else if (existing.bindLan == 1) {
+            existing.bindLanEffective == 1 || req.bindLanEffective
+        } else {
+            req.bindLanEffective
+        }
+        val base = SshForwardRuleEntity(
+            uuid = existing?.uuid ?: UUID.randomUUID().toString(),
+            hostUuid = req.hostUuid,
+            type = type,
+            listenAddress = listenAddress,
+            listenPort = req.listenPort,
+            targetAddress = targetAddress,
+            targetPort = targetPort,
+            enabled = if (req.enabled) 1 else 0,
+            bindLan = if (intent) 1 else 0,
+            bindLanEffective = if (effective) 1 else 0,
+        )
+        val hash = SshContentHash.forwardRule(base)
+        if (existing != null && hash == existing.sync.contentHash) {
+            // No-change rule: effective is local-only; keep version fields.
+            forwardDao.upsert(
+                base.copy(bindLanEffective = if (effective) 1 else 0, sync = existing.sync),
+            )
+            return@withTransaction SaveOutcome(existing.uuid, versioned = false, secretChanged = false)
+        }
+        val ctx = beginTxn()
+        val entity = if (existing == null) {
+            base.copy(
+                sync = SyncColumns(
+                    lamport = ctx.nextLamport(),
+                    deviceId = ctx.deviceId,
+                    parentHash = null,
+                    ancestorHashes = "[]",
+                    contentHash = hash,
+                    updatedAt = ctx.now,
+                ),
+            )
+        } else {
+            base.withVersion(ctx, existing.sync)
+        }
+        forwardDao.upsert(entity)
+        ctx.recordChange()
+        commitTxn(ctx)
+        SaveOutcome(entity.uuid, versioned = true, secretChanged = false)
+    }
+
+    suspend fun setForwardRuleEnabled(uuid: String, enabled: Boolean): SaveOutcome = db.withTransaction {
+        val existing = forwardDao.getByUuid(uuid)
+            ?: throw SshValidationException("forward_rule", "missing")
+        val value = if (enabled) 1 else 0
+        if (existing.enabled == value) return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+        val ctx = beginTxn()
+        val updated = existing.copy(enabled = value).withVersion(ctx, existing.sync)
+        forwardDao.upsert(updated)
+        ctx.recordChange()
+        commitTxn(ctx)
+        SaveOutcome(uuid, versioned = true, secretChanged = false)
+    }
+
+    /**
+     * Bind-LAN safety switch (F-segment degradation law):
+     * - turning off clears both intent and effective and forces loopback;
+     * - turning on when intent is already 1 only confirms effective locally
+     *   (no new version, nothing propagates);
+     * - turning on from intent 0 sets both and produces a new version.
+     */
+    suspend fun setForwardRuleBindLan(uuid: String, enabled: Boolean): SaveOutcome = db.withTransaction {
+        val existing = forwardDao.getByUuid(uuid)
+            ?: throw SshValidationException("forward_rule", "missing")
+        if (!enabled) {
+            if (existing.bindLan == 0 && existing.bindLanEffective == 0) {
+                return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+            }
+            val ctx = beginTxn()
+            val base = existing.copy(
+                bindLan = 0,
+                bindLanEffective = 0,
+                listenAddress = com.justnpcx.starveil.feature.ssh.forward.ForwardRules.LOOPBACK,
+            )
+            forwardDao.upsert(base.withVersion(ctx, existing.sync))
+            ctx.recordChange()
+            commitTxn(ctx)
+            return@withTransaction SaveOutcome(uuid, versioned = true, secretChanged = false)
+        }
+        if (existing.bindLan == 1) {
+            if (existing.bindLanEffective == 1) {
+                return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+            }
+            // Intent already on from sync: local confirm only.
+            forwardDao.upsert(existing.copy(bindLanEffective = 1))
+            return@withTransaction SaveOutcome(uuid, versioned = false, secretChanged = false)
+        }
+        val ctx = beginTxn()
+        val base = existing.copy(
+            bindLan = 1,
+            bindLanEffective = 1,
+            listenAddress = if (com.justnpcx.starveil.feature.ssh.forward.ForwardRules.isLoopback(existing.listenAddress)) {
+                com.justnpcx.starveil.feature.ssh.forward.ForwardRules.LAN_WILDCARD
+            } else {
+                existing.listenAddress
+            },
+        )
+        forwardDao.upsert(base.withVersion(ctx, existing.sync))
+        ctx.recordChange()
+        commitTxn(ctx)
+        SaveOutcome(uuid, versioned = true, secretChanged = false)
+    }
+
+    suspend fun deleteForwardRule(uuid: String) = db.withTransaction {
+        val existing = forwardDao.getByUuid(uuid)
+            ?: throw SshValidationException("forward_rule", "missing")
+        val ctx = beginTxn()
+        writeTombstone(ctx, SshEntityTypes.FORWARD_RULE, existing.uuid, existing.sync)
+        forwardDao.deleteByUuid(uuid)
+        commitTxn(ctx)
     }
 
     // -------------------------------------------------------------------- keys
@@ -1368,6 +1576,29 @@ class SshStore(
 
     private suspend fun SshSnippetEntity.withVersion(ctx: TxnCtx, old: SyncColumns): SshSnippetEntity {
         val hash = SshContentHash.snippet(this)
+        return copy(
+            sync = SyncColumns(
+                lamport = ctx.nextLamport(),
+                deviceId = ctx.deviceId,
+                parentHash = old.contentHash,
+                ancestorHashes = AncestorChain.encode(
+                    AncestorChain.newChain(
+                        old.contentHash,
+                        AncestorChain.decode(old.ancestorHashes),
+                        hash,
+                    ),
+                ),
+                contentHash = hash,
+                updatedAt = ctx.now,
+            ),
+        )
+    }
+
+    private suspend fun SshForwardRuleEntity.withVersion(
+        ctx: TxnCtx,
+        old: SyncColumns,
+    ): SshForwardRuleEntity {
+        val hash = SshContentHash.forwardRule(this)
         return copy(
             sync = SyncColumns(
                 lamport = ctx.nextLamport(),

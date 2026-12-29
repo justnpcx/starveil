@@ -1,0 +1,29 @@
+# Fire TV port-forwarding connectivity
+# Redaction: real LAN addresses replaced with TEST-NET 192.0.2.218 (host) / 192.0.2.118 (Fire TV)
+# Fire TV: adb shell /data/local/tmp/curlx ...
+## [L] local forward 127.0.0.1:18081 -> host 127.0.0.1:18080
+HTTP 200 OK
+L-TARGET-OK
+## [D] dynamic SOCKS5 127.0.0.1:1080 -> host 127.0.0.1:18080
+SOCKS5 HTTP 200 OK
+L-TARGET-OK
+## [R] remote forward 127.0.0.1:18090 -> Fire TV 127.0.0.1:18091
+# host: curlx-host get http://127.0.0.1:18090/
+HTTP 200 OK
+R-TARGET-OK
+## [R] rule 0.0.0.0:18092 -> Fire TV 127.0.0.1:18091, from host loopback
+HTTP 200 OK
+R-TARGET-OK
+## [R] rule 0.0.0.0:18092, from host LAN address (refused: GatewayPorts no)
+ERROR: Get "http://192.0.2.218:18092/": dial tcp 192.0.2.218:18092: connect: connection refused
+## host listeners (ss -ltnp; 0.0.0.0 rule is actually bound to loopback only)
+LISTEN 0      128         127.0.0.1:18090      0.0.0.0:*    users:(("sshd-session",pid=684233,fd=10))            
+LISTEN 0      128         127.0.0.1:18092      0.0.0.0:*    users:(("sshd-session",pid=684233,fd=13))            
+LISTEN 0      4096        127.0.0.1:18080      0.0.0.0:*    users:(("curlx-host",pid=627913,fd=3))               
+LISTEN 0      128             [::1]:18092         [::]:*    users:(("sshd-session",pid=684233,fd=14))            
+## Fire TV listeners (/proc/net/tcp*, hex ports 18081=4691, 18082=4692, 1080=0438)
+   3: 0000000000000000FFFF00000100007F:0438 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000 10345        0 8117011 1 0000000000000000 100 0 0 10 0
+## Fire TV listening sockets (hex 18081=46A1, 18082=46A2, 1080=0438; state 0A = LISTEN)
+3: 0000000000000000FFFF00000100007F:0438 00000000000000000000000000000000:0000 0A
+6: 0000000000000000FFFF00000100007F:46A1 00000000000000000000000000000000:0000 0A
+7: 0000000000000000FFFF00000100007F:46A2 00000000000000000000000000000000:0000 0A

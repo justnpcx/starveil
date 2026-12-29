@@ -166,13 +166,16 @@ class SshSyncPayloadTest {
         val valid = WirePayload(rev = 1, deviceId = deviceId, deviceName = "A", records = emptyList(), tombstones = emptyList(), devices = emptyList())
         val json = String(SshSyncPayloadCodec.encode(valid), Charsets.UTF_8)
         assertCode(SyncRejectCode.UPGRADE_REQUIRED) {
-            SshSyncPayloadCodec.decode(json.replace("\"schema_ver\":2", "\"schema_ver\":3").toByteArray())
+            SshSyncPayloadCodec.decode(json.replace("\"schema_ver\":3", "\"schema_ver\":4").toByteArray())
         }
         assertCode(SyncRejectCode.INVALID_FORMAT) {
-            SshSyncPayloadCodec.decode(json.replace("\"schema_ver\":2", "\"schema_ver\":1").toByteArray())
+            SshSyncPayloadCodec.decode(json.replace("\"schema_ver\":3", "\"schema_ver\":2").toByteArray())
         }
         assertCode(SyncRejectCode.INVALID_FORMAT) {
-            SshSyncPayloadCodec.decode(json.replace("\"schema_ver\":2", "\"schema_ver\":0").toByteArray())
+            SshSyncPayloadCodec.decode(json.replace("\"schema_ver\":3", "\"schema_ver\":1").toByteArray())
+        }
+        assertCode(SyncRejectCode.INVALID_FORMAT) {
+            SshSyncPayloadCodec.decode(json.replace("\"schema_ver\":3", "\"schema_ver\":0").toByteArray())
         }
         assertCode(SyncRejectCode.INVALID_FORMAT) {
             SshSyncPayloadCodec.decode(json.replace("\"rev\":1", "\"rev\":-1").toByteArray())

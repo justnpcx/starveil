@@ -1,0 +1,27 @@
+# L-2 session disconnect / reconnect observation (Fire TV .spike build 1.0.20, 2026-12-29)
+# Redaction: 192.168.50.218 -> 192.0.2.218, 192.168.50.118 -> 192.0.2.118
+
+1) Session established: Connected · Direct · svtest@192.0.2.218; Forward page shows all rules
+   "Forwarding · <listen>" (screenshots/l2-reconnected.png).
+2) Stopped test sshd (SIGTERM) and killed sshd-session processes.
+3) Within seconds the app detected the drop:
+   - Forward page: every rule shows
+     "Session not connected — rules start automatically after connecting"
+     (screenshots/l2-disconnected.png)
+   - Fire TV: curlx get http://127.0.0.1:18081/   -> dial tcp 127.0.0.1:18081: connect: connection refused
+   - Fire TV: curlx socks5 127.0.0.1:1080 http://127.0.0.1:18080/ -> dial tcp 127.0.0.1:1080: connect: connection refused
+     (no crash: app pid unchanged, logcat has no FATAL EXCEPTION / AndroidRuntime)
+4) Restarted sshd fixture with the original config (AllowTcpForwarding yes, GatewayPorts no).
+   App reconnect loop succeeded (header "Connected · Direct · svtest@192.0.2.218") and rules
+   were started automatically again:
+   - Forward page: L 18081 / L 18082 / R 18090 / R 0.0.0.0:18092 / D 1080 all "Forwarding · ..."
+     (screenshots/l2-reconnected.png)
+   - curlx get http://127.0.0.1:18081/ -> HTTP 200 OK / L-TARGET-OK
+   - curlx socks5 127.0.0.1:1080 http://127.0.0.1:18080/ -> SOCKS5 HTTP 200 OK / L-TARGET-OK
+   - host curlx-host get http://127.0.0.1:18090/ -> HTTP 200 OK / R-TARGET-OK
+
+Note: sshlib 0.4.0 on this Fire TV occasionally resets the SSH connection during repeated
+channel open/close (sshd log shows "Read error ... Connection reset by peer" or
+"Unexpected SSH packet ... in the current protocol state"); the app reconnects and restarts
+forwarding rules as designed. This behavior predates segment L (same sshd log entries exist
+for earlier segments' sessions) and is recorded as a known sshlib 0.4.0 limitation.

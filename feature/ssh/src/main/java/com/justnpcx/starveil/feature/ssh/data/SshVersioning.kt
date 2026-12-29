@@ -131,6 +131,7 @@ object SshContentHash {
     const val KEY = "key"
     const val KNOWN_HOST = "known_host"
     const val SNIPPET = "snippet"
+    const val FORWARD_RULE = "forward_rule"
     const val PREF = "pref"
     const val SUBSCRIPTION = "subscription"
 
@@ -260,6 +261,26 @@ object SshContentHash {
         "builtin_key" to builtinKey,
     )
 
+    fun forwardRuleFields(
+        hostUuid: String,
+        type: String,
+        listenAddress: String,
+        listenPort: Int,
+        targetAddress: String?,
+        targetPort: Int?,
+        enabled: Int,
+        bindLan: Int,
+    ): Map<String, Any?> = linkedMapOf(
+        "host_uuid" to hostUuid,
+        "type" to type,
+        "listen_address" to listenAddress,
+        "listen_port" to listenPort,
+        "target_address" to targetAddress,
+        "target_port" to targetPort,
+        "enabled" to enabled,
+        "bind_lan" to bindLan,
+    )
+
     fun group(e: SshGroupEntity): String =
         compute(GROUP, e.uuid, groupFields(e.name, e.sortOrder))
 
@@ -327,6 +348,21 @@ object SshContentHash {
             enabled = e.enabled,
             origin = e.origin,
             builtinKey = e.builtinKey,
+        ),
+    )
+
+    fun forwardRule(e: SshForwardRuleEntity): String = compute(
+        FORWARD_RULE,
+        e.uuid,
+        forwardRuleFields(
+            hostUuid = e.hostUuid,
+            type = e.type,
+            listenAddress = e.listenAddress,
+            listenPort = e.listenPort,
+            targetAddress = e.targetAddress,
+            targetPort = e.targetPort,
+            enabled = e.enabled,
+            bindLan = e.bindLan,
         ),
     )
 

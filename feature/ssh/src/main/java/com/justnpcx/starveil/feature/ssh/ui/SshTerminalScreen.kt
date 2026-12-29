@@ -148,6 +148,7 @@ fun TerminalScreen(
     onOpenHelp: () -> Unit = {},
     onOpenEdit: (String) -> Unit = {},
     onOpenFiles: (hostUuid: String, sessionUuid: String) -> Unit = { _, _ -> },
+    onOpenForward: (hostUuid: String, sessionUuid: String) -> Unit = { _, _ -> },
 ) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val interactions by viewModel.interactions.collectAsStateWithLifecycle()
@@ -460,6 +461,16 @@ fun TerminalScreen(
                                     current?.let { onOpenFiles(it.hostUuid, it.uuid) }
                                 },
                                 modifier = Modifier.testTag("ssh-menu-files"),
+                            )
+                            StarveilDropdownMenuItem(
+                                text = { Text(stringResource(R.string.ssh_menu_forward)) },
+                                enabled = connected && current != null,
+                                colors = menuColors,
+                                onClick = {
+                                    menuOpen = false
+                                    current?.let { onOpenForward(it.hostUuid, it.uuid) }
+                                },
+                                modifier = Modifier.testTag("ssh-menu-forward"),
                             )
                             StarveilDivider()
                             StarveilDropdownMenuItem(
