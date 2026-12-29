@@ -145,7 +145,7 @@ class WebdavSyncService(
         }
     }
 
-    private suspend fun connectionConfig(): WebdavConnectionConfig {
+    internal suspend fun connectionConfig(): WebdavConnectionConfig {
         val row = webdavDao.get() ?: throw WebdavException(WebdavErrorCode.NOT_CONFIGURED)
         val rawUrl = row.url ?: throw WebdavException(WebdavErrorCode.NOT_CONFIGURED)
         val username = row.username?.trim().orEmpty()
@@ -163,7 +163,7 @@ class WebdavSyncService(
         return WebdavConnectionConfig(parsed, username, password)
     }
 
-    private fun decideRoute(): WebdavRoute {
+    internal fun decideRoute(): WebdavRoute {
         val ks = proxy.ksMode.value
         val running = proxy.proxyState.value == SshProxyState.Running
         val endpoint = if (running) dial.sshInEndpoint() else null
@@ -196,9 +196,34 @@ class WebdavSyncService(
         } catch (e: WebdavException) {
             return@withLock WebdavTestOutcome.Failure(e.code, detail = e.detail)
         }
+        testConnectionInternal(config)
+    }
+
+    /**
+     * Tests a WebDAV URL/username/password without saving it (used by the
+     * new-device pairing guide: credentials must pass before pairing continues).
+     */
+    suspend fun testConnectionWith(
+        url: String,
+        username: String,
+        password: String,
+    ): WebdavTestOutcome = mutex.withLock {
+        val parsed = try {
+            WebdavUrls.validate(url)
+        } catch (e: WebdavException) {
+            return@withLock WebdavTestOutcome.Failure(e.code, detail = e.detail)
+        }
+        val name = username.trim()
+        if (name.isEmpty()) {
+            return@withLock WebdavTestOutcome.Failure(WebdavErrorCode.INVALID_URL, detail = "username")
+        }
+        testConnectionInternal(WebdavConnectionConfig(parsed, name, password))
+    }
+
+    private suspend fun testConnectionInternal(config: WebdavConnectionConfig): WebdavTestOutcome {
         val route = decideRoute()
         if (route is WebdavRoute.Blocked) {
-            return@withLock WebdavTestOutcome.Failure(
+            return WebdavTestOutcome.Failure(
                 WebdavErrorCode.BLOCKED,
                 route = route,
                 blockReason = route.reason,
@@ -212,7 +237,7 @@ class WebdavSyncService(
                 WebdavRequest("OPTIONS", "", mapOf("Depth" to "0")),
             )
             if (options.status in 200..299 || options.status == 207) {
-                return@withLock WebdavTestOutcome.Success(route)
+                return WebdavTestOutcome.Success(route)
             }
             if (options.status == 405 || options.status == 501 || options.status == 404) {
                 // Some servers do not answer OPTIONS on the base path; a GET of
@@ -223,21 +248,91 @@ class WebdavSyncService(
                     WebdavRequest("GET", WebdavHead.HEAD_FILE),
                 )
                 if (head.status in 200..299 || head.status == 404) {
-                    return@withLock WebdavTestOutcome.Success(route)
+                    return WebdavTestOutcome.Success(route)
                 }
-                return@withLock WebdavTestOutcome.Failure(
+                return WebdavTestOutcome.Failure(
                     WebdavErrorCode.HTTP_ERROR,
                     route = route,
                     detail = head.status.toString(),
                 )
             }
-            WebdavTestOutcome.Failure(
+            return WebdavTestOutcome.Failure(
                 WebdavErrorCode.HTTP_ERROR,
                 route = route,
                 detail = options.status.toString(),
             )
         } catch (e: WebdavException) {
-            WebdavTestOutcome.Failure(e.code, route = route, detail = e.detail)
+            return WebdavTestOutcome.Failure(e.code, route = route, detail = e.detail)
+        }
+    }
+
+    /**
+     * New-device pairing completion: adopts the VMK delivered by the sealed
+     * box together with the head envelope's slots, then pulls the current
+     * head (records + devices) through the normal sync path.
+     */
+    suspend fun completePairing(
+        vmk: ByteArray,
+        now: Long = clock(),
+    ): WebdavSyncOutcome = mutex.withLock {
+        if (vmk.size != SshEnvelope.VMK_LEN) {
+            return@withLock WebdavSyncOutcome.Failed(WebdavErrorCode.STORAGE, detail = "invalid_vmk")
+        }
+        val config = try {
+            connectionConfig()
+        } catch (e: WebdavException) {
+            return@withLock WebdavSyncOutcome.Failed(e.code, detail = e.detail)
+        }
+        val state = stateDao.get() ?: error("ssh sync state seed missing")
+        if (state.wrappedVmkPassphrase != null) {
+            return@withLock WebdavSyncOutcome.Failed(WebdavErrorCode.STORAGE, detail = "already_configured")
+        }
+        val route = decideRoute()
+        if (route is WebdavRoute.Blocked) {
+            return@withLock blockedFailure(route)
+        }
+        try {
+            val headRead = readHeadDetailed(config, route)
+            val head = headRead.head
+                ?: return@withLock WebdavSyncOutcome.Failed(
+                    WebdavErrorCode.INVALID_HEAD,
+                    route = route,
+                    detail = "head_mismatch",
+                )
+            val bytes = try {
+                downloadValidatedObject(config, route, head)
+            } catch (e: ObjectMissingException) {
+                return@withLock WebdavSyncOutcome.Failed(WebdavErrorCode.OBJECT_MISSING, route = route)
+            } catch (e: HeadValidationException) {
+                return@withLock WebdavSyncOutcome.Failed(
+                    WebdavErrorCode.INVALID_HEAD,
+                    route = route,
+                    detail = e.reason,
+                )
+            }
+            val parsed = try {
+                SshEnvelope.parse(bytes)
+            } catch (e: Exception) {
+                return@withLock WebdavSyncOutcome.Failed(
+                    WebdavErrorCode.INVALID_HEAD,
+                    route = route,
+                    detail = "envelope",
+                )
+            }
+            val plain = try {
+                SshEnvelope.openPayload(parsed, vmk, SshEnvelope.BcChaCha20Poly1305)
+            } catch (e: Exception) {
+                return@withLock WebdavSyncOutcome.Failed(
+                    WebdavErrorCode.INVALID_HEAD,
+                    route = route,
+                    detail = "vmk_mismatch",
+                )
+            }
+            plain.fill(0)
+            keyManager.adoptPairedVmk(vmk, parsed.header, now)
+            syncInternal(now, forcePullCurrentHead = false)
+        } catch (e: WebdavException) {
+            WebdavSyncOutcome.Failed(e.code, route = route, detail = e.detail)
         }
     }
 

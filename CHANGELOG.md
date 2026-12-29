@@ -8,6 +8,30 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.21] — 2026-12-29
+
+### Added
+
+- **SSH device pairing (phase 2, segment M).** The Sync page now has a
+  **Device pairing** entry that pairs a new device over the encrypted WebDAV
+  channel only (direct LAN pairing is not offered). The old device shows a QR
+  code (temporary X25519 public key, device name, WebDAV URL and pairing object
+  id, nonce, 5-minute expiry) or a 26-character Crockford base32 manual code
+  with one check character; neither contains WebDAV credentials, the sync
+  passphrase or the VMK. The new device scans the QR code (camera permission is
+  requested on demand; a denial or missing camera falls back to the manual
+  code), enters or confirms the WebDAV URL and username/password and must pass
+  a connection test before continuing. The old device polls the pairing object
+  every 3 seconds while the page is in the foreground and requires a manual
+  approval showing the new device's name and a 6-digit confirmation code
+  derived from both public keys and the nonce; only then is the VMK delivered
+  in a sealed box, the new device registered and sync pulled. Expired offers,
+  replayed or mismatched responses, racing joiners and tampered ciphertexts
+  are rejected, and pairing objects are deleted on completion or expiry.
+  Manual-code entry reveals nothing about whether an object exists and is rate
+  limited after repeated failures. S3-compatible object storage is evaluated in
+  `docs/evidence/ssh/M/s3-evaluation.md` and not implemented.
+
 ## [1.0.20] — 2026-12-29
 
 ### Added

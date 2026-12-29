@@ -1,0 +1,1 @@
+starveil-pair://v1?u=https%3A%2F%2Fdav.example.com%3A18443%2Fdav&o=705b234e350bd3105a8c3db06a40d150&k=bHj4TmCaYds2SXPFuRPCV-JKHnAeprYIKvGegKz2gU0&n=0X3sjyL94UfhL5gNCKb2ZQ&d=AFTKRT&e=1798537796142

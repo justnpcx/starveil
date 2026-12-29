@@ -19,7 +19,7 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 
 </div>
 
-> **Current release: 1.0.20 — feature-complete and ready for daily use.** Export an encrypted backup from the in-app **Backup & restore** before changing important settings.
+> **Current release: 1.0.21 — feature-complete and ready for daily use.** Export an encrypted backup from the in-app **Backup & restore** before changing important settings.
 >
 > **Disclaimer**: This is an open-source tool for network debugging and study. Follow the laws and network terms of your jurisdiction; you are responsible for any consequences of using it.
 
@@ -83,6 +83,7 @@ An Android network-debugging and rule-based routing tool built on the sing-box k
 - Keep-alive & reconnect: foreground and background keep-alive probes, exponential backoff reconnects, and tmux / screen session persistence
 - Key vault: Ed25519 key generation and import, passphrase + biometric unlock, per-host credential binding
 - Encrypted sync: passphrase-encrypted export/import (P0) and WebDAV sync (P1) with merge, conflict recovery, old-version retention and device revocation
+- Device pairing: the old device shows a QR code or a 26-character manual code (valid 5 minutes, one-time) on the Sync page; the new device scans it or enters the code, fills in its WebDAV credentials and exchanges pairing data over the encrypted WebDAV channel. The sync key is only delivered after both sides show the same 6-digit confirmation code and the old device approves manually; the QR/manual code contains no WebDAV credentials, sync passphrase or key
 - Specific node: pin a host to a chosen node exit; an unavailable node or one added while the proxy is running is reported before dialling and never falls back to direct
 - SFTP files: the terminal overflow menu opens an SFTP channel on the current connection (no re-authentication) with browsing, upload/download, new folder, rename, delete, progress and background notification; a dropped transfer fails explicitly and does not resume
 - Port forwarding: the terminal overflow menu opens a per-host **Forwarding** page for local (-L), remote (-R) and dynamic SOCKS5 (-D) rules that start and stop with the session and restore on reconnect; loopback only by default, LAN binding requires explicit confirmation, and port conflicts or server rejection show a clear hint

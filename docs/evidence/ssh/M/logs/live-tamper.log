@@ -1,0 +1,3 @@
+joiner.test_connection=success
+joiner.expected_error=decrypt_failed detail=null
+joiner.done=negative_ok

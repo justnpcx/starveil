@@ -87,6 +87,7 @@ import com.justnpcx.starveil.feature.ssh.ui.SshKeepAliveRoute
 import com.justnpcx.starveil.feature.ssh.ui.SftpScreen
 import com.justnpcx.starveil.feature.ssh.ui.TerminalScreen
 import com.justnpcx.starveil.feature.ssh.ui.KeyvaultScreen
+import com.justnpcx.starveil.feature.ssh.ui.PairingScreen
 import com.justnpcx.starveil.feature.ssh.ui.SshDbGuard
 import com.justnpcx.starveil.feature.ssh.ui.SyncScreen
 import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalSettingsScreen
@@ -147,6 +148,7 @@ private const val SSH_EDIT_NEW_ROUTE = "ssh/edit"
 private const val SSH_EDIT_ROUTE = "ssh/edit/{hostUuid}"
 private const val SSH_KEYVAULT_ROUTE = "ssh/keyvault"
 private const val SSH_SYNC_ROUTE = "ssh/sync"
+private const val SSH_PAIRING_ROUTE = "ssh/pairing"
 private const val SSH_TERMINAL_ROUTE = "ssh/terminal/{hostUuid}"
 private const val SSH_SFTP_ROUTE = "ssh/sftp/{hostUuid}?sessionUuid={sessionUuid}"
 private const val SSH_FORWARD_ROUTE = "ssh/forward/{hostUuid}?sessionUuid={sessionUuid}"
@@ -578,7 +580,18 @@ fun StarveilNavHost(
                 }
                 composable(SSH_SYNC_ROUTE) {
                     SshDbGuard(onBack = { navController.popBackStack() }) {
-                        SyncScreen(onBack = { navController.popBackStack() })
+                        SyncScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenPairing = { navController.navigate(SSH_PAIRING_ROUTE) },
+                        )
+                    }
+                }
+                composable(SSH_PAIRING_ROUTE) {
+                    SshDbGuard(onBack = { navController.popBackStack() }) {
+                        PairingScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenSync = { navController.navigate(SSH_SYNC_ROUTE) },
+                        )
                     }
                 }
                 composable(

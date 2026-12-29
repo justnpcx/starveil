@@ -11,6 +11,7 @@ import com.justnpcx.starveil.feature.ssh.crypto.SecretCipher
 import com.justnpcx.starveil.feature.ssh.crypto.SshKeystoreSecretStore
 import com.justnpcx.starveil.feature.ssh.data.SshDatabase
 import com.justnpcx.starveil.feature.ssh.data.SshStore
+import com.justnpcx.starveil.feature.ssh.pairing.SshPairingService
 import com.justnpcx.starveil.feature.ssh.prefs.TerminalPrefsStore
 import com.justnpcx.starveil.feature.ssh.sync.SshSyncKeyManager
 import com.justnpcx.starveil.feature.ssh.sync.SshSyncService
@@ -120,6 +121,20 @@ object SshModule {
     @Provides
     @Singleton
     fun provideWebdavTransport(): WebdavTransport = SocketWebdavTransport()
+
+    @Provides
+    @Singleton
+    fun provideSshPairingService(
+        database: SshDatabase,
+        webdav: WebdavSyncService,
+        keyManager: SshSyncKeyManager,
+        transport: WebdavTransport,
+    ): SshPairingService = SshPairingService(
+        db = database,
+        webdav = webdav,
+        keyManager = keyManager,
+        transport = transport,
+    )
 
     @Provides
     @Singleton

@@ -1,0 +1,29 @@
+host.initial_sync=Synced(route=Direct, uploadedRev=1, mergedRev=null, mergeReport=null, exportReport=SyncExportReport(newRev=1, recordCount=1, tombstoneCount=0, secretSkippedEffectiveOff=0, secretVersionMismatch=0, securityPending=[], directHostCount=1, retriedForLocalChange=false), conflictMerged=false)
+host.mode=manual
+host.expires_at=1798538690698
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=Waiting
+host.poll=AwaitingApproval(deviceId=8f2a51fb-08a4-4f8d-b376-f450c2b245d8, deviceName=AFTKRT, sas=548460)
+host.awaiting_approval device=AFTKRT sas=548460
+host.poll=AwaitingApproval(deviceId=8f2a51fb-08a4-4f8d-b376-f450c2b245d8, deviceName=AFTKRT, sas=548460)
+host.poll=AwaitingApproval(deviceId=8f2a51fb-08a4-4f8d-b376-f450c2b245d8, deviceName=AFTKRT, sas=548460)
+host.poll=AwaitingApproval(deviceId=8f2a51fb-08a4-4f8d-b376-f450c2b245d8, deviceName=AFTKRT, sas=548460)
+host.poll=AwaitingApproval(deviceId=8f2a51fb-08a4-4f8d-b376-f450c2b245d8, deviceName=AFTKRT, sas=548460)
+host.approved device=AFTKRT sas=548460
+host.devices=[JvmHost:1, AFTKRT:0]
+host.done=ok

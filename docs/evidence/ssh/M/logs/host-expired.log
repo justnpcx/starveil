@@ -1,0 +1,4 @@
+host.initial_sync=Synced(route=Direct, uploadedRev=1, mergedRev=null, mergeReport=null, exportReport=SyncExportReport(newRev=1, recordCount=1, tombstoneCount=0, secretSkippedEffectiveOff=0, secretVersionMismatch=0, securityPending=[], directHostCount=1, retriedForLocalChange=false), conflictMerged=false)
+host.mode=manual
+host.expires_at=1798538051806
+host.start_only_done
