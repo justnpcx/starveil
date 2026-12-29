@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
@@ -1294,7 +1295,7 @@ internal fun SyncScreenContent(
             onForceUpload = onForceUpload,
             onClearOld = onClearOldVersions,
         )
-        SyncGroupLabel(stringResource(R.string.ssh_sync_section_backup))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_sync_section_backup), countText = "", a11y = stringResource(R.string.ssh_sync_section_backup))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(
             shape = StarveilShapes.sshCard,
@@ -1345,7 +1346,7 @@ internal fun SyncScreenContent(
         }
 
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
-        SyncGroupLabel(stringResource(R.string.ssh_sync_section_default))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_sync_section_default), countText = "", a11y = stringResource(R.string.ssh_sync_section_default))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(
             shape = StarveilShapes.sshCard,
@@ -1362,7 +1363,7 @@ internal fun SyncScreenContent(
         }
 
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
-        SyncGroupLabel(stringResource(R.string.ssh_sync_section_optin))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_sync_section_optin), countText = "", a11y = stringResource(R.string.ssh_sync_section_optin))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(
             shape = StarveilShapes.sshCard,
@@ -1423,7 +1424,7 @@ internal fun SyncScreenContent(
         )
 
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
-        SyncGroupLabel(stringResource(R.string.ssh_sync_section_devices))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_sync_section_devices), countText = "", a11y = stringResource(R.string.ssh_sync_section_devices))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(
             shape = StarveilShapes.sshCard,
@@ -1483,16 +1484,6 @@ internal fun SyncScreenContent(
         }
         Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
     }
-}
-
-@Composable
-internal fun SyncGroupLabel(text: String) {
-    Text(
-        text = text,
-        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(700), lineHeight = 16.sp),
-        color = StarveilColors.iconBedInk,
-        modifier = Modifier.padding(horizontal = StarveilSpacing.xs),
-    )
 }
 
 @Composable

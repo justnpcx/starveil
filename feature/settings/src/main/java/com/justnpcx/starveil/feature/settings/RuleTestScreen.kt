@@ -76,7 +76,7 @@ import com.justnpcx.starveil.core.model.secretValues
 import com.justnpcx.starveil.core.model.ruleset.Srs
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
@@ -1295,12 +1295,11 @@ private fun ResultArea(
             // No sets on this device: every answer would be "final", which
             // reads like "no rule matched" when the truth is "there are no
             // rules to match". Say which it is, with the one way forward.
-            state.tags.isEmpty() -> EmptyState(
+            state.tags.isEmpty() -> StarveilEmptyState(
                 title = stringResource(R.string.rule_test_no_sets_title),
                 body = stringResource(R.string.rule_test_no_sets),
                 icon = StarveilIcons.Wrench,
                 modifier = modifier,
-                centered = true,
                 action = {
                     StarveilButton(
                         text = stringResource(R.string.rule_test_recheck),

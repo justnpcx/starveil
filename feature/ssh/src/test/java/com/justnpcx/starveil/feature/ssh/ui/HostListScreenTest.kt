@@ -15,9 +15,11 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -157,9 +159,9 @@ class HostListScreenTest {
         val recentText = rule.activity.getString(R.string.ssh_group_header, "Recent", 5)
         val workText = rule.activity.getString(R.string.ssh_group_header, "Work", 6)
         val homeText = rule.activity.getString(R.string.ssh_group_header, "Home", 1)
-        rule.onNodeWithText(recentText).assertExists()
-        rule.onNodeWithText(workText).assertExists()
-        rule.onNodeWithText(homeText).assertExists()
+        rule.onNodeWithContentDescription(recentText).assertExists()
+        rule.onNodeWithContentDescription(workText).assertExists()
+        rule.onNodeWithContentDescription(homeText).assertExists()
 
         // Copy semantics: h1's row is present twice (recent + Work).
         assertEquals(2, rule.onAllNodesWithTag("ssh-host-row-h1").fetchSemanticsNodes().size)
@@ -172,7 +174,7 @@ class HostListScreenTest {
         val row = rule.onAllNodesWithTag("ssh-host-row-h2")[0].getUnclippedBoundsInRoot()
         assertTrue((row.bottom - row.top).value >= 63f)
         val header = rule.onAllNodesWithTag("ssh-group-header")[0].getUnclippedBoundsInRoot()
-        assertTrue((header.bottom - header.top).value >= 31f)
+        assertTrue((header.bottom - header.top).value >= 17f)
         val add = rule.onNodeWithTag("ssh-add-host").getUnclippedBoundsInRoot()
         assertEquals(52f, (add.bottom - add.top).value, 1f)
 
@@ -231,20 +233,21 @@ class HostListScreenTest {
     }
 
     @Test
-    fun `empty hosts show empty state add button and new group entry`() {
+    fun `empty hosts show one first-host CTA and no new group entry`() {
         setList(hosts = emptyList(), groups = emptyList(), keyCount = 0)
         rule.onNodeWithTag("ssh-hosts-empty").assertExists()
-        rule.onNodeWithTag("ssh-add-host").assertExists()
-        rule.onNodeWithTag("ssh-new-group").assertExists()
+        rule.onNodeWithTag("ssh-add-first-host").assertExists()
+        assertEquals(0, rule.onAllNodesWithTag("ssh-add-host").fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithTag("ssh-new-group").fetchSemanticsNodes().size)
         capture("host-list-empty-en-360dp")
     }
 
     @Test
     fun `new group entry opens the prompt dialog`() {
-        setList(hosts = emptyList(), groups = emptyList())
+        setList()
         // A text field inside AlertDialog never idles under Robolectric, so
         // assert the dialog window without Compose queries after it opens.
-        rule.onNodeWithTag("ssh-new-group").performClick()
+        rule.onNodeWithTag("ssh-new-group").performScrollTo().performClick()
         rule.mainClock.autoAdvance = false
         repeat(10) { rule.mainClock.advanceTimeByFrame() }
         org.robolectric.shadows.ShadowLooper.idleMainLooper()

@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
@@ -253,7 +254,7 @@ fun SshKeepAliveScreen(
         }
 
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
-        SshSectionLabel(stringResource(R.string.ssh_keepalive_section_app))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_keepalive_section_app), countText = "", a11y = stringResource(R.string.ssh_keepalive_section_app))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(shape = StarveilShapes.sshCard) {
             Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
@@ -279,7 +280,7 @@ fun SshKeepAliveScreen(
         }
 
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
-        SshSectionLabel(stringResource(R.string.ssh_keepalive_section_vivo))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_keepalive_section_vivo), countText = "", a11y = stringResource(R.string.ssh_keepalive_section_vivo))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         Text(
             text = stringResource(R.string.ssh_keepalive_vivo_intro),
@@ -383,7 +384,7 @@ fun SshKeepAliveScreen(
         }
 
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
-        SshSectionLabel(stringResource(R.string.ssh_keepalive_server_title))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_keepalive_server_title), countText = "", a11y = stringResource(R.string.ssh_keepalive_server_title))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(shape = StarveilShapes.sshCard) {
             Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
@@ -411,19 +412,6 @@ fun SshKeepAliveScreen(
             }
         }
     }
-}
-
-@Composable
-private fun SshSectionLabel(text: String) {
-    Text(
-        text = text,
-        style = androidx.compose.ui.text.TextStyle(
-            fontSize = 12.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight(700),
-            lineHeight = 16.sp,
-        ),
-        color = TerminalColorsAccess.current.secondary,
-    )
 }
 
 @Composable

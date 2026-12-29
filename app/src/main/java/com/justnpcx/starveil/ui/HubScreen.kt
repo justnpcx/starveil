@@ -189,6 +189,7 @@ internal fun HubScreenContent(
                     title = stringResource(R.string.hub_ssh_title),
                     subtitle = sshHostSubtitle,
                     onClick = onOpenSsh,
+                    modifier = Modifier.testTag("hub-ssh-row"),
                 )
                 StarveilDivider(startInset = HUB_DIVIDER_INSET)
                 HubRow(
@@ -196,6 +197,7 @@ internal fun HubScreenContent(
                     title = stringResource(R.string.hub_sync_title),
                     subtitle = sshSyncSubtitle,
                     onClick = onOpenSshSync,
+                    modifier = Modifier.testTag("hub-sync-row"),
                 )
             }
             Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
@@ -299,6 +301,7 @@ internal fun HubRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -310,7 +313,7 @@ internal fun HubRow(
         label = "hub-bed",
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.rowHeight)
             .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
@@ -324,10 +327,12 @@ internal fun HubRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBed(
-            modifier = Modifier.graphicsLayer {
-                scaleX = bedScale
-                scaleY = bedScale
-            },
+            modifier = Modifier
+                .testTag("hub-row-icon-bed")
+                .graphicsLayer {
+                    scaleX = bedScale
+                    scaleY = bedScale
+                },
         ) {
             StarveilAutoMirroredIcon(
                 imageVector = icon,

@@ -619,16 +619,6 @@ internal fun SshRouteSegmented(
 }
 
 @Composable
-internal fun SshGroupLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(700), lineHeight = 16.sp),
-        color = StarveilColors.iconBedInk,
-        modifier = modifier.padding(horizontal = StarveilSpacing.pageMargin),
-    )
-}
-
-@Composable
 internal fun SshCardDivider() {
     StarveilDivider(startInset = StarveilSpacing.cardInset)
 }

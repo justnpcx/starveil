@@ -173,7 +173,7 @@ import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.model.ProfileType
 import com.justnpcx.starveil.core.model.ProxyGroup
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.HubTone
@@ -787,7 +787,7 @@ fun ProfilesScreen(
                             // different sentences: a search that matched
                             // nothing, and a filter that did.
                             if (searching) {
-                                EmptyState(
+                                StarveilEmptyState(
                                     title = stringResource(R.string.profiles_no_search_title),
                                     body = stringResource(R.string.profiles_no_search_body, state.query),
                                     modifier = Modifier
@@ -802,7 +802,7 @@ fun ProfilesScreen(
                                     },
                                 )
                             } else {
-                                EmptyState(
+                                StarveilEmptyState(
                                     title = stringResource(R.string.profiles_no_matches_title),
                                     body = stringResource(R.string.profiles_no_matches_body),
                                     modifier = Modifier
@@ -923,7 +923,7 @@ fun ProfilesScreen(
                                         )
                                     }
                                 }
-                                is NodeGridEntry.Empty -> EmptyState(
+                                is NodeGridEntry.Empty -> StarveilEmptyState(
                                     title = stringResource(R.string.profiles_no_matches_title),
                                     body = stringResource(R.string.profiles_group_empty_body),
                                     icon = StarveilIcons.Nodes,

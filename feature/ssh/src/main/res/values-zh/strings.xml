@@ -9,10 +9,12 @@
     <string name="ssh_group_recent">最近连接</string>
     <string name="ssh_group_ungrouped">未分组</string>
     <string name="ssh_group_header">%1$s · %2$d 台</string>
+    <string name="ssh_group_count">%1$d台主机</string>
     <string name="ssh_search_empty_title">没有匹配的主机</string>
     <string name="ssh_search_empty_body">换个关键词，或添加一台新的</string>
     <string name="ssh_empty_title">还没有主机</string>
     <string name="ssh_empty_body">添加一台主机，保存连接信息并在这里打开终端。</string>
+    <string name="ssh_add_first_host">添加第一台主机</string>
     <string name="ssh_add_host">添加主机</string>
     <string name="ssh_footnote">点按一行直接连接；长按一行可编辑、删除或复制地址。走法写在每行副行里，连不上先看走法。</string>
     <string name="ssh_host_subtitle">%1$s@%2$s · %3$s · %4$s</string>
@@ -468,6 +470,7 @@
     <string name="ssh_commands_delete_confirm_text">这条命令会从所有同步设备删除。</string>
     <string name="ssh_commands_delete_confirm_ok">删除</string>
     <string name="ssh_commands_empty">还没有命令</string>
+    <string name="ssh_commands_empty_body">保存常用命令，点一下即可发送到终端。</string>
     <string name="ssh_paste_multiline_title">粘贴多行内容？</string>
     <string name="ssh_paste_multiline_text">将填入 %1$d 行到输入行，不会逐行执行。</string>
     <string name="ssh_paste_multiline_control_suffix">已移除控制字符。</string>

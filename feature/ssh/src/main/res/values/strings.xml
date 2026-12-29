@@ -9,10 +9,12 @@
     <string name="ssh_group_recent">Recent</string>
     <string name="ssh_group_ungrouped">Ungrouped</string>
     <string name="ssh_group_header">%1$s · %2$d hosts</string>
+    <string name="ssh_group_count">%1$d hosts</string>
     <string name="ssh_search_empty_title">No matching hosts</string>
     <string name="ssh_search_empty_body">Try another keyword, or add a new host</string>
     <string name="ssh_empty_title">No hosts yet</string>
     <string name="ssh_empty_body">Add a host to keep its connection details and open a terminal here.</string>
+    <string name="ssh_add_first_host">Add your first host</string>
     <string name="ssh_add_host">Add host</string>
     <string name="ssh_footnote">Tap a row to connect; long-press to edit, delete or copy the address. The route is shown in each row second line — check it first if a connection fails.</string>
     <string name="ssh_host_subtitle">%1$s@%2$s · %3$s · %4$s</string>
@@ -468,6 +470,7 @@
     <string name="ssh_commands_delete_confirm_text">This command will be removed from every synced device.</string>
     <string name="ssh_commands_delete_confirm_ok">Delete</string>
     <string name="ssh_commands_empty">No commands yet</string>
+    <string name="ssh_commands_empty_body">Save a command you run often, then tap it to send it to the terminal.</string>
     <string name="ssh_paste_multiline_title">Paste multiple lines?</string>
     <string name="ssh_paste_multiline_text">This will insert %1$d lines into the input line without running them line by line.</string>
     <string name="ssh_paste_multiline_control_suffix">\u0020Control characters were removed.</string>

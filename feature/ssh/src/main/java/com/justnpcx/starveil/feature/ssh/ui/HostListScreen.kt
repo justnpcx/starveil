@@ -35,7 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
 import com.justnpcx.starveil.core.ui.components.StarveilButton
@@ -185,6 +186,30 @@ internal fun HostListContent(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        if (hosts.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = StarveilSpacing.pageMargin),
+            ) {
+                Spacer(modifier = Modifier.height(StarveilSpacing.emptyStateTopInset))
+                StarveilEmptyState(
+                    icon = StarveilIcons.SshTerminal,
+                    title = stringResource(R.string.ssh_empty_title),
+                    body = stringResource(R.string.ssh_empty_body),
+                    modifier = Modifier.testTag("ssh-hosts-empty"),
+                    action = {
+                        StarveilButton(
+                            text = stringResource(R.string.ssh_add_first_host),
+                            onClick = { onOpenEdit(null) },
+                            confirm = true,
+                            modifier = Modifier.testTag("ssh-add-first-host"),
+                        )
+                    },
+                )
+            }
+        } else {
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -265,18 +290,11 @@ internal fun HostListContent(
 
             when {
                 sections.any { it is HostListSection.EmptySearch } -> {
-                    EmptyState(
+                    StarveilEmptyState(
+                        icon = StarveilIcons.Search,
                         title = stringResource(R.string.ssh_search_empty_title),
                         body = stringResource(R.string.ssh_search_empty_body),
                         modifier = Modifier.testTag("ssh-search-empty"),
-                    )
-                }
-
-                hosts.isEmpty() -> {
-                    EmptyState(
-                        title = stringResource(R.string.ssh_empty_title),
-                        body = stringResource(R.string.ssh_empty_body),
-                        modifier = Modifier.testTag("ssh-hosts-empty"),
                     )
                 }
 
@@ -310,23 +328,47 @@ internal fun HostListContent(
                             }
 
                             is HostListSection.Group -> {
-                                GroupHeaderRow(
-                                    label = stringResource(
-                                        R.string.ssh_group_header,
-                                        section.label,
-                                        section.hosts.size,
-                                    ),
-                                    canManage = !section.isRecent && !section.isUngrouped,
-                                    onClick = {
-                                        val group = groups.firstOrNull { it.uuid == section.groupUuid }
-                                        if (group != null) groupMenuFor = group
-                                    },
-                                    onLongClick = {
-                                        val group = groups.firstOrNull { it.uuid == section.groupUuid }
-                                        if (group != null) groupMenuFor = group
-                                    },
-                                )
-                                Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+                                val canManage = !section.isRecent && !section.isUngrouped
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            if (canManage) {
+                                                Modifier.combinedClickable(
+                                                    role = Role.Button,
+                                                    onClick = {
+                                                        val group = groups.firstOrNull {
+                                                            it.uuid == section.groupUuid
+                                                        }
+                                                        if (group != null) groupMenuFor = group
+                                                    },
+                                                    onLongClick = {
+                                                        val group = groups.firstOrNull {
+                                                            it.uuid == section.groupUuid
+                                                        }
+                                                        if (group != null) groupMenuFor = group
+                                                    },
+                                                )
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .testTag("ssh-group-header"),
+                                ) {
+                                    StarveilGroupHeading(
+                                        name = section.label,
+                                        countText = stringResource(
+                                            R.string.ssh_group_count,
+                                            section.hosts.size,
+                                        ),
+                                        a11y = stringResource(
+                                            R.string.ssh_group_header,
+                                            section.label,
+                                            section.hosts.size,
+                                        ),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(StarveilSpacing.sshHeadingToCard))
                                 StarveilCard(
                                     shape = StarveilShapes.sshCard,
                                     modifier = Modifier.testTag("ssh-group-${section.key}"),
@@ -382,6 +424,7 @@ internal fun HostListContent(
                 .height(StarveilSpacing.buttonHeight)
                 .testTag("ssh-add-host"),
         )
+        }
     }
 
     pendingDeleteHost?.let { host ->
@@ -537,46 +580,6 @@ internal fun HostListContent(
                 onAbandonSession(session.uuid)
             },
             onDismiss = { abandonTarget = null },
-        )
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun GroupHeaderRow(
-    label: String,
-    canManage: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = StarveilSpacing.sshGroupHeaderMinHeight)
-            .then(
-                if (canManage) {
-                    Modifier.combinedClickable(
-                        role = Role.Button,
-                        onClick = onClick,
-                        onLongClick = onLongClick,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .testTag("ssh-group-header"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = androidx.compose.ui.text.TextStyle(
-                fontSize = 12.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight(700),
-                lineHeight = 16.sp,
-            ),
-            color = StarveilColors.iconBedInk,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

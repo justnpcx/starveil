@@ -43,9 +43,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
+import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.ProvideTerminalTheme
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
@@ -176,25 +178,14 @@ internal fun ForwardScreenContent(
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     if (state.rules.isEmpty()) {
-                        Column(
+                        StarveilEmptyState(
+                            icon = StarveilIcons.Route,
+                            title = stringResource(R.string.ssh_forward_empty_title),
+                            body = stringResource(R.string.ssh_forward_empty_body),
                             modifier = Modifier
                                 .align(Alignment.Center)
-                                .padding(horizontal = StarveilSpacing.lg)
                                 .testTag("ssh-forward-empty"),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ssh_forward_empty_title),
-                                style = StarveilType.rowTitle,
-                                color = colors.fg,
-                            )
-                            Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
-                            Text(
-                                text = stringResource(R.string.ssh_forward_empty_body),
-                                style = StarveilType.rowSub,
-                                color = colors.secondary,
-                            )
-                        }
+                        )
                     } else {
                         LazyColumn(
                             modifier = Modifier

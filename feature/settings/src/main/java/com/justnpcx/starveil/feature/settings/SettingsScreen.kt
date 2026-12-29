@@ -102,7 +102,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSegmented
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -385,10 +385,11 @@ fun SettingsScreen(
         )
 
         if (nothingMatches) {
-            EmptyState(
+            StarveilEmptyState(
                 title = stringResource(R.string.settings_search_empty_title),
                 body = stringResource(R.string.settings_search_empty_body, q),
                 icon = StarveilIcons.Search,
+                modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
                 action = {
                     StarveilPillAction(
                         text = stringResource(R.string.settings_search_clear),

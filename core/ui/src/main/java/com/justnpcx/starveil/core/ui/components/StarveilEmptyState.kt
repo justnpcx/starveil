@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,38 +34,40 @@ fun StarveilEmptyState(
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
-    StarveilCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("starveil-empty-state"),
-        block = true,
-    ) {
-        Column(
+    Box(modifier = modifier.fillMaxWidth()) {
+        StarveilCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+                .testTag("starveil-empty-state"),
+            block = true,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = StarveilColors.ink2,
-                modifier = Modifier.size(StarveilSpacing.stateIconSize),
-            )
-            Text(
-                text = title,
-                style = StarveilType.rowTitleStrong,
-                color = StarveilColors.ink,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = body,
-                style = StarveilType.rowSub,
-                color = StarveilColors.ink2,
-                textAlign = TextAlign.Center,
-            )
-            action?.invoke()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = StarveilColors.ink2,
+                    modifier = Modifier.size(StarveilSpacing.stateIconSize),
+                )
+                Text(
+                    text = title,
+                    style = StarveilType.rowTitleStrong,
+                    color = StarveilColors.ink,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = body,
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                    textAlign = TextAlign.Center,
+                )
+                action?.invoke()
+            }
         }
     }
 }

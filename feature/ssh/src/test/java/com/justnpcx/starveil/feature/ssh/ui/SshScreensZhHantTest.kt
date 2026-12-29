@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -92,8 +93,8 @@ class SshScreensZhHantTest {
                 }
             }
         }
-        rule.onNodeWithText(rule.activity.getString(R.string.ssh_group_header, "最近連線", 1)).assertExists()
-        rule.onNodeWithText(rule.activity.getString(R.string.ssh_group_header, "工作", 1)).assertExists()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.ssh_group_header, "最近連線", 1)).assertExists()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.ssh_group_header, "工作", 1)).assertExists()
         rule.onNodeWithText(rule.activity.getString(R.string.ssh_keyvault_entry, 1)).assertExists()
         capture("host-list-zh-Hant-360dp")
     }

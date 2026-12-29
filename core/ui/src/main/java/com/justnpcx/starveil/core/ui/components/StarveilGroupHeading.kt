@@ -84,21 +84,23 @@ fun StarveilGroupHeading(
                     .then(if (nameMinWidth != null) Modifier.widthIn(min = nameMinWidth) else Modifier)
                     .testTag("group-name"),
             )
-            Text(
-                text = "·",
-                style = StarveilType.sectionCount,
-                color = StarveilColors.ink2,
-                modifier = Modifier.padding(horizontal = StarveilSpacing.xs),
-            )
-            Text(
-                text = countText,
-                style = StarveilType.sectionCount,
-                color = StarveilColors.ink2,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier.testTag("group-count"),
-            )
+            if (countText.isNotEmpty()) {
+                Text(
+                    text = "·",
+                    style = StarveilType.sectionCount,
+                    color = StarveilColors.ink2,
+                    modifier = Modifier.padding(horizontal = StarveilSpacing.xs),
+                )
+                Text(
+                    text = countText,
+                    style = StarveilType.sectionCount,
+                    color = StarveilColors.ink2,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier.testTag("group-count"),
+                )
+            }
             if (!modeLabel.isNullOrEmpty()) {
                 Spacer(modifier = Modifier.width(StarveilSpacing.xs))
                 Text(

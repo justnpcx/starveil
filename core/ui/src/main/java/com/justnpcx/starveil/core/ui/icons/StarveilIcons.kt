@@ -273,31 +273,21 @@ object StarveilIcons {
     }
 
     /**
-     * SSH terminal: `>_` drawn for this set. Viewport 18×16, 20dp box, stroke
-     * 2.2 round caps; path extents 13×10 units render about 14.4×11.1dp.
+     * SSH terminal: `>_` drawn for this set.
+     *
+     * z71 F2: 24 viewport, 1.5 stroke (the app-wide icon weight), 20dp box;
+     * the ink box (path + stroke) is 14.2×12.1dp.
      */
     val SshTerminal: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Line.SshTerminal",
-            defaultWidth = 20.dp,
-            defaultHeight = 20.dp,
-            viewportWidth = 18f,
-            viewportHeight = 16f,
-        ).apply {
-            path(
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2.2f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                moveTo(2f, 3f)
-                lineTo(7.5f, 8f)
-                lineTo(2f, 13f)
-                moveTo(9.5f, 13f)
-                horizontalLineTo(15f)
+        strokeIcon("Line.SshTerminal") {
+            iconPath {
+                moveTo(4.23f, 5.49f)
+                lineTo(10.83f, 12f)
+                lineTo(4.23f, 18.51f)
+                moveTo(13.17f, 18.51f)
+                horizontalLineTo(19.77f)
             }
-        }.build()
+        }
     }
 
     /** Refresh: a circular arrow. */
@@ -732,10 +722,10 @@ object StarveilIcons {
     /** Calendar: a page with two binding ticks, for a subscription's expiry ring. */
     val Calendar: ImageVector by lazy {
         strokeIcon("Line.Calendar") {
-            iconPath(width = 2f) {
+            iconPath {
                 roundRect(4f, 5f, 16f, 15f, 2f)
             }
-            iconPath(width = 2f) {
+            iconPath {
                 moveTo(8f, 3f)
                 verticalLineTo(6f)
                 moveTo(16f, 3f)
@@ -749,7 +739,7 @@ object StarveilIcons {
     /** Wave: the traffic pulse, drawn heavier for the 18dp ring glyph. */
     val Wave: ImageVector by lazy {
         strokeIcon("Line.Wave") {
-            iconPath(width = 2.25f) {
+            iconPath {
                 moveTo(3f, 12.5f)
                 horizontalLineTo(6.5f)
                 lineTo(9.5f, 4.5f)
@@ -763,11 +753,11 @@ object StarveilIcons {
     /** Wrench: a locally saved node, drawn at the 18dp ring glyph weight. */
     val Wrench: ImageVector by lazy {
         strokeIcon("Line.Wrench") {
-            iconPath(width = 2f) {
+            iconPath {
                 moveTo(15f, 9f)
                 lineTo(5f, 19f)
             }
-            iconPath(width = 2f) {
+            iconPath {
                 moveTo(15.2f, 8.8f)
                 curveTo(13.9f, 8.2f, 13.4f, 6.7f, 14.1f, 5.4f)
                 curveTo(15.0f, 3.7f, 17.1f, 3.1f, 18.8f, 4.0f)
@@ -784,7 +774,7 @@ object StarveilIcons {
     /** Shield: no subscription quota, drawn at the 18dp ring glyph weight. */
     val Shield: ImageVector by lazy {
         strokeIcon("Line.Shield") {
-            iconPath(width = 2f) {
+            iconPath {
                 moveTo(12f, 3f)
                 lineTo(19f, 5.8f)
                 verticalLineTo(11.2f)

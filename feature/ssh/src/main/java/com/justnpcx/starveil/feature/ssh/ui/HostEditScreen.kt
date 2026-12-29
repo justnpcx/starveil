@@ -55,6 +55,7 @@ import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.feature.ssh.R
 import com.justnpcx.starveil.feature.ssh.connect.JumpChain
@@ -510,7 +511,7 @@ internal fun HostEditContent(
 
         Spacer(modifier = Modifier.height(StarveilSpacing.xl))
         // ---- Route ---------------------------------------------------------
-        SshGroupLabel(stringResource(R.string.ssh_section_route))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_section_route), countText = "", a11y = stringResource(R.string.ssh_section_route))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         SshRouteSegmented(
             options = listOf(
@@ -587,7 +588,7 @@ internal fun HostEditContent(
 
         Spacer(modifier = Modifier.height(StarveilSpacing.xl))
         // ---- Jump chain ----------------------------------------------------
-        SshGroupLabel(stringResource(R.string.ssh_jump_section))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_jump_section), countText = "", a11y = stringResource(R.string.ssh_jump_section))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(
             shape = StarveilShapes.sshCard,
@@ -659,7 +660,7 @@ internal fun HostEditContent(
 
         Spacer(modifier = Modifier.height(StarveilSpacing.xl))
         // ---- Login & session ----------------------------------------------
-        SshGroupLabel(stringResource(R.string.ssh_section_login))
+        StarveilGroupHeading(name = stringResource(R.string.ssh_section_login), countText = "", a11y = stringResource(R.string.ssh_section_login))
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(
             shape = StarveilShapes.sshCard,

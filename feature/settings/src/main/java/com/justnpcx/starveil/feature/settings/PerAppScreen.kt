@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.justnpcx.starveil.core.ui.components.EmptyState
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilRadioRow
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.model.AppRoute
@@ -108,11 +108,10 @@ fun PerAppScreen(
                 // Static skeleton with the same 56dp row geometry as AppRow.
                 state.loading -> PerAppLoadingState()
 
-                state.visible.isEmpty() -> EmptyState(
+                state.visible.isEmpty() -> StarveilEmptyState(
                     title = stringResource(R.string.per_app_empty),
                     body = stringResource(R.string.per_app_empty_body),
                     icon = StarveilIcons.Search,
-                    centered = true,
                     modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
                     action = {
                         StarveilPillAction(
