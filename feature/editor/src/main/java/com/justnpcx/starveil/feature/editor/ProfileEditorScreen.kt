@@ -51,8 +51,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import com.justnpcx.starveil.core.ui.components.StarveilTopAppBar
+import com.justnpcx.starveil.core.ui.components.StarveilChevronAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextField
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
@@ -123,7 +122,6 @@ fun ProfileEditorScreen(
 }
 
 /** The editor body without the ViewModel wiring, so screenshots can drive any form. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProfileEditorScreenContent(
     type: ProfileType,
@@ -148,79 +146,37 @@ internal fun ProfileEditorScreenContent(
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            if (!largeFont) {
-                StarveilTopAppBar(
-                    modifier = Modifier.testTag("profile-editor-topbar"),
-                    title = { Text(titleText) },
-                    navigationIcon = {
-                        StarveilPillAction(
-                            text = cancelText,
-                            onClick = onDone,
-                            modifier = Modifier.testTag("profile-editor-cancel"),
-                        )
-                    },
+            // z71 E1: the secondary bar law — 52dp, bare chevron back, title
+            // at x=56 in 22sp SemiBold; at large fonts the title wraps up to
+            // two lines instead of being clipped.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(StarveilColors.bg)
+                    .statusBarsPadding()
+                    .heightIn(min = StarveilSpacing.secondaryTopBarHeight)
+                    .testTag("profile-editor-topbar")
+                    .padding(start = StarveilSpacing.xs, end = StarveilSpacing.pageMargin),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StarveilChevronAction(
+                    direction = ChevronDirection.Left,
+                    contentDescription = cancelText,
+                    onClick = onDone,
+                    modifier = Modifier.testTag("profile-editor-back"),
                 )
-            } else {
-                // A3: at >= 1.5 the title owns the full width and wraps whole;
-                // the Cancel pill moves to a fixed row below it, still outside
-                // the page scroll, with the same pill shape and 48dp target.
-                Column(
+                Text(
+                    text = titleText,
+                    style = StarveilType.subPageTitle,
+                    color = StarveilColors.ink,
+                    maxLines = if (largeFont) 2 else 1,
+                    softWrap = largeFont,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .background(StarveilColors.bg)
-                        .statusBarsPadding()
-                        .testTag("profile-editor-topbar")
-                        .padding(horizontal = StarveilSpacing.xs),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = StarveilSpacing.secondaryTopBarHeight)
-                            .testTag("profile-editor-title-row"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = StarveilSpacing.pageMargin - StarveilSpacing.xs),
-                        ) {
-                            Text(
-                                text = titleText,
-                                style = StarveilType.subPageTitle,
-                                color = StarveilColors.ink,
-                                maxLines = Int.MAX_VALUE,
-                                softWrap = true,
-                            )
-                        }
-                    }
-                    // A (z45①): Cancel is the first element under the title
-                    // slot; its 36dp capsule sits 6dp inside the 48dp touch
-                    // row, so a 6dp spacer puts the visual edge at 12dp.
-                    Spacer(
-                        modifier = Modifier.height(
-                            StarveilSpacing.secondaryTitleToContent -
-                                (StarveilSpacing.touchTarget - StarveilSpacing.pillActionHeight) / 2,
-                        ),
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = StarveilSpacing.touchTarget)
-                            // C3: the fixed action row sits on the content
-                            // column's page margin (A3 Cancel same law).
-                            .padding(
-                                start = StarveilSpacing.pageMargin - StarveilSpacing.xs,
-                                end = StarveilSpacing.xs,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        StarveilPillAction(
-                            text = cancelText,
-                            onClick = onDone,
-                            modifier = Modifier.testTag("profile-editor-cancel"),
-                        )
-                    }
-                }
+                        .weight(1f)
+                        .padding(start = StarveilSpacing.sm)
+                        .testTag("profile-editor-title"),
+                )
             }
         },
     ) { padding ->

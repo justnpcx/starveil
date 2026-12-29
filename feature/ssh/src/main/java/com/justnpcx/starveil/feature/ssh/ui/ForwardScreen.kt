@@ -126,7 +126,7 @@ internal fun ForwardScreenContent(
                     .fillMaxWidth()
                     .padding(horizontal = StarveilSpacing.pageMargin),
             ) {
-                Spacer(modifier = Modifier.height(StarveilSpacing.md))
+                Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
                 Text(
                     text = stringResource(R.string.ssh_forward_loopback_hint),
                     style = StarveilType.rowSub,

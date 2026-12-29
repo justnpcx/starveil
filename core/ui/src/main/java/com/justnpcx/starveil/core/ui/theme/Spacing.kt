@@ -130,6 +130,9 @@ object StarveilSpacing {
      */
     val secondaryTopBarHeight = 52.dp
 
+    /** z71 E1: a secondary page's bare back chevron hit box, 44×44dp. */
+    val secondaryBackHitSize = 44.dp
+
     /**
      * A (z45①): on a secondary page the title slot bottom → first element's
      * container visual edge is 12dp. Top-level pages keep [titleToContent] 20.

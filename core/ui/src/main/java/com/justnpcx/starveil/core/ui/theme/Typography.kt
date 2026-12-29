@@ -66,13 +66,13 @@ class StarveilTypeSet(val families: StarveilFontFamilies) {
         letterSpacing = 0.3.sp,
     )
 
-    /** A secondary page title: 20/25 SemiBold. */
+    /** A secondary page title: 22/28 SemiBold (z71 E1). */
     val subPageTitle = TextStyle(
         fontFamily = families.sansSemiBold,
         fontWeight = FontWeight(600),
-        fontSize = 20.sp,
-        lineHeight = 25.sp,
-        letterSpacing = 0.2.sp,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.3.sp,
     )
 
     /** A tertiary page or dialog title: 17/22 SemiBold. */

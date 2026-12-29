@@ -175,7 +175,7 @@ fun RuleEditorScreen(
                 .statusBarsPadding()
                 .heightIn(min = StarveilSpacing.secondaryTopBarHeight)
                 .testTag("rule-editor-topbar")
-                .padding(horizontal = StarveilSpacing.xs),
+                .padding(start = StarveilSpacing.xs, end = StarveilSpacing.pageMargin),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StarveilChevronAction(
@@ -186,14 +186,14 @@ fun RuleEditorScreen(
             )
             Text(
                 text = titleText,
-                style = StarveilType.pageTitle,
+                style = StarveilType.subPageTitle,
                 color = StarveilColors.ink,
                 maxLines = if (largeFont) 2 else 1,
                 softWrap = largeFont,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = StarveilSpacing.xs)
+                    .padding(start = StarveilSpacing.sm)
                     .testTag("rule-editor-title"),
             )
         }

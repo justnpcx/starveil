@@ -220,8 +220,10 @@ internal fun StarveilTopBar(
     } else {
         StarveilSpacing.secondaryTopBarHeight
     }
+    // z71 E1: 4dp start + 44dp hit + 8dp gap puts the title on x=56; the
+    // 20dp chevron container inside the hit box starts on x=16.
     val titleStart = if (showBack) {
-        StarveilSpacing.xs
+        StarveilSpacing.sm
     } else {
         StarveilSpacing.pageMargin - StarveilSpacing.xs
     }

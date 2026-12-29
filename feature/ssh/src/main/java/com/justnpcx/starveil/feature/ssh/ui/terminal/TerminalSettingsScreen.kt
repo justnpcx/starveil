@@ -108,7 +108,7 @@ fun TerminalSettingsScreen(
                         .padding(horizontal = StarveilSpacing.pageMargin)
                         .padding(bottom = StarveilSpacing.xxl),
                 ) {
-                    Spacer(modifier = Modifier.height(StarveilSpacing.lg))
+                    Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
 
                     // ---- clipboard ----
                     SettingsGroupLabel(stringResource(R.string.ssh_settings_group_clipboard))
