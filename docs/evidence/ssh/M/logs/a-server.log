@@ -1,0 +1,293 @@
+2026-12-29T17:43:06 START 0.0.0.0:18443 root=/tmp/starveil-pairing-fixture/dav
+2026-12-29T17:44:33 GET /dav/starveil-sync/v1/head.json -> 404
+2026-12-29T17:44:33 GET /dav/starveil-sync/v1/head.json -> 404
+2026-12-29T17:44:33 PUT /dav/starveil-sync/v1/objects/2-b63fbbeb8c2a2ea2399f2d7bea72a094a04b766a88ce8c5049592c967380e12c.bin -> 201 bytes=3782
+2026-12-29T17:44:33 PUT /dav/starveil-sync/v1/head.json -> 201 bytes=294
+2026-12-29T17:44:33 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:44:33 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:44:56 PUT /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/offer -> 201 bytes=135
+2026-12-29T17:44:57 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:00 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:03 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:06 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:09 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:12 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:15 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:18 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:21 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:24 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:27 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:30 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:33 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:36 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:39 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:42 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:45 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:48 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:50 OPTIONS /dav -> 200
+2026-12-29T17:45:51 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:51 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/offer -> 200 bytes=135
+2026-12-29T17:45:51 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:45:51 PUT /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 201 bytes=406
+2026-12-29T17:45:51 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:45:51 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:45:53 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:45:53 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:45:54 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:45:55 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:45:55 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:45:57 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:45:57 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:45:59 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:45:59 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:01 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:01 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:03 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:03 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:05 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:05 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:07 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:07 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:09 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:09 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:11 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:11 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:13 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:13 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:15 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:15 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:18 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:18 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:20 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:20 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:22 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:22 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:24 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:24 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:26 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 404
+2026-12-29T17:46:26 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 200 bytes=406
+2026-12-29T17:46:28 PUT /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 201 bytes=106
+2026-12-29T17:46:28 DELETE /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/offer -> 204
+2026-12-29T17:46:28 DELETE /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 204
+2026-12-29T17:46:28 GET /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 200 bytes=106
+2026-12-29T17:46:28 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:46:28 GET /dav/starveil-sync/v1/objects/2-b63fbbeb8c2a2ea2399f2d7bea72a094a04b766a88ce8c5049592c967380e12c.bin -> 200 bytes=3782
+2026-12-29T17:46:28 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:46:28 GET /dav/starveil-sync/v1/objects/2-b63fbbeb8c2a2ea2399f2d7bea72a094a04b766a88ce8c5049592c967380e12c.bin -> 200 bytes=3782
+2026-12-29T17:46:28 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:46:28 DELETE /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/sealed -> 204
+2026-12-29T17:46:28 DELETE /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/offer -> 404
+2026-12-29T17:46:28 DELETE /dav/starveil-pairing/v1/q/705b234e350bd3105a8c3db06a40d150/response -> 404
+2026-12-29T17:47:32 PUT /dav/starveil-pairing/v1/m/offer-214520a5a687c2e68fa6c61c4acd4082 -> 201 bytes=163
+2026-12-29T17:47:32 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:35 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:38 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:41 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:44 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:47 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:50 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:53 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:56 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:47:59 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:02 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:05 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:08 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:11 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:14 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:17 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:20 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:23 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:26 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:29 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:32 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:35 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:38 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:41 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:44 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:47 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:50 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:53 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:56 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:48:59 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:02 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:05 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:08 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:11 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:14 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:17 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:20 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:23 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:26 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:29 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:32 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:35 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:38 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:41 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:44 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:47 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:50 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:53 OPTIONS /dav -> 200
+2026-12-29T17:49:53 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:54 GET /dav/starveil-pairing/v1/m/offer-214520a5a687c2e68fa6c61c4acd4082 -> 200 bytes=163
+2026-12-29T17:49:54 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:49:54 PUT /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 201 bytes=222
+2026-12-29T17:49:54 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:49:54 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:49:56 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:49:56 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:49:56 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:49:58 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:49:58 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:00 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:00 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:02 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:02 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:05 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:05 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:07 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:07 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:09 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:09 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:11 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:11 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:13 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:13 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:15 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:15 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:17 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 404
+2026-12-29T17:50:17 GET /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 200 bytes=222
+2026-12-29T17:50:17 PUT /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 201 bytes=106
+2026-12-29T17:50:17 DELETE /dav/starveil-pairing/v1/m/offer-214520a5a687c2e68fa6c61c4acd4082 -> 204
+2026-12-29T17:50:17 DELETE /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 204
+2026-12-29T17:50:19 GET /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 200 bytes=106
+2026-12-29T17:50:19 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:50:19 GET /dav/starveil-sync/v1/objects/2-b63fbbeb8c2a2ea2399f2d7bea72a094a04b766a88ce8c5049592c967380e12c.bin -> 200 bytes=3782
+2026-12-29T17:50:19 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:50:19 GET /dav/starveil-sync/v1/objects/2-b63fbbeb8c2a2ea2399f2d7bea72a094a04b766a88ce8c5049592c967380e12c.bin -> 200 bytes=3782
+2026-12-29T17:50:19 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:50:19 DELETE /dav/starveil-pairing/v1/m/sealed-7cbd735ab97c2f3fb659bade13676156 -> 204
+2026-12-29T17:50:19 DELETE /dav/starveil-pairing/v1/m/offer-214520a5a687c2e68fa6c61c4acd4082 -> 404
+2026-12-29T17:50:19 DELETE /dav/starveil-pairing/v1/m/response-88e3eb04a01e4c040d0f1c0dc9393ef0 -> 404
+2026-12-29T17:51:11 OPTIONS /dav -> 200
+2026-12-29T17:51:12 GET /dav/starveil-pairing/v1/m/offer-214520a5a687c2e68fa6c61c4acd4082 -> 404
+2026-12-29T17:51:33 PUT /dav/starveil-pairing/v1/m/offer-d1ce9305cc7a85f7c1365b927cabb929 -> 201 bytes=163
+2026-12-29T17:51:34 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:51:37 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:51:40 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:51:43 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:51:46 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:51:48 PUT /dav/starveil-pairing/v1/m/offer-d1ce9305cc7a85f7c1365b927cabb929 -> 201 bytes=163
+2026-12-29T17:51:49 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:51:52 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:51:55 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:51:58 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:01 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:04 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:07 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:08 OPTIONS /dav -> 200
+2026-12-29T17:52:09 GET /dav/starveil-pairing/v1/m/offer-d1ce9305cc7a85f7c1365b927cabb929 -> 200 bytes=163
+2026-12-29T17:52:10 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:13 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:16 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:19 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:21 DELETE /dav/starveil-pairing/v1/m/offer-d1ce9305cc7a85f7c1365b927cabb929 -> 204
+2026-12-29T17:52:22 DELETE /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:22 DELETE /dav/starveil-pairing/v1/m/sealed-92d0ebb0c02d89cd03dd98aea08378bd -> 404
+2026-12-29T17:52:22 GET /dav/starveil-pairing/v1/m/response-3534ca84b2665e2aca202d452f7e4950 -> 404
+2026-12-29T17:52:34 PUT /dav/starveil-pairing/v1/m/offer-ebc5a7e1ec191f82bcef33f23a0f0b1c -> 201 bytes=163
+2026-12-29T17:52:34 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 404
+2026-12-29T17:52:37 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 404
+2026-12-29T17:52:40 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 404
+2026-12-29T17:52:42 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:43 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:52:43 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:52:46 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 404
+2026-12-29T17:52:49 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 404
+2026-12-29T17:52:52 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 404
+2026-12-29T17:52:54 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:54 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:55 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:52:55 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:52:55 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:55 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:56 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:57 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:57 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:58 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:52:58 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:52:58 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:58 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:52:59 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:00 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:00 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:01 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:01 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:01 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:01 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:02 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:02 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:03 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:04 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:04 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:04 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:04 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:05 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:05 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:06 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:07 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:07 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:07 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:07 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:08 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:08 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:09 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:09 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:10 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:10 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:10 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:11 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:11 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:12 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:12 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:13 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:13 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:13 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:13 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:14 OPTIONS /dav -> 200
+2026-12-29T17:53:14 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:15 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:15 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:16 GET /dav/starveil-pairing/v1/m/offer-ebc5a7e1ec191f82bcef33f23a0f0b1c -> 200 bytes=163
+2026-12-29T17:53:16 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:16 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:16 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:16 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:16 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:17 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:18 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:18 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:19 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:19 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:19 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:19 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:20 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:20 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:21 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:22 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:22 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:22 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:22 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:23 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:23 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:24 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:24 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:25 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:25 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:25 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:25 PUT /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 201 bytes=24
+2026-12-29T17:53:28 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 200 bytes=24
+2026-12-29T17:53:28 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 204
+2026-12-29T17:53:31 DELETE /dav/starveil-pairing/v1/m/offer-ebc5a7e1ec191f82bcef33f23a0f0b1c -> 204
+2026-12-29T17:53:31 GET /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 404
+2026-12-29T17:53:31 DELETE /dav/starveil-pairing/v1/m/response-f0f2dc7cb95794e746d8f0fa612ee96d -> 404
+2026-12-29T17:53:31 DELETE /dav/starveil-pairing/v1/m/sealed-91f6bfaa7bf15af33afe0554c285484e -> 404

@@ -439,6 +439,32 @@ class SshSyncKeyManager(
         setUnlocked(vmk, now)
     }
 
+    /**
+     * New-device pairing adoption: installs the head envelope's slots into the
+     * local sync state (no passphrase re-entry) and unlocks the VMK received
+     * through the pairing sealed box. Refuses to overwrite an existing setup.
+     */
+    suspend fun adoptPairedVmk(
+        vmk: ByteArray,
+        header: SshEnvelope.Header,
+        now: Long = clock(),
+    ) {
+        if (vmk.size != SshEnvelope.VMK_LEN) throw SshSyncKeyException("invalid_vmk")
+        val state = stateDao.get() ?: error("ssh sync state seed missing")
+        if (state.wrappedVmkPassphrase != null) throw SshSyncKeyException("already_configured")
+        val updated = state.copy(
+            wrappedVmkPassphrase = header.passSlotBlob,
+            wrappedVmkRecovery = header.recoverySlotBlob,
+            wrappedVmkBiometric = null,
+            kdfSalt = header.kdfSalt,
+            recoverySalt = header.recoverySalt,
+            wrappedRecoveryKey = null,
+            kdfParams = header.kdfParams.toJson(),
+        )
+        db.withTransaction { stateDao.upsert(updated) }
+        setUnlocked(vmk, now)
+    }
+
     companion object {
         const val MIN_PASSPHRASE_LEN = 10
         const val RECOVERY_KEY_ALIAS = "starveil.ssh.sync.recovery"

@@ -1,0 +1,9 @@
+joiner.test_connection=success
+joiner.mode=manual
+joiner.host_name=AFTKRT
+joiner.sas=394612
+joiner.result=Completed(syncOutcome=Synced(route=Direct, uploadedRev=null, mergedRev=2, mergeReport=SyncMergeReport(added=7, updated=0, deleted=0, skipped=0, conflictsResolved=0, conflictsPending=0, rejectedRecords=[], rejectedTombstones=[], secretApplied=0, secretFilled=0, secretDiscarded=0, secretRejectedNullRev=0, securityPending=[], danglingSnippets=0, danglingHostsGroup=0, danglingHostsKey=0, duplicateHostTripleGroups=[], directHostCount=1, skippedSubscription=false, slotAdopted=false, oldPackageSlotsNotAdopted=false, recoveryKeyInvalidated=false, liveSessionsAffected=0, retriedForLocalChange=false, secretSkippedEffectiveOff=0, secretVersionMismatch=0, messageCodes=[]), exportReport=null, conflictMerged=false))
+joiner.sync=Synced(route=Direct, uploadedRev=null, mergedRev=2, mergeReport=SyncMergeReport(added=7, updated=0, deleted=0, skipped=0, conflictsResolved=0, conflictsPending=0, rejectedRecords=[], rejectedTombstones=[], secretApplied=0, secretFilled=0, secretDiscarded=0, secretRejectedNullRev=0, securityPending=[], danglingSnippets=0, danglingHostsGroup=0, danglingHostsKey=0, duplicateHostTripleGroups=[], directHostCount=1, skippedSubscription=false, slotAdopted=false, oldPackageSlotsNotAdopted=false, recoveryKeyInvalidated=false, liveSessionsAffected=0, retriedForLocalChange=false, secretSkippedEffectiveOff=0, secretVersionMismatch=0, messageCodes=[]), exportReport=null, conflictMerged=false)
+joiner.hosts=[pairhost]
+joiner.devices=[JvmManualPhone:1, AFTKRT:0]
+joiner.done=ok

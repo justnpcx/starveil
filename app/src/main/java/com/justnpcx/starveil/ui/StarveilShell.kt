@@ -61,6 +61,7 @@ private fun ownsWindow(route: String?): Boolean =
         route?.startsWith("ssh/terminal/") == true ||
         route?.startsWith("ssh/sftp/") == true ||
         route?.startsWith("ssh/forward/") == true ||
+        route?.startsWith("ssh/pairing") == true ||
         route?.startsWith("ssh/settings/") == true ||
         route?.startsWith("ssh/help") == true ||
         route?.startsWith("ssh/keepalive") == true

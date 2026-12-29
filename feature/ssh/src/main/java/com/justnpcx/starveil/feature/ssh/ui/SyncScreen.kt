@@ -361,6 +361,7 @@ internal fun formatSyncTime(ms: Long): String = DateFormat.getDateTimeInstance(
 @Composable
 fun SyncScreen(
     onBack: () -> Unit = {},
+    onOpenPairing: () -> Unit = {},
     viewModel: SyncViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -856,6 +857,7 @@ fun SyncScreen(
         onForcePull = { setDialog(SyncDialog.ForcePullConfirm) },
         onForceUpload = { setDialog(SyncDialog.ForceUploadConfirm) },
         onClearOldVersions = { setDialog(SyncDialog.ClearOldConfirm) },
+        onOpenPairing = onOpenPairing,
     )
 
     when (val d = dialog) {
@@ -1158,6 +1160,7 @@ internal fun SyncScreenContent(
     onForcePull: () -> Unit = {},
     onForceUpload: () -> Unit = {},
     onClearOldVersions: () -> Unit = {},
+    onOpenPairing: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -1466,6 +1469,17 @@ internal fun SyncScreenContent(
                     )
                 }
             }
+            if (self != null || others.isNotEmpty()) SshCardDivider()
+            SshValueRow(
+                title = stringResource(R.string.ssh_pair_title),
+                subtitle = stringResource(
+                    if (!ui.webdavConfigured) R.string.ssh_pair_host_block_webdav
+                    else R.string.ssh_pair_join_sub,
+                ),
+                value = null,
+                onClick = onOpenPairing,
+                modifier = Modifier.testTag("ssh-sync-pairing"),
+            )
         }
         Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
     }

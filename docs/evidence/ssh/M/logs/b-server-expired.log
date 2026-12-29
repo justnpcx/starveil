@@ -1,0 +1,14 @@
+2026-12-29T17:53:59 START 0.0.0.0:18443 root=/tmp/starveil-pairing-fixture/dav
+2026-12-29T17:55:13 GET /dav/starveil-sync/v1/head.json -> 404
+2026-12-29T17:55:13 GET /dav/starveil-sync/v1/head.json -> 404
+2026-12-29T17:55:13 PUT /dav/starveil-sync/v1/objects/1-804c35421f5632118793a8826569a9e9efd54d7c8904cbd30479108449e76bfd.bin -> 201 bytes=1286
+2026-12-29T17:55:13 PUT /dav/starveil-sync/v1/head.json -> 201 bytes=294
+2026-12-29T17:55:13 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:55:13 GET /dav/starveil-sync/v1/head.json -> 200 bytes=294
+2026-12-29T17:55:13 PUT /dav/starveil-pairing/v1/m/offer-92303d3f78953fadf01ba3c9b0aa353c -> 201 bytes=171
+2026-12-29T17:56:29 OPTIONS /dav -> 401
+2026-12-29T17:57:09 OPTIONS /dav -> 200
+2026-12-29T17:57:23 GET /dav/starveil-pairing/v1/m/offer-92303d3f78953fadf01ba3c9b0aa353c -> 200 bytes=171
+2026-12-29T17:57:23 DELETE /dav/starveil-pairing/v1/m/offer-92303d3f78953fadf01ba3c9b0aa353c -> 204
+2026-12-29T17:57:23 DELETE /dav/starveil-pairing/v1/m/response-bdbbe27990720a5b4ea5bef39507d873 -> 404
+2026-12-29T17:57:23 DELETE /dav/starveil-pairing/v1/m/sealed-647610c22878fdc8d3ccbce372afc55a -> 404

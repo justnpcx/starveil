@@ -85,6 +85,12 @@ dependencies {
     implementation(libs.tink)
     // Key vault gate: BiometricPrompt with device-credential fallback.
     implementation(libs.androidx.biometric)
+    // Pairing QR rendering/scanning (already shipped by :feature:profiles / :app).
+    implementation(libs.zxing.android.embedded)
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
