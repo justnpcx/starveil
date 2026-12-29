@@ -1076,15 +1076,15 @@ private fun SshSecretMultilineField(
 ) {
     val ink = StarveilColors.ink
     val ink2 = StarveilColors.ink2
-    val card = StarveilColors.card
-    val border = StarveilColors.ink2
+    val card = StarveilColors.fieldBg
+    val border = StarveilColors.line
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.detailLabel)
-            .clip(StarveilShapes.field)
+            .clip(StarveilShapes.input)
             .background(card)
-            .border(StarveilSpacing.hairline, border, StarveilShapes.field)
+            .border(StarveilSpacing.hairline, border, StarveilShapes.input)
             .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.xs),
     ) {
         AndroidView(

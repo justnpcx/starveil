@@ -233,6 +233,10 @@ object StarveilSpacing {
 
     /** The compact diagnostics input is 52dp tall (Material field tightened). */
     val inputFieldHeight = 52.dp
+    /** z71 D1/D2: every form input's corner radius: 16dp. */
+    val inputFieldCorner = 16.dp
+    /** z71 D2: every search box is a 44dp capsule. */
+    val searchFieldHeight = 44.dp
 
     /** A chip's visual capsule is 40dp; its touch target stays 48dp. */
     val chipHeight = 40.dp
@@ -507,8 +511,8 @@ object StarveilSpacing {
     val topProgressHeight = 2.dp
     /** The empty-state thin neutral icon. */
     val stateIconSize = 24.dp
-    /** The inline error bar's warning glyph. */
-    val inlineErrorIconSize = 18.dp
+    /** z71 D1/D2: every warning glyph container: 20dp (24 viewport, 1.5 stroke). */
+    val warningIconSize = 20.dp
     /** Log columns, shared by rows and their skeleton. */
     val logTimeColumn = 64.dp
     val logLevelColumn = 14.dp

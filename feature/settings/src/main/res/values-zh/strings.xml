@@ -170,8 +170,6 @@
     <string name="settings_group_advanced">高级</string>
     <string name="settings_group_diagnostics">数据、安全与诊断</string>
     <string name="diagnostics_card_check_title">自检</string>
-    <string name="diagnostics_session_title">本次会话</string>
-    <string name="diagnostics_session_traffic">下行 %1$s / 上行 %2$s</string>
     <string name="diagnostics_last_failure_title">最近一次失败</string>
     <string name="diagnostics_last_failure_hint">可将原因复制到问题报告；内核已对敏感信息脱敏。</string>
     <string name="diagnostics_last_failure_copy">复制原因</string>
@@ -192,7 +190,6 @@
     <string name="settings_dns_metrics_stats">%1$d 次 · 通常 %2$d ms · 慢时 %3$d ms · 回退 %4$d%% · 缓存 %5$d%%</string>
     <string name="settings_dns_metrics_clear">清除样本</string>
     <string name="settings_link_failed">这台设备上没有能打开链接的应用</string>
-    <string name="rule_test_paste">从剪贴板粘贴</string>
     <string name="rule_test_try">试试</string>
     <string name="rule_test_placeholder">结果会显示在这里。</string>
     <string name="rule_test_sets_label">规则包</string>

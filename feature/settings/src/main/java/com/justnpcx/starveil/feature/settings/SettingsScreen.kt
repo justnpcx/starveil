@@ -1543,19 +1543,15 @@ private fun CustomThemeSheet(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.touchTarget)
-                            .then(
-                                if (invalid) {
-                                    Modifier.border(
-                                        StarveilSpacing.hairline,
-                                        StarveilColors.err,
-                                        StarveilShapes.field,
-                                    )
-                                } else {
-                                    Modifier
-                                },
+                            .heightIn(min = StarveilSpacing.inputFieldHeight)
+                            .clip(StarveilShapes.input)
+                            .background(StarveilColors.fieldBg)
+                            .border(
+                                StarveilSpacing.hairline,
+                                if (invalid) StarveilColors.err else StarveilColors.line,
+                                StarveilShapes.input,
                             )
-                            .padding(horizontal = StarveilSpacing.xs),
+                            .padding(horizontal = StarveilSpacing.cardInset),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         BasicTextField(
@@ -1581,12 +1577,6 @@ private fun CustomThemeSheet(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(StarveilSpacing.hairline)
-                            .background(if (invalid) StarveilColors.err else StarveilColors.ink2),
-                    )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

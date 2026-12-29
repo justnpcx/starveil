@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,10 +46,8 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.util.readClipboardText
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
-import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.components.StarveilChevronAction
 import com.justnpcx.starveil.core.ui.components.ChevronDirection
@@ -345,7 +342,6 @@ private fun ClipboardImportDialog(
     onDismiss: () -> Unit,
     onImport: (String) -> Unit,
 ) {
-    val context = LocalContext.current
     var text by remember { mutableStateOf("") }
     val detected = remember(text) { previewOf(text).nodes.size }
     AlertDialog(
@@ -374,26 +370,11 @@ private fun ClipboardImportDialog(
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.add_clipboard_form_formats),
-                        style = StarveilType.rowSub,
-                        color = StarveilColors.ink2,
-                        modifier = Modifier.weight(1f),
-                    )
-                    StarveilTextButton(
-                        onClick = {
-                            // Empty clipboard is not an error: the field simply
-                            // stays as it was.
-                            readClipboardText(context)?.let { text = it }
-                        },
-                    ) {
-                        Text(stringResource(R.string.add_clipboard_form_paste))
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.add_clipboard_form_formats),
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                )
                 if (detected > 0) {
                     Text(
                         text = stringResource(

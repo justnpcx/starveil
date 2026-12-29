@@ -54,7 +54,6 @@
     <string name="add_clipboard_title">剪貼簿裡有 %1$d 個節點連結</string>
     <string name="add_clipboard_subscription_title">剪貼簿裡有 1 條訂閱</string>
     <string name="add_clipboard_form_title">從剪貼簿匯入</string>
-    <string name="add_clipboard_form_paste">貼上</string>
     <string name="add_clipboard_form_formats">支援 vless、vmess、trojan、ss、hysteria2、tuic 連結，每行一條；也可以填訂閱位址</string>
     <string name="add_panel_label_batch">批次匯入</string>
     <string name="add_subscription_done">已匯入訂閱 %1$s · 新增 %2$d 個節點</string>
