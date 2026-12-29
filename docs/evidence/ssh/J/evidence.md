@@ -2,7 +2,7 @@
 
 - 基线 SHA：`159c1f92044834913f92a90af59791b7e8ade65e`（I 段 PR #199 合并后的 `origin/main`，tag `v1.0.17`）
 - 分支：`feat/ssh-j`
-- PR：`待 PR 创建后回填`（首行 `基线 SHA: 159c1f92044834913f92a90af59791b7e8ade65e`；CI build+unit 结果见 PR 检查）
+- PR：`https://github.com/justnpcx/starveil/pull/200`（首行 `基线 SHA: 159c1f92044834913f92a90af59791b7e8ade65e`；CI build+unit 结果见 PR 检查）
 - 版本：versionName 1.0.18 / versionCode 10018（基线 1.0.17 → patch+1；开工与发版前核对远端无同名 tag）
 - 日期：2026-12-29（UTC）
 - flag 状态：沿用 `SSH_FEATURE_ENABLED = true`（H 段已翻开）；本段未新增用户可见入口或新 flag，跳板选择与显示在既有 SSH 主机编辑页 / 终端页内
