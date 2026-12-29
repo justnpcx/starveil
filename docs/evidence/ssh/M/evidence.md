@@ -2,7 +2,7 @@
 
 - 基线 SHA：`52d5fe43dcbf7499bd3fb2277fe1fd50c3f3d8a1`（L 段 PR #202 合并后的 `origin/main`）
 - 分支：`feat/ssh-m`
-- PR：待创建（首行 `基线 SHA: 52d5fe43dcbf7499bd3fb2277fe1fd50c3f3d8a1`；CI build+unit 结果见 §6）
+- PR：`https://github.com/justnpcx/starveil/pull/203`（首行 `基线 SHA: 52d5fe43dcbf7499bd3fb2277fe1fd50c3f3d8a1`；CI build+unit 结果见 §6）
 - 版本：versionName 1.0.21 / versionCode 10021（基线 1.0.20 → patch+1；开工与发版前核对远端无同名 tag）
 - 日期：2026-12-29（UTC）
 - flag 状态：沿用 `SSH_FEATURE_ENABLED = true`（H 段已翻开）；本段未新增 flag，入口为「加密同步」页设备分组底部 `Device pairing` / `Pair this device`
@@ -114,6 +114,6 @@
 ## 6. 提交与 CI
 
 - 分支：`feat/ssh-m`（基于 `52d5fe43dcbf7499bd3fb2277fe1fd50c3f3d8a1`）。
-- PR：待创建（首行 `基线 SHA: 52d5fe43dcbf7499bd3fb2277fe1fd50c3f3d8a1`）。
-- CI `build` + `unit`：待 PR 创建后填写。
+- PR：`https://github.com/justnpcx/starveil/pull/203`（首行 `基线 SHA: 52d5fe43dcbf7499bd3fb2277fe1fd50c3f3d8a1`）。
+- CI `build` + `unit`：PR #203 head `5864397e` 的 `Build` 工作流 completed / success（run 52498664524：Translations、Leak scan、Design tokens、Motion tokens、Assemble debug、Unit tests、CI watcher tests、Lint、Upload the arm64 debug APK 全部 success）。
 - 合并与 tag/Release 待用户确认后执行。
