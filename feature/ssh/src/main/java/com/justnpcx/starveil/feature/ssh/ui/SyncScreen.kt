@@ -2408,10 +2408,54 @@ internal fun RevokeDeviceDialog(
 @Composable
 fun SshDbGuard(onBack: () -> Unit, content: @Composable () -> Unit) {
     val downgrade by SshDatabaseGate.downgradeDetected.collectAsState()
-    if (downgrade) {
-        SshDbUpgradeScreen(onBack = onBack)
-    } else {
-        content()
+    val migrationFailed by SshDatabaseGate.migrationFailed.collectAsState()
+    val backupPath by SshDatabaseGate.migrationBackupPath.collectAsState()
+    when {
+        downgrade -> SshDbUpgradeScreen(onBack = onBack)
+        migrationFailed -> SshDbMigrationFailedScreen(backupPath = backupPath, onBack = onBack)
+        else -> content()
+    }
+}
+
+@Composable
+fun SshDbMigrationFailedScreen(backupPath: String?, onBack: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = StarveilSpacing.pageMargin)
+            .testTag("ssh-db-migration-failed-screen"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(modifier = Modifier.height(StarveilSpacing.secondaryTitleToContent))
+        Spacer(modifier = Modifier.height(StarveilSpacing.xxl))
+        Text(
+            text = stringResource(R.string.ssh_db_migration_failed_title),
+            style = StarveilType.rowTitle,
+            color = StarveilColors.ink,
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+        Text(
+            text = if (backupPath != null) {
+                stringResource(R.string.ssh_db_migration_failed_body, backupPath)
+            } else {
+                stringResource(R.string.ssh_db_migration_failed_body_nobackup)
+            },
+            style = StarveilType.rowSub,
+            color = StarveilColors.ink2,
+            modifier = Modifier.testTag("ssh-db-migration-failed-body"),
+        )
+        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+        StarveilButton(
+            text = stringResource(R.string.ssh_db_migration_failed_close),
+            onClick = onBack,
+            secondary = true,
+            wide = true,
+            shape = StarveilShapes.sshButton,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(StarveilSpacing.buttonHeight)
+                .testTag("ssh-db-migration-failed-back"),
+        )
     }
 }
 

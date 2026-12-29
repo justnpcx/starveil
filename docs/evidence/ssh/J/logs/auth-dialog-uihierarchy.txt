@@ -1,0 +1,31 @@
+# Fire TV 真机 UI 层级摘录（脱敏）
+# 密码输入弹层窗口带 FLAG_SECURE，screencap 输出 0 字节（截图被系统阻止，属安全行为）；
+# 此处以 uiautomator dump 文本证明「逐跳认证弹层明示第几跳」。
+
+## 双跳连接 target 时第 2 跳的密码认证弹层（jumpB 未保存密码）
+TextView 'Enter password'
+TextView 'Hop 2 · jumpB'
+TextView 'sshprobe@jumpB'
+TextView 'Used for this connection only and cleared after authentication.'
+TextView 'Password'
+TextView 'Show password'
+TextView 'Connect'
+TextView 'Cancel'
+
+## 逐跳主机密钥指纹弹层（截图见 screenshots/j1-hop1-jumpA-hostkey.png、j1-hop2-jumpB-hostkey.png）
+# 第 1 跳
+TextView 'Verify host key'
+TextView 'Hop 1 · jumpA'
+TextView 'jumpA · 192.0.2.218:2222'
+TextView 'SHA256:TIXAT6tjUw+gKfCXaxYFW2/CjBCzlp4lSAwnSrltj/0'
+# 第 2 跳
+TextView 'Verify host key'
+TextView 'Hop 2 · jumpB'
+TextView 'jumpB · 192.0.2.218:2223'
+TextView 'SHA256:t0LvpiecpGi0U9t9zmFeHSJ7myo4EWc/tsds6Fzuo/U'
+# 终点 target（第 3 跳）
+TextView 'Verify host key'
+TextView 'Hop 2 · target'
+TextView 'target · 192.0.2.218:2224'
+TextView 'SHA256:LT9UxOs76wQ19LQN6rsvJvwyyMSzNXDMlHpZuM7q9ec'
+# 注：首次单跳验证时 target 为第 2 跳，故显示 Hop 2 · target；双跳时为第 3 跳。

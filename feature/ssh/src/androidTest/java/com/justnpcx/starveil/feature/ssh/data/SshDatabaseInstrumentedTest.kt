@@ -232,6 +232,8 @@ class SshDatabaseInstrumentedTest {
             SshHostEntity(
                 uuid = "h1",
                 groupUuid = "g1",
+                jumpHostUuid = "jump-1",
+                jumpChainJson = "[\"jump-2\"]",
                 name = "prod",
                 address = "prod.example.com",
                 username = "ops",
@@ -247,6 +249,8 @@ class SshDatabaseInstrumentedTest {
         )
         val host = opened.hostDao().getByUuid("h1")!!
         assertEquals("g1", host.groupUuid)
+        assertEquals("jump-1", host.jumpHostUuid)
+        assertEquals("[\"jump-2\"]", host.jumpChainJson)
         assertEquals("k1", host.keyUuid)
         assertEquals(1, opened.hostDao().getByGroup("g1").size)
         assertEquals(1, opened.hostDao().getByKey("k1").size)

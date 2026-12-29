@@ -367,13 +367,22 @@ fun TerminalScreen(
                     } else {
                         stringResource(R.string.ssh_terminal_status_disconnected)
                     }
-                    val routeText = current?.let {
+                    val baseRouteText = current?.let {
                         routeLabel(it.route, it.routeSnapshot.nodeName, it.routeSnapshot.nodeServer)
                     } ?: routeLabel(
                         SshRoute.fromStorage(host?.route),
                         host?.nodeName,
                         host?.nodeServer,
                     )
+                    val routeText = if (current != null && current.jumpHostNames.isNotEmpty()) {
+                        stringResource(
+                            R.string.ssh_jump_subline,
+                            current.jumpHostNames.joinToString(" → "),
+                            baseRouteText,
+                        )
+                    } else {
+                        baseRouteText
+                    }
                     TerminalTopBar(
                         hostName = current?.hostName ?: host?.name ?: "",
                         statusText = statusText,
@@ -503,6 +512,7 @@ fun TerminalScreen(
                         onOpenHelp = onOpenHelp,
                         onPasteRequest = { doPaste() },
                         focusTerminalNonce = focusTerminalNonce,
+                        onOpenEdit = onOpenEdit,
                     )
                 }
             }
@@ -782,6 +792,7 @@ internal fun TerminalContent(
     onOpenHelp: () -> Unit = {},
     onPasteRequest: () -> Unit = {},
     focusTerminalNonce: Int = 0,
+    onOpenEdit: (String) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -855,6 +866,10 @@ internal fun TerminalContent(
                 session = session,
                 onRetry = onRetry,
                 onManualRetry = onManualRetry,
+                onEdit = {
+                    val uuid = session.hostUuid
+                    if (uuid.isNotEmpty()) onOpenEdit(uuid)
+                },
             )
             SessionPhase.RESTORED -> RestoredContent(
                 session = session,
@@ -903,9 +918,22 @@ private fun SessionHeader(session: SessionUi) {
             color = StarveilColors.ink,
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
+        val baseRoute = routeLabel(
+            session.route,
+            session.routeSnapshot.nodeName,
+            session.routeSnapshot.nodeServer,
+        )
+        val routeText = if (session.jumpHostNames.isNotEmpty()) {
+            stringResource(
+                R.string.ssh_jump_subline,
+                session.jumpHostNames.joinToString(" → "),
+                baseRoute,
+            )
+        } else {
+            baseRoute
+        }
         Text(
-            text = routeLabel(session.route, session.routeSnapshot.nodeName, session.routeSnapshot.nodeServer) +
-                " · " + session.tmuxName,
+            text = routeText + " · " + session.tmuxName,
             style = StarveilType.rowSub,
             color = StarveilColors.ink2,
         )
@@ -1610,16 +1638,28 @@ private fun RestoredContent(
 }
 
 @Composable
+private fun connectStepLabel(step: ConnectStep): String = when (step) {
+    ConnectStep.PREFLIGHT -> stringResource(R.string.ssh_step_preflight)
+    ConnectStep.DIAL -> stringResource(R.string.ssh_step_dial)
+    ConnectStep.HOST_KEY -> stringResource(R.string.ssh_step_hostkey)
+    ConnectStep.AUTH -> stringResource(R.string.ssh_step_auth)
+    ConnectStep.SESSION_RESTORE -> stringResource(R.string.ssh_step_session)
+}
+
+@Composable
 private fun FailedContent(
     session: SessionUi,
     onRetry: (String) -> Unit,
     onManualRetry: (String) -> Unit,
+    onEdit: () -> Unit,
 ) {
     val error = session.error
-    val title: String
+    val hop = error as? SessionError.HopFailure
+    val inner = hop?.cause ?: error
+    var title: String
     var detail: String
     var authStopped = false
-    when (error) {
+    when (inner) {
         SessionError.Dns -> {
             title = stringResource(R.string.ssh_error_dns_title)
             detail = stringResource(R.string.ssh_error_dns_fix)
@@ -1630,7 +1670,7 @@ private fun FailedContent(
         }
         is SessionError.Auth -> {
             title = stringResource(R.string.ssh_error_auth_title)
-            detail = when (error.failure) {
+            detail = when (inner.failure) {
                 AuthFailure.PrivateKeyPassphraseWrong -> stringResource(R.string.ssh_error_auth_passphrase)
                 AuthFailure.RsaSha1Only -> stringResource(R.string.ssh_error_auth_rsa_sha1)
                 else -> stringResource(R.string.ssh_error_auth_rejected)
@@ -1646,7 +1686,7 @@ private fun FailedContent(
         }
         is SessionError.KeyBlocked -> {
             title = stringResource(R.string.ssh_error_key_title)
-            detail = when (error.reason) {
+            detail = when (inner.reason) {
                 KeyBlockReason.KEY_UUID_MISSING -> stringResource(R.string.ssh_error_key_uuid_missing)
                 KeyBlockReason.KEY_DELETED -> stringResource(R.string.ssh_error_key_deleted)
                 KeyBlockReason.KEY_PUBLIC_ONLY -> stringResource(R.string.ssh_error_key_public_only)
@@ -1658,11 +1698,11 @@ private fun FailedContent(
         }
         is SessionError.RouteBlocked -> {
             title = stringResource(R.string.ssh_error_route_title)
-            detail = blockReasonLabel(error.decision.reason)
+            detail = blockReasonLabel(inner.decision.reason)
         }
         is SessionError.SessionLimit -> {
             title = stringResource(R.string.ssh_block_title)
-            detail = if (error.perHost) {
+            detail = if (inner.perHost) {
                 stringResource(R.string.ssh_error_limit_host)
             } else {
                 stringResource(R.string.ssh_error_limit_total)
@@ -1670,16 +1710,41 @@ private fun FailedContent(
         }
         is SessionError.AddressInvalid -> {
             title = stringResource(R.string.ssh_error_route_title)
-            detail = stringResource(R.string.ssh_error_address_invalid, error.reason)
+            detail = stringResource(R.string.ssh_error_address_invalid, inner.reason)
         }
         is SessionError.Protocol -> {
             title = stringResource(R.string.ssh_error_timeout_title)
-            detail = stringResource(R.string.ssh_error_protocol, error.message)
+            detail = stringResource(R.string.ssh_error_protocol, inner.message)
+        }
+        is SessionError.JumpBlocked -> {
+            title = stringResource(R.string.ssh_error_jump_title)
+            detail = when (inner.reason) {
+                com.justnpcx.starveil.feature.ssh.connect.JumpReason.TOO_LONG -> stringResource(R.string.ssh_jump_err_too_long)
+                com.justnpcx.starveil.feature.ssh.connect.JumpReason.SELF -> stringResource(R.string.ssh_jump_err_self)
+                com.justnpcx.starveil.feature.ssh.connect.JumpReason.CYCLE -> stringResource(R.string.ssh_jump_err_cycle)
+                com.justnpcx.starveil.feature.ssh.connect.JumpReason.DUPLICATE -> stringResource(R.string.ssh_jump_err_duplicate)
+                com.justnpcx.starveil.feature.ssh.connect.JumpReason.MISSING -> stringResource(R.string.ssh_jump_err_missing)
+                com.justnpcx.starveil.feature.ssh.connect.JumpReason.INVALID -> stringResource(R.string.ssh_jump_err_invalid)
+            }
+        }
+        is SessionError.HopFailure -> {
+            // Unreachable: inner already unwrapped one hop level.
+            title = stringResource(R.string.ssh_error_timeout_title)
+            detail = stringResource(R.string.ssh_error_protocol, inner.step.name)
         }
         SessionError.HostMissing, null -> {
             title = stringResource(R.string.ssh_error_timeout_title)
             detail = stringResource(R.string.ssh_error_host_missing)
         }
+    }
+    if (hop != null) {
+        title = stringResource(R.string.ssh_error_hop_title, hop.hopIndex, hop.hopName)
+        detail = stringResource(
+            R.string.ssh_error_hop_detail,
+            stringResource(R.string.ssh_jump_hop_order, hop.hopIndex, hop.hopName),
+            connectStepLabel(hop.step),
+            detail,
+        )
     }
     Column(
         modifier = Modifier
@@ -1713,7 +1778,7 @@ private fun FailedContent(
             color = StarveilColors.ink2,
             modifier = Modifier.testTag("ssh-error-detail"),
         )
-        if (error is SessionError.Fingerprint) {
+        if (inner is SessionError.Fingerprint) {
             Spacer(modifier = Modifier.height(StarveilSpacing.md))
             StarveilCard(shape = StarveilShapes.sshCard) {
                 Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
@@ -1722,16 +1787,30 @@ private fun FailedContent(
                         style = SshLabelStyle,
                         color = StarveilColors.ink2,
                     )
-                    Text(error.oldPin.fingerprint, style = StarveilType.mono, color = StarveilColors.ink)
+                    Text(inner.oldPin.fingerprint, style = StarveilType.mono, color = StarveilColors.ink)
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     Text(
                         stringResource(R.string.ssh_hostkey_mismatch_new),
                         style = SshLabelStyle,
                         color = StarveilColors.ink2,
                     )
-                    Text(error.presentedFingerprint, style = StarveilType.mono, color = StarveilColors.ink)
+                    Text(inner.presentedFingerprint, style = StarveilType.mono, color = StarveilColors.ink)
                 }
             }
+        }
+        if (error is SessionError.JumpBlocked) {
+            Spacer(modifier = Modifier.height(StarveilSpacing.md))
+            StarveilButton(
+                text = stringResource(R.string.ssh_error_jump_edit),
+                onClick = onEdit,
+                confirm = true,
+                wide = true,
+                shape = StarveilShapes.sshButton,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(StarveilSpacing.buttonHeight)
+                    .testTag("ssh-error-edit"),
+            )
         }
         Spacer(modifier = Modifier.height(StarveilSpacing.lg))
         if (authStopped) {

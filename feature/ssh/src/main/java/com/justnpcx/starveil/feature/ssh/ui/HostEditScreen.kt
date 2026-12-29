@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -56,6 +57,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.feature.ssh.R
+import com.justnpcx.starveil.feature.ssh.connect.JumpChain
 import com.justnpcx.starveil.feature.ssh.connect.NodeResolution
 import com.justnpcx.starveil.feature.ssh.connect.NodeResolver
 import com.justnpcx.starveil.feature.ssh.data.HostSaveRequest
@@ -152,7 +154,7 @@ internal data class HostForm(
     val fontSizeDp: Double?,
     val fontFamily: String?,
     val colorScheme: String?,
-    val jumpHostUuid: String?,
+    val jumpChain: List<String>,
 ) {
     companion object {
         fun from(host: SshHostEntity?): HostForm = if (host == null) {
@@ -185,7 +187,7 @@ internal data class HostForm(
                 fontSizeDp = null,
                 fontFamily = null,
                 colorScheme = null,
-                jumpHostUuid = null,
+                jumpChain = emptyList(),
             )
         } else {
             HostForm(
@@ -217,7 +219,7 @@ internal data class HostForm(
                 fontSizeDp = host.fontSizeDp,
                 fontFamily = host.fontFamily,
                 colorScheme = host.colorScheme,
-                jumpHostUuid = host.jumpHostUuid,
+                jumpChain = JumpChain.chainUuids(host),
             )
         }
     }
@@ -248,12 +250,14 @@ internal fun HostEditContent(
     var sessionError by remember { mutableStateOf<String?>(null) }
     var keyError by remember { mutableStateOf<String?>(null) }
     var nodeError by remember { mutableStateOf<String?>(null) }
+    var jumpError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
     var passwordFocusRequest by remember { mutableStateOf(false) }
 
     var showLoginSheet by remember { mutableStateOf(false) }
     var showGroupPicker by remember { mutableStateOf(false) }
     var showNodePicker by remember { mutableStateOf(false) }
+    var showJumpPicker by remember { mutableStateOf(false) }
     var showTrusted by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf(false) }
     var pendingClearPassword by remember { mutableStateOf(false) }
@@ -275,6 +279,21 @@ internal fun HostEditContent(
     val keyMissing = stringResource(R.string.ssh_error_key_missing)
     val nodeRequired = stringResource(R.string.ssh_error_node_required)
     val passwordRequired = stringResource(R.string.ssh_error_password_required)
+    val jumpTooLong = stringResource(R.string.ssh_jump_err_too_long)
+    val jumpSelf = stringResource(R.string.ssh_jump_err_self)
+    val jumpCycle = stringResource(R.string.ssh_jump_err_cycle)
+    val jumpDuplicate = stringResource(R.string.ssh_jump_err_duplicate)
+    val jumpMissing = stringResource(R.string.ssh_jump_err_missing)
+    val jumpInvalid = stringResource(R.string.ssh_jump_err_invalid)
+
+    fun jumpMessage(code: String): String = when (code) {
+        "too_long" -> jumpTooLong
+        "self" -> jumpSelf
+        "cycle" -> jumpCycle
+        "duplicate" -> jumpDuplicate
+        "missing" -> jumpMissing
+        else -> jumpInvalid
+    }
 
     val isPasswordAuth = form.authMethod == "password" || form.authMethod == "password_2fa"
     val keyResolved = form.keyUuid?.let { uuid -> keys.firstOrNull { it.uuid == uuid } }
@@ -348,6 +367,13 @@ internal fun HostEditContent(
             passwordFocusRequest = true
             passwordRequired
         } else null
+        val jumpCode = if (form.jumpChain.isEmpty()) {
+            null
+        } else {
+            JumpChain.validateForSave(form.uuid, form.jumpChain, allHosts)
+        }
+        jumpError = jumpCode?.let { jumpMessage(it) }
+        if (jumpCode != null) ok = false
         if (!ok) first?.requestFocus()
         return ok
     }
@@ -381,7 +407,8 @@ internal fun HostEditContent(
             fontSizeDp = form.fontSizeDp,
             fontFamily = form.fontFamily,
             colorScheme = form.colorScheme,
-            jumpHostUuid = form.jumpHostUuid,
+            jumpHostUuid = form.jumpChain.firstOrNull(),
+            jumpChainJson = JumpChain.encodeExtra(form.jumpChain.drop(1)),
         )
     }
 
@@ -394,6 +421,7 @@ internal fun HostEditContent(
             "username" -> usernameError = usernameRequired
             "tmux_session" -> sessionError = sessionFormat
             "key" -> keyError = keyMissing
+            "jump" -> jumpError = jumpMessage(v.code)
             "password" -> {
                 passwordError = passwordRequired
                 passwordFocusRequest = true
@@ -554,6 +582,78 @@ internal fun HostEditContent(
                     color = sshErrorColor(),
                     modifier = Modifier.testTag("ssh-edit-node-error"),
                 )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(StarveilSpacing.xl))
+        // ---- Jump chain ----------------------------------------------------
+        SshGroupLabel(stringResource(R.string.ssh_jump_section))
+        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
+        StarveilCard(
+            shape = StarveilShapes.sshCard,
+            modifier = Modifier.testTag("ssh-edit-jump-card"),
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    start = StarveilSpacing.cardInset,
+                    end = StarveilSpacing.cardInset,
+                    top = StarveilSpacing.md,
+                    bottom = StarveilSpacing.md,
+                ),
+                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
+            ) {
+                SshValueRow(
+                    title = stringResource(R.string.ssh_jump_field),
+                    value = if (form.jumpChain.isEmpty()) {
+                        stringResource(R.string.ssh_jump_none)
+                    } else {
+                        stringResource(R.string.ssh_jump_hops_count, form.jumpChain.size)
+                    },
+                    onClick = {
+                        jumpError = null
+                        showJumpPicker = true
+                    },
+                    testTag = "ssh-edit-jump-row",
+                )
+                if (form.jumpChain.isNotEmpty()) {
+                    StarveilDivider()
+                    form.jumpChain.forEachIndexed { index, id ->
+                        val name = allHosts.firstOrNull { it.uuid == id }?.name ?: id
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.ssh_jump_hop_order, index + 1, name),
+                                style = StarveilType.rowTitle,
+                                color = StarveilColors.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            StarveilTextAction(
+                                text = stringResource(R.string.ssh_jump_remove),
+                                onClick = {
+                                    form = form.copy(jumpChain = form.jumpChain - id)
+                                    jumpError = null
+                                },
+                                modifier = Modifier.testTag("ssh-jump-remove-$index"),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.ssh_jump_footnote),
+                    style = StarveilType.rowSub,
+                    color = StarveilColors.ink2,
+                    modifier = Modifier.testTag("ssh-jump-footnote"),
+                )
+                if (jumpError != null) {
+                    Text(
+                        text = jumpError!!,
+                        style = StarveilType.rowSub,
+                        color = sshErrorColor(),
+                        modifier = Modifier.testTag("ssh-edit-jump-error"),
+                    )
+                }
             }
         }
 
@@ -1032,6 +1132,88 @@ internal fun HostEditContent(
         )
     }
 
+    // ---- Jump picker dialog ------------------------------------------------
+    if (showJumpPicker) {
+        val candidates = allHosts.filter { it.uuid != form.uuid }
+        fun toggleJump(id: String) {
+            val next = if (id in form.jumpChain) {
+                form.jumpChain - id
+            } else {
+                form.jumpChain + id
+            }
+            val code = if (next.isEmpty()) null else JumpChain.validateForSave(form.uuid, next, allHosts)
+            if (code != null) {
+                jumpError = jumpMessage(code)
+            } else {
+                form = form.copy(jumpChain = next)
+                jumpError = null
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showJumpPicker = false },
+            containerColor = StarveilColors.card,
+            shape = StarveilShapes.sshDialog,
+            modifier = Modifier.testTag("ssh-jump-picker-dialog"),
+            title = {
+                Text(
+                    stringResource(R.string.ssh_jump_picker_title),
+                    style = StarveilType.dialogTitle,
+                    color = StarveilColors.ink,
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = StarveilSpacing.sshDialogMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    if (jumpError != null) {
+                        Text(
+                            text = jumpError!!,
+                            style = StarveilType.rowSub,
+                            color = sshErrorColor(),
+                            modifier = Modifier
+                                .padding(horizontal = StarveilSpacing.cardInset)
+                                .testTag("ssh-jump-picker-error"),
+                        )
+                        Spacer(modifier = Modifier.height(StarveilSpacing.sm))
+                    }
+                    if (candidates.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.ssh_jump_picker_empty),
+                            style = StarveilType.rowSub,
+                            color = StarveilColors.ink2,
+                            modifier = Modifier.padding(horizontal = StarveilSpacing.cardInset),
+                        )
+                    } else {
+                        candidates.forEach { h ->
+                            val idx = form.jumpChain.indexOf(h.uuid)
+                            JumpPickerRow(
+                                label = h.name,
+                                description = "${h.username}@${h.address}:${h.port}",
+                                selected = idx >= 0,
+                                order = if (idx >= 0) idx + 1 else null,
+                                onClick = { toggleJump(h.uuid) },
+                                testTag = "ssh-jump-option-${h.uuid}",
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                StarveilButton(
+                    text = stringResource(R.string.ssh_close),
+                    onClick = { showJumpPicker = false },
+                    secondary = true,
+                    wide = true,
+                    shape = StarveilShapes.sshButton,
+                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                )
+            },
+        )
+    }
+
     // ---- Node picker dialog ------------------------------------------------
     if (showNodePicker) {
         val ungroupedLabel = stringResource(R.string.ssh_group_ungrouped)
@@ -1322,6 +1504,47 @@ private fun NodePickerRow(
             }
         }
         if (selected) {
+            Icon(
+                imageVector = StarveilIcons.Check,
+                contentDescription = stringResource(R.string.ssh_node_selected),
+                tint = StarveilColors.accent,
+                modifier = Modifier.size(StarveilSpacing.sshGlyphSize),
+            )
+        }
+    }
+}
+
+@Composable
+private fun JumpPickerRow(
+    label: String,
+    description: String?,
+    selected: Boolean,
+    order: Int?,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
+            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.xs)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, style = StarveilType.rowTitle, color = StarveilColors.ink)
+            if (description != null) {
+                Text(text = description, style = StarveilType.rowSub, color = StarveilColors.ink2)
+            }
+        }
+        if (selected) {
+            Text(
+                text = stringResource(R.string.ssh_jump_hop_order, order ?: 0, label),
+                style = StarveilType.rowSub,
+                color = StarveilColors.accent,
+            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.xs))
             Icon(
                 imageVector = StarveilIcons.Check,
                 contentDescription = stringResource(R.string.ssh_node_selected),

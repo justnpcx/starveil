@@ -122,6 +122,21 @@ class AuthPolicyTest {
     }
 
     @Test
+    fun `session password memory isolates scopes per hop`() {
+        val mem = SessionPasswordMemory()
+        mem.set("hop-a", "pa")
+        mem.set("hop-b", "pb")
+        assertEquals("pa", mem.peek("hop-a"))
+        assertEquals("pb", mem.peek("hop-b"))
+        assertNull(mem.peek("target"))
+        mem.clear("hop-b")
+        assertNull(mem.peek("hop-b"))
+        assertEquals("pa", mem.peek("hop-a"))
+        mem.clear()
+        assertNull(mem.peek("hop-a"))
+    }
+
+    @Test
     fun `passphrase cache honours once fifteen minute and until-close tiers`() {
         var now = 1_000L
         val cache = PassphraseCache(clock = { now })

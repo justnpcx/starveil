@@ -803,4 +803,32 @@
     <string name="ssh_webdav_need_unlock">请先解锁同步</string>
     <string name="ssh_webdav_need_setup">请先设置同步口令</string>
     <string name="ssh_webdav_help_body">WebDAV 同步只在 starveil-sync/v1 下保存加密对象（head.json 与 objects/&lt;rev&gt;-&lt;hash&gt;.bin），服务器看不到明文主机名或密码。仅允许 https 且严格校验 TLS，第一阶段不支持自签名证书。重定向只跟随同主机 https，绝不把凭据带到其他主机。支持 Oracle/N100 自建 WebDAV，仅识别一个主地址；不支持 Google Drive 与私有 Git。路由遵循 Kill Switch 矩阵：代理运行 → 经 ssh-in ssh-split；代理未运行且 KS 关闭 → 明确直连同步；KS 阻止且无代理 → 明确阻止原因。自动同步仅在前台运行，数据变更 30 秒防抖，被杀后下次前台续传，不使用 WorkManager。</string>
+
+    <string name="ssh_jump_section">经跳板</string>
+    <string name="ssh_jump_field">跳板</string>
+    <string name="ssh_jump_none">无</string>
+    <string name="ssh_jump_picker_title">选择跳板（最多 3 跳）</string>
+    <string name="ssh_jump_picker_empty">没有其他主机可作为跳板。</string>
+    <string name="ssh_jump_selected_title">跳板链</string>
+    <string name="ssh_jump_chain_empty">未设置跳板，直接连接目标主机。</string>
+    <string name="ssh_jump_hop_order">第 %1$d 跳 · %2$s</string>
+    <string name="ssh_jump_hops_count">已选 %1$d / 3 跳</string>
+    <string name="ssh_jump_remove">移除</string>
+    <string name="ssh_jump_clear">清空</string>
+    <string name="ssh_jump_footnote">连接按顺序经跳板转发。每一跳独立校验主机指纹并单独认证；第一跳遵循本机走法设置，后续跳在隧道内。</string>
+    <string name="ssh_jump_subline">经%1$s · %2$s</string>
+    <string name="ssh_jump_err_too_long">最多 3 跳。</string>
+    <string name="ssh_jump_err_self">不能把自己设为跳板。</string>
+    <string name="ssh_jump_err_cycle">跳板链存在环路，请修改设置。</string>
+    <string name="ssh_jump_err_duplicate">同一跳板不能重复选择。</string>
+    <string name="ssh_jump_err_missing">所选跳板已被删除，请编辑主机并重新选择跳板。</string>
+    <string name="ssh_jump_err_invalid">跳板设置无效。</string>
+    <string name="ssh_error_jump_title">跳板不可用</string>
+    <string name="ssh_error_hop_title">第 %1$d 跳（%2$s）失败</string>
+    <string name="ssh_error_hop_detail">%1$s · 失败步骤：%2$s\n%3$s</string>
+    <string name="ssh_error_jump_edit">修改主机设置</string>
+    <string name="ssh_db_migration_failed_title">数据库升级失败</string>
+    <string name="ssh_db_migration_failed_body">SSH 数据库升级失败，原文件未被改动。已备份到：%1$s</string>
+    <string name="ssh_db_migration_failed_body_nobackup">SSH 数据库升级失败，原文件未被改动。</string>
+    <string name="ssh_db_migration_failed_close">关闭</string>
 </resources>

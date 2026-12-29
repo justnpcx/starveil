@@ -89,7 +89,7 @@ data class WirePayload(
     val devices: List<WireDevice>,
 ) {
     companion object {
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
     }
 }
 
@@ -500,6 +500,10 @@ object SshSyncPayloadCodec {
         nullableString(f["font_family"], "font_family", 100)
         nullableString(f["color_scheme"], "color_scheme", 100)
         nullableString(f["jump_host_uuid"], "jump_host_uuid")
+        val jumpChain = nullableString(f["jump_chain_json"], "jump_chain_json", 512)
+        if (jumpChain != null && (f["jump_host_uuid"] == null || !com.justnpcx.starveil.feature.ssh.connect.JumpChain.isValidExtraJson(jumpChain))) {
+            throw RecordRejectedException("bad_jump_chain")
+        }
         if (f.containsKey("password")) {
             val p = f["password"]
             if (p !is String || p.length > MAX_PASSWORD) throw RecordRejectedException("bad_password")
@@ -704,6 +708,7 @@ object SshSyncPayloadCodec {
                 fontFamily = f["font_family"] as? String,
                 colorScheme = f["color_scheme"] as? String,
                 jumpHostUuid = f["jump_host_uuid"] as? String,
+                jumpChainJson = f["jump_chain_json"] as? String,
             )
             SshEntityTypes.KEY -> SshContentHash.keyFields(
                 name = requireString(f["name"], "name", MAX_NAME),
@@ -778,6 +783,7 @@ object SshSyncPayloadCodec {
                 fontFamily = e.fontFamily,
                 colorScheme = e.colorScheme,
                 jumpHostUuid = e.jumpHostUuid,
+                jumpChainJson = e.jumpChainJson,
             ),
         )
         if (password != null) fields["password"] = password
@@ -907,6 +913,7 @@ object SshSyncPayloadCodec {
             fontFamily = f["font_family"] as? String,
             colorScheme = f["color_scheme"] as? String,
             jumpHostUuid = f["jump_host_uuid"] as? String,
+            jumpChainJson = f["jump_chain_json"] as? String,
             lastConnectedAt = null,
             sync = r.sync.toSyncColumns(),
         )
