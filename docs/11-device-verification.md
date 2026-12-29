@@ -2077,3 +2077,17 @@ DNS p50：设备上这次采样是 193 ms（`b8-settings-dns-row.png`），远�
 | `connections.png` | 结构一致：Live/All 分段 + 三筛选 chip；假节点无流量故为空态（README 5 行为演示数据） |
 | `dns.png` | 一致：五视图「全部/异常/最近/最常/最慢」、异常—最近加宽、选中下划线（同样被胶囊裁成弧角）、3 域名分组 |
 | `more.png` | 一致：诊断工具 4 行 + 功能与系统 3 行；确认 1.0.15 更多页无计数/开关 |
+
+## v1.0.21 三 ABI APK 真机安装核验 — 2026-12-29
+
+**发布包**：GitHub Release `v1.0.21` 三个 ABI APK + `SHA256SUMS`。下载后 `sha256sum -c SHA256SUMS`
+三个全 OK；`apksigner verify --print-certs` 签名均为 `CN=Starveil, O=justnpcx, C=CN`
+（SHA-256 `f904a417…0b268c`）；包内仅含各自 `lib/<abi>/`。
+
+| ABI | 设备 | 结果 | 证据 / 说明 |
+|---|---|---|---|
+| `armeabi-v7a` | Fire TV Stick 4K Max（AFTKRT，SDK 30） | **通过** | `adb install -r starveil-v1.0.21-armeabi-v7a.apk` → `Success`；正式包 `com.justnpcx.starveil` 由 `1.0.15 / 10015` 升级为 `1.0.21 / 10021`，`primaryCpuAbi=armeabi-v7a`；启动 `MainActivity` 成功（进程存活、`mResumedActivity` 为该 Activity、界面显示 Welcome to Starveil），logcat 无 FATAL |
+| `arm64-v8a` | 无 | **未执行** | 当前没有 arm64 真机连接；在 Fire TV 上安装报 `INSTALL_FAILED_NO_MATCHING_ABIS`（仅验证 ABI 门禁，不代表 arm64 真机安装通过） |
+| `x86_64` | 无 | **未执行** | 当前没有 x86_64 真机连接；在 Fire TV 上安装报 `INSTALL_FAILED_NO_MATCHING_ABIS`（仅验证 ABI 门禁，不代表 x86_64 真机安装通过） |
+
+**结论**：v1.0.21 仅 `armeabi-v7a` 完成真机安装与启动核验；**`arm64-v8a` 与 `x86_64` 真机安装未执行**。
