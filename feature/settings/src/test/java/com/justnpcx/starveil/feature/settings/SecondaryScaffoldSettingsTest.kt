@@ -356,7 +356,7 @@ class SecondaryScaffoldSettingsTest {
 
 private fun scaffoldNotUsed(): Nothing = error("not used by this test")
 
-private class ScaffoldPrefs : PreferencesRepository {
+internal class ScaffoldPrefs : PreferencesRepository {
     override val autoReconnect: Flow<Boolean> = flowOf(true)
     override val autoSwitchOnDrop: Flow<Boolean> = flowOf(true)
     override val bypassMainland: Flow<Boolean> = flowOf(false)

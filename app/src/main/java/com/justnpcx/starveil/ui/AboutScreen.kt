@@ -65,6 +65,8 @@ import com.justnpcx.starveil.core.ui.components.StarveilSpinner
 import com.justnpcx.starveil.core.ui.components.LocalAppSnackbar
 import com.justnpcx.starveil.core.ui.util.focusRing
 import kotlinx.coroutines.launch
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 /**
  * About: the mark, the name, and the four things a version is asked about.
@@ -369,11 +371,10 @@ internal fun AboutRow(
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.xs))
         }
-        StarveilAutoMirroredIcon(
-            imageVector = StarveilIcons.Chevron,
-            contentDescription = null,
+        InlineChevron(
+            size = StarveilSpacing.chevronRowEnd,
+            direction = ChevronDirection.Right,
             tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
         )
     }
 }

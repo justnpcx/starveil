@@ -123,7 +123,7 @@ fun StarveilEntryRow(
         // vertical padding, content centred in 48dp).
         val contentMinHeight = (height - StarveilSpacing.xs * 2).coerceAtLeast(0.dp)
         val trailingGap = if (trailing != null) StarveilSpacing.xs else StarveilSpacing.sm
-        val trailingWidth = if (trailing != null) StarveilSpacing.touchTarget else 18.dp
+        val trailingWidth = if (trailing != null) StarveilSpacing.touchTarget else StarveilSpacing.chevronRowEnd
         val valueGap = if (value != null) StarveilSpacing.md else 0.dp
         // B2: a value wider than entryRowValueMaxWidth wins the width, the
         // title yields down to entryRowTitleMinWidth; when both cannot share
@@ -228,11 +228,11 @@ private fun EntryRowTrailing(trailing: (@Composable () -> Unit)?) {
         trailing()
     } else {
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        StarveilAutoMirroredIcon(
-            imageVector = StarveilIcons.Chevron,
-            contentDescription = null,
+        InlineChevron(
+            size = StarveilSpacing.chevronRowEnd,
+            direction = ChevronDirection.Right,
             tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.testTag("entry-row-chevron"),
         )
     }
 }

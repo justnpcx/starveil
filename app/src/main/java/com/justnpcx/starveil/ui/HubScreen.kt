@@ -58,6 +58,8 @@ import com.justnpcx.starveil.feature.settings.DiagnosticExportViewModel
 import com.justnpcx.starveil.feature.settings.DiagnosticPreviewDialog
 import com.justnpcx.starveil.feature.ssh.ui.RemoteToolsViewModel
 import com.justnpcx.starveil.feature.ssh.ui.SshSyncBadge
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 /**
  * The hub: two groups, seven ways out.
@@ -355,11 +357,10 @@ internal fun HubRow(
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        StarveilAutoMirroredIcon(
-            imageVector = StarveilIcons.Chevron,
-            contentDescription = null,
+        InlineChevron(
+            size = StarveilSpacing.chevronRowEnd,
+            direction = ChevronDirection.Right,
             tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -439,11 +440,10 @@ internal fun HubAboutRow(
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-        StarveilAutoMirroredIcon(
-            imageVector = StarveilIcons.Chevron,
-            contentDescription = null,
+        InlineChevron(
+            size = StarveilSpacing.chevronRowEnd,
+            direction = ChevronDirection.Right,
             tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
         )
     }
 }

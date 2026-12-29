@@ -51,6 +51,8 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
 import com.justnpcx.starveil.core.ui.components.NodeControlBar
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 import com.justnpcx.starveil.core.ui.components.StarveilNodeRow
 import com.justnpcx.starveil.core.ui.components.animateToNearestFullyVisible
 import com.justnpcx.starveil.core.ui.components.animateToItem
@@ -1430,13 +1432,26 @@ fun ProfilesScreen(
                         text = stringResource(R.string.profiles_row_chain),
                         icon = StarveilIcons.Link,
                         trailing = {
-                            Text(
-                                text = chainState,
-                                style = StarveilType.rowSub,
-                                color = StarveilColors.ink2,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = chainState,
+                                    style = StarveilType.rowSub,
+                                    color = StarveilColors.ink2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                                )
+                                Spacer(modifier = Modifier.width(StarveilSpacing.xs))
+                                InlineChevron(
+                                    size = StarveilSpacing.chevronInline,
+                                    direction = ChevronDirection.Right,
+                                    tint = StarveilColors.ink2,
+                                    textSize = StarveilType.rowSub.fontSize,
+                                    modifier = Modifier.alignByBaseline(),
+                                )
+                            }
                         },
                     ) {
                         rowMenu = null

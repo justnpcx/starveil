@@ -59,16 +59,11 @@ class AutoMirroredIconTest {
         assertEquals(-1f, iconMirrorScaleX(isRtl = true))
 
         listOf(
-            StarveilIcons.Back,
-            StarveilIcons.Chevron,
             StarveilIcons.External,
             StarveilIcons.Swap,
         ).forEach { assertTrue(it.name, it.isDirectional()) }
 
         listOf(
-            StarveilIcons.ChevronDown,
-            StarveilIcons.Up,
-            StarveilIcons.Down,
             StarveilIcons.Refresh,
             StarveilIcons.Terminal,
             StarveilIcons.List,
@@ -81,7 +76,7 @@ class AutoMirroredIconTest {
     @Test
     fun `directional icons mirror pixel-for-pixel in RTL and vertical glyphs do not`() {
         var direction by mutableStateOf(LayoutDirection.Ltr)
-        var icon by mutableStateOf<ImageVector>(StarveilIcons.Chevron)
+        var icon by mutableStateOf<ImageVector>(StarveilIcons.External)
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 StarveilTheme(darkTheme = false) {
@@ -103,8 +98,6 @@ class AutoMirroredIconTest {
         }
 
         listOf(
-            StarveilIcons.Back to "back",
-            StarveilIcons.Chevron to "chevron",
             StarveilIcons.External to "external",
             StarveilIcons.Swap to "swap",
         ).forEach { (vector, name) ->
@@ -119,21 +112,6 @@ class AutoMirroredIconTest {
             assertTrue("$name draws ink", inkCount(ltr) > 50)
         }
 
-        // Vertical glyphs are exempt from mirroring: RTL equals LTR.
-        listOf(
-            StarveilIcons.ChevronDown to "chevrondown",
-            StarveilIcons.Up to "up",
-            StarveilIcons.Down to "down",
-        ).forEach { (vector, name) ->
-            icon = vector
-            direction = LayoutDirection.Ltr
-            rule.waitForIdle()
-            val ltr = capture("c2-vertical-$name-ltr")
-            direction = LayoutDirection.Rtl
-            rule.waitForIdle()
-            val rtl = capture("c2-vertical-$name-rtl")
-            assertTrue("$name stays unmirrored", sameBitmap(ltr, rtl))
-        }
     }
 
     private fun capture(name: String): Bitmap {

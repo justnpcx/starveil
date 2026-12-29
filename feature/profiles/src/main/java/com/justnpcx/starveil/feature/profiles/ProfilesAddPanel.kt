@@ -52,6 +52,8 @@ import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilTextButton
 import com.justnpcx.starveil.core.ui.util.focusRing
+import com.justnpcx.starveil.core.ui.components.StarveilChevronAction
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 /**
  * The add panel's content on the nodes page.
@@ -289,8 +291,8 @@ private fun SubscriptionForm(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StarveilIconAction(
-                icon = StarveilIcons.Back,
+            StarveilChevronAction(
+                direction = ChevronDirection.Left,
                 contentDescription = stringResource(R.string.add_back),
                 onClick = onBack,
             )

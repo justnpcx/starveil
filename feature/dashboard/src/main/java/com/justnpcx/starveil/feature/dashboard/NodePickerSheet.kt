@@ -70,6 +70,8 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 /** Above this many nodes the picker grows a search field. */
 private const val SEARCH_THRESHOLD = 8
@@ -292,13 +294,14 @@ internal fun PickerContent(
                 text = stringResource(R.string.dashboard_picker_manage),
                 style = StarveilType.rowSub.withWeight(FontWeight(600)),
                 color = StarveilColors.selInk,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).alignByBaseline(),
             )
-            StarveilAutoMirroredIcon(
-                imageVector = StarveilIcons.Chevron,
-                contentDescription = null,
+            InlineChevron(
+                size = StarveilSpacing.chevronRowEnd,
+                direction = ChevronDirection.Right,
                 tint = StarveilColors.selInk,
-                modifier = Modifier.size(16.dp),
+                textSize = StarveilType.rowSub.fontSize,
+                modifier = Modifier.alignByBaseline(),
             )
         }
     }

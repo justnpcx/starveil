@@ -76,6 +76,8 @@ import com.justnpcx.starveil.core.model.SubscriptionUserInfo
 import com.justnpcx.starveil.core.model.displayName
 import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.latencyGrade
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
+import com.justnpcx.starveil.core.ui.components.InlineChevron
 import com.justnpcx.starveil.core.ui.components.LocalOverlayState
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilLatencyPill
@@ -661,12 +663,12 @@ private fun RateInfoRow(
     val up = formatRateParts(if (connected) uplinkRate else 0L)
     Row(modifier = Modifier.fillMaxWidth()) {
         RateSlot(
-            arrow = "↓",
+            direction = ChevronDirection.Down,
             parts = down,
             modifier = Modifier.weight(1f),
         )
         RateSlot(
-            arrow = "↑",
+            direction = ChevronDirection.Up,
             parts = up,
             modifier = Modifier.weight(1f),
         )
@@ -675,7 +677,7 @@ private fun RateInfoRow(
 
 @Composable
 private fun RateSlot(
-    arrow: String,
+    direction: ChevronDirection,
     parts: RateParts,
     modifier: Modifier = Modifier,
 ) {
@@ -683,13 +685,12 @@ private fun RateSlot(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = arrow,
-            style = StarveilType.mono,
-            color = StarveilColors.ink2,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
+        InlineChevron(
+            size = StarveilSpacing.chevronInline,
+            direction = direction,
+            tint = StarveilColors.ink2,
+            textSize = StarveilType.mono.fontSize,
+            modifier = Modifier.alignByBaseline(),
         )
         Spacer(modifier = Modifier.width(StarveilSpacing.xs))
         Text(
@@ -699,6 +700,7 @@ private fun RateSlot(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.alignByBaseline(),
         )
     }
 }

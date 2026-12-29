@@ -77,6 +77,8 @@ import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.feature.ssh.R
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 /** Design-law error text: #B3261E light, #FF9D94 dark/pure black. */
 @Composable
@@ -424,11 +426,10 @@ internal fun SshValueRow(
             trailing()
         } else if (onClick != null) {
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            StarveilAutoMirroredIcon(
-                imageVector = StarveilIcons.Chevron,
-                contentDescription = null,
+            InlineChevron(
+                size = StarveilSpacing.chevronRowEnd,
+                direction = ChevronDirection.Right,
                 tint = StarveilColors.ink3,
-                modifier = Modifier.size(StarveilSpacing.sshGlyphSize),
             )
         }
     }

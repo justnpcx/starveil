@@ -95,7 +95,7 @@ fun StarveilChip(
     /** Fill the offered width (three equal chips on one row). */
     fillWidth: Boolean = false,
     /** Optional trailing glyph (e.g. a dropdown chevron); never announced. */
-    trailingIcon: ImageVector? = null,
+    trailingChevron: Boolean = false,
 ) {
     // Named apart from the semantics property it feeds: inside the `semantics`
     // block an unqualified name would resolve to the receiver's, not the
@@ -177,14 +177,22 @@ fun StarveilChip(
             color = fill,
             border = BorderStroke(1.dp, edge),
         ) {
+            Box(
+                modifier = Modifier
+                    .padding(
+                        // B1: the trailing line chevron's 18dp container takes
+                        // 6dp more than the old 12dp glyph; the equal-width
+                        // filter chips give that room from the horizontal pad
+                        // so labels stay whole at 1.3 without shrinking.
+                        horizontal = if (fillWidth) StarveilSpacing.xs else StarveilSpacing.lg,
+                    )
+                    .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (fillWidth) Arrangement.Center else Arrangement.Start,
-                modifier = Modifier
-                    .padding(
-                        horizontal = if (fillWidth) StarveilSpacing.sm else StarveilSpacing.lg,
-                    )
-                    .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
+                modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier,
             ) {
                 if (inUse) {
                     // A dot rather than another chip colour: "selected" here
@@ -211,17 +219,20 @@ fun StarveilChip(
                         maxFontSize = StarveilType.rowSub.fontSize,
                         stepSize = 0.5.sp,
                     ),
-                    modifier = if (fillWidth) Modifier.weight(1f) else Modifier,
+                    modifier = (if (fillWidth) Modifier.weight(1f) else Modifier)
+                        .alignByBaseline(),
                 )
-                if (trailingIcon != null) {
+                if (trailingChevron) {
                     Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                    Icon(
-                        imageVector = trailingIcon,
-                        contentDescription = null,
+                    InlineChevron(
+                        size = StarveilSpacing.chevronInline,
+                        direction = ChevronDirection.Down,
                         tint = content,
-                        modifier = Modifier.size(12.dp),
+                        textSize = StarveilType.rowSub.fontSize,
+                        modifier = Modifier.alignByBaseline(),
                     )
                 }
+            }
             }
         }
     }

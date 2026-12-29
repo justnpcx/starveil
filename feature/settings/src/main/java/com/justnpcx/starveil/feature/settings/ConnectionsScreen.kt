@@ -622,7 +622,7 @@ internal fun FilterMenu(
             selected = value != null,
             onClick = { open = true },
             fillWidth = fillWidth,
-            trailingIcon = com.justnpcx.starveil.core.ui.icons.StarveilIcons.ChevronDown,
+            trailingChevron = true,
         )
         com.justnpcx.starveil.core.ui.components.StarveilMoreMenu(
             expanded = open,

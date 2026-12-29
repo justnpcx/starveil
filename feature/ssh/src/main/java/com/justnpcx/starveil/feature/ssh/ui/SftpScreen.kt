@@ -65,6 +65,8 @@ import com.justnpcx.starveil.feature.ssh.sftp.SftpException
 import com.justnpcx.starveil.feature.ssh.sftp.SftpPaths
 import com.justnpcx.starveil.feature.ssh.ui.terminal.TerminalSubpageTopBar
 import java.time.ZoneId
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 @Composable
 fun SftpScreen(
@@ -207,11 +209,14 @@ internal fun SftpScreenContent(
                 ) {
                     crumbs.forEachIndexed { index, crumb ->
                         if (index > 0) {
-                            Text(
-                                text = "›",
-                                style = StarveilType.rowSub,
-                                color = colors.secondary,
-                                modifier = Modifier.padding(horizontal = StarveilSpacing.xs),
+                            InlineChevron(
+                                size = StarveilSpacing.chevronInline,
+                                direction = ChevronDirection.Right,
+                                tint = colors.secondary,
+                                textSize = StarveilType.rowSub.fontSize,
+                                modifier = Modifier
+                                    .padding(horizontal = StarveilSpacing.xs)
+                                    .alignByBaseline(),
                             )
                         }
                         val isCurrent = index == crumbs.lastIndex
@@ -224,6 +229,7 @@ internal fun SftpScreenContent(
                                 .clip(RoundedCornerShape(StarveilSpacing.xs))
                                 .clickable(enabled = !isCurrent) { onNavigate(crumb.path) }
                                 .padding(horizontal = StarveilSpacing.xs, vertical = StarveilSpacing.sm)
+                                .alignByBaseline()
                                 .testTag("ssh-sftp-crumb-$index"),
                         )
                     }
@@ -657,10 +663,10 @@ private fun SftpEntryRow(
             )
         }
         if (entry.isDirectory) {
-            Text(
-                text = "›",
-                style = StarveilType.rowSub,
-                color = colors.secondary,
+            InlineChevron(
+                size = StarveilSpacing.chevronRowEnd,
+                direction = ChevronDirection.Right,
+                tint = colors.secondary,
                 modifier = Modifier.padding(start = StarveilSpacing.sm),
             )
         } else {

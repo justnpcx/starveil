@@ -90,6 +90,7 @@ import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.util.writeClipboard
 import kotlinx.coroutines.launch
+import com.justnpcx.starveil.core.ui.components.InlineChevron
 
 /**
  * E1: the per-query DNS log, grouped by domain with five views.
@@ -353,6 +354,7 @@ private fun ConclusionBar(
                     color = StarveilColors.ink,
                     modifier = Modifier
                         .weight(1f)
+                        .alignByBaseline()
                         .testTag("dns-conclusion-text"),
                 )
                 Text(
@@ -368,17 +370,16 @@ private fun ConclusionBar(
                     color = StarveilColors.ink,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.testTag("dns-conclusion-avg"),
+                    modifier = Modifier.alignByBaseline().testTag("dns-conclusion-avg"),
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                Icon(
-                    imageVector = StarveilIcons.ChevronDown,
-                    contentDescription = expandLabel,
+                InlineChevron(
+                    size = StarveilSpacing.chevronRowEnd,
+                    expanded = expanded,
                     tint = StarveilColors.ink2,
-                    modifier = Modifier
-                        .size(StarveilSpacing.dnsChevronSize)
-                        .rotate(if (expanded) 180f else 0f)
-                        .testTag("dns-conclusion-chevron"),
+                    contentDescription = expandLabel,
+                    textSize = StarveilType.rowSub.fontSize,
+                    modifier = Modifier.alignByBaseline().testTag("dns-conclusion-chevron"),
                 )
             }
             Spacer(modifier = Modifier.height(StarveilSpacing.xs))
@@ -396,26 +397,28 @@ private fun ConclusionBar(
             )
             if (expanded) {
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                Text(
-                    text = stringResource(R.string.dns_log_explain_avg),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-                Text(
-                    text = stringResource(R.string.dns_log_explain_slow),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-                Text(
-                    text = stringResource(R.string.dns_log_explain_probe),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-                Text(
-                    text = stringResource(R.string.dns_log_footer),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
+                Column(modifier = Modifier.testTag("dns-conclusion-details")) {
+                    Text(
+                        text = stringResource(R.string.dns_log_explain_avg),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                    )
+                    Text(
+                        text = stringResource(R.string.dns_log_explain_slow),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                    )
+                    Text(
+                        text = stringResource(R.string.dns_log_explain_probe),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                    )
+                    Text(
+                        text = stringResource(R.string.dns_log_footer),
+                        style = StarveilType.tech,
+                        color = StarveilColors.ink2,
+                    )
+                }
             }
         }
     }
@@ -766,19 +769,18 @@ private fun DomainGroupRow(
                     color = StarveilColors.ink,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.testTag("dns-domain-avg-${group.host}"),
+                    modifier = Modifier.alignByBaseline().testTag("dns-domain-avg-${group.host}"),
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.xs))
-                Icon(
-                    imageVector = StarveilIcons.ChevronDown,
+                InlineChevron(
+                    size = StarveilSpacing.chevronRowEnd,
+                    expanded = expanded,
+                    tint = StarveilColors.ink2,
                     contentDescription = stringResource(
                         if (expanded) R.string.dns_log_collapse else R.string.dns_log_expand,
                     ),
-                    tint = StarveilColors.ink2,
-                    modifier = Modifier
-                        .size(StarveilSpacing.dnsChevronSize)
-                        .rotate(if (expanded) 180f else 0f)
-                        .testTag("dns-domain-chevron-${group.host}"),
+                    textSize = StarveilType.rowSub.fontSize,
+                    modifier = Modifier.alignByBaseline().testTag("dns-domain-chevron-${group.host}"),
                 )
             }
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))

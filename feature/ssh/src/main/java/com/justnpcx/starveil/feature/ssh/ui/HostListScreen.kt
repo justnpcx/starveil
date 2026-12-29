@@ -58,6 +58,8 @@ import com.justnpcx.starveil.feature.ssh.session.SessionUi
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
+import com.justnpcx.starveil.core.ui.components.InlineChevron
+import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 @Composable
 fun HostListScreen(
@@ -203,19 +205,24 @@ internal fun HostListContent(
                             .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = stringResource(R.string.ssh_restore_banner, restoredSessions.size),
-                            style = StarveilType.rowTitle,
-                            color = StarveilColors.ink,
+                        Row(
                             modifier = Modifier.weight(1f),
-                        )
-                        Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-                        StarveilAutoMirroredIcon(
-                            imageVector = StarveilIcons.Chevron,
-                            contentDescription = null,
-                            tint = StarveilColors.ink3,
-                            modifier = Modifier.size(StarveilSpacing.sshGlyphSize),
-                        )
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.ssh_restore_banner, restoredSessions.size),
+                                style = StarveilType.rowTitle,
+                                color = StarveilColors.ink,
+                                modifier = Modifier.weight(1f).alignByBaseline(),
+                            )
+                            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+                            InlineChevron(
+                                size = StarveilSpacing.chevronRowEnd,
+                                direction = ChevronDirection.Right,
+                                tint = StarveilColors.ink3,
+                                modifier = Modifier.alignByBaseline(),
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
@@ -616,11 +623,10 @@ private fun HostRow(
                 )
             }
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
-            StarveilAutoMirroredIcon(
-                imageVector = StarveilIcons.Chevron,
-                contentDescription = null,
+            InlineChevron(
+                size = StarveilSpacing.chevronRowEnd,
+                direction = ChevronDirection.Right,
                 tint = StarveilColors.ink3,
-                modifier = Modifier.size(StarveilSpacing.sshGlyphSize),
             )
         }
         StarveilMoreMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

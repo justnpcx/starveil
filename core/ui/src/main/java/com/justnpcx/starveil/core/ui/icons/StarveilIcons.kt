@@ -416,38 +416,8 @@ object StarveilIcons {
         }
     }
 
-    /** Back: a chevron. */
-    val Back: ImageVector by lazy {
-        strokeIcon("Line.Back") {
-            iconPath {
-                moveTo(15f, 5f)
-                lineTo(8f, 12f)
-                lineTo(15f, 19f)
-            }
-        }
-    }
 
-    /** Up: the move-up chevron. */
-    val Up: ImageVector by lazy {
-        strokeIcon("Line.Up") {
-            iconPath {
-                moveTo(6f, 15f)
-                lineTo(12f, 9f)
-                lineTo(18f, 15f)
-            }
-        }
-    }
 
-    /** Down: the move-down chevron. */
-    val Down: ImageVector by lazy {
-        strokeIcon("Line.Down") {
-            iconPath {
-                moveTo(6f, 9f)
-                lineTo(12f, 15f)
-                lineTo(18f, 9f)
-            }
-        }
-    }
 
     /** Moon: shown while the app is light, to switch it to dark. */
     val Moon: ImageVector by lazy {
@@ -512,27 +482,7 @@ object StarveilIcons {
         }
     }
 
-    /** Chevron: the disclosure marker on a row that opens something. */
-    val Chevron: ImageVector by lazy {
-        strokeIcon("Line.Chevron") {
-            iconPath {
-                moveTo(9f, 5f)
-                lineTo(16f, 12f)
-                lineTo(9f, 19f)
-            }
-        }
-    }
 
-    /** Chevron down: the trailing marker on a filter chip that opens a menu. */
-    val ChevronDown: ImageVector by lazy {
-        strokeIcon("Line.ChevronDown") {
-            iconPath {
-                moveTo(5f, 9f)
-                lineTo(12f, 16f)
-                lineTo(19f, 9f)
-            }
-        }
-    }
 
     /**
      * Home: a house.
@@ -853,9 +803,7 @@ object StarveilIcons {
  * decorative glyphs are deliberately excluded.
  */
 fun ImageVector.isDirectional(): Boolean =
-    this === StarveilIcons.Back ||
-        this === StarveilIcons.Chevron ||
-        this === StarveilIcons.External ||
+    this === StarveilIcons.External ||
         this === StarveilIcons.Swap
 
 /** One row of the nodes glyph: a dot and a line. */
