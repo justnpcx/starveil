@@ -273,7 +273,7 @@ class ReadmeScreenshotsTest {
         }
         waitForTag("dns-tab-ALL")
         waitForTag("dnslog-more")
-        waitForTag("dns-domain-fast.example.com")
+        waitForTag("dns-query-row-0")
         capture("dns.png")
     }
 

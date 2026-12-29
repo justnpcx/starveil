@@ -242,7 +242,10 @@ class ChevronBBehaviorTest {
         rule.onNodeWithTag("dns-conclusion-details", useUnmergedTree = true).assertIsDisplayed()
         capture("b-dns-summary-expanded-1.0-zh-Hans-ltr-light")
 
-        // Domain group row: in-place expander with pure text details.
+        // Domain group row: in-place expander with pure text details. All is a
+        // flat query feed (z71 C1), so switch to the grouped Most view first.
+        rule.onNodeWithTag("dns-tab-MOST").performClick()
+        rule.waitForIdle()
         rule.onNodeWithTag("dns-domain-example.com").assertHasClickAction()
         rule.onAllNodesWithTag("dns-expanded-example.com").assertCountEquals(0)
         rule.onNodeWithTag("dns-domain-example.com").performClick()
