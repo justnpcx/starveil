@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.ProvideTerminalTheme
@@ -205,7 +206,7 @@ class ForwardScreenTest {
         form.error = "Port must be 1–65535"
         renderFormBody(form)
         rule.onNodeWithText("Port must be 1–65535").assertExists()
-        rule.onNodeWithTag("ssh-forward-bind-lan").performClick()
+        rule.onNodeWithTag("ssh-forward-bind-lan").performScrollTo().performClick()
         assertTrue(form.bindLan)
         assertNull(form.error)
         form.listenPort = "8080"

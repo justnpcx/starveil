@@ -170,8 +170,6 @@
     <string name="settings_group_advanced">進階</string>
     <string name="settings_group_diagnostics">資料、安全與診斷</string>
     <string name="diagnostics_card_check_title">自檢</string>
-    <string name="diagnostics_session_title">本次工作階段</string>
-    <string name="diagnostics_session_traffic">下行 %1$s / 上行 %2$s</string>
     <string name="diagnostics_last_failure_title">最近一次失敗</string>
     <string name="diagnostics_last_failure_hint">可將原因複製到問題回報；核心已對敏感資訊去識別化。</string>
     <string name="diagnostics_last_failure_copy">複製原因</string>
@@ -192,7 +190,6 @@
     <string name="settings_dns_metrics_stats">%1$d 次 · 通常 %2$d ms · 慢时 %3$d ms · 回退 %4$d%% · 快取 %5$d%%</string>
     <string name="settings_dns_metrics_clear">清除樣本</string>
     <string name="settings_link_failed">這臺裝置上沒有能開啟連結的應用</string>
-    <string name="rule_test_paste">從剪貼簿貼上</string>
     <string name="rule_test_try">試試</string>
     <string name="rule_test_placeholder">結果會顯示在這裡。</string>
     <string name="rule_test_sets_label">規則包</string>

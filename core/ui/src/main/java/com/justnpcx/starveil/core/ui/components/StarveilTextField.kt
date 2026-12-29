@@ -24,7 +24,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -61,12 +60,18 @@ fun StarveilTextField(
     supportingText: String? = null,
     /** An example of what belongs here, shown while the field is empty. */
     placeholder: String? = null,
-    shape: Shape = androidx.compose.material3.OutlinedTextFieldDefaults.shape,
+    shape: Shape = StarveilShapes.input,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        // The label cutout clips the field's own container fill; painting the
+        // same fill behind the node keeps the notch field-coloured instead of
+        // exposing the page or card surface through it.
+        modifier = modifier
+            .heightIn(min = StarveilSpacing.inputFieldHeight)
+            .clip(shape)
+            .background(StarveilColors.fieldBg),
         enabled = enabled,
         singleLine = singleLine,
         minLines = minLines,
@@ -78,15 +83,20 @@ fun StarveilTextField(
         shape = shape,
         supportingText = supportingText?.let { text -> { Text(text) } },
         colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = StarveilColors.fieldBg,
+            unfocusedContainerColor = StarveilColors.fieldBg,
+            disabledContainerColor = StarveilColors.fieldBg,
+            errorContainerColor = StarveilColors.fieldBg,
             focusedBorderColor = StarveilColors.accent,
-            unfocusedBorderColor = StarveilColors.ink2,
+            unfocusedBorderColor = StarveilColors.line,
+            errorBorderColor = StarveilColors.err,
             focusedLabelColor = StarveilColors.accent,
             unfocusedLabelColor = StarveilColors.ink2,
             cursorColor = StarveilColors.accent,
             focusedPlaceholderColor = StarveilColors.ink2,
             unfocusedPlaceholderColor = StarveilColors.ink2,
             disabledTextColor = StarveilColors.disabled,
-            disabledBorderColor = StarveilColors.disabled,
+            disabledBorderColor = StarveilColors.line,
             disabledLabelColor = StarveilColors.disabled,
             disabledPlaceholderColor = StarveilColors.disabled,
             disabledSupportingTextColor = StarveilColors.disabled,
@@ -117,13 +127,13 @@ fun StarveilCompactField(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.inputFieldHeight)
-            .clip(StarveilShapes.field)
+            .clip(StarveilShapes.input)
             .border(
-                width = 1.dp,
-                color = if (focused) StarveilColors.accent else StarveilColors.ink2,
-                shape = StarveilShapes.field,
+                width = StarveilSpacing.hairline,
+                color = if (focused) StarveilColors.accent else StarveilColors.line,
+                shape = StarveilShapes.input,
             )
-            .background(StarveilColors.card)
+            .background(StarveilColors.fieldBg)
             .padding(horizontal = StarveilSpacing.cardInset),
         contentAlignment = Alignment.CenterStart,
     ) {

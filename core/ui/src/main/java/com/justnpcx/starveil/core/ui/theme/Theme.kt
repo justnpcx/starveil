@@ -57,6 +57,8 @@ object StarveilColors {
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.raised
     val sunken: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.sunken
+    val fieldBg: Color
+        @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.fieldBg
     val ink: Color
         @Composable @ReadOnlyComposable get() = LocalStarveilPalette.current.ink
     val ink2: Color
@@ -258,6 +260,9 @@ object StarveilShapes {
 
     /** A dialog's text input / field: 12dp. */
     val field = RoundedCornerShape(12.dp)
+
+    /** z71 D1/D2: every form input's resting face: 16dp corners. */
+    val input = RoundedCornerShape(StarveilSpacing.inputFieldCorner)
 
     /** The search field: a capsule. */
     val search = RoundedCornerShape(percent = 50)

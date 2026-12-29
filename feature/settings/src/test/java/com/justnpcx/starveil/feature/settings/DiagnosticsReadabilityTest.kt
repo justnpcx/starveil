@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,9 +33,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.data.diagnostics.doctor.Severity
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilCompactField
-import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
-import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
@@ -109,24 +106,14 @@ class DiagnosticsReadabilityTest {
                     ) {
                         StarveilCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                ) {
-                                    StarveilCompactField(
-                                        value = "",
-                                        onValueChange = {},
-                                        placeholder = placeholder,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .testTag("compact-field"),
-                                    )
-                                    StarveilIconAction(
-                                        icon = StarveilIcons.Clipboard,
-                                        contentDescription = "Paste",
-                                        onClick = {},
-                                    )
-                                }
+                                StarveilCompactField(
+                                    value = "",
+                                    onValueChange = {},
+                                    placeholder = placeholder,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("compact-field"),
+                                )
                                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                                 ExampleDomainChips(
                                     query = "youtube.com",

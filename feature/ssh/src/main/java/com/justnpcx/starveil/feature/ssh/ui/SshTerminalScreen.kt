@@ -1783,7 +1783,7 @@ private fun FailedContent(
                 imageVector = StarveilIcons.Warning,
                 contentDescription = null,
                 tint = StarveilColors.err,
-                modifier = Modifier.size(StarveilSpacing.sshGlyphSize),
+                modifier = Modifier.size(StarveilSpacing.warningIconSize),
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(

@@ -60,7 +60,6 @@ import com.justnpcx.starveil.core.data.repository.ProfileRepository
 import com.justnpcx.starveil.core.data.repository.RuleRepository
 import com.justnpcx.starveil.core.data.ruleset.MainlandRuleSetStore
 import com.justnpcx.starveil.core.kernel.KernelBridge
-import com.justnpcx.starveil.core.kernel.TrafficStats
 import com.justnpcx.starveil.core.kernel.config.ConfigBuilder
 import com.justnpcx.starveil.core.kernel.config.DecisionReason
 import com.justnpcx.starveil.core.kernel.config.RouteEvaluator
@@ -84,7 +83,6 @@ import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
-import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -94,8 +92,6 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.focusRing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
-import com.justnpcx.starveil.core.ui.util.formatBytes
-import com.justnpcx.starveil.core.ui.util.readClipboardText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.text.DateFormat
@@ -278,18 +274,6 @@ class RuleTestViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = tunnelControl.isUp(),
-    )
-
-    /** The current session's cumulative bytes, carried over from the home page. */
-    val sessionTraffic: StateFlow<TrafficStats> = kotlinx.coroutines.flow.flow {
-        while (true) {
-            emit(runCatching { kernel.queryStats() }.getOrDefault(TrafficStats()))
-            delay(2_000)
-        }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = TrafficStats(),
     )
 
     fun runServiceCheck() {
@@ -604,7 +588,6 @@ fun RuleTestScreen(
     val doctor by viewModel.doctor.collectAsStateWithLifecycle()
     val services by viewModel.services.collectAsStateWithLifecycle()
     val tunnelUp by viewModel.tunnelUp.collectAsStateWithLifecycle()
-    val sessionTraffic by viewModel.sessionTraffic.collectAsStateWithLifecycle()
     val chain by viewModel.chain.collectAsStateWithLifecycle()
     val hits by viewModel.ruleHitsState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
@@ -652,34 +635,17 @@ fun RuleTestScreen(
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
-                ) {
-                    StarveilCompactField(
-                        value = query,
-                        onValueChange = {
-                            query = it
-                            viewModel.test(it)
-                        },
-                        placeholder = stringResource(R.string.rule_test_input_placeholder),
-                        modifier = Modifier.weight(1f),
-                    )
-                    // Reading the clipboard is an interaction, which is exactly
-                    // when Android 10+ will hand it over.
-                    StarveilIconAction(
-                        icon = StarveilIcons.Clipboard,
-                        contentDescription = stringResource(R.string.rule_test_paste),
-                        onClick = {
-                            val text = readClipboardText(context)?.trim().orEmpty()
-                            if (text.isNotEmpty()) {
-                                query = text
-                                viewModel.test(text)
-                            }
-                        },
-                    )
-                }
+                StarveilCompactField(
+                    value = query,
+                    onValueChange = {
+                        query = it
+                        viewModel.test(it)
+                    },
+                    placeholder = stringResource(R.string.rule_test_input_placeholder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("rule-test-input"),
+                )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                 ExampleDomainChips(
                     query = query,
@@ -687,6 +653,7 @@ fun RuleTestScreen(
                         query = domain
                         viewModel.test(domain)
                     },
+                    modifier = Modifier.testTag("example-chips"),
                 )
             }
             StarveilDivider(startInset = StarveilSpacing.cardInset)
@@ -1063,40 +1030,9 @@ fun RuleTestScreen(
             onOpenRuleHits = onOpenRuleHits,
             onOpenDnsLog = onOpenDnsLog,
         )
-        Spacer(modifier = Modifier.height(StarveilSpacing.lg))
-
-        // ---- Session traffic + last kernel failure -------------------------
-        StarveilGroupHeader(
-            text = stringResource(R.string.diagnostics_session_title),
-            horizontalInset = StarveilSpacing.none,
-        )
-        Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
-        StarveilCard(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = StarveilSpacing.cardInset,
-                        vertical = StarveilSpacing.md,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.diagnostics_session_traffic,
-                        formatBytes(sessionTraffic.downlinkBytes),
-                        formatBytes(sessionTraffic.uplinkBytes),
-                    ),
-                    style = StarveilType.caption,
-                    color = StarveilColors.ink,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        // ---- Last kernel failure -------------------------------------------
         lastFailure?.let { reason ->
-            Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
+            Spacer(modifier = Modifier.height(StarveilSpacing.lg))
             StarveilGroupHeader(
                 text = stringResource(R.string.diagnostics_last_failure_title),
                 horizontalInset = StarveilSpacing.none,
@@ -1278,7 +1214,9 @@ internal fun DoctorProblemRow(
                 imageVector = StarveilIcons.Warning,
                 contentDescription = null,
                 tint = tone,
-                modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+                modifier = Modifier
+                    .size(StarveilSpacing.warningIconSize)
+                    .testTag("doctor-problem-icon"),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))

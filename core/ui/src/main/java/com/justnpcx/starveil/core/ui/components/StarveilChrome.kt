@@ -149,11 +149,11 @@ fun StarveilSearchField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = StarveilSpacing.touchTarget)
+            .height(StarveilSpacing.searchFieldHeight)
             .clip(StarveilShapes.search)
-            .background(StarveilColors.card)
+            .background(StarveilColors.fieldBg)
             .border(
-                1.dp,
+                StarveilSpacing.hairline,
                 if (focused) StarveilColors.accent else StarveilColors.line,
                 StarveilShapes.search,
             )
@@ -195,10 +195,10 @@ fun StarveilSearchField(
         if (value.isNotEmpty()) {
             IconButton(
                 onClick = { onValueChange("") },
-                // 48dp of touch around a 16dp glyph: the field is 48 tall, so
-                // this costs no height and the clear is no longer a miss.
+                // The field is 44 tall: the clear target matches it so it
+                // never stretches the capsule.
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(StarveilSpacing.searchFieldHeight)
                     .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
             ) {
                 Icon(

@@ -42,6 +42,8 @@ data class StarveilPalette(
     val raised: Color,
     /** A well inside a card: the quiet recess a chart, icon bed or input sits in. */
     val sunken: Color,
+    /** A form/search field's resting fill: #E9E9EA light, #2C2C2E dark, #1C1C1E pure black. */
+    val fieldBg: Color,
     /** Primary text. */
     val ink: Color,
     /** Secondary text, icons, labels. */
@@ -148,6 +150,7 @@ val LightPalette = StarveilPalette(
     card = Color(0xFFFFFFFF),
     raised = Color(0xFFFFFFFF),
     sunken = Color(0xFFE9E9EE),
+    fieldBg = Color(0xFFE9E9EA),
     ink = Color(0xFF1C1C1E),
     ink2 = Color(0xFF636366),
     ink3 = Color(0xFF8E8E93),
@@ -191,6 +194,7 @@ val DarkPalette = StarveilPalette(
     card = Color(0xFF1C1C1E),
     raised = Color(0xFF2C2C2E),
     sunken = Color(0xFF262628),
+    fieldBg = Color(0xFF2C2C2E),
     ink = Color(0xFFFFFFFF),
     ink2 = Color(0xFFA7A7AD),
     ink3 = Color(0xFF8E8E93),
@@ -233,6 +237,7 @@ val PureBlackPalette = DarkPalette.copy(
     card = Color(0xFF0B0B0D),
     raised = Color(0xFF1C1C1E),
     sunken = Color(0xFF161618),
+    fieldBg = Color(0xFF1C1C1E),
     line = Color(0x1FFFFFFF),
     segBg = Color(0xFF1C1C1E),
     ringBorder = Color(0x29FFFFFF),

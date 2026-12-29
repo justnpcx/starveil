@@ -49,7 +49,7 @@ fun StarveilInlineError(
             imageVector = StarveilIcons.Warning,
             contentDescription = null,
             tint = StarveilColors.err,
-            modifier = Modifier.size(StarveilSpacing.inlineErrorIconSize),
+            modifier = Modifier.size(StarveilSpacing.warningIconSize),
         )
         Text(
             text = message,

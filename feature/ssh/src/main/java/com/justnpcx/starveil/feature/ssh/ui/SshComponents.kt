@@ -119,7 +119,7 @@ internal fun SshField(
     val borderColor = when {
         error != null -> sshErrorColor()
         focused -> StarveilColors.accent
-        else -> StarveilColors.ink2
+        else -> StarveilColors.line
     }
     Column(modifier = modifier.fillMaxWidth()) {
         Text(text = label, style = SshLabelStyle, color = StarveilColors.ink2)
@@ -127,10 +127,11 @@ internal fun SshField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = StarveilSpacing.sshFieldMinHeight)
-                .clip(StarveilShapes.field)
-                .background(StarveilColors.card)
-                .border(StarveilSpacing.hairline, borderColor, StarveilShapes.field)
+                .heightIn(min = StarveilSpacing.inputFieldHeight)
+                .clip(StarveilShapes.input)
+                .background(StarveilColors.fieldBg)
+                .border(StarveilSpacing.hairline, borderColor, StarveilShapes.input)
+                .testTag("ssh-field-box")
                 .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -227,7 +228,7 @@ internal fun SshPasswordField(
     val borderColor = when {
         error != null -> sshErrorColor()
         focused -> StarveilColors.accent
-        else -> StarveilColors.ink2
+        else -> StarveilColors.line
     }
     val ink = StarveilColors.ink.toArgb()
     val ink2 = StarveilColors.ink2.toArgb()
@@ -241,10 +242,11 @@ internal fun SshPasswordField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = StarveilSpacing.sshFieldMinHeight)
-                .clip(StarveilShapes.field)
-                .background(StarveilColors.card)
-                .border(StarveilSpacing.hairline, borderColor, StarveilShapes.field)
+                .heightIn(min = StarveilSpacing.inputFieldHeight)
+                .clip(StarveilShapes.input)
+                .background(StarveilColors.fieldBg)
+                .border(StarveilSpacing.hairline, borderColor, StarveilShapes.input)
+                .testTag("ssh-password-box")
                 .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -643,13 +645,13 @@ internal fun SshSearchField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = StarveilSpacing.touchTarget)
-            .clip(StarveilShapes.sshSearch)
-            .background(StarveilColors.card)
+            .height(StarveilSpacing.searchFieldHeight)
+            .clip(StarveilShapes.search)
+            .background(StarveilColors.fieldBg)
             .border(
                 StarveilSpacing.hairline,
                 if (focused) StarveilColors.accent else StarveilColors.line,
-                StarveilShapes.sshSearch,
+                StarveilShapes.search,
             )
             .padding(horizontal = StarveilSpacing.cardInset),
         verticalAlignment = Alignment.CenterVertically,
@@ -687,7 +689,7 @@ internal fun SshSearchField(
         if (value.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .size(StarveilSpacing.touchTarget)
+                    .size(StarveilSpacing.searchFieldHeight)
                     .clickable(role = Role.Button) { onValueChange("") }
                     .testTag("ssh-search-clear"),
                 contentAlignment = Alignment.Center,

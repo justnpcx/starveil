@@ -1000,7 +1000,7 @@ private fun PasteLinkRow(
                 label = null,
                 placeholder = stringResource(R.string.editor_paste_hint),
                 isError = rejected,
-                shape = StarveilShapes.field,
+                shape = StarveilShapes.input,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     imeAction = androidx.compose.ui.text.input.ImeAction.Done,
                 ),
