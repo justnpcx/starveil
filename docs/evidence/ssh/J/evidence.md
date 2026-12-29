@@ -67,3 +67,10 @@
 4. **脱敏口径**：真实测试机/局域网地址在日志与截图中统一替换为 TEST-NET `192.0.2.218` / `192.0.2.118`；测试账号口令不入证据；终端完整输出不入仓（仅截取顶栏副行）。
 5. **H-2 残留 9 项与 16KB 页设备安装**：仍按 I 段证据口径保持「待真机/未执行」，本段未宣称通过。
 6. **Fire TV 验证环境**：仅使用 `.spike` 调试后缀包验证（versionName 1.0.18 / versionCode 10018），验证后已卸载并恢复输入法；正式包 `com.justnpcx.starveil` 保持 1.0.15 未动。
+
+## 6. 提交与 CI
+
+- 分支：`feat/ssh-j`（已合并并删除）。
+- PR：`https://github.com/justnpcx/starveil/pull/200`（首行 `基线 SHA: 159c1f92044834913f92a90af59791b7e8ade65e`）。
+- CI `build` + `unit`：PR #200 head `b22cc3a1` 的 `Build` 工作流 completed / success（含 checkTranslations、leak-scan、uiTokenCheck、motionTokenCheck、assembleDebug、testDebugUnitTest --rerun-tasks、ci-watch 测试、lintDebug）。
+- 合并：用户确认后以 merge commit `2e0d305703307faa538c256f79dfdb7f7cd68cc5` 合并入 `main`，远端与本地 `feat/ssh-j` 分支及 worktree 已清理。tag/Release 待用户确认后执行。
