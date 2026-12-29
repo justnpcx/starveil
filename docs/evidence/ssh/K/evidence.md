@@ -81,6 +81,9 @@
 6. **H-2 残留 9 项与 16KB 页设备安装**：仍按 I 段证据口径保持「待真机/未执行」，本段未宣称通过。
 7. **Fire TV 验证环境**：仅使用 `.spike` 调试后缀包验证（versionName 1.0.19 / versionCode 10019），验证后已卸载并恢复默认输入法（`com.amazon.tv.ime/.FireTVIME`）；正式包 `com.justnpcx.starveil` 保持 1.0.15 未动。
 
-## 6. CI 结果
+## 6. 提交与 CI
 
-（推送后补充：PR #201 的 `build` 与 `unit` 检查结果）
+- 分支：`feat/ssh-k`（基于 `2e0d305703307faa538c256f79dfdb7f7cd68cc5`；含补回的 J 段 CI 记录 docs 提交 `6b08a3f5`）。
+- PR：`https://github.com/justnpcx/starveil/pull/201`（首行 `基线 SHA: 2e0d305703307faa538c256f79dfdb7f7cd68cc5`）。
+- CI `build` + `unit`：PR #201 head `6b08a3f5` 的 `Build` 工作流 completed / success（run 52441809451：Translations、Leak scan、Design tokens、Motion tokens、Assemble debug、Unit tests、CI watcher tests、Lint 全部 success）。
+- 合并与 tag/Release 待用户确认后执行。
