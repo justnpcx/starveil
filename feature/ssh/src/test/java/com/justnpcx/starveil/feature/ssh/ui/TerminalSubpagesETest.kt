@@ -282,7 +282,7 @@ class TerminalSubpagesETest {
             }
             assertNear("${page.key} bar→first gap", 12f, (first.top - bar.bottom).value)
             capture("e1-${page.key}-1.0-zh-Hans-ltr-dark")
-            assertTrue("${page.key} captured", File(outDir, "e1-${page.key}-1.0-zh-Hans-ltr-light.png").exists())
+            assertTrue("${page.key} captured", File(outDir, "e1-${page.key}-1.0-zh-Hans-ltr-dark.png").exists())
         }
     }
 }
