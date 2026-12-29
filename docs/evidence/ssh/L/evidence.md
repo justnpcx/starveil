@@ -112,5 +112,5 @@
 
 - 分支：`feat/ssh-l`（基于 `d57cd6f7e2a4e425a8f5946aa640198e7e9f83f0`）。
 - PR：`https://github.com/justnpcx/starveil/pull/202`（首行 `基线 SHA: d57cd6f7e2a4e425a8f5946aa640198e7e9f83f0`）。
-- CI `build` + `unit`：待 PR 创建后记录。
+- CI `build` + `unit`：PR #202 head `e4776352` 的 `Build` 工作流 completed / success（run 52476086631：Translations、Leak scan、Design tokens、Motion tokens、Assemble debug、Unit tests、CI watcher tests、Lint、Upload the arm64 debug APK 全部 success）。
 - 合并与 tag/Release 待用户确认后执行。
