@@ -41,6 +41,8 @@ internal data class DnsDomainGroup(
     val cacheHits: Int,
     val hasFailure: Boolean,
     val lastAtMs: Long,
+    /** The newest query's duration (ms), shown as the grouped row's recent latency. */
+    val lastDurationMs: Long,
 ) {
     val allCached: Boolean get() = avgMs == null
     /** A measured duration exists (0ms is treated as no duration, e.g. instant failure). */
@@ -91,8 +93,23 @@ internal fun dnsGroups(queries: List<DnsEntry>): List<DnsDomainGroup> =
                 cacheHits = newestFirst.count { it.outcome == DnsOutcome.CACHE },
                 hasFailure = newestFirst.any { it.outcome == DnsOutcome.FAILED },
                 lastAtMs = newestFirst.first().atMs,
+                lastDurationMs = newestFirst.first().durationMs,
             )
         }
+
+/** z71 C1: a single query is an anomaly when it failed or took >= 400 ms. */
+internal fun dnsIsAnomaly(entry: DnsEntry): Boolean =
+    entry.outcome == DnsOutcome.FAILED || entry.durationMs >= DNS_SLOW_MS
+
+/**
+ * z71 C1: All and Issues are flat query feeds — one row per query, repeated
+ * hosts shown each time; Issues only filters the stream, preserving order.
+ */
+internal fun dnsViewQueries(view: DnsView, queries: List<DnsEntry>): List<DnsEntry> = when (view) {
+    DnsView.ALL -> queries
+    DnsView.ANOMALY -> queries.filter(::dnsIsAnomaly)
+    else -> emptyList()
+}
 
 /** E1: each view is its own ordering; ties fall back to the most recent. */
 internal fun dnsViewGroups(view: DnsView, groups: List<DnsDomainGroup>): List<DnsDomainGroup> = when (view) {

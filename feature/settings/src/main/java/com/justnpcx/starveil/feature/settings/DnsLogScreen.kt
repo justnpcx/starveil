@@ -46,7 +46,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -59,6 +61,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -70,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.justnpcx.starveil.core.data.geo.DnsEntry
 import com.justnpcx.starveil.core.data.geo.DnsOutcome
 import com.justnpcx.starveil.core.ui.components.LocalTopBarActions
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
@@ -77,6 +81,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
+import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
@@ -121,6 +126,7 @@ fun DnsLogScreen(
     val queries = remember(state.entries, state.nowMs) { dnsQueries(state.entries, state.nowMs) }
     val groups = remember(queries) { dnsGroups(queries) }
     val viewGroups = remember(view, groups) { dnsViewGroups(view, groups) }
+    val viewQueries = remember(view, queries) { dnsViewQueries(view, queries) }
     val avgMs = remember(queries) { dnsAverage(queries) }
 
     // The page's actions live in the shell's bar: one ⋯ at the end edge,
@@ -152,10 +158,21 @@ fun DnsLogScreen(
                             text = { Text(stringResource(R.string.dns_log_copy_view)) },
                             onClick = {
                                 menuOpen = false
-                                val text = viewGroups.joinToString("\n") { groupLine(context, it, state.nowMs) }
+                                val feed = view == DnsView.ALL || view == DnsView.ANOMALY
+                                val text = if (feed) {
+                                    viewQueries.joinToString("\n") { entryLine(context, it, state.nowMs) }
+                                } else {
+                                    viewGroups.joinToString("\n") { groupLine(context, it, state.nowMs) }
+                                }
                                 writeClipboard(context, text, "Starveil DNS log")
-                                val n = viewGroups.size
-                                val message = if (n == 1) {
+                                val n = if (feed) viewQueries.size else viewGroups.size
+                                val message = if (feed) {
+                                    if (n == 1) {
+                                        context.getString(R.string.dns_log_copied_entries_one)
+                                    } else {
+                                        context.getString(R.string.dns_log_copied_entries, n)
+                                    }
+                                } else if (n == 1) {
                                     context.getString(R.string.dns_log_copied_domains_one)
                                 } else {
                                     context.getString(R.string.dns_log_copied_domains, n)
@@ -255,32 +272,80 @@ fun DnsLogScreen(
                         .testTag("dns-tabs"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.controlStack))
-                StarveilCard(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .padding(horizontal = StarveilSpacing.pageMargin)
-                        .testTag("dns-list-card"),
-                ) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("dns-list"),
-                        contentPadding = PaddingValues(bottom = StarveilSpacing.md),
-                    ) {
-                        itemsIndexed(
-                            items = viewGroups,
-                            key = { _, group -> group.host },
-                        ) { index, group ->
-                            DomainGroupRow(
-                                group = group,
-                                nowMs = state.nowMs,
-                                expanded = expandedHost == group.host,
-                                onToggle = {
-                                    expandedHost = if (expandedHost == group.host) null else group.host
-                                },
+                val feed = view == DnsView.ALL || view == DnsView.ANOMALY
+                if (feed) {
+                    if (viewQueries.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(horizontal = StarveilSpacing.pageMargin)
+                                .testTag("dns-anomaly-empty"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            StarveilEmptyState(
+                                title = stringResource(R.string.dns_log_anomaly_empty_title),
+                                body = stringResource(R.string.dns_log_anomaly_empty_body),
+                                icon = StarveilIcons.Check,
                             )
-                            if (index < viewGroups.lastIndex) {
-                                StarveilDivider(startInset = StarveilSpacing.cardInset)
+                        }
+                    } else {
+                        StarveilCard(
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .padding(horizontal = StarveilSpacing.pageMargin)
+                                .testTag("dns-list-card"),
+                        ) {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("dns-list"),
+                                contentPadding = PaddingValues(bottom = StarveilSpacing.md),
+                            ) {
+                                itemsIndexed(
+                                    items = viewQueries,
+                                    key = { index, entry -> "${entry.atMs}-$index-${entry.host}" },
+                                ) { index, entry ->
+                                    QueryFeedRow(
+                                        entry = entry,
+                                        nowMs = state.nowMs,
+                                        index = index,
+                                    )
+                                    if (index < viewQueries.lastIndex) {
+                                        StarveilDivider(startInset = StarveilSpacing.cardInset)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    StarveilCard(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(horizontal = StarveilSpacing.pageMargin)
+                            .testTag("dns-list-card"),
+                    ) {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("dns-list"),
+                            contentPadding = PaddingValues(bottom = StarveilSpacing.md),
+                        ) {
+                            itemsIndexed(
+                                items = viewGroups,
+                                key = { _, group -> group.host },
+                            ) { index, group ->
+                                DomainGroupRow(
+                                    group = group,
+                                    nowMs = state.nowMs,
+                                    expanded = expandedHost == group.host,
+                                    onToggle = {
+                                        expandedHost = if (expandedHost == group.host) null else group.host
+                                    },
+                                )
+                                if (index < viewGroups.lastIndex) {
+                                    StarveilDivider(startInset = StarveilSpacing.cardInset)
+                                }
                             }
                         }
                     }
@@ -424,64 +489,6 @@ private fun ConclusionBar(
     }
 }
 
-private data class DnsTabMetrics(
-    val boldLayout: Int,
-    val regularLayout: Int,
-    val boldInkLeft: Int,
-    val boldInkRight: Int,
-    val regularInkLeft: Int,
-    val regularInkRight: Int,
-)
-
-/**
- * Tight glyph ink columns of [text] as Compose itself draws it: the label is
- * rendered once into a transparent bitmap at the same style and density and
- * the first/last non-empty pixel columns are the ink box. This matches the
- * on-screen glyphs exactly (side bearings differ from a raw Paint by up to
- * ~1dp across font scales and CJK fallback).
- */
-private fun measureInkColumns(
-    text: String,
-    style: TextStyle,
-    measurer: TextMeasurer,
-    density: Density,
-    ink: Color,
-): Pair<IntRange, Int> {
-    val inkStyle = style.copy(color = ink)
-    val layout = measurer.measure(text, inkStyle, maxLines = 1, softWrap = false)
-    val width = layout.size.width.coerceAtLeast(1)
-    val height = layout.size.height.coerceAtLeast(1)
-    val image = ImageBitmap(width, height)
-    CanvasDrawScope().draw(
-        density = density,
-        layoutDirection = androidx.compose.ui.unit.LayoutDirection.Ltr,
-        canvas = Canvas(image),
-        size = Size(width.toFloat(), height.toFloat()),
-    ) {
-        drawText(
-            textMeasurer = measurer,
-            text = text,
-            topLeft = Offset.Zero,
-            style = inkStyle,
-        )
-    }
-    val pixels = IntArray(width * height)
-    image.readPixels(pixels)
-    var minX = -1
-    var maxX = -1
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            val alpha = (pixels[y * width + x] ushr 24) and 0xFF
-            if (alpha > 24) {
-                if (minX < 0 || x < minX) minX = x
-                if (x > maxX) maxX = x
-            }
-        }
-    }
-    if (minX < 0) return 0 until 0 to 0
-    return minX..maxX to (maxX + 1)
-}
-
 @Composable
 private fun DnsViewTabs(
     selected: DnsView,
@@ -495,106 +502,69 @@ private fun DnsViewTabs(
         DnsView.MOST to stringResource(R.string.dns_log_view_most),
         DnsView.SLOWEST to stringResource(R.string.dns_log_view_slowest),
     )
+    val regularStyle = StarveilType.rowTitle.withWeight(FontWeight.Normal)
+    val boldStyle = StarveilType.rowTitleStrong
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    // C (z45③): five plain-text 14sp tabs, same family and size; the selected
-    // one is bold with a 2dp theme underline under its own glyph ink width.
-    // withWeight swaps the loaded font family too: copying only fontWeight
-    // keeps drawing the 400 face (see StarveilFonts).
-    val regularStyle = StarveilType.rowSub
-        .copy(fontSize = 14.sp, lineHeight = 20.sp)
-        .withWeight(FontWeight.Normal)
-    val boldStyle = StarveilType.rowSub
-        .copy(fontSize = 14.sp, lineHeight = 20.sp)
-        .withWeight(FontWeight.SemiBold)
-    val inkProbe = StarveilColors.ink
-    val metrics = remember(labels, density, inkProbe) {
+    val widthsPx = remember(labels, density) {
         labels.map { (_, label) ->
-            val (boldInk, boldInkRight) = measureInkColumns(label, boldStyle, measurer, density, inkProbe)
-            val (regularInk, regularInkRight) = measureInkColumns(label, regularStyle, measurer, density, inkProbe)
-            DnsTabMetrics(
-                boldLayout = measurer.measure(label, boldStyle, maxLines = 1, softWrap = false).size.width,
-                regularLayout = measurer.measure(label, regularStyle, maxLines = 1, softWrap = false).size.width,
-                boldInkLeft = boldInk.firstOrNull() ?: 0,
-                boldInkRight = boldInkRight,
-                regularInkLeft = regularInk.firstOrNull() ?: 0,
-                regularInkRight = regularInkRight,
+            maxOf(
+                measurer.measure(label, regularStyle, maxLines = 1, softWrap = false).size.width,
+                measurer.measure(label, boldStyle, maxLines = 1, softWrap = false).size.width,
             )
         }
     }
-    // The slot is always as wide as the bold (selected) label so switching
-    // views never reflows the row. Positions are solved in pixels from the
-    // real glyph ink boxes: the ink gaps are exactly 16dp (and 36dp across the
-    // filter|sort split) whichever tab is selected, so the boxes themselves
-    // stay put while the bold face and underline change.
-    val slots = metrics.map { maxOf(it.boldLayout, it.regularLayout).toFloat() }
-    fun insetsFor(index: Int, bold: Boolean): Pair<Float, Float> {
-        val m = metrics[index]
-        val width = (if (bold) m.boldLayout else m.regularLayout).toFloat()
-        val inkLeft = (if (bold) m.boldInkLeft else m.regularInkLeft).toFloat()
-        val inkRight = (if (bold) m.boldInkRight else m.regularInkRight).toFloat()
-        val slot = slots[index]
-        val layoutLeft = (slot - width) / 2f
-        val leftInset = layoutLeft + inkLeft
-        val rightInset = slot - (layoutLeft + inkRight)
-        return leftInset to rightInset
-    }
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val densityPx = density.density
-        val availablePx = maxWidth.value * densityPx
-        val preferredGapPx = StarveilSpacing.dnsTabInkGap.value * densityPx
-        val wideExtraPx = StarveilSpacing.dnsTabWideExtra.value * densityPx
-        val minGapPx = StarveilSpacing.dnsTabGapMin.value * densityPx
-        val insets = labels.indices.map { i -> insetsFor(i, bold = i == selected.ordinal) }
-        val insetPairs = (0..3).sumOf { i -> (insets[i].second + insets[i + 1].first).toDouble() }.toFloat()
-        val totalAtPreferred = slots.sum() + 4f * preferredGapPx + wideExtraPx - insetPairs
-        val baseGapPx: Float? = when {
-            totalAtPreferred <= availablePx + 0.5f -> preferredGapPx
-            else -> {
-                val fitted = (availablePx - slots.sum() - wideExtraPx + insetPairs) / 4f
-                if (fitted >= minGapPx) fitted else null
+        val availablePx = constraints.maxWidth.toFloat()
+        val sumPx = widthsPx.sum().toFloat()
+        val minGapPx = with(density) { StarveilSpacing.xs.toPx() }
+        val baseGapPx = (availablePx - sumPx) / 4.5f
+        if (baseGapPx >= minGapPx) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(StarveilSpacing.controlRowHeight)
+                    .selectableGroup()
+                    .testTag("dns-tabs-row"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                labels.forEachIndexed { index, (view, label) ->
+                    DnsViewTab(
+                        view = view,
+                        label = label,
+                        selected = view == selected,
+                        onClick = { onSelect(view) },
+                        regularStyle = regularStyle,
+                        boldStyle = boldStyle,
+                    )
+                    if (index < labels.lastIndex) {
+                        Spacer(modifier = Modifier.weight(if (index == 1) 1.5f else 1f))
+                    }
+                }
             }
-        }
-        val baseGap = baseGapPx ?: preferredGapPx
-        val slotGaps = List(4) { i ->
-            val gap = if (i == 1) baseGap + wideExtraPx else baseGap
-            (gap - insets[i].second - insets[i + 1].first).coerceAtLeast(0f)
-        }
-        val slotLeft = FloatArray(labels.size)
-        var running = 0f
-        labels.indices.forEach { i ->
-            slotLeft[i] = running
-            running += slots[i] + (if (i < 4) slotGaps[i] else 0f)
-        }
-        val inkLeft = labels.indices.map { i -> slotLeft[i] + insets[i].first }
-        val inkRight = labels.indices.map { i -> slotLeft[i] + slots[i] - insets[i].second }
-        val boundary = List(4) { i -> (inkRight[i] + inkLeft[i + 1]) / 2f }
-        val leftPad = labels.indices.map { i ->
-            if (i == 0) 0f else (slotLeft[i] - boundary[i - 1]).coerceAtLeast(0f)
-        }
-        val rightPad = labels.indices.map { i ->
-            if (i == labels.lastIndex) 0f else (boundary[i] - (slotLeft[i] + slots[i])).coerceAtLeast(0f)
-        }
-        val totalPx = slotLeft.last() + slots.last() + rightPad.last()
-        val underlineWidths = metrics.map { (it.boldInkRight - it.boldInkLeft).toFloat() }
-        fun toDp(px: Float) = (px / densityPx).dp
-        if (baseGapPx == null) {
-            // Horizontal scroll: all five stay composed, ink gaps keep the
-            // preferred 16dp / 36dp split, and selecting a tab scrolls just
-            // enough to bring it fully on screen so an adjacent tab (and the
-            // wide gap) stays visible whenever the viewport is wider than a
-            // tab.
-            val outerStarts = labels.indices.map { i -> if (i == 0) 0f else boundary[i - 1] }
-            val outerEnds = labels.indices.map { i -> if (i == labels.lastIndex) totalPx else boundary[i] }
+        } else {
             val scrollState = rememberScrollState()
+            val baseGap = StarveilSpacing.dnsTabInkGap
+            val wideGap = baseGap * 1.5f
+            val densityPx = density.density
             LaunchedEffect(selected, availablePx) {
-                val startPx = outerStarts[selected.ordinal]
-                val endPx = outerEnds[selected.ordinal]
-                val maxScroll = (totalPx - availablePx).coerceAtLeast(0f)
+                val starts = FloatArray(labels.size)
+                var x = 0f
+                labels.indices.forEach { i ->
+                    starts[i] = x
+                    x += widthsPx[i] + if (i < labels.lastIndex) {
+                        if (i == 1) wideGap.value * densityPx else baseGap.value * densityPx
+                    } else {
+                        0f
+                    }
+                }
+                val start = starts[selected.ordinal]
+                val end = start + widthsPx[selected.ordinal]
+                val maxScroll = (x - availablePx).coerceAtLeast(0f)
                 val current = scrollState.value.toFloat()
                 val target = when {
-                    startPx < current -> startPx
-                    endPx > current + availablePx -> endPx - availablePx
+                    start < current -> start
+                    end > current + availablePx -> end - availablePx
                     else -> current
                 }.coerceIn(0f, maxScroll)
                 scrollState.scrollTo(target.toInt())
@@ -602,9 +572,11 @@ private fun DnsViewTabs(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(StarveilSpacing.controlRowHeight)
                     .horizontalScroll(scrollState)
                     .selectableGroup()
                     .testTag("dns-tabs-scroll"),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 labels.forEachIndexed { index, (view, label) ->
                     DnsViewTab(
@@ -612,32 +584,12 @@ private fun DnsViewTabs(
                         label = label,
                         selected = view == selected,
                         onClick = { onSelect(view) },
-                        slotWidth = toDp(slots[index]),
-                        leftPad = toDp(leftPad[index]),
-                        rightPad = toDp(rightPad[index]),
-                        underlineWidth = toDp(underlineWidths[index]),
                         regularStyle = regularStyle,
                         boldStyle = boldStyle,
                     )
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth().selectableGroup().testTag("dns-tabs-row"),
-            ) {
-                labels.forEachIndexed { index, (view, label) ->
-                    DnsViewTab(
-                        view = view,
-                        label = label,
-                        selected = view == selected,
-                        onClick = { onSelect(view) },
-                        slotWidth = toDp(slots[index]),
-                        leftPad = toDp(leftPad[index]),
-                        rightPad = toDp(rightPad[index]),
-                        underlineWidth = toDp(underlineWidths[index]),
-                        regularStyle = regularStyle,
-                        boldStyle = boldStyle,
-                    )
+                    if (index < labels.lastIndex) {
+                        Spacer(modifier = Modifier.width(if (index == 1) wideGap else baseGap))
+                    }
                 }
             }
         }
@@ -650,21 +602,13 @@ private fun DnsViewTab(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    slotWidth: androidx.compose.ui.unit.Dp,
-    leftPad: androidx.compose.ui.unit.Dp,
-    rightPad: androidx.compose.ui.unit.Dp,
-    underlineWidth: androidx.compose.ui.unit.Dp,
-    regularStyle: androidx.compose.ui.text.TextStyle,
-    boldStyle: androidx.compose.ui.text.TextStyle,
+    regularStyle: TextStyle,
+    boldStyle: TextStyle,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    // Hot zone: split at the midpoint of the adjacent ink boxes, so
-    // neighbouring targets meet without overlapping and the layout box never
-    // grows the ink gap. Height stays 48dp; the visual band is 40dp.
     Box(
         modifier = Modifier
-            .width(slotWidth + leftPad + rightPad)
-            .height(StarveilSpacing.touchTarget)
+            .height(StarveilSpacing.controlRowHeight)
             .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .selectable(
                 selected = selected,
@@ -676,44 +620,50 @@ private fun DnsViewTab(
             .testTag("dns-tab-${view.name}"),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .padding(start = leftPad, end = rightPad)
-                .width(slotWidth)
-                .height(StarveilSpacing.touchTarget)
-                .visualRippleClip(visualHeight = StarveilSpacing.chipHeight),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(StarveilSpacing.chipHeight)
-                    .testTag("dns-tab-visual-${view.name}"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = if (selected) boldStyle else regularStyle,
-                    color = if (selected) StarveilColors.ink else StarveilColors.ink2,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.testTag("dns-tab-label-${view.name}"),
-                )
-                if (selected) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .width(underlineWidth)
-                            .height(StarveilSpacing.xxs)
-                            .background(StarveilColors.accent)
-                            .testTag("dns-tab-underline-${view.name}"),
-                    )
-                }
-            }
-        }
+        DnsTabLabel(
+            label = label,
+            selected = selected,
+            style = if (selected) boldStyle else regularStyle,
+            tag = "dns-tab-label-${view.name}",
+        )
     }
+}
+
+@Composable
+private fun DnsTabLabel(
+    label: String,
+    selected: Boolean,
+    style: TextStyle,
+    tag: String,
+) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val accent = StarveilColors.accent
+    Text(
+        text = label,
+        style = style,
+        color = if (selected) StarveilColors.ink else StarveilColors.ink2,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Visible,
+        modifier = Modifier
+            .drawBehind {
+                if (!selected) return@drawBehind
+                val result = layout ?: return@drawBehind
+                val baseline = result.getLineBaseline(0)
+                val w = StarveilSpacing.controlUnderlineWidth.toPx()
+                val h = StarveilSpacing.controlUnderlineHeight.toPx()
+                val gap = StarveilSpacing.controlUnderlineGap.toPx()
+                val radius = StarveilSpacing.controlUnderlineCorner.toPx()
+                drawRoundRect(
+                    color = accent,
+                    topLeft = Offset((size.width - w) / 2f, baseline + gap - h),
+                    size = Size(w, h),
+                    cornerRadius = CornerRadius(radius, radius),
+                )
+            }
+            .testTag(tag),
+        onTextLayout = { layout = it },
+    )
 }
 
 @Composable
@@ -723,6 +673,17 @@ private fun DomainGroupRow(
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
+    val countText = if (group.count == 1) {
+        stringResource(R.string.dns_log_count_times_one)
+    } else {
+        stringResource(R.string.dns_log_count_times, group.count)
+    }
+    val avgText = if (group.avgMs == null) {
+        stringResource(R.string.dns_log_avg_none)
+    } else {
+        stringResource(R.string.dns_log_avg, group.avgMs)
+    }
+    val recentText = stringResource(R.string.dns_log_row_recent, group.lastDurationMs)
     Column(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -746,22 +707,32 @@ private fun DomainGroupRow(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MiddleEllipsisText(
-                    text = group.host,
-                    style = StarveilType.rowSub,
-                    color = StarveilColors.ink,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("dns-domain-name-${group.host}"),
-                    isolate = true,
-                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MiddleEllipsisText(
+                        text = group.host,
+                        style = StarveilType.rowTitle,
+                        color = StarveilColors.ink,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .testTag("dns-domain-name-${group.host}"),
+                        isolate = true,
+                        fillWidth = false,
+                    )
+                    Text(
+                        text = " · $countText",
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.ink2,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.testTag("dns-domain-count-${group.host}"),
+                    )
+                }
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 Text(
-                    text = if (group.avgMs == null) {
-                        stringResource(R.string.dns_log_avg_none)
-                    } else {
-                        stringResource(R.string.dns_log_avg, group.avgMs)
-                    },
+                    text = avgText,
                     style = StarveilType.rowSub.copy(
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum",
@@ -784,55 +755,21 @@ private fun DomainGroupRow(
                 )
             }
             Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(StarveilSpacing.xxs),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (group.count == 1) {
-                        stringResource(R.string.dns_log_count_times_one)
-                    } else {
-                        stringResource(R.string.dns_log_count_times, group.count)
-                    },
+                    text = recentText,
                     style = StarveilType.tech,
                     color = StarveilColors.ink2,
-                    modifier = Modifier.testTag("dns-domain-count-${group.host}"),
-                )
-                Text(
-                    text = "·",
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-                Text(
-                    text = if (group.slowestMs == null) {
-                        stringResource(R.string.dns_log_avg_none)
-                    } else {
-                        stringResource(R.string.dns_log_slowest, group.slowestMs)
-                    },
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier.testTag("dns-domain-slowest-${group.host}"),
-                )
-                Text(
-                    text = "·",
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                )
-                Text(
-                    text = stringResource(R.string.dns_log_last, dnsStamp(group.lastAtMs, nowMs)),
-                    style = StarveilType.tech,
-                    color = StarveilColors.ink2,
-                    modifier = Modifier.testTag("dns-domain-last-${group.host}"),
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.testTag("dns-domain-recent-${group.host}"),
                 )
                 if (group.hasFailure) {
                     Text(
-                        text = "·",
-                        style = StarveilType.tech,
-                        color = StarveilColors.ink2,
-                    )
-                    Text(
-                        text = stringResource(R.string.dns_log_failed),
+                        text = " · " + stringResource(R.string.dns_log_failed),
                         style = StarveilType.tech,
                         color = StarveilColors.err,
                         modifier = Modifier.testTag("dns-domain-failed-${group.host}"),
@@ -842,6 +779,74 @@ private fun DomainGroupRow(
         }
         if (expanded) {
             ExpandedDomainDetails(group = group, nowMs = nowMs)
+        }
+    }
+}
+
+@Composable
+private fun QueryFeedRow(
+    entry: DnsEntry,
+    nowMs: Long,
+    index: Int,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = StarveilSpacing.secondaryRowHeight)
+            .padding(
+                horizontal = StarveilSpacing.cardInset,
+                vertical = StarveilSpacing.xs,
+            )
+            .testTag("dns-query-row-$index"),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = entry.host,
+                style = StarveilType.rowTitle,
+                color = StarveilColors.ink,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("dns-query-host-$index"),
+            )
+            Spacer(modifier = Modifier.width(StarveilSpacing.sm))
+            Text(
+                text = stringResource(R.string.dns_log_duration, entry.durationMs),
+                style = StarveilType.rowSub.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = StarveilColors.ink,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.testTag("dns-query-duration-$index"),
+            )
+        }
+        Spacer(modifier = Modifier.height(StarveilSpacing.dataMainSubGap))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = dnsStamp(entry.atMs, nowMs),
+                style = StarveilType.tech,
+                color = StarveilColors.ink2,
+                modifier = Modifier.testTag("dns-query-stamp-$index"),
+            )
+            if (entry.outcome == DnsOutcome.FAILED) {
+                Text(
+                    text = " · " + stringResource(R.string.dns_log_failed),
+                    style = StarveilType.tech,
+                    color = StarveilColors.err,
+                    modifier = Modifier.testTag("dns-query-failed-$index"),
+                )
+            }
         }
     }
 }
@@ -961,6 +966,12 @@ private fun StatCell(
             modifier = if (valueTag != null) Modifier.testTag(valueTag) else Modifier,
         )
     }
+}
+
+private fun entryLine(context: Context, entry: DnsEntry, nowMs: Long): String {
+    val duration = context.getString(R.string.dns_log_duration, entry.durationMs)
+    val failed = if (entry.outcome == DnsOutcome.FAILED) " · " + context.getString(R.string.dns_log_failed) else ""
+    return "${entry.host} · $duration · ${dnsStamp(entry.atMs, nowMs)}$failed"
 }
 
 private fun groupLine(context: Context, group: DnsDomainGroup, nowMs: Long): String {

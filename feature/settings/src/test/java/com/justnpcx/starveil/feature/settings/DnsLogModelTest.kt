@@ -107,6 +107,30 @@ class DnsLogModelTest {
     }
 
     @Test
+    fun `flat views keep every query and anomaly only filters in stream order`() {
+        val queries = listOf(
+            entry("fast.example.com", 100, atMs = now - 1_000),
+            entry("fast.example.com", 120, atMs = now - 2_000),
+            entry("slow.example.com", 900, atMs = now - 3_000),
+            entry("fail.example.com", 80, DnsOutcome.FAILED, atMs = now - 4_000),
+            entry("mid.example.com", 250, atMs = now - 5_000),
+        )
+        assertEquals(
+            listOf("fast.example.com", "fast.example.com", "slow.example.com", "fail.example.com", "mid.example.com"),
+            dnsViewQueries(DnsView.ALL, queries).map { it.host },
+        )
+        assertEquals(
+            listOf("slow.example.com", "fail.example.com"),
+            dnsViewQueries(DnsView.ANOMALY, queries).map { it.host },
+        )
+        // Anomaly preserves the stream order: the failure stays after the slow query.
+        assertEquals(listOf(900L, 80L), dnsViewQueries(DnsView.ANOMALY, queries).map { it.durationMs })
+        val group = dnsGroups(queries).first { it.host == "fast.example.com" }
+        assertEquals(100L, group.lastDurationMs)
+        assertEquals(110L, group.avgMs)
+    }
+
+    @Test
     fun `json export carries one aggregate object per domain`() {
         val groups = dnsGroups(
             listOf(
