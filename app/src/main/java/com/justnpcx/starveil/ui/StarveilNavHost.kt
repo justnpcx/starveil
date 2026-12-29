@@ -48,6 +48,7 @@ import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import com.justnpcx.starveil.feature.dashboard.DashboardScreen
@@ -198,7 +199,7 @@ fun StarveilNavHost(
         scope.launch {
             val results = kotlinx.coroutines.coroutineScope {
                 ids.map { id ->
-                    kotlinx.coroutines.async { id to latencyTester.testNode(id).measuredMs }
+                    async { id to latencyTester.testNode(id).measuredMs }
                 }.awaitAll().toMap()
             }
             onResult(results)
