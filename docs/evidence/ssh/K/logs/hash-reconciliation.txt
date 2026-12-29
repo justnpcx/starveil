@@ -1,0 +1,29 @@
+K 段 SFTP 传输哈希对账（Fire TV 192.0.2.118 ↔ 测试 sshd 192.0.2.218:2224，账号 svtest）
+测试日期：2026-12-29；Fire TV 使用 `.spike` 调试包（versionName 1.0.19 / versionCode 10019）
+
+说明：
+- 上传源文件由 Fire TV 上临时 SAF 选择器 helper（com.test.safpicker，仅测试用、不在仓库、验后已卸载）
+  经系统 OPEN_DOCUMENT 选择后交给 Starveil 上传；下载文件由 CREATE_DOCUMENT 写回 helper 的
+  内部 shared 目录后经 adb run-as 取出计算 sha256。
+- 所有哈希均为 sha256sum 实测；`…` 表示会话记录中仅保留前缀（已核对两侧前缀一致）。
+
+文件                 大小(B)       来源/操作                     远端 sha256 / 本机 sha256
+-------------------  ------------  ----------------------------  ----------------------------------------------------------------
+k1a.txt / k1a2.txt   6             上传（多选 2 项之一）        38ae760db5d0ec25835fd39098160e02f70605d0a48a36006f8bf9846ddf3a64（两侧一致）
+                                  随后重命名为 k1a2.txt          重命名后远端仍为 38ae760db5d0ec25835fd39098160e02f70605d0a48a36006f8bf9846ddf3a64
+k1b.bin              1200          上传（多选 2 项之一）        3c83f22d…（两侧前缀一致）
+                                  随后删除                        删除后远端不存在
+upload1.txt          14            上传（内容 "upload one v2"）  faaa5660e43631c01b62bd7480786346917c185194fd260905de89754b01e838（远端；覆盖后内容一致）
+upload2.bin          1200          上传                           9880449e…（两侧前缀一致）；随后删除
+random.bin           5000          下载                           6d39301fac4d1c24725d89b85a09fbbac91a28730945c8d00bffbc720624ac4c（两侧一致）
+hello.txt / hello2.txt 11          下载（后重命名 hello2.txt）  7e9d38f38915ea47e4980bde676891f5b46568f9a36c1462613dfd9a396bc22c（两侧一致）
+big40.bin            40000000      上传（带进度/取消/通知测试） e2cef8f6b7d2b79b8aabbe4b29f851f76d69ef342e69dbc4f329beaa48758973（两侧一致）
+big200.bin           209715200     上传                         72abf2ca8f36943ebe2e49ca3a51d409ca5f0bfcffab6c9d25643c17c32889da（两侧一致）
+bigdownload.bin      209715200     下载（中途断开连接测试）      未完成；连接断开后 Fire TV 侧本地部分文件已删除（不再残留），未宣称可续传
+
+目录操作：
+- mkdir：新建 `newdir`、`k1dir` 成功（列表显示 Folder · <mtime>）。
+- 删除确认：删除 `k1b.bin` 弹出 `Delete file /home/svtest/sftp-test/k1b.bin? This cannot be undone.`（见截图 k1-delete-confirm.png）。
+- 权限拒绝：进入 root:root 700 的 `/home/svtest/denied` 显示 `Permission denied: /home/svtest/denied` + Retry（k2-permission-denied.png）。
+- 覆盖确认：上传到已存在 `upload1.txt` 弹出 `/home/svtest/sftp-test/upload1.txt already exists. Overwrite it?`；Cancel 保留旧内容，Overwrite 覆盖为新内容（k2-overwrite-confirm.png）。
+- 取消：取消上传 `big40.bin` 后远端部分文件已删除、SSH 会话保持可用；取消下载后本地部分文件已删除、会话保持可用（合作式取消，见 evidence.md §1/§3）。

@@ -104,6 +104,8 @@ import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshClientConfig
 import org.connectbot.sshlib.SshKeys
 import org.connectbot.sshlib.SshSigning
+import org.connectbot.sshlib.SftpClient
+import org.connectbot.sshlib.SftpResult
 import org.connectbot.sshlib.SshSession
 import org.connectbot.sshlib.transport.Transport
 import org.connectbot.sshlib.transport.TransportFactory
@@ -444,6 +446,43 @@ class SshConnectionManager @Inject constructor(
     suspend fun resize(uuid: String, cols: Int, rows: Int) {
         val rt = runtimes[uuid] ?: return
         runCatching { rt.channel?.resizeTerminal(cols, rows, 0, 0) }
+    }
+
+    /**
+     * Opens an SFTP channel on the existing authenticated target connection
+     * without re-authenticating (task book K segment). The channel is closed
+     * with the session or via [closeSftp].
+     */
+    suspend fun openSftp(sessionUuid: String): SftpResult<SftpClient> {
+        val rt = runtimes[sessionUuid] ?: return SftpResult.ProtocolError("session-not-found")
+        if (rt.phase != SessionPhase.CONNECTED || rt.closing || rt.ended) {
+            return SftpResult.ProtocolError("session-not-connected")
+        }
+        val client = rt.client ?: return SftpResult.ProtocolError("session-not-connected")
+        val result = try {
+            withContext(Dispatchers.IO) { client.openSftp() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SftpResult.IoError(e)
+        }
+        if (result is SftpResult.Success) {
+            synchronized(rt.sftpClients) { rt.sftpClients.add(result.value) }
+        }
+        return result
+    }
+
+    /** Keeps the specialUse FGS alive while a foreground SFTP transfer runs. */
+    fun ensureForegroundService() {
+        runCatching { platform.startForegroundService() }
+    }
+
+    /** Closes an SFTP channel opened via [openSftp]. */
+    fun closeSftp(sessionUuid: String, client: SftpClient) {
+        runCatching { client.close() }
+        runtimes[sessionUuid]?.let { rt ->
+            synchronized(rt.sftpClients) { rt.sftpClients.remove(client) }
+        }
     }
 
     fun clearMultiplexerProbe(hostUuid: String) {
@@ -2220,6 +2259,10 @@ class SshConnectionManager @Inject constructor(
         withContext(NonCancellable) {
             rt.keepAliveJob?.cancel()
             rt.keepAliveJob = null
+            val sftpClients = synchronized(rt.sftpClients) {
+                rt.sftpClients.toList().also { rt.sftpClients.clear() }
+            }
+            for (sftp in sftpClients) runCatching { sftp.close() }
             val channel = rt.channel
             rt.channel = null
             runCatching { channel?.close() }
@@ -2380,6 +2423,7 @@ class SshConnectionManager @Inject constructor(
         var keepAliveJob: Job? = null
         var client: SshClient? = null
         val clients = ArrayList<SshClient>()
+        val sftpClients = ArrayList<SftpClient>()
         var channel: SshSession? = null
         var transport: SocketTransport? = null
         val transports = ArrayList<Transport>()

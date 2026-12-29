@@ -8,6 +8,21 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
 ## [Unreleased]
 
+## [1.0.19] — 2026-12-29
+
+### Added
+
+- **SSH SFTP files (phase 2, segment K).** The terminal overflow menu now has
+  a **Files** action that opens an SFTP page on the existing authenticated
+  connection (new channel, no re-authentication). The page lists folders first
+  with size and modification time, supports breadcrumbs, entering folders and
+  going up, hidden-file toggle, SAF multi-select upload and SAF save download
+  with byte/percent progress and cancel, overwrite confirmation, new folder,
+  rename and delete with full path confirmation, and explicit permission/path
+  errors. Large transfers keep the SSH foreground-service notification updated
+  with progress; a dropped connection fails explicitly and never pretends to
+  resume (this version has no resume; the help page states it).
+
 ## [1.0.18] — 2026-12-29
 
 ### Added

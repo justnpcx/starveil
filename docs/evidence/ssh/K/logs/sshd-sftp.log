@@ -1,0 +1,38 @@
+Server listening on 0.0.0.0 port 2224.
+Connection from 192.0.2.118 port 42158 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 42158 ssh2
+User child is on pid 596212
+Starting session: shell on pts/4 for svtest from 192.0.2.118 port 42158 id 0
+Starting session: subsystem 'sftp' for svtest from 192.0.2.118 port 42158 id 1
+Connection closed by 192.0.2.118 port 42158
+Close session: user svtest from 192.0.2.118 port 42158 id 0
+Close session: user svtest from 192.0.2.118 port 42158 id 1
+Transferred: sent 3233492, received 210325188 bytes
+Closing connection to 192.0.2.118 port 42158
+syslogin_perform_logout: logout() returned an error
+Connection from 192.0.2.118 port 42358 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 42358 ssh2
+User child is on pid 601609
+Starting session: shell on pts/4 for svtest from 192.0.2.118 port 42358 id 0
+Starting session: subsystem 'sftp' for svtest from 192.0.2.118 port 42358 id 1
+Bad packet length 505861900.
+ssh_dispatch_run_fatal: Connection from user svtest 192.0.2.118 port 42358: Connection corrupted
+syslogin_perform_logout: logout() returned an error
+Connection from 192.0.2.118 port 42454 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 42454 ssh2
+User child is on pid 605301
+Starting session: shell on pts/4 for svtest from 192.0.2.118 port 42454 id 0
+Starting session: subsystem 'sftp' for svtest from 192.0.2.118 port 42454 id 1
+mm_reap: preauth child terminated by signal 15
+syslogin_perform_logout: logout() returned an error
+Connection from 192.0.2.118 port 42634 on 192.0.2.218 port 2224 rdomain ""
+Accepted password for svtest from 192.0.2.118 port 42634 ssh2
+User child is on pid 607860
+Starting session: shell on pts/4 for svtest from 192.0.2.118 port 42634 id 0
+Starting session: subsystem 'sftp' for svtest from 192.0.2.118 port 42634 id 1
+Connection closed by 192.0.2.118 port 42634
+Close session: user svtest from 192.0.2.118 port 42634 id 0
+Close session: user svtest from 192.0.2.118 port 42634 id 1
+Transferred: sent 16156, received 4468 bytes
+Closing connection to 192.0.2.118 port 42634
+syslogin_perform_logout: logout() returned an error
