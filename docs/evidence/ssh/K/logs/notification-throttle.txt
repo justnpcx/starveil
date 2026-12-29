@@ -1,0 +1,23 @@
+K 段后台前台服务通知观测记录（Fire TV，.spike 调试包 1.0.19）
+
+观测命令：adb -s 192.0.2.118:5555 shell dumpsys notification --noredact
+观测时机：K-2 大文件上传 `big40.bin`（40,000,000 B）进行中与完成后。
+
+上传进行中（实测摘录字段）：
+  package=com.justnpcx.starveil.spike
+  android.title=String (Uploading big40.bin)
+  android.text=String (9.1 MB / 38.1 MB · 23%)
+  android.progress=Integer (23)
+  android.progressMax=Integer (100)
+
+上传完成后（实测摘录字段）：
+  android.title=String (1 sessions kept alive)
+  android.text=String (Tap to open the terminal, or disconnect all)
+
+说明：
+- 进度通知由 SshForegroundService 在传输进行中更新（含文件名、已传/总量、百分比与进度条）。
+- Fire OS NotificationService 对入队速率有限制（实测 `Package enqueue rate is 5.6. Shedding ...`，
+  约 >5 条/秒会丢弃通知），原先按 chunk 约 80ms 一次的进度更新导致完成后残留旧的 100% 进度通知；
+  已在 SshForegroundService 中对通知更新节流（NOTIFY_MIN_INTERVAL_MS = 500ms，完成时延迟发送
+  非活跃状态更新）。修复后完成后通知正确恢复为常驻会话通知（如上）。
+- 上述为观测记录整理（非原始 dumpsys 全量转储）；未包含任何账号口令或密钥。
