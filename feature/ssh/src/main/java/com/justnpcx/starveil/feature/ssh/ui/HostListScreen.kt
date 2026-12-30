@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,7 +33,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
@@ -442,7 +442,7 @@ internal fun HostListContent(
     }
 
     groupMenuFor?.let { group ->
-        androidx.compose.material3.AlertDialog(
+        StarveilDialog(
             onDismissRequest = { groupMenuFor = null },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,
@@ -688,7 +688,7 @@ internal fun SshRestoreSheet(
     onAbandon: (SessionUi) -> Unit,
     onDone: () -> Unit,
 ) {
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDone,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,

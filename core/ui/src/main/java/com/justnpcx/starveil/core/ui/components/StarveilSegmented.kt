@@ -73,7 +73,7 @@ fun StarveilSegmented(
         Modifier
     } else {
         Modifier.shadow(
-            elevation = 2.dp,
+            elevation = StarveilSpacing.xxs,
             shape = CircleShape,
             clip = false,
             ambientColor = CoolShadow.copy(alpha = StarveilSpacing.segmentPillShadowAlpha),
@@ -86,10 +86,10 @@ fun StarveilSegmented(
             .fillMaxWidth()
             // E-A4: 48dp is the floor, not a cap — at large font scales the
             // trough grows with its labels instead of clipping them.
-            .heightIn(min = 48.dp)
+            .heightIn(min = StarveilSpacing.touchTarget)
             .clip(CircleShape)
             .background(StarveilColors.segBg)
-            .padding(4.dp),
+            .padding(StarveilSpacing.xs),
     ) {
         // No width or offset animation: both are layout properties, so every
         // frame of the travel re-measures the row and re-lays-out every label
@@ -109,7 +109,7 @@ fun StarveilSegmented(
                 .then(pillShadow)
                 .clip(CircleShape)
                 .background(pillColor)
-                .border(1.dp, StarveilColors.line, CircleShape),
+                .border(StarveilSpacing.hairline, StarveilColors.line, CircleShape),
         )
         Row(
             modifier = Modifier
@@ -127,10 +127,10 @@ fun StarveilSegmented(
                 Box(
                     modifier = Modifier
                         .weight(weights[i])
-                        .heightIn(min = 40.dp)
+                        .heightIn(min = StarveilSpacing.chipHeight)
                         .testTag("segmented-option-$i")
                         .clip(CircleShape)
-                        .focusRing(24.dp, StarveilColors.accent)
+                        .focusRing(StarveilSpacing.chipHeight / 2, StarveilColors.accent)
                         .clickable(role = Role.Tab) { onSelect(i) }
                         .semantics { this.selected = selected },
                     contentAlignment = Alignment.Center,

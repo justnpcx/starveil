@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui.terminal
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +37,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilButton
@@ -288,7 +288,7 @@ fun TerminalSettingsScreen(
                         FontScope.HOST -> hostUuid?.let { viewModel.setHostColorScheme(it, value) }
                     }
                 }
-                AlertDialog(
+                StarveilDialog(
                     onDismissRequest = { colorDialogOpen = false },
                     containerColor = colors.card,
                     shape = StarveilShapes.sshDialog,
@@ -371,7 +371,7 @@ fun TerminalSettingsScreen(
 
             if (presetDialogOpen) {
                 val current = KeybarPreset.fromId(prefs.keybarPreset)
-                AlertDialog(
+                StarveilDialog(
                     onDismissRequest = { presetDialogOpen = false },
                     containerColor = colors.card,
                     shape = StarveilShapes.sshDialog,
@@ -412,7 +412,7 @@ fun TerminalSettingsScreen(
 
             if (inputDialogOpen) {
                 val current = prefs.inputMode
-                AlertDialog(
+                StarveilDialog(
                     onDismissRequest = { inputDialogOpen = false },
                     containerColor = colors.card,
                     shape = StarveilShapes.sshDialog,

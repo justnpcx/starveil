@@ -40,13 +40,13 @@ fun StarveilTextAction(
     style: TextStyle = StarveilType.rowSub,
     alignment: Alignment = Alignment.CenterStart,
     /** Space between the word and the edge of its 48dp target. */
-    horizontalPadding: Dp = 0.dp,
+    horizontalPadding: Dp = StarveilSpacing.none,
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = StarveilSpacing.touchTarget)
             .clip(RoundedCornerShape(StarveilSpacing.xs))
-            .focusRing(10.dp, StarveilColors.accent)
+            .focusRing(StarveilSpacing.xs, StarveilColors.accent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = horizontalPadding),
         contentAlignment = alignment,

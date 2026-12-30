@@ -61,7 +61,7 @@ class E3TypographyCaptureTest {
     }
 
     @Test
-    fun `group header row is a 14dp title slot at 1_0 and grows with the caption`() {
+    fun `group heading row is an 18dp title slot at 1_0 and grows with the caption`() {
         var scale by mutableStateOf(1f)
         rule.setContent {
             val base = LocalDensity.current
@@ -72,14 +72,16 @@ class E3TypographyCaptureTest {
                             .fillMaxWidth()
                             .background(StarveilColors.bg),
                     ) {
-                        StarveilGroupHeader(
-                            text = "Appearance",
-                            actionLabel = "Add",
-                            onAction = {},
+                        StarveilGroupHeading(
+                            name = "Appearance",
+                            countText = "",
+                            a11y = "Appearance",
                             modifier = Modifier.testTag("group-header"),
                         )
-                        StarveilGroupHeader(
-                            text = "节点",
+                        StarveilGroupHeading(
+                            name = "节点",
+                            countText = "",
+                            a11y = "节点",
                             modifier = Modifier.testTag("group-header-plain"),
                         )
                         StarveilEntryRow(
@@ -127,21 +129,21 @@ class E3TypographyCaptureTest {
         }
         rule.waitForIdle()
         val header = rule.onNodeWithTag("group-header").getUnclippedBoundsInRoot()
-        // D1: the component carries no outer vertical margin; the page owns
-        // the 20/8/24 gaps. Its own row is the 14dp title slot at 1.0.
-        assertEquals(14f, (header.bottom - header.top).value, 0.5f)
+        // F4/G1: the heading's own row is the 18dp 13/18 line box at 1.0.
+        assertEquals(18f, (header.bottom - header.top).value, 0.5f)
         capture("e3-group-header-entryrow-1.0")
         scale = 1.3f
         rule.waitForIdle()
         val header13 = rule.onNodeWithTag("group-header").getUnclippedBoundsInRoot()
-        assertEquals(18.8f, (header13.bottom - header13.top).value, 0.8f)
+        // At 1.3 the line box grows with the scaled caption (~1.2x, API 34 nonlinear font scale).
+        assertEquals(21.7f, (header13.bottom - header13.top).value, 0.8f)
         capture("e3-group-header-entryrow-1.3")
         scale = 2f
         rule.waitForIdle()
         val header20 = rule.onNodeWithTag("group-header").getUnclippedBoundsInRoot()
         assertTrue(
             "header grows with the caption at 2.0",
-            (header20.bottom - header20.top).value > 14f,
+            (header20.bottom - header20.top).value > 18f,
         )
         capture("e3-group-header-entryrow-2.0")
     }

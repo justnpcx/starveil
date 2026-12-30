@@ -86,7 +86,7 @@ fun StarveilCard(
     /** The hairline. A selected card passes its accent here. */
     border: Color = StarveilColors.line,
     /** The hairline's weight; a selected card may sit a little heavier. */
-    borderWidth: Dp = 1.dp,
+    borderWidth: Dp = StarveilSpacing.hairline,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val face = when (tone) {
@@ -151,11 +151,7 @@ fun StarveilCard(
                 if (onClick != null) {
                     Modifier.focusRing(
                         focused = focused,
-                        radius = when {
-                            shape != null -> StarveilSpacing.sshCardCorner
-                            block || tile -> 20.dp
-                            else -> 28.dp
-                        },
+                        radius = StarveilSpacing.focusRingRadiusCard,
                         color = StarveilColors.accent,
                     )
                 } else {
@@ -178,14 +174,14 @@ fun StarveilCard(
 fun StarveilDivider(
     modifier: Modifier = Modifier,
     startInset: Dp = StarveilSpacing.cardInset,
-    endInset: Dp = 0.dp,
+    endInset: Dp = StarveilSpacing.none,
 ) {
     val line = StarveilColors.line
     Box(
         modifier = modifier
             .fillMaxWidth()
             .drawBehind {
-                val stroke = 1.dp.toPx()
+                val stroke = StarveilSpacing.hairline.toPx()
                 drawLine(
                     color = line,
                     start = Offset(startInset.toPx(), stroke / 2),

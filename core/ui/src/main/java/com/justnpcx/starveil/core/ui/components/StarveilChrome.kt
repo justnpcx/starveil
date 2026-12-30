@@ -103,7 +103,7 @@ fun StarveilIconAction(
     val focused by interaction.collectIsFocusedAsState()
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(StarveilSpacing.touchTarget)
             // A 48dp square is the touch target, not the shape: without the
             // clip the ripple fills the square and the corners show.
             .clip(CircleShape)
@@ -114,14 +114,14 @@ fun StarveilIconAction(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .focusRing(focused, 24.dp, StarveilColors.accent),
+            .focusRing(focused, StarveilSpacing.touchTarget / 2, StarveilColors.accent),
         contentAlignment = Alignment.Center,
     ) {
         StarveilAutoMirroredIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(StarveilSpacing.iconDefaultSize),
         )
     }
 }
@@ -164,7 +164,7 @@ fun StarveilSearchField(
             imageVector = StarveilIcons.Search,
             contentDescription = null,
             tint = StarveilColors.ink2,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(StarveilSpacing.glyph18),
         )
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Box(modifier = Modifier.weight(1f)) {
@@ -205,7 +205,7 @@ fun StarveilSearchField(
                     imageVector = StarveilIcons.Close,
                     contentDescription = stringResource(R.string.core_search_clear),
                     tint = StarveilColors.ink2,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(StarveilSpacing.glyph16),
                 )
             }
         }
@@ -213,74 +213,6 @@ fun StarveilSearchField(
     }
 }
 
-
-/**
- * A group caption: the mono face, uppercase, secondary ink.
- *
- * D1: the caption carries no outer vertical margin — the page's container owns
- * every gap (title slot → first element 20, label → card 8, group gap 24, card
- * → footnote 8, footnote → next group 16). Its own row is a fixed 14dp title
- * slot at fontScale 1.0 and grows only with the caption's own line height.
- */
-@Composable
-fun StarveilGroupHeader(
-    text: String,
-    modifier: Modifier = Modifier,
-    /**
-     * The block's one add entry, at the caption's right end.
-     *
-     * A page with several kinds of object used to grow a page-level + plus a
-     * text link inside one card plus a button in its empty state. One block,
-     * one door: the caption owns it, and it is a 48dp text action like every
-     * other text link.
-     */
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-    /** 0 when the caller's list already applies the page margin. */
-    horizontalInset: Dp = StarveilSpacing.pageMargin,
-) {
-    // E3: the row is max(headerRowHeight, textLineHeight - 2). At fontScale
-    // 1.0 tech's 16dp line gives 14dp; at larger scales the row grows with
-    // the caption instead of clipping it.
-    val density = LocalDensity.current
-    val captionLineHeight = with(density) { StarveilType.tech.lineHeight.toDp() }
-    val rowHeight = maxOf(StarveilSpacing.headerRowHeight, captionLineHeight - StarveilSpacing.groupHeaderLineTrim)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(rowHeight)
-            .padding(
-                start = horizontalInset,
-                end = horizontalInset,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text.uppercase(),
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-            modifier = Modifier.weight(1f),
-        )
-        if (actionLabel != null && onAction != null) {
-            // The action keeps its 48dp touch target but reports only the
-            // header line's height, so the caption-to-card gap stays one 8dp
-            // layer instead of growing to half the touch target.
-            Box(
-                modifier = Modifier.layout { measurable, constraints ->
-                    val placeable = measurable.measure(
-                        constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity),
-                    )
-                    val h = rowHeight.roundToPx()
-                    layout(placeable.width, h) {
-                        placeable.place(0, (h - placeable.height) / 2)
-                    }
-                },
-            ) {
-                StarveilTextAction(text = actionLabel, onClick = onAction)
-            }
-        }
-    }
-}
 
 /**
  * A run of chips that wraps instead of scrolling.

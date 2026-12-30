@@ -57,7 +57,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -535,9 +534,8 @@ private fun HostReadyContent(
                 Text(
                     text = state.hostManualCode,
                     style = StarveilType.mono.copy(
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight(700),
-                        letterSpacing = 1.sp,
+                        fontSize = StarveilType.numInline.fontSize,
+                        fontWeight = FontWeight(600),
                     ),
                     color = StarveilColors.ink,
                     textAlign = TextAlign.Center,
@@ -628,9 +626,8 @@ private fun HostReadyContent(
                     state.hostSas.orEmpty(),
                 ),
                 style = StarveilType.mono.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight(700),
-                    letterSpacing = 2.sp,
+                    fontSize = StarveilType.subPageTitle.fontSize,
+                    fontWeight = FontWeight(600),
                 ),
                 color = StarveilColors.ink,
                 modifier = Modifier.testTag("ssh-pairing-approval-sas"),
@@ -930,9 +927,8 @@ private fun JoinWaitingSection(
                     state.joinSas.orEmpty(),
                 ),
                 style = StarveilType.mono.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight(700),
-                    letterSpacing = 2.sp,
+                    fontSize = StarveilType.subPageTitle.fontSize,
+                    fontWeight = FontWeight(600),
                 ),
                 color = StarveilColors.ink,
                 modifier = Modifier.testTag("ssh-pairing-join-sas"),

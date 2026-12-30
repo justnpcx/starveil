@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.theme.withWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilCard
@@ -155,11 +155,7 @@ private fun HelpSection(title: String, body: String, modifier: Modifier = Modifi
         Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
             Text(
                 text = title,
-                style = TextStyle(
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight(700),
-                    lineHeight = 16.sp,
-                ),
+                style = StarveilType.footnote.withWeight(FontWeight(600)),
                 color = colors.secondary,
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.xs))

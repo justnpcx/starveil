@@ -79,7 +79,7 @@ fun StarveilEntryRow(
     }
     val valueWidth = remember(value, density, locale, valueTabular) {
         if (value == null) {
-            0.dp
+            StarveilSpacing.none
         } else {
             with(density) {
                 measurer.measure(
@@ -94,7 +94,7 @@ fun StarveilEntryRow(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .focusRing(16.dp, StarveilColors.accent)
+            .focusRing(StarveilSpacing.focusRingRadiusCard, StarveilColors.accent)
             .clickable(role = Role.Button, onClick = onClick)
             .then(
                 if (description != null) {
@@ -121,10 +121,10 @@ fun StarveilEntryRow(
         // inner rows carry the remaining minimum height; this keeps the 1.0
         // geometry identical to the pre-B2 Row (56dp total including 4dp
         // vertical padding, content centred in 48dp).
-        val contentMinHeight = (height - StarveilSpacing.xs * 2).coerceAtLeast(0.dp)
+        val contentMinHeight = (height - StarveilSpacing.xs * 2).coerceAtLeast(StarveilSpacing.none)
         val trailingGap = if (trailing != null) StarveilSpacing.xs else StarveilSpacing.sm
         val trailingWidth = if (trailing != null) StarveilSpacing.touchTarget else StarveilSpacing.chevronRowEnd
-        val valueGap = if (value != null) StarveilSpacing.md else 0.dp
+        val valueGap = if (value != null) StarveilSpacing.md else StarveilSpacing.none
         // B2: a value wider than entryRowValueMaxWidth wins the width, the
         // title yields down to entryRowTitleMinWidth; when both cannot share
         // one line the value sinks to a second line aligned to the end, so

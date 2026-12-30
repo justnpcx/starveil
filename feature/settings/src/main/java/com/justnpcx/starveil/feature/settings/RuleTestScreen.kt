@@ -76,13 +76,13 @@ import com.justnpcx.starveil.core.model.secretValues
 import com.justnpcx.starveil.core.model.ruleset.Srs
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
-import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -627,9 +627,10 @@ fun RuleTestScreen(
         // ---- Rule test -----------------------------------------------------
         // First card on the page, and the input is the first thing in it: this
         // is what the page is for, and it used to sit third behind two cards.
-        StarveilGroupHeader(
-            text = stringResource(R.string.diagnostics_card_check_title),
-            horizontalInset = StarveilSpacing.none,
+        StarveilGroupHeading(
+            name = stringResource(R.string.diagnostics_card_check_title),
+            countText = "",
+            a11y = stringResource(R.string.diagnostics_card_check_title),
             modifier = Modifier.testTag("ruletest-first-group"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
@@ -674,9 +675,10 @@ fun RuleTestScreen(
         Spacer(modifier = Modifier.height(StarveilSpacing.lg))
 
         // ---- Doctor + services: one card, two sections ---------------------
-        StarveilGroupHeader(
-            text = stringResource(R.string.doctor_title),
-            horizontalInset = StarveilSpacing.none,
+        StarveilGroupHeading(
+            name = stringResource(R.string.doctor_title),
+            countText = "",
+            a11y = stringResource(R.string.doctor_title),
         )
         // Build the problem rows and the collapsed normal-checks list once, so
         // dividers can be placed from the list sizes rather than guessed.
@@ -1033,9 +1035,10 @@ fun RuleTestScreen(
         // ---- Last kernel failure -------------------------------------------
         lastFailure?.let { reason ->
             Spacer(modifier = Modifier.height(StarveilSpacing.lg))
-            StarveilGroupHeader(
-                text = stringResource(R.string.diagnostics_last_failure_title),
-                horizontalInset = StarveilSpacing.none,
+            StarveilGroupHeading(
+                name = stringResource(R.string.diagnostics_last_failure_title),
+                countText = "",
+                a11y = stringResource(R.string.diagnostics_last_failure_title),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             StarveilCard(modifier = Modifier.fillMaxWidth()) {
@@ -1104,9 +1107,10 @@ internal fun DiagnosticsSummaryEntryRows(
     }
     // ---- DNS -----------------------------------------------------------
     Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
-    StarveilGroupHeader(
-        text = stringResource(R.string.diagnostics_card_dns_title),
-        horizontalInset = StarveilSpacing.none,
+    StarveilGroupHeading(
+        name = stringResource(R.string.diagnostics_card_dns_title),
+        countText = "",
+        a11y = stringResource(R.string.diagnostics_card_dns_title),
     )
     Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
     StarveilCard(modifier = Modifier.fillMaxWidth()) {

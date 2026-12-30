@@ -59,7 +59,7 @@ fun StarveilButton(
         enabled = enabled,
         modifier = modifier
             .heightIn(min = StarveilSpacing.buttonHeight)
-            .focusRing(if (wide) 14.dp else 28.dp, StarveilColors.accent),
+            .focusRing(if (wide) StarveilSpacing.focusRingRadiusTile else StarveilSpacing.buttonHeight / 2, StarveilColors.accent),
         shape = shape ?: if (wide) StarveilShapes.menu else CircleShape,
         color = when {
             !enabled -> StarveilColors.segBg
@@ -75,7 +75,7 @@ fun StarveilButton(
             else -> StarveilColors.ink
         },
         border = BorderStroke(
-            1.dp,
+            StarveilSpacing.hairline,
             when {
                 !enabled -> StarveilColors.line
                 confirm || destructive || secondary -> Color.Transparent
@@ -120,12 +120,12 @@ fun StarveilButton(
         enabled = enabled,
         modifier = modifier
             .heightIn(min = StarveilSpacing.buttonHeight)
-            .focusRing(28.dp, StarveilColors.accent),
+            .focusRing(StarveilSpacing.buttonHeight / 2, StarveilColors.accent),
         shape = CircleShape,
         color = if (enabled) StarveilColors.card else StarveilColors.segBg,
         contentColor = if (enabled) StarveilColors.ink else StarveilColors.disabled,
         border = BorderStroke(
-            1.dp,
+            StarveilSpacing.hairline,
             if (enabled) StarveilColors.line else StarveilColors.line,
         ),
     ) {

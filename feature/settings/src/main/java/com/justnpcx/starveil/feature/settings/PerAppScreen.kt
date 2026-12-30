@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.settings
 
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -50,6 +51,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
 import com.justnpcx.starveil.core.ui.components.rememberSkeletonAlpha
 import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -133,13 +135,17 @@ fun PerAppScreen(
                     ) {
                         if (configured.isNotEmpty()) {
                             item(key = "h-configured") {
-                                GroupLabel(
+                                val label = stringResource(
+                                    if (state.routes.size == 1) R.string.per_app_group_configured_one else R.string.per_app_group_configured,
+                                    state.routes.size,
+                                )
+                                StarveilGroupHeading(
                                     // The count is every configured package,
                                     // not just the ones this search shows.
-                                    text = stringResource(
-                                        if (state.routes.size == 1) R.string.per_app_group_configured_one else R.string.per_app_group_configured,
-                                        state.routes.size,
-                                    ),
+                                    name = label,
+                                    countText = "",
+                                    a11y = label,
+                                    modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
                                 )
                             }
                             item(key = "configured") {
@@ -166,7 +172,12 @@ fun PerAppScreen(
                             if (configured.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
                             }
-                            GroupLabel(text = stringResource(R.string.per_app_group_all))
+                            StarveilGroupHeading(
+                                name = stringResource(R.string.per_app_group_all),
+                                countText = "",
+                                a11y = stringResource(R.string.per_app_group_all),
+                                modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+                            )
                         }
                         item(key = "all") {
                             StarveilCard(
@@ -256,19 +267,6 @@ private fun PerAppLoadingState() {
             }
         }
     }
-}
-
-@Composable
-private fun GroupLabel(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = StarveilType.tech,
-        color = StarveilColors.ink2,
-        modifier = Modifier.padding(
-            start = StarveilSpacing.pageMargin,
-            end = StarveilSpacing.pageMargin,
-        ),
-    )
 }
 
 @Composable
@@ -391,7 +389,7 @@ private fun TargetDialog(
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
     )
-    androidx.compose.material3.ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = StarveilColors.card,

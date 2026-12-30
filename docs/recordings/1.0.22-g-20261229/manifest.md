@@ -3,7 +3,7 @@
 - 基线：`a38da7d5838fddf471bc320db83fd0bf7699d05c`（PR #210 合并后的 main）
 - 分支：`feat/1.0.22-g`
 - 证据目录：`docs/recordings/1.0.22-g-20261229/`
-- 范围：G1 形态数值统一表（本文件先归档 G1；G2 字阶字体、G3 组件层收口完成后在本文件续录）。
+- 范围：G1 形态数值统一表、G2 字阶与字体收口、G3 组件层收口。
 - 所有验收项均为二值（过/不过）；行为/量测项由 Robolectric Compose 像素与语义测试覆盖，截图为辅助证据。
 
 ## 1. G1 验收项映射
@@ -62,3 +62,54 @@
 - 焦点环改为外扩后，`E3TypographyCaptureTest` 的 1.3 档组头高度实测 21.67dp（API 34 非线性字体缩放），断言由线性预期 23.4 更新为 21.7±0.8。
 - `wide = true` 宽按钮保留 14dp 既有形状（不在本段 SSH 16→胶囊目标内）；如后续设计统一要求宽按钮胶囊化，可在 J/K 段再评估。
 - 版本说明：已在 `CHANGELOG.md` 的 `[Unreleased]` 记录 G1 变更（L 段发版时迁移至 `[1.0.22]` 并补三语 Release notes）。
+
+## 6. G2 验收项映射
+
+| 验收项 | 结论 | 行为/量测断言（测试名） | 证据截图 |
+| --- | --- | --- | --- |
+| G2-1 字阶收口：SSH 裸 sp 47 处全改字阶 token（标题 22 / 正文 16 / 次文 14 / 组名 13 / 说明 12，SemiBold/Regular）；全 App 生产代码除 `Typography.kt` 外裸 sp 为 0 | 过 | `G2TypographyTokenTest > no production file outside Typography writes a bare sp`：扫描 `app/src/main`、`core/ui/src/main`、`feature/*/src/main`，裸 sp 正则命中 0、`import androidx.compose.ui.unit.sp` 除 `Typography.kt` 外 0；`G2TypographyTokenTest > the converged type roles carry the G2 sizes and weights`：`pageTitle=22`、`body=16`、`secondary=14`、`sectionHeading=13`、`footnote=12`，`sectionHeading.fontWeight=600`、`footnote=400`；`SshG2TypographyTest > ssh main has no bare sp and keeps the 12 and 16 form roles`：`feature/ssh/src/main` 裸 sp 0 且无 `unit.sp` import，`SshLabelStyle=12sp/600`、`SshInputStyle=16sp/400` | `g2-type-roles-1.0-zh-Hans-ltr-light.png`、`g2-type-roles-2.0-zh-Hans-ltr-light.png`、`g2-ssh-type-1.0-zh-Hans-ltr-light.png`、`g2-ssh-type-1.3-zh-Hans-ltr-light.png`、`g2-ssh-type-2.0-zh-Hans-ltr-light.png` |
+| G2-2 字体与组件收口：22 个 Compose `TextStyle` 全带 `fontFamily`；组标签 7 份并为 F4（唯一 `StarveilGroupHeading`）；K 段棘轮新增裸 sp 检查上限 0；三语/深色/纯黑/RTL 复验 | 过 | `G2TypographyTokenTest > every compose TextStyle names a bundled fontFamily`：生产代码 `TextStyle(` 共 24 处，22 个 Compose 角色全部含 `fontFamily`；仅 Glance `StarveilWidget.kt` 2 处平台 `TextStyle` 豁免（Glance API 无 `fontFamily`）。`G2TypographyTokenTest > the seven private group label copies are gone`：`StarveilGroupHeader`/`SshGroupLabel`/`SyncGroupLabel`/`SettingsGroupLabel`/`SshSectionLabel`/`GroupHeaderRow`/`SectionLabel`/`GroupLabel` 定义 0，`fun StarveilGroupHeading(` 唯一 1 处。`uiTokenCheck` 已含裸 sp 规则（`raw sp` + `use StarveilType`，上限 0）。`SshG2TypographyTest > ssh typography specimen covers scales themes and forced rtl` 与 `SshG2EnTypographyTest` / `SshG2ZhHantTypographyTest` 捕获 1.0/1.3/2.0、light/dark/black、en/zh-Hant、强制 RTL 面 | `g2-ssh-type-1.0-zh-Hans-ltr-dark.png`、`g2-ssh-type-1.0-zh-Hans-ltr-black.png`、`g2-ssh-type-1.0-zh-Hans-rtl-light.png`、`g2-ssh-type-1.0-en-ltr-light.png`、`g2-ssh-type-1.0-zh-Hant-ltr-light.png` |
+
+## 7. G3 验收项映射
+
+| 验收项 | 结论 | 行为/量测断言（测试名） | 证据截图 |
+| --- | --- | --- | --- |
+| G3-1 components 豁免区 128 处裸 dp 清零；重复颜色值合并单一 token，CI 新增颜色重复检查 | 过 | `G3ComponentsTest > components and icons carry no bare dp literal`：扫描 `core/ui/.../components` 与 `icons` 共 28 个文件裸 dp 命中 0；`build.gradle.kts` 的 `uiTokenCheck` 仅 `theme/` 为 `tokenDirs`（`if (!isToken)` 检查 dp）。`G3ComponentsTest > theme colour literals are unique single tokens`：`theme/` 目录 101 个 `Color(0x…)` 全部唯一、重复 0，`PaletteHex.kt` 存在，`uiTokenCheck` 含 `duplicate colour value` 检查 | `g3-dialog-1.0-zh-Hans-ltr-light.png`、`g3-sheet-1.0-zh-Hans-ltr-light.png` |
+| G3-2 全 App Dialog 经 `StarveilDialog` 包装圆角 20dp、Sheet 经 `StarveilSheet` 包装顶部圆角 28dp | 过 | `G3ComponentsTest > dialog shell renders 20dp corners`：渲染 `StarveilDialog` 后像素测得上/下角 1dp 行内缩 11–17dp（≈20dp 圆角），方角被裁切。`G3ComponentsTest > sheet shell renders 28dp top corners and square bottom`：`StarveilSheet` 顶部 1dp 行内缩 18–23.5dp（≈28dp）、底部内缩 ≤2.5dp（平角）。`G3ComponentsTest > every dialog and sheet goes through the shared shells`：全 App 直接 M3 `AlertDialog(` / `ModalBottomSheet(` 调用 0、M3 import 0（仅包装文件内），`StarveilDialog` 调用 60 处、`StarveilSheet` 调用 14 处，默认 shape 分别为 `StarveilShapes.dialog`/`StarveilShapes.sheet` | `g3-dialog-1.0-zh-Hans-ltr-light.png`、`g3-sheet-1.0-zh-Hans-ltr-light.png` |
+| G3-3 `SshComponents.kt`（703 行）拆解：整文件删除，拆分为 ≤200 行文件（二选一声明：删除 + 8 文件拆分） | 过 | `G3ComponentsTest > ssh components are split into files of at most 200 lines`：`SshComponents.kt` 不存在；8 个拆分文件均存在且行数 ≤200：`SshFields.kt` 164、`SshPasswordField.kt` 194、`SshRows.kt` 111、`SshDialogs.kt` 101、`SshPlaceholderScreen.kt` 59、`SshRouteSegmented.kt` 81、`SshCardDivider.kt` 10、`SshSearchField.kt` 107 | 同上 |
+
+## 8. G2/G3 截图索引（续）
+
+| 文件 | 面 | 状态 | fontScale | locale | 方向 | 主题 | 生成测试 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `g2-type-roles-1.0-zh-Hans-ltr-light.png` | 字阶角色样张 | 默认 | 1.0 | zh-Hans | ltr | light | `G2TypographyTokenTest` |
+| `g2-type-roles-2.0-zh-Hans-ltr-light.png` | 字阶角色样张 | 默认 | 2.0 | zh-Hans | ltr | light | `G2TypographyTokenTest` |
+| `g2-ssh-type-1.0-zh-Hans-ltr-light.png` | SSH 字阶样张 | 默认 | 1.0 | zh-Hans | ltr | light | `SshG2TypographyTest` |
+| `g2-ssh-type-1.3-zh-Hans-ltr-light.png` | SSH 字阶样张 | 默认 | 1.3 | zh-Hans | ltr | light | `SshG2TypographyTest` |
+| `g2-ssh-type-2.0-zh-Hans-ltr-light.png` | SSH 字阶样张 | 默认 | 2.0 | zh-Hans | ltr | light | `SshG2TypographyTest` |
+| `g2-ssh-type-1.0-zh-Hans-ltr-dark.png` | SSH 字阶样张 | 默认 | 1.0 | zh-Hans | ltr | dark | `SshG2TypographyTest` |
+| `g2-ssh-type-1.0-zh-Hans-ltr-black.png` | SSH 字阶样张 | 默认 | 1.0 | zh-Hans | ltr | black | `SshG2TypographyTest` |
+| `g2-ssh-type-1.0-zh-Hans-rtl-light.png` | SSH 字阶样张 | 强制 RTL | 1.0 | zh-Hans | rtl | light | `SshG2TypographyTest` |
+| `g2-ssh-type-1.0-en-ltr-light.png` | SSH 字阶样张 | 默认 | 1.0 | en | ltr | light | `SshG2EnTypographyTest` |
+| `g2-ssh-type-1.0-zh-Hant-ltr-light.png` | SSH 字阶样张 | 默认 | 1.0 | zh-Hant | ltr | light | `SshG2ZhHantTypographyTest` |
+| `g3-dialog-1.0-zh-Hans-ltr-light.png` | 共享对话框 | 标题/正文/主按钮 | 1.0 | zh-Hans | ltr | light | `G3ComponentsTest` |
+| `g3-sheet-1.0-zh-Hans-ltr-light.png` | 共享底部 Sheet | 标题/说明 | 1.0 | zh-Hans | ltr | light | `G3ComponentsTest` |
+
+## 9. G2/G3 同类扫分母对账与测试
+
+### 9.1 字阶与字体（G2）
+
+- 生产代码裸 sp：`app/src/main`、`core/ui/src/main`、`feature/*/src/main` 除 `core/ui/.../theme/Typography.kt`（token 表 + `runtimeSp` 唯一 `.sp` 入口）外命中 **0**；`import androidx.compose.ui.unit.sp` 除 `Typography.kt` 外 **0**（`StarveilLatencyPill.kt`/`StarveilChip.kt` 未用 import 已删）。
+- SSH 裸 sp 47 处全部迁移字阶 token：`SshFields.kt`（`SshLabelStyle=footnote SemiBold 12`、`SshInputStyle=body 16`）、`SshRows.kt`（值文字 `body 16`）、`SshHelpScreen.kt`（小节标题 `footnote SemiBold`）、`SyncScreen.kt`（恢复密钥 `body SemiBold`）、`TerminalPageChrome.kt`（副行/工具文字/`Aa`/断开 = `footnote`/`secondary`、链接 `mono`）、`FontSizeSheet.kt`（`numInline SemiBold`）、`SshCommandsSheet.kt`（标签 `footnote SemiBold`）、`HostEditScreen.kt`（错误 `footnote`）、`PairingScreen.kt`（手输码 `numInline`、SAS `subPageTitle`）、`SshPasswordField.kt`/`KeyvaultScreen.kt`（Android `EditText` `setTextSize` 改读 `StarveilType.body.fontSize.value`）；`SshTerminalScreen.kt`/`TerminalKeyBar.kt`/`RulesSecondaryScreens.kt`/`NodeControlBar.kt` 的运行时换算统一走 `runtimeSp()`；`SshG2TypographyTest` 断言 `feature/ssh/src/main` 裸 sp 0。
+- `TextStyle(` 生产代码共 **24** 处：`Typography.kt` 20 + `TerminalKeyBar.kt` 2 + `StarveilWidget.kt` 2；22 个 Compose 角色全部带 `fontFamily`；豁免 `StarveilWidget.kt:146,157` 为 Glance 平台 `TextStyle`（Glance 无 `fontFamily` API）。
+- 组标签 7 份：`StarveilGroupHeader`（`StarveilChrome.kt`，已删）、`SshGroupLabel`（原 `SshComponents.kt`）、`SyncGroupLabel`（`SyncScreen.kt`）、`SettingsGroupLabel`（`TerminalSettingsScreen.kt`）、`SshSectionLabel`（`SshKeepAliveScreen.kt`）、`GroupHeaderRow`（`HostListScreen.kt`）、`RuleEditor.SectionLabel`/`PerApp.GroupLabel`/`NodeChoiceList.SectionLabel` 私有拷贝均已删除，全部调用点直接调用 `StarveilGroupHeading`（定义唯一 1 处）。
+- 棘轮：`build.gradle.kts` 的 `uiTokenCheck` 新增 `raw sp` 正则（排除 `Typography.kt` 与 `src/test`），违规即红，上限 0。
+
+### 9.2 组件层（G3）
+
+- 裸 dp：`components/` + `icons/` 原 **128** 处（28 个文件：ConnectionCore 12、AddPanel 10、StarveilSwitch 9、StarveilSkeleton 9、StarveilLatencyPill 9、StarveilSegmented 6、NodeRow 6、StarveilChrome 5、StarveilCard 5、StarveilIcons 4、StarveilEntryRow 4、StarveilButton 4、NodeHealthChart 4、StarveilTextAction 3、StarveilStar 3、StarveilPillAction 3、StarveilChip 3、ChainProxySheet 3、ThemeColorEditor 2、StarveilTextButton 2、StarveilSpinner 2、StarveilSnackbarHost 2、StarveilBadge 2、StarveilAutoRow 2、NodeChoiceList 2、StarveilRadio 1、StarveilDropdownMenuItem 1、InlineChevron 1）全部迁至 `StarveilSpacing` G3 几何 token，现命中 **0**；`uiTokenCheck` 的 dp 豁免收窄为仅 `theme/`（`isToken`），components/icons 纳入强制检查。
+- 重复颜色：`theme/` 原 32 组重复值（`Palette.kt` 18 组、`TerminalTheme.kt` 20 组，含跨文件重复）提为 `PaletteHex.kt` 32 个常量，`Palette.kt`/`TerminalTheme.kt`/`Theme.kt` 全部改引用；现 `theme/` 共 101 个 `Color(0x…)` 全部唯一，重复 0；`uiTokenCheck` 新增重复颜色检查（`duplicate colour value 0x…`）。
+- Dialog / Sheet：全 App 原 60 处 `AlertDialog(`（含全限定写法）与 14 处 `ModalBottomSheet(` 全部替换为 `StarveilDialog(` / `StarveilSheet(`；新增 `StarveilDialog.kt`（默认 `StarveilShapes.dialog` 20dp、`card` 底、ink 文本色、`tonalElevation = none`）与 `StarveilSheet.kt`（默认 `StarveilShapes.sheet` 顶部 28dp、`card` 底）；删除 9 个文件残留的未用 M3 `ModalBottomSheet`/`AlertDialog` import；现直接 M3 调用与 import 均 **0**。
+- `SshComponents.kt`：原 696/703 行整文件删除，拆为 8 个文件（164/194/111/101/59/81/10/107 行，均 ≤200）。
+- 新增 G2/G3 测试：`G2TypographyTokenTest`（core/ui，5 例）、`G3ComponentsTest`（core/ui，6 例）、`SshG2TypographyTest`（2 例）+ `SshG2EnTypographyTest`（1 例）+ `SshG2ZhHantTypographyTest`（1 例）= 15 例，全部通过；加上 G1 的 9 例，G 段新增测试共 24 例。
+- 静态检查：`./scripts/leak-scan.sh` → `leak-scan: clean`；`checkTranslations uiTokenCheck motionTokenCheck` → `checkTranslations: 12 modules, 2288 strings, all translated`、`uiTokenCheck: 13 files with existing dp debt, all within baseline; no literal colours`、`motionTokenCheck: 132 files, all animations use Motion`。

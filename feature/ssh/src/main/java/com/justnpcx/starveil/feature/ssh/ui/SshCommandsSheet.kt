@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -14,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
@@ -71,7 +72,7 @@ internal fun SshCommandsSheet(
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<SshSnippetEntity?>(null) }
 
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -332,11 +333,7 @@ private fun SshTagCapsule(text: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = text,
-            style = androidx.compose.ui.text.TextStyle(
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                fontWeight = FontWeight(700),
-            ),
+            style = StarveilType.footnote.withWeight(FontWeight(600)),
             color = StarveilColors.ink2,
             maxLines = 1,
         )
@@ -363,7 +360,7 @@ private fun SshCommandEditDialog(
     val commandRequired = stringResource(R.string.ssh_commands_command_required)
     val commandControl = stringResource(R.string.ssh_commands_command_control)
 
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,

@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.ssh.ui.terminal
 
+import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilSegmented
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -93,7 +94,7 @@ internal fun TerminalFontSheet(
         listOf(stringResource(R.string.ssh_font_scope_global))
     }
 
-    ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TerminalShapes.sheet,
@@ -253,7 +254,7 @@ private fun StepButton(
     ) {
         Text(
             text = label,
-            style = StarveilType.rowTitle.copy(fontWeight = FontWeight(700), fontSize = 20.sp),
+            style = StarveilType.numInline.withWeight(FontWeight(600)),
             color = if (enabled) colors.fg else colors.muted,
         )
     }

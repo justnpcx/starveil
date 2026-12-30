@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.rules
 
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -59,10 +60,10 @@ import com.justnpcx.starveil.core.model.RuleAction
 import com.justnpcx.starveil.core.model.RulePack
 import com.justnpcx.starveil.core.model.RulePackAction
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
-import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilInlineError
 import com.justnpcx.starveil.core.ui.components.StarveilRadio
 import com.justnpcx.starveil.core.ui.components.StarveilSkeletonBlock
@@ -127,10 +128,11 @@ fun RulesScreen(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
                 ) {
-                    StarveilGroupHeader(
-                        text = stringResource(R.string.rules_mode_group),
+                    StarveilGroupHeading(
+                        name = stringResource(R.string.rules_mode_group),
+                        countText = "",
+                        a11y = stringResource(R.string.rules_mode_group),
                         modifier = Modifier.testTag("rules-mode-label"),
-                        horizontalInset = StarveilSpacing.none,
                     )
                     ModeCard(
                         preset = state.preset,
@@ -146,10 +148,11 @@ fun RulesScreen(
                     Column(
                         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
                     ) {
-                        StarveilGroupHeader(
-                            text = stringResource(R.string.rules_ruleset_group),
+                        StarveilGroupHeading(
+                            name = stringResource(R.string.rules_ruleset_group),
+                            countText = "",
+                            a11y = stringResource(R.string.rules_ruleset_group),
                             modifier = Modifier.testTag("rules-rulesets-label"),
-                            horizontalInset = StarveilSpacing.none,
                         )
                         RuleSetsCard(
                             failed = state.ruleSetFailure != null,
@@ -168,10 +171,11 @@ fun RulesScreen(
                     Column(
                         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
                     ) {
-                        StarveilGroupHeader(
-                            text = stringResource(R.string.rules_more),
+                        StarveilGroupHeading(
+                            name = stringResource(R.string.rules_more),
+                            countText = "",
+                            a11y = stringResource(R.string.rules_more),
                             modifier = Modifier.testTag("rules-more-label"),
-                            horizontalInset = StarveilSpacing.none,
                         )
                         RuleIndexCard(
                             state = state,
@@ -318,7 +322,7 @@ internal fun RuleMarketDialog(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = StarveilColors.card,

@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -24,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +44,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilButton
@@ -683,10 +683,7 @@ internal fun HostEditContent(
             if (keyError != null) {
                 Text(
                     text = keyError!!,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontSize = 12.5.sp,
-                        lineHeight = 17.sp,
-                    ),
+                    style = StarveilType.footnote,
                     color = sshErrorColor(),
                     modifier = Modifier
                         .padding(horizontal = StarveilSpacing.cardInset)
@@ -903,7 +900,7 @@ internal fun HostEditContent(
 
     // ---- Login method dialog ----------------------------------------------
     if (showLoginSheet) {
-        AlertDialog(
+        StarveilDialog(
             onDismissRequest = { showLoginSheet = false },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,
@@ -1012,7 +1009,7 @@ internal fun HostEditContent(
         var newGroupError by remember { mutableStateOf<String?>(null) }
         val requiredMsg = stringResource(R.string.ssh_group_name_required)
         val duplicateMsg = stringResource(R.string.ssh_group_name_duplicate)
-        AlertDialog(
+        StarveilDialog(
             onDismissRequest = { showGroupPicker = false },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,
@@ -1150,7 +1147,7 @@ internal fun HostEditContent(
                 jumpError = null
             }
         }
-        AlertDialog(
+        StarveilDialog(
             onDismissRequest = { showJumpPicker = false },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,
@@ -1228,7 +1225,7 @@ internal fun HostEditContent(
         }
         val current = NodeResolver.resolve(form.nodeName, form.nodeServer, form.nodePort, nodes)
         val selectedDefinition = (current as? NodeResolution.Available)?.node?.definitionId
-        AlertDialog(
+        StarveilDialog(
             onDismissRequest = { showNodePicker = false },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,
@@ -1316,7 +1313,7 @@ internal fun HostEditContent(
 
     // ---- Trusted fingerprints dialog --------------------------------------
     if (showTrusted) {
-        AlertDialog(
+        StarveilDialog(
             onDismissRequest = { showTrusted = false },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,

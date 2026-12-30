@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import android.app.Activity
 import android.app.KeyguardManager
 import android.widget.Toast
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +39,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions as ComposeKeyboardOptions
 import com.justnpcx.starveil.core.model.SshKsMode
 import com.justnpcx.starveil.core.ui.components.StarveilButton
@@ -162,7 +162,7 @@ private fun RouteBlockedDialog(
         stringResource(R.string.ssh_preflight_dns_remote)
     }
     val reason = blockReasonLabel(decision.reason)
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -275,7 +275,7 @@ private fun RouteOrKsChangedDialog(
     } else {
         stringResource(R.string.ssh_change_body_route)
     }
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -368,7 +368,7 @@ private fun KeyBiometricDialog(
             onResolve(InteractionResponse.Cancelled)
         }
     }
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -419,7 +419,7 @@ private fun ManualPasswordDialog(
         ManualPasswordReason.STALE_LOCAL_PASSWORD -> stringResource(R.string.ssh_manual_password_reason_stale)
         ManualPasswordReason.NONE -> stringResource(R.string.ssh_manual_password_once)
     }
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -502,7 +502,7 @@ private fun PassphraseDialog(
     var value by remember(request.id) { mutableStateOf("") }
     var visible by remember(request.id) { mutableStateOf(false) }
     var tier by remember(request.id) { mutableStateOf(PassphraseCacheTier.FIFTEEN_MINUTES) }
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -592,7 +592,7 @@ private fun KbdDialog(
     val round = request.round
     var answers by remember(request.id) { mutableStateOf(List(round.prompts.size) { "" }) }
     val canSubmit = answers.isNotEmpty() && answers.all { it.isNotEmpty() }
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -723,7 +723,7 @@ private fun HostKeyFirstUseDialog(
     onResolve: (InteractionResponse) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -824,7 +824,7 @@ private fun HostKeySyncConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     val source = request.sourceDeviceName ?: stringResource(R.string.ssh_hostkey_sync_source_unknown)
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,

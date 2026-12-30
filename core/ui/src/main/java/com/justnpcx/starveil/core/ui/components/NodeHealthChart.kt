@@ -31,6 +31,7 @@ import com.justnpcx.starveil.core.model.isReliable
 import com.justnpcx.starveil.core.model.latencyGrade
 import com.justnpcx.starveil.core.ui.R
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 
 /**
@@ -49,7 +50,7 @@ fun LatencySparkline(
     // Width comes from the caller: the card gives it a fixed slot beside the
     // latency number, and a fillMaxWidth() baked in here would override it.
     modifier: Modifier = Modifier.fillMaxWidth(),
-    height: Dp = 20.dp,
+    height: Dp = StarveilSpacing.healthChartHeight,
 ) {
     val trace = if (health.collecting) emptyList() else emaSeries(health.samples)
     // Read before the Canvas: a colour token is a composable read, and DrawScope
@@ -57,7 +58,7 @@ fun LatencySparkline(
     val line = latencyColor(latencyGrade(health.emaMs, health.isReliable()))
     Box(modifier = modifier.height(height)) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawLatencyTrace(trace, line, strokeWidth = 1.5.dp.toPx())
+            drawLatencyTrace(trace, line, strokeWidth = StarveilSpacing.strokeMid.toPx())
         }
     }
 }
@@ -93,7 +94,7 @@ fun NodeHealthChart(
      * Null means "take the size the caller gave me" — the dashboard hands it a
      * weight so the chart absorbs the screen's remaining height (D4).
      */
-    height: Dp? = 72.dp,
+    height: Dp? = StarveilSpacing.tileHeight,
 ) {
     if (health.collecting) {
         CollectingState(modifier, height)
@@ -123,7 +124,7 @@ fun NodeHealthChart(
             drawLatencyTrace(
                 values = trace,
                 color = line,
-                strokeWidth = 1.5.dp.toPx(),
+                strokeWidth = StarveilSpacing.strokeMid.toPx(),
             )
         }
     }

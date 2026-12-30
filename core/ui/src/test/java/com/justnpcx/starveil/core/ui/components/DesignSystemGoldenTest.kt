@@ -166,11 +166,10 @@ class DesignSystemGoldenTest {
                         )
                     }
                 }
-                StarveilGroupHeader(
-                    text = "With an action",
-                    actionLabel = "Add",
-                    onAction = {},
-                    horizontalInset = 0.dp,
+                StarveilGroupHeading(
+                    name = "With an action",
+                    countText = "",
+                    a11y = "With an action",
                 )
                 StarveilChip(label = "Selected", selected = true, onClick = {})
                 StarveilChip(label = "Unselected", selected = false, onClick = {})

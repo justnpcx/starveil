@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.profiles
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
@@ -103,7 +106,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
@@ -123,13 +125,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -1074,7 +1074,7 @@ fun ProfilesScreen(
     if (capsuleMenu) {
         val knownGroupIds = state.groups.mapTo(mutableSetOf()) { it.id }
         val looseCount = state.allProfiles.count { it.groupId !in knownGroupIds }
-        ModalBottomSheet(
+        StarveilSheet(
             onDismissRequest = { capsuleMenu = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = StarveilColors.card,
@@ -1163,7 +1163,7 @@ fun ProfilesScreen(
     groupActionMenu?.let { menuGroup ->
         val group = state.groups.firstOrNull { it.id == menuGroup.id } ?: menuGroup
         val subscription = !group.subscriptionUrl.isNullOrBlank()
-        ModalBottomSheet(
+        StarveilSheet(
             onDismissRequest = { groupActionMenu = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = StarveilColors.card,
@@ -1247,7 +1247,7 @@ fun ProfilesScreen(
         // of the screen and explained its own constraints in a sentence under a
         // greyed-out button; a sheet is where this page's other menus live, and
         // it has room for the group's identity and its mode in one glance.
-        ModalBottomSheet(
+        StarveilSheet(
             onDismissRequest = { groupMenu = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = StarveilColors.card,
@@ -1363,7 +1363,7 @@ fun ProfilesScreen(
                 frontName.take(FRONT_NAME_MAX) + if (frontName.length > FRONT_NAME_MAX) "…" else "",
             )
         }
-        ModalBottomSheet(
+        StarveilSheet(
             onDismissRequest = { rowMenu = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             // The menu scrolls. Letting the sheet also consume the same drag
@@ -1486,7 +1486,7 @@ fun ProfilesScreen(
     StagedProbeDialog(state = probeState, onDismiss = probeViewModel::dismiss)
 
     nodeToDelete?.let { profile ->
-        AlertDialog(
+        StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
             onDismissRequest = { nodeToDelete = null },
@@ -1542,7 +1542,7 @@ fun ProfilesScreen(
         val count = group.profileIds.size
         // Nothing to keep or take: an empty folder has one sensible action.
         val empty = !isSubscription && !isRegion && count == 0
-        AlertDialog(
+        StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
             onDismissRequest = { groupToDelete = null },
@@ -1638,7 +1638,7 @@ fun ProfilesScreen(
     }
 
     movingProfile?.let { profile ->
-        AlertDialog(
+        StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
             onDismissRequest = { movingProfile = null },
@@ -1704,7 +1704,7 @@ private fun GroupNameDialog(
     onConfirm: (String) -> Unit,
 ) {
     var name by remember(initial) { mutableStateOf(initial) }
-    AlertDialog(
+    StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
         onDismissRequest = onDismiss,
@@ -1735,7 +1735,7 @@ private fun ShareDialog(target: ShareTarget, onDismiss: () -> Unit) {
     var copied by remember { mutableStateOf(false) }
     var copiedJson by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
         onDismissRequest = onDismiss,
@@ -2340,7 +2340,7 @@ private fun MetaBadge(
 ) {
     Text(
         text = label,
-        style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
+        style = StarveilType.tech,
         color = ink,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -2548,7 +2548,7 @@ private fun FilterSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = StarveilColors.card,
@@ -2930,7 +2930,7 @@ private fun AddSheetRow(title: String, onClick: () -> Unit) {
 @Composable
 private fun StagedProbeDialog(state: StagedProbeUiState, onDismiss: () -> Unit) {
     if (state is StagedProbeUiState.Idle) return
-    AlertDialog(
+    StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
         onDismissRequest = onDismiss,

@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.R as CoreR
 import com.justnpcx.starveil.core.ui.components.ChainProxySheet
 import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
@@ -901,7 +900,7 @@ private fun ProtocolCell(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = 9.5.sp,
+                    minFontSize = com.justnpcx.starveil.core.ui.theme.StarveilType.caption.fontSize,
                     maxFontSize = StarveilType.rowSub.fontSize,
                 ),
             )

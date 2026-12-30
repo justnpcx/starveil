@@ -213,11 +213,20 @@ tasks.register("uiTokenCheck") {
         .asFile.absolutePath
     val rootPath = rootDir.absolutePath
     val roots = listOf("app/src/main", "feature", "core/ui/src/main")
+    // z71 G3: components/icons no longer carry bare dp; only the token tables
+    // under theme/ may define dp. The colour exemption still covers the shared
+    // component/icon internals.
+    val tokenDirs = listOf(
+        "core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/",
+    )
     val componentDirs = listOf(
         "core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/",
         "core/ui/src/main/java/com/justnpcx/starveil/core/ui/components/",
         "core/ui/src/main/java/com/justnpcx/starveil/core/ui/icons/",
     )
+    val themeDirPath = layout.projectDirectory
+        .dir("core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme")
+        .asFile.absolutePath
     val colorAllowed = setOf(
         // Glance renders RemoteViews: there is no Compose palette in that
         // process, so the widget carries its own three colours.
@@ -240,7 +249,11 @@ tasks.register("uiTokenCheck") {
 
     doLast {
         val dp = Regex("""(?<![\w.])-?\d+(?:\.\d+)?\.dp\b""")
+        val sp = Regex("""(?<![\w.])-?\d+(?:\.\d+)?\.sp\b""")
         val color = Regex("""Color\(0x|Color\.(White|Black)\b""")
+        val hex = Regex("""Color\(0x([0-9A-Fa-f]{8})\)""")
+        val typographyPath =
+            "core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Typography.kt"
         // Z13 §8.8: the ratchet also covers radius literals, alpha literals
         // and references to retired colour aliases. Each count may only go
         // down; a new literal or a new file with one fails the check.
@@ -274,9 +287,10 @@ tasks.register("uiTokenCheck") {
             val file = java.io.File(absolute)
             val path = file.relativeTo(java.io.File(rootPath)).invariantSeparatorsPath
             val isComponent = componentDirs.any { path.startsWith(it) }
+            val isToken = tokenDirs.any { path.startsWith(it) }
             val source = file.readText()
 
-            if (!isComponent) {
+            if (!isToken) {
                 val dpCount = dp.findAll(source).count()
                 if (dpCount > 0) {
                     seen += path
@@ -285,6 +299,14 @@ tasks.register("uiTokenCheck") {
                         problems += "$path: $dpCount raw dp values, baseline allows $allowed " +
                             "(use StarveilSpacing / a shared component)"
                     }
+                }
+            }
+
+            // z71 G2: no bare sp outside the type token table in production code.
+            if (path != typographyPath && !path.contains("/src/test/")) {
+                sp.findAll(source).forEach { match ->
+                    val line = source.substring(0, match.range.first).count { it == '\n' } + 1
+                    problems += "$path:$line: raw sp ${match.value} (use StarveilType)"
                 }
             }
 
@@ -311,6 +333,21 @@ tasks.register("uiTokenCheck") {
                 }
             }
         }
+
+        // z71 G3: no repeated colour hex literals in the token tables.
+        val hexSeen = mutableMapOf<String, String>()
+        java.io.File(themeDirPath).listFiles { f -> f.isFile && f.name.endsWith(".kt") }
+            ?.sortedBy { it.name }
+            ?.forEach { file ->
+                val rel = file.relativeTo(java.io.File(rootPath)).invariantSeparatorsPath
+                hex.findAll(file.readText()).forEach { match ->
+                    val value = match.groupValues[1].uppercase()
+                    val first = hexSeen.putIfAbsent(value, rel)
+                    if (first != null) {
+                        problems += "$rel: duplicate colour value 0x$value (already defined in $first)"
+                    }
+                }
+            }
 
         val stale = baseline.keys - seen
         if (stale.isNotEmpty()) {

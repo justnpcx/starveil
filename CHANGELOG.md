@@ -18,6 +18,22 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   container's own corner; SSH value text is 16sp; check badges are 20dp with a
   1.5-stroke mark; and every chevron is the shared 1.5-stroke line chevron.
 
+- **z71 G2 — type scale and fonts closed.** Every production screen and
+  component now uses the converged `StarveilType` roles (title 22, body 16,
+  secondary 14, group heading 13, footnote 12; SemiBold/Regular) instead of
+  bare sp values; all 22 Compose TextStyles name a bundled font family (only
+  the Glance widget keeps two platform TextStyles because Glance has no
+  font-family API); the seven private group-label copies are gone and every
+  list group heading is the shared `StarveilGroupHeading`; the token check now
+  rejects any bare sp outside the typography table.
+
+- **z71 G3 — component layer closed.** The shared components and icons carry
+  no bare dp literals; theme colour values are single unique tokens
+  (`PaletteHex`), with a duplicate-colour check in the token task; all 60
+  dialogs and 14 sheets go through `StarveilDialog` (20dp corners) and
+  `StarveilSheet` (28dp top corners, square bottom); and the 703-line
+  `SshComponents.kt` is split into eight focused files of at most 200 lines.
+
 ## [1.0.21] — 2026-12-29
 
 ### Added

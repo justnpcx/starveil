@@ -114,7 +114,7 @@ fun InlineChevron(
                         path = path,
                         color = tint,
                         style = Stroke(
-                            width = 1.5.dp.toPx(),
+                            width = StarveilSpacing.strokeMid.toPx(),
                             cap = StrokeCap.Round,
                             join = StrokeJoin.Round,
                         ),
@@ -178,7 +178,7 @@ fun StarveilChevronAction(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .focusRing(focused, StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+            .focusRing(focused, StarveilSpacing.secondaryBackHitSize / 2, StarveilColors.accent)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {

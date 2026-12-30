@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -235,7 +236,7 @@ internal fun ForwardScreenContent(
     }
 
     actionRule?.let { rule ->
-        AlertDialog(
+        StarveilDialog(
             onDismissRequest = { actionRule = null },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,
@@ -532,7 +533,7 @@ internal fun ForwardEditDialog(
     val addressInvalid = stringResource(R.string.ssh_forward_address_invalid)
     val targetRequired = stringResource(R.string.ssh_forward_target_required)
 
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,

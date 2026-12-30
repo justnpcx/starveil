@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.dashboard
 
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import androidx.compose.ui.platform.testTag
 import android.content.res.Configuration
 import androidx.compose.foundation.background
@@ -20,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -48,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.justnpcx.starveil.core.model.ProxyGroup
@@ -144,7 +144,7 @@ fun NodePickerSheet(
     // half anchor. The content owns the height: short lists open short, and
     // the cap keeps a long list scrollable inside the sheet.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = StarveilColors.card,
@@ -401,7 +401,7 @@ private fun PickerSection(title: String, count: Int) {
     ) {
         Text(
             text = title.uppercase(),
-            style = StarveilType.tech.copy(letterSpacing = 1.sp),
+            style = StarveilType.tech,
             color = StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -416,7 +416,7 @@ private fun PickerSection(title: String, count: Int) {
                 },
                 count,
             ),
-            style = StarveilType.tech.copy(letterSpacing = 0.4.sp),
+            style = StarveilType.tech,
             color = StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

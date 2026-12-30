@@ -97,7 +97,7 @@ fun StarveilRadioRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.secondaryRowHeight)
-            .focusRing(20.dp, StarveilColors.accent)
+            .focusRing(StarveilSpacing.focusRingRadiusCard, StarveilColors.accent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = inset, vertical = StarveilSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,

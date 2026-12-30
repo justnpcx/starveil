@@ -32,8 +32,14 @@ object StarveilSpacing {
     /** 1dp — a hairline border or divider. */
     val hairline = 1.dp
 
-    /** A1: the 2dp focus ring drawn inside a focused control on D-pad/keyboard. */
+    /** A1: the 2dp focus ring drawn around a focused control on D-pad/keyboard. */
     val focusRingStroke = 2.dp
+
+    /** z71 G1: the focus ring sits 2dp outside the focused container's edge. */
+    val focusRingOutset = 2.dp
+
+    /** z71 G1: the focus ring's corner radius matches the 20dp card/container corner. */
+    val focusRingRadiusCard = 20.dp
 
     /** E-A2: focus-ring corner radii matched to the component's own shape. */
     val focusRingRadiusSm = 8.dp
@@ -316,7 +322,7 @@ object StarveilSpacing {
     val themePreviewSmallHeight = 40.dp
     val themeModeRing = 2.dp
     val themeModeRingGap = 2.dp
-    val themeCheckBed = 18.dp
+    val themeCheckBed = 20.dp
     /** Pure-black dual previews: a 16dp check badge and a 16dp label row. */
     val themeModeBadge = 16.dp
     val themeModeLabelHeight = 16.dp
@@ -532,15 +538,13 @@ object StarveilSpacing {
     /** The more-page row's icon bed: 30×30, 9dp corners. */
     val hubIconBed = 30.dp
     val hubIconBedCorner = 9.dp
-    /** A list/entry row: min-height 64, padding 12/16. */
-    val sshRowMinHeight = 64.dp
+    /** A list/entry row: min-height 60 (z71 G1), padding 12/16. */
+    val sshRowMinHeight = 60.dp
     /** A group header row's minimum height: 32dp. */
     val sshGroupHeaderMinHeight = 32.dp
     /** Form field minimum height: 40dp; password EditText inner height: 32dp. */
     val sshFieldMinHeight = 40.dp
     val sshPasswordInputMinHeight = 32.dp
-    /** Search box: 48dp high (the shared touch target), 14dp corners. */
-    val sshSearchCorner = 14.dp
     /** Route segmented control: container 52dp / 14dp corners, segment 44dp / 11dp corners, 2dp shadow. */
     val sshSegmentContainerHeight = 52.dp
     val sshSegmentContainerCorner = 14.dp
@@ -549,10 +553,13 @@ object StarveilSpacing {
     val sshSegmentShadow = 2.dp
     /** Row glyphs (chevron, search icon): 18dp. */
     val sshGlyphSize = 18.dp
-    /** Card corner: 18dp; primary/secondary button corner: 16dp; dialog/sheet corner: 24dp. */
-    val sshCardCorner = 18.dp
-    val sshButtonCorner = 16.dp
-    val sshDialogCorner = 24.dp
+    /**
+     * z71 G1: SSH cards take the shared 20dp card corner; dialogs take the
+     * shared 20dp dialog corner; sheets take the shared top-28dp sheet shape;
+     * buttons are capsules (height / 2) at 52dp for primary and secondary.
+     */
+    val sshCardCorner = 20.dp
+    val sshDialogCorner = 20.dp
     /** Scrollable dialog column maximum height: 420dp. */
     val sshDialogMaxHeight = 420.dp
     /** B: connection step indicator dot and terminal output padding. */
@@ -563,4 +570,59 @@ object StarveilSpacing {
     /** D: source tag capsule padding (11sp/700, 50% corners): 9dp horizontal, 3dp vertical. */
     val sshTagHorizontal = 9.dp
     val sshTagVertical = 3.dp
+
+    // ---- z71 G3: component-internal geometry (no bare dp in components). ----
+    /** The default 24dp icon viewport. */
+    val iconDefaultSize = 24.dp
+    /** Small glyph containers shared by component chrome. */
+    val glyph16 = 16.dp
+    val glyph18 = 18.dp
+    val glyph20 = 20.dp
+    val glyph22 = 22.dp
+    val glyph28 = 28.dp
+    val glyph36 = 36.dp
+    val glyph38 = 38.dp
+    /** A 1.5dp stroke: icon outlines, chart traces and switch shadows. */
+    val strokeMid = 1.5.dp
+    /** The switch's 52×32 track and Ø26 thumb. */
+    val switchWidth = 52.dp
+    val switchHeight = 32.dp
+    val switchThumbRadius = 13.dp
+    val switchThumbOnX = 36.dp
+    val switchThumbOffX = 16.dp
+    val switchShadowOffset = 1.dp
+    val switchShadowSpread = 2.5.dp
+    /** The latency pill's visual bounds and insets. */
+    val latencyPillMinHeight = 20.dp
+    val latencyPillMaxHeight = 24.dp
+    val latencyPillInsetCompact = 4.dp
+    val latencyPillInset = 9.dp
+    val latencySpinnerSize = 9.dp
+    /** The skeleton row's blocks and gaps. */
+    val skeletonCorner = 6.dp
+    val skeletonGap = 6.dp
+    val skeletonTrailingWidth = 34.dp
+    /** A health chart's default height and stroke. */
+    val healthChartHeight = 20.dp
+    /** A pill action's 14dp horizontal inset. */
+    val pillActionInset = 14.dp
+    /** The auto-row's leading icon and trailing badge. */
+    val autoRowIconSize = 36.dp
+    val autoRowBadgeSize = 20.dp
+    /** The add-panel's tile and glyph geometry. */
+    val addPanelTileMinHeight = 96.dp
+    val addPanelGlyphSize = 28.dp
+    val addPanelRowGlyph = 22.dp
+    val addPanelIconBed = 38.dp
+    /** The star action's 30dp touch glyph. */
+    val starSize = 30.dp
+    /** The home ring core's 220dp canvas and its glow/arc geometry. */
+    val coreSize = 220.dp
+    val coreShadowSpread = 22.dp
+    val coreFooterGap = 10.dp
+    val coreGlowStroke = 5.dp
+    /** A node-choice row's 36dp leading slot. */
+    val nodeChoiceLeading = 36.dp
+    /** The selected check badge's container: 20dp (z71 G1). */
+    val checkBadgeSize = 20.dp
 }

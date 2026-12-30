@@ -40,7 +40,7 @@ fun rememberSkeletonAlpha(): Float = Motion.fadeDim
 fun StarveilSkeletonBlock(
     alpha: Float,
     modifier: Modifier = Modifier,
-    corner: Dp = 6.dp,
+    corner: Dp = StarveilSpacing.skeletonCorner,
     /** The block's role colour; it is drawn at [alpha]. */
     color: Color = StarveilColors.segBg,
 ) {
@@ -81,17 +81,17 @@ fun StarveilSkeletonRow(
                         color = line,
                         start = Offset(StarveilSpacing.lg.toPx(), size.height),
                         end = Offset(size.width, size.height),
-                        strokeWidth = 1.dp.toPx(),
+                        strokeWidth = StarveilSpacing.hairline.toPx(),
                     )
                 }
             }
-            .heightIn(min = 64.dp)
+            .heightIn(min = StarveilSpacing.rowHeight)
             .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(10.dp)
+                .size(StarveilSpacing.skeletonLineHeight)
                 .clip(CircleShape)
                 .background(block.copy(alpha = alpha)),
         )
@@ -100,15 +100,15 @@ fun StarveilSkeletonRow(
             Box(
                 modifier = Modifier
                     .fillMaxWidth(titleWidth)
-                    .height(13.dp)
+                    .height(StarveilSpacing.skeletonTitleHeight)
                     .clip(RoundedCornerShape(StarveilSpacing.xs))
                     .background(block.copy(alpha = alpha)),
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(StarveilSpacing.skeletonGap))
             Box(
                 modifier = Modifier
                     .fillMaxWidth(subtitleWidth)
-                    .height(10.dp)
+                    .height(StarveilSpacing.skeletonLineHeight)
                     .clip(RoundedCornerShape(StarveilSpacing.xs))
                     .background(block.copy(alpha = alpha)),
             )
@@ -116,8 +116,8 @@ fun StarveilSkeletonRow(
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
         Box(
             modifier = Modifier
-                .width(34.dp)
-                .height(13.dp)
+                .width(StarveilSpacing.skeletonTrailingWidth)
+                .height(StarveilSpacing.skeletonTitleHeight)
                 .clip(RoundedCornerShape(StarveilSpacing.xs))
                 .background(block.copy(alpha = alpha)),
         )

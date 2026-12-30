@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.ui
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
 import androidx.compose.ui.platform.testTag
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -382,7 +382,7 @@ internal fun AboutRow(
 /** A scrollable block of text in a dialog, for the two read-only entries. */
 @Composable
 private fun TextDialog(title: String, body: String, onDismiss: () -> Unit) {
-    AlertDialog(
+    StarveilDialog(
         containerColor = StarveilColors.card,
         shape = StarveilShapes.dialog,
         onDismissRequest = onDismiss,

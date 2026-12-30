@@ -63,14 +63,14 @@ fun StarveilSwitch(
         label = "sw-track",
     )
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val targetX = if (checked) 36.dp else 16.dp
+    val targetX = if (checked) StarveilSpacing.switchThumbOnX else StarveilSpacing.switchThumbOffX
     val centerX by animateDpAsState(
-        targetValue = if (rtl) 52.dp - targetX else targetX,
+        targetValue = if (rtl) StarveilSpacing.switchWidth - targetX else targetX,
         animationSpec = Motion.standard(Motion.short, motionScale),
         label = "sw-x",
     )
     val trackColor = if (enabled) track else StarveilColors.disabled
-    val ballColor = Color.White
+    val ballColor = StarveilColors.onAccent
     val shadowAlpha = if (enabled) 1f else 0.5f
     val shadow = StarveilColors.shadowTint
 
@@ -81,8 +81,8 @@ fun StarveilSwitch(
         Box(
             modifier = modifier
                 .minimumInteractiveComponentSize()
-                .size(52.dp, 32.dp)
-                .focusRing(16.dp, StarveilColors.accent)
+                .size(StarveilSpacing.switchWidth, StarveilSpacing.switchHeight)
+                .focusRing(StarveilSpacing.switchHeight / 2, StarveilColors.accent)
                 .clip(StarveilSwitchShape)
                 .then(
                     if (onCheckedChange != null) {
@@ -122,7 +122,7 @@ fun StarveilSwitch(
         // whole and is not cut by the 32dp capsule.
         Canvas(modifier = Modifier.matchParentSize()) {
             val thumbCenter = Offset(centerX.toPx(), size.height / 2f)
-            val thumbRadius = 13.dp.toPx()
+            val thumbRadius = StarveilSpacing.switchThumbRadius.toPx()
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
@@ -130,11 +130,11 @@ fun StarveilSwitch(
                         shadow.copy(alpha = StarveilSpacing.switchShadowInnerAlpha * shadowAlpha),
                         Color.Transparent,
                     ),
-                    center = Offset(thumbCenter.x, thumbCenter.y + 1.dp.toPx()),
-                    radius = thumbRadius + 2.5.dp.toPx(),
+                    center = Offset(thumbCenter.x, thumbCenter.y + StarveilSpacing.switchShadowOffset.toPx()),
+                    radius = thumbRadius + StarveilSpacing.switchShadowSpread.toPx(),
                 ),
-                radius = thumbRadius + 2.5.dp.toPx(),
-                center = Offset(thumbCenter.x, thumbCenter.y + 1.dp.toPx()),
+                radius = thumbRadius + StarveilSpacing.switchShadowSpread.toPx(),
+                center = Offset(thumbCenter.x, thumbCenter.y + StarveilSpacing.switchShadowOffset.toPx()),
             )
             drawCircle(
                 color = ballColor,

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.focusRing
 
 /**
@@ -27,7 +28,7 @@ fun StarveilDropdownMenuItem(
     DropdownMenuItem(
         text = text,
         onClick = onClick,
-        modifier = modifier.focusRing(12.dp, StarveilColors.accent),
+        modifier = modifier.focusRing(StarveilSpacing.focusRingRadiusTile, StarveilColors.accent),
         enabled = enabled,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,

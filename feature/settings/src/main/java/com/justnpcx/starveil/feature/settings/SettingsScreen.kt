@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.settings
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -18,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.semantics.selected
@@ -47,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,9 +99,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
-import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilSegmented
 import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilSearchField
@@ -402,9 +403,11 @@ fun SettingsScreen(
         // ---- Appearance ----------------------------------------------------
         if (showAppearance) {
             Spacer(modifier = Modifier.height(groupTopGap(0)))
-            StarveilGroupHeader(
-                stringResource(R.string.appearance_title),
-                modifier = Modifier.testTag("settings-appearance-label"),
+            StarveilGroupHeading(
+                name = stringResource(R.string.appearance_title),
+                countText = "",
+                a11y = stringResource(R.string.appearance_title),
+                modifier = Modifier.testTag("settings-appearance-label").padding(horizontal = StarveilSpacing.pageMargin),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             SettingsCard(modifier = Modifier.testTag("settings-appearance-card")) {
@@ -529,9 +532,11 @@ fun SettingsScreen(
         // card, which is what people open this page for.
         if (showGeneral) {
             Spacer(modifier = Modifier.height(groupTopGap(1)))
-            StarveilGroupHeader(
-                stringResource(R.string.settings_group_general),
-                modifier = Modifier.testTag("settings-general-label"),
+            StarveilGroupHeading(
+                name = stringResource(R.string.settings_group_general),
+                countText = "",
+                a11y = stringResource(R.string.settings_group_general),
+                modifier = Modifier.testTag("settings-general-label").padding(horizontal = StarveilSpacing.pageMargin),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             SettingsCard(modifier = Modifier.testTag("settings-general-card")) {
@@ -547,9 +552,11 @@ fun SettingsScreen(
         // ---- Connection ----------------------------------------------------
         if (showConnection) {
         Spacer(modifier = Modifier.height(groupTopGap(2)))
-        StarveilGroupHeader(
-            stringResource(R.string.settings_group_connection),
-            modifier = Modifier.testTag("settings-connection-label"),
+        StarveilGroupHeading(
+            name = stringResource(R.string.settings_group_connection),
+            countText = "",
+            a11y = stringResource(R.string.settings_group_connection),
+            modifier = Modifier.testTag("settings-connection-label").padding(horizontal = StarveilSpacing.pageMargin),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         SettingsCard(modifier = Modifier.testTag("settings-connection-card")) {
@@ -608,9 +615,11 @@ fun SettingsScreen(
         // when the tunnel falls over", and the Kill Switch card asks a
         // different one.
         Spacer(modifier = Modifier.height(groupTopGap(3)))
-        StarveilGroupHeader(
-            stringResource(R.string.settings_group_reconnect),
-            modifier = Modifier.testTag("settings-reconnect-label"),
+        StarveilGroupHeading(
+            name = stringResource(R.string.settings_group_reconnect),
+            countText = "",
+            a11y = stringResource(R.string.settings_group_reconnect),
+            modifier = Modifier.testTag("settings-reconnect-label").padding(horizontal = StarveilSpacing.pageMargin),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         SettingsCard(modifier = Modifier.testTag("settings-reconnect-card")) {
@@ -666,7 +675,12 @@ fun SettingsScreen(
         // lives; this group is only about keeping the tunnel alive.
         if (showRouting) {
         Spacer(modifier = Modifier.height(groupTopGap(5)))
-        StarveilGroupHeader(stringResource(R.string.settings_group_background))
+        StarveilGroupHeading(
+            name = stringResource(R.string.settings_group_background),
+            countText = "",
+            a11y = stringResource(R.string.settings_group_background),
+            modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+        )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         SettingsCard {
             StarveilEntryRow(
@@ -687,7 +701,12 @@ fun SettingsScreen(
             // own title: export and restore open a dialog or a file picker,
             // they are not switches inside a settings card.
             Spacer(modifier = Modifier.height(groupTopGap(6)))
-            StarveilGroupHeader(stringResource(R.string.backup_title))
+            StarveilGroupHeading(
+                name = stringResource(R.string.backup_title),
+                countText = "",
+                a11y = stringResource(R.string.backup_title),
+                modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+            )
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             SettingsCard {
                 StarveilEntryRow(
@@ -719,7 +738,12 @@ fun SettingsScreen(
             // "Advanced" — a category — rather than repeating the name of the
             // first row it happens to contain.
             Spacer(modifier = Modifier.height(groupTopGap(7)))
-            StarveilGroupHeader(stringResource(R.string.settings_group_advanced))
+            StarveilGroupHeading(
+                name = stringResource(R.string.settings_group_advanced),
+                countText = "",
+                a11y = stringResource(R.string.settings_group_advanced),
+                modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+            )
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             SettingsCard {
                 // A preference, not a diagnostic: it changes how the app reaches
@@ -814,7 +838,12 @@ fun SettingsScreen(
         // ---- Crash reports -------------------------------------------------
         if (showCrash) {
             Spacer(modifier = Modifier.height(groupTopGap(8)))
-            StarveilGroupHeader(stringResource(R.string.settings_group_diagnostics))
+            StarveilGroupHeading(
+                name = stringResource(R.string.settings_group_diagnostics),
+                countText = "",
+                a11y = stringResource(R.string.settings_group_diagnostics),
+                modifier = Modifier.padding(horizontal = StarveilSpacing.pageMargin),
+            )
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             SettingsCard {
                 // The switch the privacy policy promises: "off means nothing
@@ -873,7 +902,7 @@ fun SettingsScreen(
         }
 
         backupMessage?.let { message ->
-            AlertDialog(
+            StarveilDialog(
                 containerColor = StarveilColors.card,
                 shape = StarveilShapes.dialog,
                 onDismissRequest = viewModel::clearBackupMessage,
@@ -897,7 +926,7 @@ fun SettingsScreen(
         }
 
         if (confirmingTokenReset) {
-            AlertDialog(
+            StarveilDialog(
                 containerColor = StarveilColors.card,
                 shape = StarveilShapes.dialog,
                 onDismissRequest = { confirmingTokenReset = false },
@@ -950,7 +979,7 @@ private fun PassphraseDialog(
     onConfirm: (CharArray) -> Unit,
 ) {
     var value by remember { mutableStateOf("") }
-    AlertDialog(
+    StarveilDialog(
         containerColor = StarveilColors.card,
         shape = StarveilShapes.dialog,
         onDismissRequest = onDismiss,
@@ -1467,7 +1496,7 @@ private fun CustomThemeSheet(
         invalid = false
         previewRgb = correctThemeColor(rgb)
     }
-    ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = StarveilColors.card,

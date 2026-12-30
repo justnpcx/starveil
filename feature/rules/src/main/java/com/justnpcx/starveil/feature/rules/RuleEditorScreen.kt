@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.rules
 
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -216,8 +217,10 @@ fun RuleEditorScreen(
                     modifier = Modifier.padding(bottom = StarveilSpacing.md),
                 )
             }
-            SectionLabel(
-                text = stringResource(R.string.rules_match_label),
+            StarveilGroupHeading(
+                name = stringResource(R.string.rules_match_label),
+                countText = "",
+                a11y = stringResource(R.string.rules_match_label),
                 modifier = Modifier.testTag("rule-editor-first-label"),
             )
             MatcherGrid(selected = kind, onSelect = { kind = it })
@@ -251,7 +254,11 @@ fun RuleEditorScreen(
 
             Spacer(modifier = Modifier.height(StarveilSpacing.lg))
 
-            SectionLabel(stringResource(R.string.rules_action_label))
+            StarveilGroupHeading(
+                name = stringResource(R.string.rules_action_label),
+                countText = "",
+                a11y = stringResource(R.string.rules_action_label),
+            )
             StarveilSegmented(
                 options = RuleAction.entries.map { actionLabel(it) },
                 selectedIndex = RuleAction.entries.indexOf(action),
@@ -296,7 +303,7 @@ fun RuleEditorScreen(
     }
 
     if (confirmDiscard) {
-        AlertDialog(
+        StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
             onDismissRequest = { confirmDiscard = false },
@@ -316,17 +323,6 @@ fun RuleEditorScreen(
             },
         )
     }
-}
-
-/** A heading above a block of the form. */
-@Composable
-private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = StarveilType.rowSub.withWeight(FontWeight(600)),
-        color = StarveilColors.ink2,
-        modifier = modifier.padding(bottom = StarveilSpacing.sm),
-    )
 }
 
 /**

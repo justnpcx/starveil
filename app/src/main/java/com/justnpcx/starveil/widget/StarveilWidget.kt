@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
@@ -146,7 +145,7 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
                 text = stateShown,
                 style = TextStyle(
                     color = strong,
-                    fontSize = 13.sp,
+                    fontSize = com.justnpcx.starveil.core.ui.theme.StarveilType.navLabel.fontSize,
                     fontWeight = FontWeight.Medium,
                 ),
                 maxLines = 1,
@@ -155,7 +154,7 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
         Spacer(modifier = GlanceModifier.height(6.dp))
         Text(
             text = actionShown,
-            style = TextStyle(color = dim, fontSize = 11.sp),
+            style = TextStyle(color = dim, fontSize = com.justnpcx.starveil.core.ui.theme.StarveilType.caption.fontSize),
             maxLines = 1,
         )
     }
