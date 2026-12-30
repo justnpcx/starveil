@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.theme.runtimeSp
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -38,7 +41,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,7 +71,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -603,7 +604,7 @@ fun TerminalScreen(
                     error.endsWith("limit_total") -> stringResource(R.string.ssh_error_limit_total)
                     else -> stringResource(R.string.ssh_error_limit_total)
                 }
-                AlertDialog(
+                StarveilDialog(
                     onDismissRequest = { viewModel.clearLimitError() },
                     containerColor = StarveilColors.card,
                     shape = StarveilShapes.sshDialog,
@@ -743,7 +744,7 @@ private fun SshInsertWarningDialog(
         stringResource(R.string.ssh_paste_multiline_text, plan.lineCount) +
             if (plan.removed) stringResource(R.string.ssh_paste_multiline_control_suffix) else ""
     }
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -1274,9 +1275,9 @@ private fun ConnectedTerminalContent(
     val doPaste: () -> Unit = onPasteRequest
 
     val fontScale = density.fontScale
-    val initialSp = (effectiveFontDp / fontScale).sp
-    val minSp = (TerminalSpec.MIN_FONT_DP / fontScale).sp
-    val maxSp = (TerminalSpec.MAX_FONT_DP / fontScale).sp
+    val initialSp = runtimeSp((effectiveFontDp / fontScale).toFloat())
+    val minSp = runtimeSp((TerminalSpec.MIN_FONT_DP / fontScale).toFloat())
+    val maxSp = runtimeSp((TerminalSpec.MAX_FONT_DP / fontScale).toFloat())
     val hardwareKeyboard = configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO &&
         configuration.keyboard != Configuration.KEYBOARD_NOKEYS
 
@@ -1874,7 +1875,7 @@ internal fun SshSessionSheet(
     onEnd: (SessionUi) -> Unit,
     onDone: () -> Unit,
 ) {
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDone,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,

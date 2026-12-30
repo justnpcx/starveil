@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
@@ -27,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -350,7 +351,7 @@ internal fun KeyvaultContent(
 
     selectedKey?.let { key ->
         val refHosts = hosts.filter { it.keyUuid == key.uuid }
-        AlertDialog(
+        StarveilDialog(
             onDismissRequest = { selectedUuid = null },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,
@@ -573,7 +574,7 @@ internal fun KeyvaultContent(
     pendingDelete?.let { key ->
         val refHosts = hosts.filter { it.keyUuid == key.uuid }
         val count = refHosts.size
-        AlertDialog(
+        StarveilDialog(
             onDismissRequest = { pendingDeleteUuid = null },
             containerColor = StarveilColors.card,
             shape = StarveilShapes.sshDialog,
@@ -688,7 +689,7 @@ private fun GenerateKeyDialog(
     var algorithm by remember { mutableStateOf(SshKeyAlgorithm.ED25519) }
     var error by remember { mutableStateOf<String?>(null) }
     val required = stringResource(R.string.ssh_key_name_required)
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -832,7 +833,7 @@ private fun ImportKeyDialog(
         }
     }
 
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = { dismiss() },
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -1079,6 +1080,7 @@ private fun SshSecretMultilineField(
     val ink = StarveilColors.ink
     val ink2 = StarveilColors.ink2
     val card = StarveilColors.fieldBg
+    val bodySp = StarveilType.body.fontSize.value
     val border = StarveilColors.line
     Box(
         modifier = modifier
@@ -1100,7 +1102,7 @@ private fun SshSecretMultilineField(
                     isSingleLine = false
                     minLines = 3
                     gravity = android.view.Gravity.TOP or android.view.Gravity.START
-                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, bodySp)
                     imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
                     inputType = android.text.InputType.TYPE_CLASS_TEXT or
                         android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or

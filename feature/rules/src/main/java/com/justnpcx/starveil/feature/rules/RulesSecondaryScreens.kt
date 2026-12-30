@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.rules
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+import com.justnpcx.starveil.core.ui.theme.runtimeSp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -32,7 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -83,7 +84,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -111,13 +111,13 @@ import com.justnpcx.starveil.core.ui.components.NodeChoiceList
 import com.justnpcx.starveil.core.ui.components.SegmentedSubline
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
 import com.justnpcx.starveil.core.ui.components.StarveilEntryRow
-import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
@@ -286,9 +286,10 @@ private fun EffectiveSection(
         modifier = Modifier.testTag("effective-section"),
         verticalArrangement = Arrangement.spacedBy(StarveilSpacing.groupLabelToCard),
     ) {
-    StarveilGroupHeader(
-        text = title,
-        horizontalInset = StarveilSpacing.none,
+    StarveilGroupHeading(
+        name = title,
+        countText = "",
+        a11y = title,
     )
     StarveilCard {
         lines.forEachIndexed { index, line ->
@@ -513,7 +514,7 @@ fun RulesCustomScreen(
     )
 
     pendingDelete?.let { rule ->
-        AlertDialog(
+        StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
             onDismissRequest = { pendingDelete = null },
@@ -654,7 +655,7 @@ private fun RuleOrderDisc(position: Int) {
     val base = if (position >= 100) 11f else 13f
     val maxVisual = base * (StarveilSpacing.ruleOrderDiscMaxSize.value / StarveilSpacing.ruleOrderDiscSize.value)
     val visual = minOf(base * fontScale, maxVisual)
-    val fontSize = (visual / fontScale).sp
+    val fontSize = runtimeSp(visual / fontScale)
     val a11y = stringResource(R.string.rules_order_a11y, position)
     Box(
         modifier = Modifier
@@ -952,7 +953,7 @@ private fun RuleRow(
             }
         }
         if (showFullName) {
-            AlertDialog(
+            StarveilDialog(
                 containerColor = StarveilColors.card,
                 shape = StarveilShapes.dialog,
                 onDismissRequest = { showFullName = false },

@@ -42,8 +42,8 @@ import com.justnpcx.starveil.BuildConfig
 import com.justnpcx.starveil.R
 import com.justnpcx.starveil.core.ui.components.StarveilAutoMirroredIcon
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
-import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
@@ -174,9 +174,11 @@ internal fun HubScreenContent(
         Spacer(modifier = Modifier.height(StarveilSpacing.titleToContent))
         if (sshEnabled) {
             // ---- Remote tools (first group; flag-gated) --------------------
-            StarveilGroupHeader(
-                stringResource(R.string.hub_group_remote),
-                modifier = Modifier.testTag("hub-remote-label"),
+            StarveilGroupHeading(
+                name = stringResource(R.string.hub_group_remote),
+                countText = "",
+                a11y = stringResource(R.string.hub_group_remote),
+                modifier = Modifier.testTag("hub-remote-label").padding(horizontal = StarveilSpacing.pageMargin),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
             StarveilCard(
@@ -203,9 +205,11 @@ internal fun HubScreenContent(
             Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
         }
         // ---- Diagnostic tools ----------------------------------------------
-        StarveilGroupHeader(
-            stringResource(R.string.hub_group_tools),
-            modifier = Modifier.testTag("hub-tools-label"),
+        StarveilGroupHeading(
+            name = stringResource(R.string.hub_group_tools),
+            countText = "",
+            a11y = stringResource(R.string.hub_group_tools),
+            modifier = Modifier.testTag("hub-tools-label").padding(horizontal = StarveilSpacing.pageMargin),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.testTag("hub-tools-card").padding(horizontal = StarveilSpacing.pageMargin)) {
@@ -250,9 +254,11 @@ internal fun HubScreenContent(
 
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
         // ---- App -----------------------------------------------------------
-        StarveilGroupHeader(
-            stringResource(R.string.hub_group_app),
-            modifier = Modifier.testTag("hub-app-label"),
+        StarveilGroupHeading(
+            name = stringResource(R.string.hub_group_app),
+            countText = "",
+            a11y = stringResource(R.string.hub_group_app),
+            modifier = Modifier.testTag("hub-app-label").padding(horizontal = StarveilSpacing.pageMargin),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
         StarveilCard(modifier = Modifier.testTag("hub-app-card").padding(horizontal = StarveilSpacing.pageMargin)) {

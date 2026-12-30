@@ -247,7 +247,19 @@ fun NodeChoiceList(
             }
             if (auto != null) item(key = "auto") { auto() }
             if (recent.isNotEmpty() && recentLabel != null) {
-                item(key = "recent-cap") { SectionLabel(recentLabel, recent.size) }
+                item(key = "recent-cap") {
+                    val label = recentLabel ?: return@item
+                    val countText = stringResource(
+                        if (recent.size == 1) R.string.core_node_count_one else R.string.core_node_count,
+                        recent.size,
+                    )
+                    StarveilGroupHeading(
+                        name = label,
+                        countText = countText,
+                        a11y = "$label $countText",
+                        modifier = Modifier.padding(top = StarveilSpacing.sm, bottom = StarveilSpacing.xxs),
+                    )
+                }
                 itemsIndexed(recent, key = { _, it -> it.id }) { index, profile ->
                     val fadeAlpha = rememberDisplacementAlpha(profile.id, globalIndex[profile.id] ?: index)
                     Box(
@@ -278,7 +290,18 @@ fun NodeChoiceList(
             sections.forEach { section ->
                 val members = section.profiles.filter { it.id !in recentIds && shown.add(it.id) }
                 if (members.isNotEmpty()) {
-                    item(key = "s-" + section.title) { SectionLabel(section.title, members.size) }
+                    item(key = "s-" + section.title) {
+                        val countText = stringResource(
+                            if (members.size == 1) R.string.core_node_count_one else R.string.core_node_count,
+                            members.size,
+                        )
+                        StarveilGroupHeading(
+                            name = section.title,
+                            countText = countText,
+                            a11y = "${section.title} $countText",
+                            modifier = Modifier.padding(top = StarveilSpacing.sm, bottom = StarveilSpacing.xxs),
+                        )
+                    }
                     itemsIndexed(members, key = { _, it -> it.id }) { index, profile ->
                         val fadeAlpha = rememberDisplacementAlpha(profile.id, globalIndex[profile.id] ?: index)
                         Box(
@@ -360,31 +383,6 @@ private fun ChoiceEmpty(
     )
 }
 
-@Composable
-private fun SectionLabel(title: String, count: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = StarveilSpacing.sm, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = stringResource(
-                if (count == 1) R.string.core_node_count_one else R.string.core_node_count,
-                count,
-            ),
-            style = StarveilType.tech,
-            color = StarveilColors.ink2,
-        )
-    }
-}
-
 /**
  * One node row: the shared [StarveilNodeRow] geometry.
  *
@@ -407,7 +405,7 @@ private fun NodeChoiceRow(
         selected = selected,
         onClick = { onSelect(profile) },
         leading = leading?.let { slot -> { slot(profile) } },
-        leadingSize = if (leading != null) 36.dp else StarveilSpacing.nodeFlagSize,
+        leadingSize = if (leading != null) StarveilSpacing.nodeChoiceLeading else StarveilSpacing.nodeFlagSize,
         favorite = favorite(profile),
         onFavorite = onFavorite?.let { callback -> { callback(profile) } },
         trailing = trailing?.let { slot -> { slot(profile, selected) } },

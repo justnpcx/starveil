@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -385,7 +386,7 @@ internal fun WebdavConfigDialog(
     var password by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     SecureScreenEffect()
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,

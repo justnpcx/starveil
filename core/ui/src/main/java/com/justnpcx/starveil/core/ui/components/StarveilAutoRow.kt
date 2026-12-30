@@ -42,8 +42,8 @@ fun StarveilAutoRow(
     selected: Boolean,
     modifier: Modifier = Modifier,
     /** Kept at 36dp on both callers: the one icon size on every Auto row. */
-    iconSize: Dp = 36.dp,
-    badgeSize: Dp = 20.dp,
+    iconSize: Dp = StarveilSpacing.autoRowIconSize,
+    badgeSize: Dp = StarveilSpacing.autoRowBadgeSize,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),

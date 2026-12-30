@@ -43,9 +43,9 @@ fun StarveilTextButton(
         ) {
             Row(
                 modifier = modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = StarveilSpacing.touchTarget)
                     .clip(shape)
-                    .focusRing(14.dp, StarveilColors.accent)
+                    .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
                     .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                     .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.sm),
                 horizontalArrangement = Arrangement.Center,

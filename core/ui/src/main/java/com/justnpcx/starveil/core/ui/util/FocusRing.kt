@@ -18,8 +18,9 @@ import androidx.compose.ui.unit.Dp
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
 /**
- * A1 / Fire TV: a 2dp accent ring drawn inside the bounds while D-pad or
- * keyboard focus is held. Drawn inside the shape so it never shifts layout.
+ * A1 / Fire TV / z71 G1: a 2dp accent ring drawn 2dp outside the bounds while
+ * D-pad or keyboard focus is held. The ring's corner matches the container's
+ * corner and never shifts layout.
  */
 fun Modifier.focusRing(focused: Boolean, radius: Dp, color: Color): Modifier =
     if (!focused) {
@@ -78,10 +79,14 @@ private class FocusRingNode(
 
 private fun DrawScope.drawFocusRing(radius: Dp, color: Color) {
     val stroke = StarveilSpacing.focusRingStroke.toPx()
+    val outset = StarveilSpacing.focusRingOutset.toPx()
+    val half = stroke / 2f
+    // Stroke is centred on the outline: place the outline half a stroke in
+    // from the container edge so the ring occupies [-outset, 0].
     drawRoundRect(
         color = color,
-        topLeft = Offset(stroke / 2, stroke / 2),
-        size = Size(size.width - stroke, size.height - stroke),
+        topLeft = Offset(-outset + half, -outset + half),
+        size = Size(size.width + 2f * outset - stroke, size.height + 2f * outset - stroke),
         cornerRadius = CornerRadius(radius.toPx()),
         style = Stroke(stroke),
     )

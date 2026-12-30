@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.profiles
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -344,7 +344,7 @@ private fun ClipboardImportDialog(
 ) {
     var text by remember { mutableStateOf("") }
     val detected = remember(text) { previewOf(text).nodes.size }
-    AlertDialog(
+    StarveilDialog(
         containerColor = StarveilColors.card,
         shape = StarveilShapes.dialog,
         onDismissRequest = onDismiss,

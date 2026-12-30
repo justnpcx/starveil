@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 
 /**
@@ -29,12 +30,12 @@ import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 fun StarveilSpinner(
     modifier: Modifier = Modifier,
     color: Color = StarveilColors.selInk,
-    strokeWidth: Dp = 2.dp,
+    strokeWidth: Dp = StarveilSpacing.spinnerStroke,
 ) {
     if (effectiveMotionScale() <= 0f) {
         Canvas(
             modifier = modifier
-                .size(18.dp)
+                .size(StarveilSpacing.spinnerSize)
                 .progressSemantics(),
         ) {
             val stroke = strokeWidth.toPx()

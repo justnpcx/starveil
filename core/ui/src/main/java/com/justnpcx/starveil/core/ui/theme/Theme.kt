@@ -163,7 +163,7 @@ private fun StarveilPalette.scheme(base: ColorScheme): ColorScheme = base.copy(
     outline = chipB,
     outlineVariant = line,
     error = err,
-    onError = if (dark) Color(0xFF3B0907) else Color.White,
+    onError = if (dark) Color(0xFF3B0907) else PaletteHex.hexFFFFFFFF,
     errorContainer = card,
     onErrorContainer = err,
     scrim = shadowTint,
@@ -285,17 +285,17 @@ object StarveilShapes {
     /** More-page icon bed: 9dp. */
     val hubIconBed = RoundedCornerShape(StarveilSpacing.hubIconBedCorner)
 
-    /** SSH cards: 18dp (task book §设计律 line 44). */
+    /** z71 G1: SSH cards share the 20dp card corner. */
     val sshCard = RoundedCornerShape(StarveilSpacing.sshCardCorner)
 
-    /** SSH primary/secondary buttons: 16dp. */
-    val sshButton = RoundedCornerShape(StarveilSpacing.sshButtonCorner)
+    /** z71 G1: SSH primary/secondary buttons are capsules (height / 2). */
+    val sshButton = chip
 
-    /** SSH dialogs: 24dp. */
+    /** z71 G1: SSH dialogs share the 20dp dialog corner. */
     val sshDialog = RoundedCornerShape(StarveilSpacing.sshDialogCorner)
 
-    /** SSH search box: 14dp. */
-    val sshSearch = RoundedCornerShape(StarveilSpacing.sshSearchCorner)
+    /** z71 G1: SSH search boxes are capsules. */
+    val sshSearch = search
 
     /** SSH route segmented control: container 14dp, selected thumb 11dp. */
     val sshSegmentContainer = RoundedCornerShape(StarveilSpacing.sshSegmentContainerCorner)

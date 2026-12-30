@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.core.ui.components
 
+import com.justnpcx.starveil.core.ui.theme.runtimeSp
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -42,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.model.NodeSelectionMode
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.PressWashAlpha
@@ -94,7 +94,7 @@ fun NodeControlBar(
         val totalDp = with(density) { (w1 + w2).toDp() }
         val maxTotal = StarveilSpacing.controlModeGroupWidth - StarveilSpacing.sm * 2
         val scale = if (totalDp > maxTotal) maxTotal.value / totalDp.value else 1f
-        (base.fontSize.value * scale).sp
+        runtimeSp(base.fontSize.value * scale)
     }
     Row(
         modifier = modifier

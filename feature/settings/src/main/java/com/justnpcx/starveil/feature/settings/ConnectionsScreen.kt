@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.settings
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +25,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -44,7 +46,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.ConnectionDetail
@@ -253,7 +254,7 @@ fun ConnectionsScreen(
     // The row's full facts, on a sheet: the rule name is the one field long
     // enough to blow up a list row, so it lives here rather than in the table.
     detail?.let { row ->
-        androidx.compose.material3.ModalBottomSheet(
+        StarveilSheet(
             onDismissRequest = { detail = null },
             sheetState = androidx.compose.material3.rememberModalBottomSheetState(
                 skipPartiallyExpanded = true,
@@ -334,7 +335,7 @@ fun ConnectionsScreen(
     // Confirmed, not one tap: closing every connection interrupts whatever is
     // in flight, and the page offers it while the tunnel looks busiest.
     if (confirmCloseAll) {
-        AlertDialog(
+        StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
             onDismissRequest = { confirmCloseAll = false },
@@ -434,10 +435,7 @@ private fun ConnectionRow(
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                 Text(
                     text = formatBytes(row.totalBytes),
-                    style = StarveilType.tech.copy(
-                        fontFeatureSettings = "tnum",
-                        letterSpacing = 0.sp,
-                    ),
+                    style = StarveilType.tech.copy(fontFeatureSettings = "tnum"),
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

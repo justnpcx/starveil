@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.settings
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,8 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.ui.components.StarveilCard
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
-import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -63,9 +63,10 @@ fun RuleHitsScreen(
                 bottom = StarveilSpacing.navContentInset,
             ),
     ) {
-        StarveilGroupHeader(
-            text = stringResource(R.string.diagnostics_hits_title),
-            horizontalInset = StarveilSpacing.none,
+        StarveilGroupHeading(
+            name = stringResource(R.string.diagnostics_hits_title),
+            countText = "",
+            a11y = stringResource(R.string.diagnostics_hits_title),
             modifier = Modifier.testTag("rulehits-first-group"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
@@ -153,7 +154,7 @@ fun RuleHitsScreen(
     }
 
     if (confirmReset) {
-        AlertDialog(
+        StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
             onDismissRequest = { confirmReset = false },

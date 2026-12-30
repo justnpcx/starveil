@@ -50,7 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -110,7 +109,7 @@ fun ConnectionCore(
     /** The button diameter. Fixed at 220dp in every state. */
     diameter: Dp = CORE_SIZE,
     /** How much of the box's bottom the drawing may overflow. */
-    bottomTrim: Dp = 0.dp,
+    bottomTrim: Dp = StarveilSpacing.none,
     /** A connect or disconnect is in flight. */
     busy: Boolean = false,
     /** False when a tap would do nothing — the core must not look tappable. */
@@ -324,7 +323,7 @@ fun ConnectionCore(
             // Shadow: fades on press in every state (connected included).
             val baseShadow = if (connected) 0.26f else 0.18f
             val shadowAlpha = baseShadow * (if (pressed) 0.55f else 1f)
-            val shadowRadius = (buttonRadius + 22.dp.toPx()).coerceAtMost(maxRadius)
+            val shadowRadius = (buttonRadius + StarveilSpacing.coreShadowSpread.toPx()).coerceAtMost(maxRadius)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
@@ -332,11 +331,11 @@ fun ConnectionCore(
                         shadowTint.copy(alpha = shadowAlpha * 0.45f),
                         Color.Transparent,
                     ),
-                    center = Offset(center.x, center.y + 1.dp.toPx()),
+                    center = Offset(center.x, center.y + StarveilSpacing.hairline.toPx()),
                     radius = shadowRadius,
                 ),
                 radius = shadowRadius,
-                center = Offset(center.x, center.y + 1.dp.toPx()),
+                center = Offset(center.x, center.y + StarveilSpacing.hairline.toPx()),
             )
             if (glowing) {
                 // Z12 halo: radius = face radius + 18dp (Ø256 box), soft
@@ -425,7 +424,7 @@ fun ConnectionCore(
         Box(
             modifier = Modifier
                 .size(diameter)
-                .offset(y = (if (pressed) 1.dp else 0.dp) - bottomTrim / 2)
+                .offset(y = (if (pressed) StarveilSpacing.hairline else StarveilSpacing.none) - bottomTrim / 2)
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
@@ -476,8 +475,8 @@ fun ConnectionCore(
                 // stroke ring and never a second inner highlight band.
                 drawCircle(
                     color = ringBorder,
-                    radius = radius - 0.5.dp.toPx(),
-                    style = Stroke(1.dp.toPx()),
+                    radius = radius - StarveilSpacing.hairline.toPx() / 2f,
+                    style = Stroke(StarveilSpacing.hairline.toPx()),
                 )
                 if (pressed) {
                     // Pressed inset: soft dark wash from the top edge.
@@ -502,7 +501,7 @@ fun ConnectionCore(
                         useCenter = false,
                         topLeft = Offset(center.x - arcRadius, center.y - arcRadius),
                         size = Size(arcRadius * 2f, arcRadius * 2f),
-                        style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                        style = Stroke(StarveilSpacing.homeRingStroke.toPx(), cap = StrokeCap.Round),
                     )
                 }
                 // Connected: two mirrored rate arcs on the same track, each
@@ -511,7 +510,7 @@ fun ConnectionCore(
                 if (state == ConnectionState.CONNECTED) {
                     val arcTopLeft = Offset(center.x - arcRadius, center.y - arcRadius)
                     val arcSize = Size(arcRadius * 2f, arcRadius * 2f)
-                    val arcStyle = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
+                    val arcStyle = Stroke(StarveilSpacing.homeRingStroke.toPx(), cap = StrokeCap.Round)
                     // Z13 §8.3: functional emphasis is one colour — the
                     // selected theme accent. The brand gradient stays on the
                     // halo and brand marks only.
@@ -551,7 +550,7 @@ fun ConnectionCore(
                     powerColor = powerColor,
                     glyphColor = glyphColor,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(StarveilSpacing.coreFooterGap))
                 Crossfade(
                     targetState = label,
                     animationSpec = Motion.standard(if (live) Motion.micro else 0, motionScale),
@@ -600,7 +599,7 @@ private fun CoreStateIcon(
                 alpha = pulseAlpha
             },
     ) {
-        val stroke = 5.dp.toPx()
+        val stroke = StarveilSpacing.coreGlowStroke.toPx()
         when (state) {
             ConnectionState.CONNECTED -> drawPowerGlyph(
                 color = glyphColor,
@@ -697,7 +696,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPowerGlyph(
 }
 
 /** The button's diameter. Fixed: the page is measured from this box. */
-private val CORE_SIZE = 220.dp
+private val CORE_SIZE = StarveilSpacing.coreSize
 
 /** Rate arc dead zone: under 1 KB/s the direction draws no arc. */
 const val RATE_ARC_DEAD_ZONE_BYTES_PER_SEC = 1024L

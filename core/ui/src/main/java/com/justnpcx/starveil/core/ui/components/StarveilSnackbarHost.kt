@@ -71,7 +71,7 @@ fun StarveilSnackbarHost(
 ) {
     val current = hostState.currentSnackbarData
     val motionScale = effectiveMotionScale()
-    val travelPx = with(LocalDensity.current) { 16.dp.toPx() }
+    val travelPx = with(LocalDensity.current) { StarveilSpacing.lg.toPx() }
     val alpha = remember { Animatable(0f) }
     val offsetY = remember { Animatable(0f) }
     var shown by remember { mutableStateOf<SnackbarData?>(null) }
@@ -168,7 +168,7 @@ fun StarveilSnackbarHost(
                         modifier = Modifier
                             .heightIn(min = StarveilSpacing.touchTarget)
                             .widthIn(min = StarveilSpacing.touchTarget)
-                            .focusRing(12.dp, StarveilColors.accent)
+                            .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
                             // P2: ripple stays inside the snackbar shape.
                             .clip(StarveilShapes.snackbar)
                             .clickable(role = Role.Button) { data.performAction() },

@@ -32,15 +32,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
 import com.justnpcx.starveil.core.ui.util.focusRing
 
-private val PILL_MIN_HEIGHT = 20.dp
-private val PILL_MAX_HEIGHT = 24.dp
+private val PILL_MIN_HEIGHT = StarveilSpacing.latencyPillMinHeight
+private val PILL_MAX_HEIGHT = StarveilSpacing.latencyPillMaxHeight
 
 /**
  * The one latency reading pill.
@@ -66,7 +65,7 @@ fun StarveilLatencyPill(
     /** The fixed column width: 64dp by default, 56dp inside a node row. */
     width: Dp = StarveilSpacing.pillWidth,
     /** Label size: 12sp on the home node card, 11.5sp inside a history card. */
-    fontSize: TextUnit = 12.sp,
+    fontSize: TextUnit = StarveilType.footnote.fontSize,
     /** A spinner + label in place of the reading while a probe is running. */
     measuring: Boolean = false,
     /**
@@ -113,7 +112,7 @@ fun StarveilLatencyPill(
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     // Keep the line box near 16dp at every font scale: the glyph itself is
     // allowed to grow to the 24dp cap, but a scaled line height would clip it.
-    val lineHeight = (16f / fontScale).sp
+    val lineHeight = StarveilType.footnote.lineHeight / fontScale
     val tightVertical = fontScale > 1.5f
     val clickable = onClick != null && !measuring
     val density = LocalDensity.current
@@ -125,7 +124,7 @@ fun StarveilLatencyPill(
             .then(
                 if (clickable) {
                     Modifier
-                        .focusRing(12.dp, StarveilColors.accent)
+                        .focusRing(StarveilSpacing.focusRingRadius, StarveilColors.accent)
                         // C2: clip the ripple to the visual capsule, not the
                         // taller hit box (e.g. 48dp in a node row).
                         .visualRippleClip(visualHeight = visualHeight)
@@ -144,13 +143,13 @@ fun StarveilLatencyPill(
                 .clip(CircleShape)
                 .background(background)
                 .border(
-                    width = if (border == Color.Transparent) 0.dp else 1.dp,
+                    width = if (border == Color.Transparent) StarveilSpacing.none else StarveilSpacing.hairline,
                     color = border,
                     shape = CircleShape,
                 )
                 .padding(
-                    horizontal = if (width < StarveilSpacing.pillWidth) 4.dp else 9.dp,
-                    vertical = if (tightVertical) 0.dp else 2.dp,
+                    horizontal = if (width < StarveilSpacing.pillWidth) StarveilSpacing.latencyPillInsetCompact else StarveilSpacing.latencyPillInset,
+                    vertical = if (tightVertical) StarveilSpacing.none else StarveilSpacing.xxs,
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -161,18 +160,17 @@ fun StarveilLatencyPill(
             ) {
                 if (measuring) {
                     StarveilSpinner(
-                        modifier = Modifier.size(9.dp),
+                        modifier = Modifier.size(StarveilSpacing.latencySpinnerSize),
                         color = textColor,
-                        strokeWidth = 1.5.dp,
+                        strokeWidth = StarveilSpacing.strokeMid,
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(StarveilSpacing.xxs))
                 }
                 Text(
                     text = label,
                     style = StarveilType.rowSub.withWeight(FontWeight(600)).copy(
                         fontSize = fontSize,
                         lineHeight = lineHeight,
-                        letterSpacing = 0.sp,
                         fontFeatureSettings = "tnum",
                     ),
                     color = textColor,
@@ -181,7 +179,7 @@ fun StarveilLatencyPill(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                     autoSize = TextAutoSize.StepBased(
-                        minFontSize = 11.sp,
+                        minFontSize = StarveilType.caption.fontSize,
                         maxFontSize = fontSize,
                     ),
                 )

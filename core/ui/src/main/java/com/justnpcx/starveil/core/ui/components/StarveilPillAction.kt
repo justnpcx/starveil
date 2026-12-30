@@ -56,7 +56,7 @@ fun StarveilPillAction(
             // P1-3: focus ring wraps the clip so the ring is not clipped;
             // C2/P1-3: the ripple clips to the measured visual pill
             // (pillActionHeight at 1.0, grown at large font scales).
-            .focusRing(focused, 24.dp, StarveilColors.accent)
+            .focusRing(focused, StarveilSpacing.pillActionHeight / 2, StarveilColors.accent)
             .visualRippleClip(visualHeight = visualHeight)
             .clickable(
                 interactionSource = interaction,
@@ -71,14 +71,14 @@ fun StarveilPillAction(
             modifier = Modifier
                 .heightIn(min = StarveilSpacing.pillActionHeight)
                 .onSizeChanged { visualHeight = with(density) { it.height.toDp() } }
-                .widthIn(min = 64.dp)
+                .widthIn(min = StarveilSpacing.pillWidth)
                 .clip(CircleShape)
                 .background(StarveilColors.segBg)
                 // C (z45③): the tag sits on the visual capsule (before the
                 // label padding), so its bounds are the drawn pill, not the
                 // text content box.
                 .testTag("pill-capsule")
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = StarveilSpacing.pillActionInset),
             contentAlignment = Alignment.Center,
         ) {
             Text(

@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.core.ui.components
 
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -80,7 +81,7 @@ fun StarveilAddSheet(
     if (!visible) return
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * MAX_SHEET_FRACTION
-    ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = StarveilShapes.sheet,
@@ -142,11 +143,11 @@ fun AddTile(
 ) {
     Column(
         modifier = modifier
-            .heightIn(min = 96.dp)
+            .heightIn(min = StarveilSpacing.addPanelTileMinHeight)
             .clip(StarveilShapes.card)
             .background(StarveilColors.card)
-            .border(1.dp, StarveilColors.line, StarveilShapes.card)
-            .focusRing(20.dp, StarveilColors.accent)
+            .border(StarveilSpacing.hairline, StarveilColors.line, StarveilShapes.card)
+            .focusRing(StarveilSpacing.focusRingRadiusCard, StarveilColors.accent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -156,7 +157,7 @@ fun AddTile(
             imageVector = icon,
             contentDescription = null,
             tint = if (enabled) StarveilColors.selInk else StarveilColors.disabled,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(StarveilSpacing.addPanelGlyphSize),
         )
         Spacer(modifier = Modifier.size(StarveilSpacing.xs))
         Text(
@@ -198,8 +199,8 @@ fun AddActionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .focusRing(16.dp, StarveilColors.accent)
+                .heightIn(min = StarveilSpacing.secondaryRowHeight)
+                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = StarveilSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -208,7 +209,7 @@ fun AddActionRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (expanded) StarveilColors.selInk else StarveilColors.ink2,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(StarveilSpacing.addPanelRowGlyph),
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
@@ -255,7 +256,7 @@ fun AddSuggestionCard(
             .fillMaxWidth()
             .clip(StarveilShapes.card)
             .background(StarveilColors.card)
-            .border(1.dp, StarveilColors.line, StarveilShapes.card)
+            .border(StarveilSpacing.hairline, StarveilColors.line, StarveilShapes.card)
             .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -265,7 +266,7 @@ fun AddSuggestionCard(
         // user opened.
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(StarveilSpacing.addPanelIconBed)
                 .clip(StarveilShapes.field)
                 .background(StarveilColors.sunken),
             contentAlignment = Alignment.Center,
@@ -274,7 +275,7 @@ fun AddSuggestionCard(
                 imageVector = StarveilIcons.Link,
                 contentDescription = null,
                 tint = StarveilColors.ink2,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(StarveilSpacing.glyph20),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))

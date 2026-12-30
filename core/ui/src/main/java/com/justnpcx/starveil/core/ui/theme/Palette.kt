@@ -137,7 +137,7 @@ data class StarveilPalette(
  * A cool neutral under the Apple-grey page, darker than the page itself. One
  * constant, so no call site can quietly reintroduce #000000.
  */
-val CoolShadow = Color(0xFF1C1C1E)
+val CoolShadow = PaletteHex.hexFF1C1C1E
 
 /** z71 A1: the pressed wash behind a control-row phrase (ink at 8%). */
 const val PressWashAlpha = 0.08f
@@ -146,44 +146,44 @@ const val PressWashAlpha = 0.08f
 val LightPalette = StarveilPalette(
     dark = false,
     pureBlack = false,
-    bg = Color(0xFFF2F2F7),
-    card = Color(0xFFFFFFFF),
-    raised = Color(0xFFFFFFFF),
-    sunken = Color(0xFFE9E9EE),
-    fieldBg = Color(0xFFE9E9EA),
-    ink = Color(0xFF1C1C1E),
-    ink2 = Color(0xFF636366),
-    ink3 = Color(0xFF8E8E93),
+    bg = PaletteHex.hexFFF2F2F7,
+    card = PaletteHex.hexFFFFFFFF,
+    raised = PaletteHex.hexFFFFFFFF,
+    sunken = PaletteHex.hexFFE9E9EE,
+    fieldBg = PaletteHex.hexFFE9E9EA,
+    ink = PaletteHex.hexFF1C1C1E,
+    ink2 = PaletteHex.hexFF636366,
+    ink3 = PaletteHex.hexFF8E8E93,
     line = Color(0xFFD1D1D6),
-    chipB = Color(0xFFC7C7CC),
-    accent = Color(0xFF7868A4),
-    accentSolid = Color(0xFF7868A4),
-    accentStrong = Color(0xFF74659F),
-    onAccent = Color(0xFFFFFFFF),
-    selBg = Color(0xFFF2F0F6),
-    selInk = Color(0xFF74659F),
-    segBg = Color(0xFFE9E9EE),
+    chipB = PaletteHex.hexFFC7C7CC,
+    accent = PaletteHex.hexFF7868A4,
+    accentSolid = PaletteHex.hexFF7868A4,
+    accentStrong = PaletteHex.hexFF74659F,
+    onAccent = PaletteHex.hexFFFFFFFF,
+    selBg = PaletteHex.hexFFF2F0F6,
+    selInk = PaletteHex.hexFF74659F,
+    segBg = PaletteHex.hexFFE9E9EE,
     err = Color(0xFFAD423A),
     ok = Color(0xFF367255),
     warn = Color(0xFF875F25),
     ringBorder = Color(0x1F1C1C1E),
-    ringFaceTop = Color(0xFFFFFFFF),
+    ringFaceTop = PaletteHex.hexFFFFFFFF,
     ringFaceMid = Color(0xFFF7F7FA),
     ringFaceBottom = Color(0xFFE8E8ED),
-    ringFaceTint = Color(0x0F7868A4),
-    ringFaceGlow = Color(0x0F7868A4),
-    exitDotConnecting = Color(0xFFC99A4A),
-    exitDotConnected = Color(0xFF4F8F6E),
-    accentSoft = Color(0xFFF2F0F6),
-    swOff = Color(0xFFE9E9EA),
-    swOnTrack = Color(0xFF7868A4),
-    swOnTh = Color(0xFFFFFFFF),
+    ringFaceTint = PaletteHex.hex0F7868A4,
+    ringFaceGlow = PaletteHex.hex0F7868A4,
+    exitDotConnecting = PaletteHex.hexFFC99A4A,
+    exitDotConnected = PaletteHex.hexFF4F8F6E,
+    accentSoft = PaletteHex.hexFFF2F0F6,
+    swOff = PaletteHex.hexFFE9E9EA,
+    swOnTrack = PaletteHex.hexFF7868A4,
+    swOnTh = PaletteHex.hexFFFFFFFF,
     wash = Color(0x0D7868A4),
     shadowTint = CoolShadow,
     disabled = Color(0xFF7A7A80),
-    iconBedBg = Color(0xFFE9E9EA),
-    iconBedInk = Color(0xFF636366),
-    errInk = Color(0xFFB3261E),
+    iconBedBg = PaletteHex.hexFFE9E9EA,
+    iconBedInk = PaletteHex.hexFF636366,
+    errInk = PaletteHex.hexFFB3261E,
 )
 
 /** Dark table (§8.2): page #121214, card #1C1C1E, raised #2C2C2E. */
@@ -191,55 +191,55 @@ val DarkPalette = StarveilPalette(
     dark = true,
     pureBlack = false,
     bg = Color(0xFF121214),
-    card = Color(0xFF1C1C1E),
-    raised = Color(0xFF2C2C2E),
+    card = PaletteHex.hexFF1C1C1E,
+    raised = PaletteHex.hexFF2C2C2E,
     sunken = Color(0xFF262628),
-    fieldBg = Color(0xFF2C2C2E),
-    ink = Color(0xFFFFFFFF),
+    fieldBg = PaletteHex.hexFF2C2C2E,
+    ink = PaletteHex.hexFFFFFFFF,
     ink2 = Color(0xFFA7A7AD),
-    ink3 = Color(0xFF8E8E93),
+    ink3 = PaletteHex.hexFF8E8E93,
     line = Color(0x1AFFFFFF),
     chipB = Color(0xFF48484A),
-    accent = Color(0xFFAEA4C8),
-    accentSolid = Color(0xFF7868A4),
-    accentStrong = Color(0xFF74659F),
-    onAccent = Color(0xFFFFFFFF),
-    selBg = Color(0xFF2B2A2F),
-    selInk = Color(0xFFAEA4C8),
-    segBg = Color(0xFF2C2C2E),
+    accent = PaletteHex.hexFFAEA4C8,
+    accentSolid = PaletteHex.hexFF7868A4,
+    accentStrong = PaletteHex.hexFF74659F,
+    onAccent = PaletteHex.hexFFFFFFFF,
+    selBg = PaletteHex.hexFF2B2A2F,
+    selInk = PaletteHex.hexFFAEA4C8,
+    segBg = PaletteHex.hexFF2C2C2E,
     err = Color(0xFFE5A09A),
     ok = Color(0xFF9AC7AB),
     warn = Color(0xFFD9B07A),
     ringBorder = Color(0x24FFFFFF),
-    ringFaceTop = Color(0xFF2C2C2E),
+    ringFaceTop = PaletteHex.hexFF2C2C2E,
     ringFaceMid = Color(0xFF232325),
     ringFaceBottom = Color(0xFF1A1A1C),
-    ringFaceTint = Color(0x14AEA4C8),
-    ringFaceGlow = Color(0x14AEA4C8),
-    exitDotConnecting = Color(0xFFC99A4A),
-    exitDotConnected = Color(0xFF4F8F6E),
-    accentSoft = Color(0xFF2B2A2F),
+    ringFaceTint = PaletteHex.hex14AEA4C8,
+    ringFaceGlow = PaletteHex.hex14AEA4C8,
+    exitDotConnecting = PaletteHex.hexFFC99A4A,
+    exitDotConnected = PaletteHex.hexFF4F8F6E,
+    accentSoft = PaletteHex.hexFF2B2A2F,
     swOff = Color(0xFF39393D),
-    swOnTrack = Color(0xFF7868A4),
-    swOnTh = Color(0xFFFFFFFF),
+    swOnTrack = PaletteHex.hexFF7868A4,
+    swOnTh = PaletteHex.hexFFFFFFFF,
     wash = Color(0x12AEA4C8),
     shadowTint = CoolShadow,
-    disabled = Color(0xFF8E8E93),
-    iconBedBg = Color(0xFF3A3A3C),
-    iconBedInk = Color(0xFFAEAEB2),
-    errInk = Color(0xFFFF9D94),
+    disabled = PaletteHex.hexFF8E8E93,
+    iconBedBg = PaletteHex.hexFF3A3A3C,
+    iconBedInk = PaletteHex.hexFFAEAEB2,
+    errInk = PaletteHex.hexFFFF9D94,
 )
 
 /** Pure black, for an OLED panel (§8.2). */
 val PureBlackPalette = DarkPalette.copy(
     pureBlack = true,
-    bg = Color(0xFF000000),
+    bg = PaletteHex.hexFF000000,
     card = Color(0xFF0B0B0D),
-    raised = Color(0xFF1C1C1E),
+    raised = PaletteHex.hexFF1C1C1E,
     sunken = Color(0xFF161618),
-    fieldBg = Color(0xFF1C1C1E),
+    fieldBg = PaletteHex.hexFF1C1C1E,
     line = Color(0x1FFFFFFF),
-    segBg = Color(0xFF1C1C1E),
+    segBg = PaletteHex.hexFF1C1C1E,
     ringBorder = Color(0x29FFFFFF),
     ringFaceTop = Color(0xFF232326),
     ringFaceMid = Color(0xFF141416),
@@ -268,11 +268,11 @@ internal fun blendColors(over: Color, under: Color, alpha: Float): Color {
 /** The five accent pairs: light values and the white-mixed 40% dark tier. */
 fun ThemeColor.accentColor(dark: Boolean): Color {
     val light = when (this) {
-        ThemeColor.INK_BLUE -> Color(0xFF4E6E94)
-        ThemeColor.MIST_PURPLE -> Color(0xFF7868A4)
+        ThemeColor.INK_BLUE -> PaletteHex.hexFF4E6E94
+        ThemeColor.MIST_PURPLE -> PaletteHex.hexFF7868A4
         ThemeColor.MOSS_GREEN -> Color(0xFF5F8158)
         ThemeColor.CLAY -> Color(0xFFA16B4F)
-        ThemeColor.GRAPHITE -> Color(0xFF58585F)
+        ThemeColor.GRAPHITE -> PaletteHex.hexFF58585F
     }
     if (!dark) return light
     return light.toThemeRgb().let { darkTierColor(it).toColor() }
@@ -280,11 +280,11 @@ fun ThemeColor.accentColor(dark: Boolean): Color {
 
 /** The pinned selInk tier for each preset (contrast on the 10% selBg over white). */
 fun ThemeColor.selInkColor(): Color = when (this) {
-    ThemeColor.INK_BLUE -> Color(0xFF4E6E94)
-    ThemeColor.MIST_PURPLE -> Color(0xFF74659F)
+    ThemeColor.INK_BLUE -> PaletteHex.hexFF4E6E94
+    ThemeColor.MIST_PURPLE -> PaletteHex.hexFF74659F
     ThemeColor.MOSS_GREEN -> Color(0xFF567550)
     ThemeColor.CLAY -> Color(0xFF946249)
-    ThemeColor.GRAPHITE -> Color(0xFF58585F)
+    ThemeColor.GRAPHITE -> PaletteHex.hexFF58585F
 }
 
 /** Applies one theme preset to the mode table: only the accent roles move. */
@@ -295,21 +295,21 @@ fun StarveilPalette.withTheme(theme: ThemeColor): StarveilPalette {
     // selBg is an opaque pre-mix: theme 10% over white in the light table and
     // dark tier 10% over the dark card (#1C1C1E) in both dark tables — the
     // pure-black mode keeps #1C1C1E as the base, never its #0B0B0D card.
-    val selBase = if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val selBase = if (dark) PaletteHex.hexFF1C1C1E else PaletteHex.hexFFFFFFFF
     val selected = blendColors(accent, selBase, 0.10f)
     val ringTint = accent.copy(alpha = if (dark) 0.08f else 0.06f)
     return copy(
         accent = accent,
         accentSolid = solid,
         accentStrong = theme.selInkColor(),
-        onAccent = Color.White,
+        onAccent = PaletteHex.hexFFFFFFFF,
         selBg = selected,
         selInk = if (dark) accent else theme.selInkColor(),
         accentSoft = selected,
         ringFaceTint = ringTint,
         ringFaceGlow = ringTint,
         swOnTrack = solid,
-        swOnTh = Color.White,
+        swOnTh = PaletteHex.hexFFFFFFFF,
         wash = accent.copy(alpha = if (dark) 0.07f else 0.05f),
     )
 }
@@ -320,7 +320,7 @@ fun StarveilPalette.withCustomTheme(correctedLight: Color): StarveilPalette {
     val darkRgb = darkTierColor(lightRgb)
     val accent = if (dark) darkRgb.toColor() else lightRgb.toColor()
     val solid = lightRgb.toColor()
-    val selBase = if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val selBase = if (dark) PaletteHex.hexFF1C1C1E else PaletteHex.hexFFFFFFFF
     val selected = blendColors(accent, selBase, 0.10f)
     val ringTint = accent.copy(alpha = if (dark) 0.08f else 0.06f)
     val selBgLightRgb = mix(lightRgb, ThemeRgb(255, 255, 255), 0.10)
@@ -328,14 +328,14 @@ fun StarveilPalette.withCustomTheme(correctedLight: Color): StarveilPalette {
         accent = accent,
         accentSolid = solid,
         accentStrong = solid,
-        onAccent = Color.White,
+        onAccent = PaletteHex.hexFFFFFFFF,
         selBg = selected,
         selInk = if (dark) accent else selInkFor(lightRgb).toColor(),
         accentSoft = selected,
         ringFaceTint = ringTint,
         ringFaceGlow = ringTint,
         swOnTrack = solid,
-        swOnTh = Color.White,
+        swOnTh = PaletteHex.hexFFFFFFFF,
         wash = accent.copy(alpha = if (dark) 0.07f else 0.05f),
     )
 }

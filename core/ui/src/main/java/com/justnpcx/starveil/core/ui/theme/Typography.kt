@@ -8,6 +8,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import java.util.concurrent.ConcurrentHashMap
 
@@ -96,6 +97,22 @@ class StarveilTypeSet(val families: StarveilFontFamilies) {
         fontFamily = families.sansSemiBold,
         fontWeight = FontWeight(600),
         fontSize = 15.sp,
+        lineHeight = 20.sp,
+    )
+
+    /** z71 G2: body text on SSH/form surfaces: 16/22 Regular. */
+    val body = TextStyle(
+        fontFamily = families.sansRegular,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+    )
+
+    /** z71 G2: secondary text on SSH surfaces: 14/20 Regular. */
+    val secondary = TextStyle(
+        fontFamily = families.sansRegular,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
         lineHeight = 20.sp,
     )
 
@@ -345,6 +362,12 @@ internal fun isTraditionalLocale(tag: String?): Boolean {
 fun TextStyle.withWeight(weight: FontWeight): TextStyle =
     copy(fontWeight = weight, fontFamily = StarveilFonts.current.families.sans(weight))
 
+/**
+ * z71 G2: a runtime sp conversion for terminal/font-scale math. Keeps the only
+ * `.sp` literal in the token table so no screen or component writes one.
+ */
+fun runtimeSp(value: Float): TextUnit = value.sp
+
 /** The body/title family for the current app locale: Inter with a CJK fallback. */
 val SansFamily: FontFamily
     get() = StarveilFonts.current.families.sansRegular
@@ -360,6 +383,8 @@ object StarveilType {
     val pageTitle: TextStyle get() = StarveilFonts.current.pageTitle
     val subPageTitle: TextStyle get() = StarveilFonts.current.subPageTitle
     val dialogTitle: TextStyle get() = StarveilFonts.current.dialogTitle
+    val body: TextStyle get() = StarveilFonts.current.body
+    val secondary: TextStyle get() = StarveilFonts.current.secondary
     val rowTitle: TextStyle get() = StarveilFonts.current.rowTitle
     val rowTitleStrong: TextStyle get() = StarveilFonts.current.rowTitleStrong
     val rowSub: TextStyle get() = StarveilFonts.current.rowSub

@@ -38,7 +38,7 @@ fun StarveilBadge(
         modifier = modifier,
         shape = CircleShape,
         color = StarveilColors.card,
-        border = BorderStroke(1.dp, StarveilColors.selInk),
+        border = BorderStroke(StarveilSpacing.hairline, StarveilColors.selInk),
     ) {
         if (content != null) {
             content()
@@ -66,7 +66,7 @@ fun StarveilBadge(
 @Composable
 fun StarveilSelectedBadge(
     modifier: Modifier = Modifier,
-    size: Dp = 18.dp,
+    size: Dp = StarveilSpacing.checkBadgeSize,
 ) {
     Box(
         modifier = modifier

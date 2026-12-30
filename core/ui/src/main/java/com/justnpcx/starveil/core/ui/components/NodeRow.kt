@@ -48,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.justnpcx.starveil.core.model.CountryFlags
@@ -143,7 +142,7 @@ fun StarveilNodeRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(6.dp)
+                            .size(StarveilSpacing.statusDot)
                             .clip(CircleShape)
                             .background(nodeProtocolTone(profile.type).ink),
                     )
@@ -162,9 +161,9 @@ fun StarveilNodeRow(
             // trailing (pill 56 / check 20). With no slots at all the spacer
             // goes too and the name column runs the full card width.
             val clusterWidth =
-                (if (onFavorite != null) StarveilSpacing.nodeRowStarWidth else 0.dp) +
-                    (if (trailing != null) trailingWidth else 0.dp)
-            if (clusterWidth > 0.dp) {
+                (if (onFavorite != null) StarveilSpacing.nodeRowStarWidth else StarveilSpacing.none) +
+                    (if (trailing != null) trailingWidth else StarveilSpacing.none)
+            if (clusterWidth > StarveilSpacing.none) {
                 Spacer(modifier = Modifier.width(StarveilSpacing.md))
                 Row(
                     modifier = Modifier.width(clusterWidth),
@@ -221,10 +220,7 @@ fun CountryCodeBadge(iso: String?, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = code,
-            style = StarveilType.rowSub.withWeight(FontWeight(600)).copy(
-                fontSize = 11.sp,
-                lineHeight = 13.sp,
-            ),
+            style = StarveilType.caption.withWeight(FontWeight(600)),
             color = StarveilColors.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -301,7 +297,7 @@ private fun NodeRowAction(
             contentDescription = null,
             tint = tint,
             modifier = Modifier
-                .size(16.dp)
+                .size(StarveilSpacing.glyph16)
                 .graphicsLayer {
                     scaleX = pressScale * fillScale.value
                     scaleY = pressScale * fillScale.value
@@ -319,7 +315,7 @@ private fun NodeRowAction(
                     role = Role.Button,
                     onClick = onClick,
                 )
-                .focusRing(focused, 24.dp, StarveilColors.accent)
+                .focusRing(focused, StarveilSpacing.nodeRowActionSize / 2, StarveilColors.accent)
                 .semantics {
                     this.contentDescription = contentDescription
                     if (stateDescription != null) this.stateDescription = stateDescription

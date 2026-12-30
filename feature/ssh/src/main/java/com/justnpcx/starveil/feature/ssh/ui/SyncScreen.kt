@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
+import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -33,7 +35,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1513,7 +1514,7 @@ internal fun SyncPassphraseDialog(
         }
     }
 
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -1615,7 +1616,7 @@ internal fun SyncUnlockDialog(
     var pass by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     SecureScreenEffect()
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -1695,7 +1696,7 @@ internal fun SyncImportPassphraseDialog(
             stringResource(R.string.ssh_sync_reenter_body)
         else -> stringResource(R.string.ssh_sync_import_passphrase_body)
     }
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -1780,7 +1781,7 @@ internal fun SyncConflictDialog(
     val choices = remember(conflicts) { mutableStateMapOf<ConflictKey, ConflictChoice>() }
     var localError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = {},
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -1984,7 +1985,7 @@ internal fun MergeReportDialog(
     report: SyncMergeReport,
     onClose: () -> Unit,
 ) {
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onClose,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -2100,7 +2101,7 @@ internal fun ExportReportDialog(
     report: SyncExportReport,
     onClose: () -> Unit,
 ) {
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onClose,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -2199,7 +2200,7 @@ internal fun RecoveryKeyDialog(
         )
         return
     }
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,
@@ -2229,11 +2230,7 @@ internal fun RecoveryKeyDialog(
                     Spacer(modifier = Modifier.height(StarveilSpacing.md))
                     Text(
                         text = text,
-                        style = TextStyle(
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight(600),
-                            lineHeight = 24.sp,
-                        ),
+                        style = StarveilType.body.withWeight(FontWeight(600)),
                         color = StarveilColors.ink,
                         modifier = Modifier.testTag("ssh-sync-recovery-key"),
                     )
@@ -2285,7 +2282,7 @@ internal fun RevokeDeviceDialog(
     var localError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     SecureScreenEffect()
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = StarveilColors.card,
         shape = StarveilShapes.sshDialog,

@@ -1,5 +1,8 @@
 package com.justnpcx.starveil.feature.ssh.ui.terminal
 
+import com.justnpcx.starveil.core.ui.theme.withWeight
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilChevronAction
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
@@ -52,28 +53,10 @@ import com.justnpcx.starveil.core.ui.components.ChevronDirection
 
 internal data class LinkTarget(val url: String, val anchor: String?)
 
-private val SublineStyle = TextStyle(
-    fontSize = 12.5.sp,
-    lineHeight = 17.sp,
-)
-
-private val ToolTextStyle = TextStyle(
-    fontSize = 12.5.sp,
-    lineHeight = 17.sp,
-    fontWeight = FontWeight(650),
-)
-
-private val AaStyle = TextStyle(
-    fontSize = 14.sp,
-    lineHeight = 18.sp,
-    fontWeight = FontWeight(750),
-)
-
-private val DisconnectStyle = TextStyle(
-    fontSize = 13.5.sp,
-    lineHeight = 18.sp,
-    fontWeight = FontWeight(650),
-)
+private val SublineStyle: TextStyle get() = StarveilType.footnote
+private val ToolTextStyle: TextStyle get() = StarveilType.footnote.withWeight(FontWeight(600))
+private val AaStyle: TextStyle get() = StarveilType.secondary.withWeight(FontWeight(600))
+private val DisconnectStyle: TextStyle get() = StarveilType.secondary.withWeight(FontWeight(600))
 
 /** Row 1: back + host identity + status/route subline + disconnect. */
 @Composable
@@ -427,7 +410,7 @@ internal fun TerminalLinkDialog(
 ) {
     val colors = TerminalColorsAccess.current
     val anchorMismatch = !target.anchor.isNullOrBlank() && target.anchor != target.url
-    AlertDialog(
+    StarveilDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.card,
         shape = StarveilShapes.sshDialog,
@@ -443,11 +426,7 @@ internal fun TerminalLinkDialog(
             Column(modifier = Modifier.widthIn(max = TerminalDimens.linkDialogMax)) {
                 Text(
                     text = target.url,
-                    style = TextStyle(
-                        fontFamily = MonoFamily,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                    ),
+                    style = StarveilType.mono,
                     color = colors.fg,
                     modifier = Modifier.testTag("ssh-link-url"),
                 )

@@ -1,5 +1,7 @@
 package com.justnpcx.starveil.core.ui.components
 
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -17,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -63,7 +64,7 @@ fun ChainProxySheet(
     val candidates = chainFrontCandidates(exit, all)
     // D (z45④): every sheet opens fully expanded, never at the half anchor.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = StarveilColors.card,
@@ -213,8 +214,8 @@ private fun ChainRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .focusRing(16.dp, StarveilColors.accent)
+                .heightIn(min = StarveilSpacing.secondaryRowHeight)
+                .focusRing(StarveilSpacing.focusRingRadiusLg, StarveilColors.accent)
                 .combinedClickable(
                     enabled = enabled,
                     role = Role.Button,
@@ -229,7 +230,7 @@ private fun ChainRow(
                     imageVector = if (destructive) StarveilIcons.Close else StarveilIcons.Check,
                     contentDescription = null,
                     tint = tint,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(StarveilSpacing.glyph20),
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             }

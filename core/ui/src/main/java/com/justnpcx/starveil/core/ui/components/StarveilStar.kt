@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
 /**
  * The four-point star: the brand's one shape.
@@ -29,7 +30,7 @@ import com.justnpcx.starveil.core.ui.theme.StarveilColors
 fun StarveilStar(
     modifier: Modifier = Modifier,
     filled: Boolean = true,
-    size: Dp = 30.dp,
+    size: Dp = StarveilSpacing.starSize,
     /** The outline's colour when [filled] is false. */
     hollow: Color = StarveilColors.chipB,
 ) {
@@ -55,7 +56,7 @@ fun StarveilStar(
             drawPath(
                 path = path,
                 color = off,
-                style = Stroke(width = 1.5.dp.toPx()),
+                style = Stroke(width = StarveilSpacing.strokeMid.toPx()),
             )
         }
     }
@@ -63,7 +64,7 @@ fun StarveilStar(
 
 /** The ring's own fill, for a solid star without a gradient. */
 @Composable
-fun StarveilStar(color: Color, modifier: Modifier = Modifier, size: Dp = 30.dp) {
+fun StarveilStar(color: Color, modifier: Modifier = Modifier, size: Dp = StarveilSpacing.starSize) {
     Canvas(modifier = modifier.size(size)) {
         val r = this.size.minDimension / 2f
         val c = Offset(this.size.width / 2f, this.size.height / 2f)

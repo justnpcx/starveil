@@ -1,5 +1,6 @@
 package com.justnpcx.starveil.feature.ssh.ui.terminal
 
+import com.justnpcx.starveil.core.ui.theme.runtimeSp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -52,7 +53,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.MonoFamily
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
@@ -396,9 +396,9 @@ private fun KeyFace(
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnRepeat by rememberUpdatedState(onRepeat)
     val currentOnSecond by rememberUpdatedState(onSecond)
-    val faceSp = with(density) { (TerminalDimens.keyFaceSize.value / density.fontScale).sp }
+    val faceSp = with(density) { runtimeSp(TerminalDimens.keyFaceSize.value / density.fontScale) }
     val badgeSp = with(density) {
-        (TerminalDimens.keyFaceSize.value * 0.62f / density.fontScale).sp
+        runtimeSp(TerminalDimens.keyFaceSize.value * 0.62f / density.fontScale)
     }
     val spoken = KeyBytes.spokenLabel(def.label)
     val ctrlStateText = when (ctrlState) {

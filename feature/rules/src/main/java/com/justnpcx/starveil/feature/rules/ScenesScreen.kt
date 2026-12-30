@@ -1,5 +1,10 @@
 package com.justnpcx.starveil.feature.rules
 
+import com.justnpcx.starveil.core.ui.components.StarveilDialog
+import com.justnpcx.starveil.core.ui.components.StarveilGroupHeading
+import com.justnpcx.starveil.core.ui.components.StarveilSheet
+import com.justnpcx.starveil.core.ui.components.StarveilTextAction
+
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.focus.focusRequester
@@ -41,11 +46,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -90,7 +93,6 @@ import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.SwipeDeleteGhostHost
 import com.justnpcx.starveil.core.ui.components.SwipeDeleteRow
 import com.justnpcx.starveil.core.ui.components.rememberSwipeDeleteGhost
-import com.justnpcx.starveil.core.ui.components.StarveilGroupHeader
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
 import com.justnpcx.starveil.core.ui.components.StarveilChip
 import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
@@ -252,12 +254,24 @@ fun ScenesScreen(
                 Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
             }
 
-            StarveilGroupHeader(
-                text = stringResource(R.string.scenes_group),
-                actionLabel = stringResource(R.string.scenes_add),
-                onAction = openNewScene,
-                modifier = Modifier.testTag("scenes-group-header"),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = StarveilSpacing.pageMargin)
+                    .testTag("scenes-group-header"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StarveilGroupHeading(
+                    name = stringResource(R.string.scenes_group),
+                    countText = "",
+                    a11y = stringResource(R.string.scenes_group),
+                    modifier = Modifier.weight(1f),
+                )
+                StarveilTextAction(
+                    text = stringResource(R.string.scenes_add),
+                    onClick = openNewScene,
+                )
+            }
             Spacer(modifier = Modifier.height(StarveilSpacing.groupLabelToCard))
 
             lastError?.let { failure ->
@@ -349,7 +363,7 @@ fun ScenesScreen(
     }
 
     pendingDelete?.let { scene ->
-        AlertDialog(
+        StarveilDialog(
             containerColor = StarveilColors.card,
             shape = StarveilShapes.dialog,
             onDismissRequest = { pendingDelete = null },
@@ -666,7 +680,7 @@ internal fun SceneSheet(
     fun chosenSsids(): List<String> = ssids.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    StarveilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = StarveilColors.card,

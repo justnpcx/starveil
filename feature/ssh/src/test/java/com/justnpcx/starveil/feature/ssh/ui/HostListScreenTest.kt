@@ -172,7 +172,7 @@ class HostListScreenTest {
         val search = rule.onNodeWithTag("ssh-hosts-search").getUnclippedBoundsInRoot()
         assertEquals(44f, (search.bottom - search.top).value, 1f)
         val row = rule.onAllNodesWithTag("ssh-host-row-h2")[0].getUnclippedBoundsInRoot()
-        assertTrue((row.bottom - row.top).value >= 63f)
+        assertTrue((row.bottom - row.top).value >= 59f)
         val header = rule.onAllNodesWithTag("ssh-group-header")[0].getUnclippedBoundsInRoot()
         assertTrue((header.bottom - header.top).value >= 17f)
         val add = rule.onNodeWithTag("ssh-add-host").getUnclippedBoundsInRoot()

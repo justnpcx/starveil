@@ -66,7 +66,7 @@ fun ThemeColorDot(
     Box(
         modifier = modifier
             .height(StarveilSpacing.touchTarget)
-            .focusRing(24.dp, StarveilColors.accent)
+            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             // P2: the ripple clips to the Ø30 swatch, not the 48dp target.
             .visualRippleClip(
                 visualHeight = StarveilSpacing.themeSwatchSize,
@@ -126,7 +126,7 @@ fun AddThemeColorDot(
         modifier = modifier
             .height(StarveilSpacing.touchTarget)
             // P2: focus ring wraps the clip; ripple clips to the swatch face.
-            .focusRing(24.dp, StarveilColors.accent)
+            .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .visualRippleClip(
                 visualHeight = StarveilSpacing.themeSwatchFace,
                 visualWidth = StarveilSpacing.themeSwatchFace,

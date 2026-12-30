@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
-import androidx.compose.ui.unit.dp
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 
 /**
  * The app's icons, as strokes.
@@ -375,8 +375,8 @@ object StarveilIcons {
     val GitHub: ImageVector by lazy {
         ImageVector.Builder(
             name = "Brand.GitHub",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
+            defaultWidth = StarveilSpacing.iconDefaultSize,
+            defaultHeight = StarveilSpacing.iconDefaultSize,
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).addPath(
@@ -897,15 +897,15 @@ private fun PathBuilder.starPath() {
 private fun strokeIcon(name: String, content: ImageVector.Builder.() -> Unit): ImageVector =
     ImageVector.Builder(
         name = name,
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
+        defaultWidth = StarveilSpacing.iconDefaultSize,
+        defaultHeight = StarveilSpacing.iconDefaultSize,
         viewportWidth = 24f,
         viewportHeight = 24f,
     ).apply(content).build()
 
 /** One stroked path; caps and joins are set here so no path has to remember. */
 private fun ImageVector.Builder.iconPath(
-    width: Float = 1.5f,
+    width: Float = StarveilSpacing.strokeMid.value,
     block: PathBuilder.() -> Unit,
 ): ImageVector.Builder =
     path(

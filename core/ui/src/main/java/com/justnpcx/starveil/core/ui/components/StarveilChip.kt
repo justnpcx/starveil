@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.justnpcx.starveil.core.ui.theme.Motion
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
@@ -53,7 +52,7 @@ import com.justnpcx.starveil.core.ui.util.effectiveMotionScale
 import com.justnpcx.starveil.core.ui.util.focusRing
 
 /** The "in use" marker on a chip. */
-private val IN_USE_DOT = 6.dp
+private val IN_USE_DOT = StarveilSpacing.statusDot
 
 /** The platform's minimum touch target. */
 private val MIN_TOUCH_TARGET = StarveilSpacing.touchTarget
@@ -149,7 +148,7 @@ fun StarveilChip(
         modifier = modifier
             .heightIn(min = MIN_TOUCH_TARGET)
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-            .focusRing(focused, 24.dp, StarveilColors.accent)
+            .focusRing(focused, StarveilSpacing.chipHeight / 2, StarveilColors.accent)
             // P1-3: clip to the measured visual capsule height, not the
             // 48dp target (grows with large font scales).
             .visualRippleClip(visualHeight = capsuleHeight)
@@ -175,7 +174,7 @@ fun StarveilChip(
                 .testTag("chip-capsule"),
             shape = StarveilShapes.chip,
             color = fill,
-            border = BorderStroke(1.dp, edge),
+            border = BorderStroke(StarveilSpacing.hairline, edge),
         ) {
             Box(
                 modifier = Modifier
@@ -215,9 +214,8 @@ fun StarveilChip(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = if (fillWidth) TextAlign.Center else TextAlign.Start,
                     autoSize = TextAutoSize.StepBased(
-                        minFontSize = 11.sp,
+                        minFontSize = StarveilType.caption.fontSize,
                         maxFontSize = StarveilType.rowSub.fontSize,
-                        stepSize = 0.5.sp,
                     ),
                     modifier = (if (fillWidth) Modifier.weight(1f) else Modifier)
                         .alignByBaseline(),
