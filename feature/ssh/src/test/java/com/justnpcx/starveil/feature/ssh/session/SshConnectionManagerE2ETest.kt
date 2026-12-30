@@ -20,6 +20,7 @@ import com.justnpcx.starveil.feature.ssh.connect.Socks5hDialer
 import com.justnpcx.starveil.feature.ssh.connect.SshSocketDialer
 import com.justnpcx.starveil.feature.ssh.crypto.SecretCipher
 import com.justnpcx.starveil.feature.ssh.data.HostSaveRequest
+import com.justnpcx.starveil.feature.ssh.data.KeyImportOutcome
 import com.justnpcx.starveil.feature.ssh.data.SshDatabase
 import com.justnpcx.starveil.feature.ssh.data.SshStore
 import java.io.DataInputStream
@@ -593,14 +594,9 @@ class SshConnectionManagerE2ETest {
         val keyFile = File("/tmp/starveil-sshd", "client_ed25519")
         assumeTrue("fixture client key missing", keyFile.isFile)
         val pem = keyFile.readText()
-        val keyUuid = store.createEd25519Key("fixture-key")
-        val key = store.key(keyUuid)!!
-        db.keyDao().upsert(
-            key.copy(
-                privateCiphertext = E2eCipher().wrap(pem.toByteArray(Charsets.UTF_8)),
-                privateEncrypted = 0,
-            ),
-        )
+        val keyUuid = (
+            store.importKey("fixture-key", pem.toByteArray(Charsets.UTF_8)) as KeyImportOutcome.Created
+        ).uuid
         val m = manager()
         val host = saveHost(password = null, authMethod = "key", keyUuid = keyUuid)
         val uuid = connectFixture(m, host)

@@ -14,7 +14,7 @@ if ! id svtest >/dev/null 2>&1; then
 fi
 echo 'svtest:SvTestPass123!' | chpasswd
 
-gen() { [ -f "$1" ] || ssh-keygen -q "$@" >/dev/null; }
+gen() { local key_file="${@: -1}"; [ -f "$key_file" ] || ssh-keygen -q "$@" >/dev/null; }
 gen -t ed25519 -N '' -f host_ed25519
 gen -t ecdsa -b 256 -N '' -f host_ecdsa
 gen -t rsa -b 3072 -N '' -f host_rsa
