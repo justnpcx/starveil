@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +41,7 @@ fun StarveilDialogActions(
             shape = shape,
             modifier = Modifier
                 .weight(1f)
-                .height(StarveilSpacing.buttonHeight),
+                .heightIn(min = StarveilSpacing.buttonHeight),
         )
         StarveilButton(
             text = confirmLabel,
@@ -52,7 +53,7 @@ fun StarveilDialogActions(
             shape = shape,
             modifier = Modifier
                 .weight(1f)
-                .height(StarveilSpacing.buttonHeight),
+                .heightIn(min = StarveilSpacing.buttonHeight),
         )
     }
 }
@@ -75,6 +76,6 @@ fun StarveilDialogCloseButton(
         shape = StarveilShapes.menu,
         modifier = modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.buttonHeight),
+            .heightIn(min = StarveilSpacing.buttonHeight),
     )
 }

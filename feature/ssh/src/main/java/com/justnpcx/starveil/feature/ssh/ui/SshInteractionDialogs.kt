@@ -228,7 +228,7 @@ private fun RouteBlockedDialog(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .testTag("ssh-block-action-${action.name}"),
                     )
                 }
@@ -312,7 +312,7 @@ private fun RouteOrKsChangedDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-change-confirm"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -324,7 +324,7 @@ private fun RouteOrKsChangedDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-change-cancel"),
                 )
             }
@@ -398,7 +398,7 @@ private fun KeyBiometricDialog(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight),
+                    .heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -471,7 +471,7 @@ private fun ManualPasswordDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-manual-password-connect"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -483,7 +483,7 @@ private fun ManualPasswordDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight),
+                        .heightIn(min = StarveilSpacing.buttonHeight),
                 )
             }
         },
@@ -562,7 +562,7 @@ private fun PassphraseDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-passphrase-unlock"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -574,7 +574,7 @@ private fun PassphraseDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight),
+                        .heightIn(min = StarveilSpacing.buttonHeight),
                 )
             }
         },
@@ -649,7 +649,7 @@ private fun KbdDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-kbd-submit"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -661,7 +661,7 @@ private fun KbdDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight),
+                        .heightIn(min = StarveilSpacing.buttonHeight),
                 )
             }
         },
@@ -711,7 +711,7 @@ private fun FingerprintBlock(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-hostkey-copy"),
         )
     }
@@ -795,7 +795,7 @@ private fun HostKeyFirstUseDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-hostkey-trust"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -807,7 +807,7 @@ private fun HostKeyFirstUseDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-hostkey-cancel"),
                 )
             }
@@ -874,7 +874,7 @@ private fun HostKeySyncConfirmDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-hostkey-sync-trust"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -886,7 +886,7 @@ private fun HostKeySyncConfirmDialog(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight),
+                        .heightIn(min = StarveilSpacing.buttonHeight),
                 )
             }
         },
@@ -1057,7 +1057,7 @@ internal fun HostKeyMismatchPage(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .testTag("ssh-hostkey-credential"),
                     )
                 }
@@ -1103,7 +1103,7 @@ internal fun HostKeyMismatchPage(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-hostkey-update-confirm"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -1115,7 +1115,7 @@ internal fun HostKeyMismatchPage(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-hostkey-mismatch-cancel"),
         )
 
@@ -1207,7 +1207,7 @@ private fun HistoryRow(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-hostkey-rollback"),
         )
     }

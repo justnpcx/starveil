@@ -624,7 +624,7 @@ fun TerminalScreen(
                             secondary = true,
                             wide = true,
                             shape = StarveilShapes.sshButton,
-                            modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                            modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                         )
                     },
                 )
@@ -772,7 +772,7 @@ private fun SshInsertWarningDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-paste-confirm"),
             )
         },
@@ -784,7 +784,7 @@ private fun SshInsertWarningDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-paste-cancel"),
             )
         },
@@ -1143,7 +1143,7 @@ private fun ConnectedContent(
                     confirm = true,
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
-                        .height(StarveilSpacing.sshFieldMinHeight)
+                        .heightIn(min = StarveilSpacing.sshFieldMinHeight)
                         .testTag("ssh-terminal-send"),
                 )
             }
@@ -1446,7 +1446,7 @@ private fun ReconnectingContent(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-reconnect-now"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -1458,7 +1458,7 @@ private fun ReconnectingContent(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-reconnect-cancel"),
         )
     }
@@ -1513,7 +1513,7 @@ private fun SuspendedContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-restored-restore"),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -1525,7 +1525,7 @@ private fun SuspendedContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-restored-abandon"),
             )
         } else {
@@ -1554,7 +1554,7 @@ private fun SuspendedContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-suspended-confirm"),
             )
         }
@@ -1589,7 +1589,7 @@ private fun RetainedContent(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-retained-restore"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -1601,7 +1601,7 @@ private fun RetainedContent(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-retained-end"),
         )
     }
@@ -1643,7 +1643,7 @@ private fun RestoredContent(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-restored-restore"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -1655,7 +1655,7 @@ private fun RestoredContent(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-restored-abandon"),
         )
     }
@@ -1832,7 +1832,7 @@ private fun FailedContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-error-edit"),
             )
         }
@@ -1846,7 +1846,7 @@ private fun FailedContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-error-manual-retry"),
             )
         } else {
@@ -1858,7 +1858,7 @@ private fun FailedContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-error-retry"),
             )
         }
@@ -1940,7 +1940,7 @@ internal fun SshSessionSheet(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-session-new"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -1952,7 +1952,7 @@ internal fun SshSessionSheet(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-session-done"),
                 )
             }

@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.data.preferences.ConnectionTarget
@@ -56,6 +57,11 @@ private fun h3OutDir(): File {
     return File(root, "docs/recordings/1.0.22-h-20261229").apply { mkdirs() }
 }
 
+private fun i1OutDir(): File {
+    val root = System.getProperty("starveil.rootDir") ?: error("starveil.rootDir is not set")
+    return File(root, "docs/recordings/1.0.22-i-20261229").apply { mkdirs() }
+}
+
 /**
  * z71 H3: the scene delete action uses the app's own 24-viewport 1.5-stroke
  * line icon in a 20dp box with the semantic red token, and no Material filled
@@ -69,24 +75,24 @@ class ScenesDeleteIconH3Test {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun capture(name: String) {
+    private fun capture(name: String, dir: File = h3OutDir()) {
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val width = view.width.takeIf { it > 0 } ?: 1080
         val height = view.height.takeIf { it > 0 } ?: 2400
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
-        File(h3OutDir(), "$name.png").outputStream().use {
+        File(dir, "$name.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 
-    private fun scenesVm(): ScenesViewModel = ScenesViewModel(
+    private fun scenesVm(name: String = "Home"): ScenesViewModel = ScenesViewModel(
         preferences = H3ScenesPrefs(
             listOf(
                 Scene(
                     id = 1L,
-                    name = "Home",
+                    name = name,
                     trigger = SceneTrigger.Wifi(),
                     preset = RoutePreset.GLOBAL_PROXY,
                 ),
@@ -105,6 +111,7 @@ class ScenesDeleteIconH3Test {
         black: Boolean = false,
         theme: ThemeColor = ThemeColor.INK_BLUE,
         rtl: Boolean = false,
+        sceneName: String = "Home",
     ) {
         rule.setContent {
             StarveilTheme(darkTheme = dark, pureBlack = black, themeColor = theme) {
@@ -112,11 +119,33 @@ class ScenesDeleteIconH3Test {
                     LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 ) {
                     Box(Modifier.fillMaxSize().background(StarveilColors.bg)) {
-                        ScenesScreen(viewModel = scenesVm())
+                        ScenesScreen(viewModel = scenesVm(sceneName))
                     }
                 }
             }
         }
+    }
+
+    @Test
+    fun `scene name stays one line with middle ellipsis and delete pinned`() {
+        val longName = "出门-公司-回家-超长场景名称用于验证单行省略与删除按钮固定"
+        render(sceneName = longName)
+        rule.waitUntil(5_000) { onAllNodesWithTagCount("scene-name-text-1") > 0 }
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        rule.onNodeWithTag("scene-name-text-1", useUnmergedTree = true)
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) {
+                it(results)
+            }
+        val layout = results.first()
+        assertEquals("scene name one line", 1, layout.lineCount)
+        val shown = layout.layoutInput.text.text
+        assertTrue("scene name middle ellipsis: $shown", shown.contains("…"))
+        assertTrue("scene name keeps its head", shown.startsWith("出门"))
+        assertTrue("scene name keeps its tail", shown.endsWith("固定"))
+        val delete = rule.onNodeWithTag("scene-delete-1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val card = rule.onNodeWithTag("scene-name-1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("delete stays to the right of the name", delete.left.value >= card.right.value - 0.6f)
+        capture("i1-scenes-1.0-zh-Hans-ltr-light-inkblue", i1OutDir())
     }
 
     @Test

@@ -522,7 +522,7 @@ private fun DnsViewTabs(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.controlRowHeight)
+                    .heightIn(min = StarveilSpacing.controlRowHeight)
                     .selectableGroup()
                     .testTag("dns-tabs-row"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -571,7 +571,7 @@ private fun DnsViewTabs(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.controlRowHeight)
+                    .heightIn(min = StarveilSpacing.controlRowHeight)
                     .horizontalScroll(scrollState)
                     .selectableGroup()
                     .testTag("dns-tabs-scroll"),
@@ -607,7 +607,7 @@ private fun DnsViewTab(
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .height(StarveilSpacing.controlRowHeight)
+            .heightIn(min = StarveilSpacing.controlRowHeight)
             .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
             .selectable(
                 selected = selected,
@@ -719,6 +719,7 @@ private fun DomainGroupRow(
                             .testTag("dns-domain-name-${group.host}"),
                         isolate = true,
                         fillWidth = false,
+                        textTestTag = "dns-domain-name-text-${group.host}",
                     )
                     Text(
                         text = " · $countText",
@@ -803,16 +804,12 @@ private fun QueryFeedRow(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            MiddleEllipsisText(
                 text = entry.host,
                 style = StarveilType.rowTitle,
                 color = StarveilColors.ink,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("dns-query-host-$index"),
+                modifier = Modifier.weight(1f),
+                textTestTag = "dns-query-host-$index",
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
             Text(

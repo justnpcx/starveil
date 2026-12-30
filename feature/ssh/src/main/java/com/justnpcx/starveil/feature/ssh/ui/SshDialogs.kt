@@ -1,6 +1,7 @@
 package com.justnpcx.starveil.feature.ssh.ui
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -36,7 +37,7 @@ internal fun SshConfirmDialog(
                 destructive = destructive,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
         dismissButton = {
@@ -46,7 +47,7 @@ internal fun SshConfirmDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -84,7 +85,7 @@ internal fun SshPromptDialog(
             confirm = true,
             wide = true,
             shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
         dismissButton = {
@@ -94,7 +95,7 @@ internal fun SshPromptDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )

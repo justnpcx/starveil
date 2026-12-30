@@ -1270,9 +1270,12 @@ fun ProfilesScreen(
                         text = group.name,
                         style = StarveilType.rowTitle,
                         color = StarveilColors.ink,
-                        maxLines = 2,
+                        maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .testTag("group-sheet-name"),
                     )
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
                     // No weight here: a weight of zero throws, and the badge
@@ -1592,7 +1595,7 @@ fun ProfilesScreen(
                             wide = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.buttonHeight),
+                                .heightIn(min = StarveilSpacing.buttonHeight),
                         )
                         StarveilButton(
                             text = stringResource(R.string.profiles_group_delete_keep),
@@ -1604,7 +1607,7 @@ fun ProfilesScreen(
                             wide = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.buttonHeight),
+                                .heightIn(min = StarveilSpacing.buttonHeight),
                         )
                         StarveilButton(
                             text = stringResource(R.string.profiles_group_cancel),
@@ -1613,7 +1616,7 @@ fun ProfilesScreen(
                             wide = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.buttonHeight),
+                                .heightIn(min = StarveilSpacing.buttonHeight),
                         )
                     }
                 }
@@ -1661,7 +1664,7 @@ fun ProfilesScreen(
                         shape = StarveilShapes.menu,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight),
+                            .heightIn(min = StarveilSpacing.buttonHeight),
                     )
                     state.groups.forEach { group ->
                         StarveilButton(
@@ -1676,7 +1679,7 @@ fun ProfilesScreen(
                             shape = StarveilShapes.menu,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.buttonHeight),
+                                .heightIn(min = StarveilSpacing.buttonHeight),
                         )
                     }
                 }

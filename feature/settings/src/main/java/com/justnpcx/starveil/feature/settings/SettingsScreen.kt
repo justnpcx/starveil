@@ -1617,7 +1617,7 @@ private fun CustomThemeSheet(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.touchTarget),
+                            .heightIn(min = StarveilSpacing.touchTarget),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(

@@ -238,6 +238,8 @@ internal fun SftpScreenContent(
                             style = StarveilType.rowSub,
                             color = if (isCurrent) colors.fg else colors.secondary,
                             maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(StarveilSpacing.xs))
                                 .clickable(enabled = !isCurrent) { onNavigate(crumb.path) }
@@ -261,7 +263,7 @@ internal fun SftpScreenContent(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .weight(1f)
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .testTag("ssh-sftp-upload"),
                     )
                     StarveilButton(
@@ -273,7 +275,7 @@ internal fun SftpScreenContent(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .weight(1f)
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .testTag("ssh-sftp-mkdir"),
                     )
                 }
@@ -556,7 +558,7 @@ internal fun SftpScreenContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -660,7 +662,9 @@ private fun SftpEntryRow(
                 style = StarveilType.rowTitle,
                 color = colors.fg,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("ssh-sftp-entry-name-${entry.name}"),
             )
             val mtime = SftpPaths.formatMtime(entry.mtimeSeconds, ZoneId.systemDefault())
             val meta = if (entry.isDirectory) {
@@ -683,6 +687,7 @@ private fun SftpEntryRow(
                 style = StarveilType.rowSub,
                 color = colors.secondary,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -737,7 +742,7 @@ private fun SftpListError(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight).testTag("ssh-sftp-retry"),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight).testTag("ssh-sftp-retry"),
             )
         } else {
             Text(
@@ -752,7 +757,7 @@ private fun SftpListError(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight).testTag("ssh-sftp-retry"),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight).testTag("ssh-sftp-retry"),
             )
         }
     }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -268,7 +269,7 @@ internal fun WebdavSection(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .testTag("ssh-webdav-force-pull"),
                     )
                     Spacer(modifier = Modifier.height(StarveilSpacing.xs))
@@ -294,7 +295,7 @@ internal fun WebdavSection(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-webdav-force-upload"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.xs))
@@ -418,7 +419,7 @@ internal fun WebdavConfigDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-webdav-config-save"),
             )
         },
@@ -429,7 +430,7 @@ internal fun WebdavConfigDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
