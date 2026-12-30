@@ -150,6 +150,14 @@ object SshKeyParser {
         0x2b, 0x81.toByte(), 0x04, 0x00, 0x23,
     )
     private val PEM_LABEL = Regex("""^-----BEGIN ([A-Z0-9 ]+)-----""")
+    private val KNOWN_KEY_OIDS = mapOf(
+        "1.3.101.112" to "Ed25519",
+        "1.3.101.113" to "Ed448",
+        "1.3.101.110" to "X25519",
+        "1.3.101.111" to "X448",
+        "1.2.840.113549.1.1.1" to "RSA",
+        "1.2.840.10045.2.1" to "ECDSA",
+    )
 
     fun generate(algorithm: SshKeyAlgorithm): GeneratedSshKey = when (algorithm) {
         SshKeyAlgorithm.ED25519 -> {
@@ -1133,15 +1141,45 @@ object SshKeyParser {
             }
             else -> {
                 val name = publicKey.algorithm.orEmpty()
-                if (name.equals("Ed25519", ignoreCase = true) ||
-                    name.equals("EdDSA", ignoreCase = true)
-                ) {
+                if (isEd25519PublicKey(publicKey)) {
                     SshKeyAlgorithm.ED25519
                 } else {
-                    throw SshKeyParseException(SshKeyImportError.UnsupportedKeyType(name))
+                    throw SshKeyParseException(
+                        SshKeyImportError.UnsupportedKeyType(displayKeyTypeName(name)),
+                    )
                 }
             }
         }
+    }
+
+    /**
+     * Providers disagree on Ed25519's [java.security.PublicKey.getAlgorithm]
+     * name: the JVM returns "Ed25519"/"EdDSA", while BouncyCastle on Android
+     * returns the OID string "1.3.101.112". Identify Ed25519 by the X.509
+     * SubjectPublicKeyInfo prefix first so classification never depends on the
+     * provider's naming, then fall back to the accepted names/OID.
+     */
+    private fun isEd25519PublicKey(publicKey: java.security.PublicKey): Boolean {
+        val encoded = publicKey.encoded
+        if (encoded != null && encoded.size >= ED25519_X509_PREFIX.size &&
+            encoded.copyOfRange(0, ED25519_X509_PREFIX.size).contentEquals(ED25519_X509_PREFIX)
+        ) {
+            return true
+        }
+        val normalized = displayKeyTypeName(publicKey.algorithm.orEmpty())
+        return normalized.equals("Ed25519", ignoreCase = true) ||
+            normalized.equals("EdDSA", ignoreCase = true)
+    }
+
+    /** Replace a known algorithm OID string (optionally "OID."-prefixed) with its name. */
+    internal fun displayKeyTypeName(keyType: String): String {
+        val trimmed = keyType.trim()
+        val oid = if (trimmed.startsWith("OID.", ignoreCase = true)) {
+            trimmed.substring(4)
+        } else {
+            trimmed
+        }
+        return KNOWN_KEY_OIDS[oid] ?: trimmed
     }
 
     private fun encodePublicBlob(keyPair: KeyPair, algorithm: SshKeyAlgorithm): ByteArray {
@@ -1305,11 +1343,11 @@ object SshKeyParser {
         return SshKeyImportError.InvalidKey(message.ifBlank { null })
     }
 
-    private fun classifyUnsupportedKeyType(keyType: String): SshKeyImportError = when {
+    internal fun classifyUnsupportedKeyType(keyType: String): SshKeyImportError = when {
         keyType.endsWith("-cert-v01@openssh.com") ->
             SshKeyImportError.UnsupportedCertificate(keyType)
         keyType.startsWith("ecdsa-sha2-") ->
             SshKeyImportError.UnsupportedEcdsaCurve(keyType.removePrefix("ecdsa-sha2-"))
-        else -> SshKeyImportError.UnsupportedKeyType(keyType)
+        else -> SshKeyImportError.UnsupportedKeyType(displayKeyTypeName(keyType))
     }
 }

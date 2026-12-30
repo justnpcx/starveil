@@ -1,10 +1,18 @@
 package com.justnpcx.starveil.feature.ssh.crypto
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.security.KeyFactorySpi
 import java.security.KeyPair
 import java.security.KeyPairGenerator
+import java.security.PrivateKey
+import java.security.Provider
+import java.security.PublicKey
 import java.security.SecureRandom
+import java.security.Security
 import java.security.spec.ECGenParameterSpec
+import java.security.spec.KeySpec
+import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.X509EncodedKeySpec
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.IvParameterSpec
@@ -477,4 +485,79 @@ class SshKeyParserTest {
         assertEquals("ed25519", parsed.algorithm)
         assertTrue(parsed.publicKey.startsWith("ssh-ed25519 "))
     }
+
+    @Test
+    fun `imports ed25519 pkcs8 when provider reports oid algorithm name`() {
+        val pemBytes = pem(ed25519)
+        assertTrue(String(pemBytes).startsWith("-----BEGIN PRIVATE KEY-----"))
+        val expected = success(SshKeyParser.parsePrivateKey(pemBytes))
+
+        val provider = OidNamedEd25519Provider()
+        Security.insertProviderAt(provider, 1)
+        try {
+            val parsed = success(SshKeyParser.parsePrivateKey(pemBytes))
+            assertEquals("ed25519", parsed.algorithm)
+            assertEquals(expected.publicKey, parsed.publicKey)
+            assertEquals(expected.fingerprint, parsed.fingerprint)
+            assertFalse(parsed.privateEncrypted)
+            assertTrue(parsed.privateBlob.contentEquals(pemBytes))
+        } finally {
+            Security.removeProvider(provider.name)
+        }
+    }
+
+    @Test
+    fun `known key oids display algorithm names in import errors`() {
+        assertEquals("Ed25519", SshKeyParser.displayKeyTypeName("1.3.101.112"))
+        assertEquals("Ed25519", SshKeyParser.displayKeyTypeName("OID.1.3.101.112"))
+        assertEquals("X25519", SshKeyParser.displayKeyTypeName("1.3.101.110"))
+        assertEquals("RSA", SshKeyParser.displayKeyTypeName("1.2.840.113549.1.1.1"))
+        assertEquals("unknown-type", SshKeyParser.displayKeyTypeName("unknown-type"))
+        assertEquals(
+            SshKeyImportError.UnsupportedKeyType("X25519"),
+            SshKeyParser.classifyUnsupportedKeyType("1.3.101.110"),
+        )
+        assertEquals(
+            SshKeyImportError.UnsupportedKeyType("Ed25519"),
+            SshKeyParser.classifyUnsupportedKeyType("1.3.101.112"),
+        )
+    }
+}
+
+class OidNamedEd25519Provider : Provider(
+    "OidNamedEd25519Test",
+    1.0,
+    "Test provider that reports Ed25519 algorithm as its OID string",
+) {
+    init {
+        put("KeyFactory.Ed25519", OidNamedEd25519KeyFactory::class.java.name)
+    }
+}
+
+class OidNamedEd25519KeyFactory : KeyFactorySpi() {
+    override fun engineGeneratePublic(keySpec: KeySpec): PublicKey {
+        val encoded = (keySpec as? X509EncodedKeySpec)?.encoded
+            ?: throw java.security.spec.InvalidKeySpecException("X509EncodedKeySpec required")
+        return object : PublicKey {
+            override fun getAlgorithm(): String = "1.3.101.112"
+            override fun getFormat(): String = "X.509"
+            override fun getEncoded(): ByteArray = encoded
+        }
+    }
+
+    override fun engineGeneratePrivate(keySpec: KeySpec): PrivateKey {
+        val encoded = (keySpec as? PKCS8EncodedKeySpec)?.encoded
+            ?: throw java.security.spec.InvalidKeySpecException("PKCS8EncodedKeySpec required")
+        return object : PrivateKey {
+            override fun getAlgorithm(): String = "1.3.101.112"
+            override fun getFormat(): String = "PKCS#8"
+            override fun getEncoded(): ByteArray = encoded
+        }
+    }
+
+    override fun <T : KeySpec> engineGetKeySpec(key: java.security.Key, keySpec: Class<T>): T =
+        throw UnsupportedOperationException("test provider")
+
+    override fun engineTranslateKey(key: java.security.Key): java.security.Key =
+        throw UnsupportedOperationException("test provider")
 }
