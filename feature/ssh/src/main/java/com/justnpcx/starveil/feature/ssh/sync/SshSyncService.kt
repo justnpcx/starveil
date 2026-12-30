@@ -2110,7 +2110,7 @@ class SshSyncService(
                 var counter = maxOf(state.lamportCounter, classification.maxIncomingLamport)
                 var decisionChanges = 0
 
-                // Phase 1: tombstones & deletions first.
+                // Step 1: tombstones & deletions first.
                 for (plan in classification.recordPlans) {
                     if (plan.deleteLocalTombstone) {
                         tombstoneDao.delete(plan.entityType, plan.uuid)
@@ -2142,8 +2142,8 @@ class SshSyncService(
                     tombstoneDao.upsert(sync)
                 }
 
-                // Phase 2: group / key / known_host / pref / subscription.
-                // Phase 3: host / snippet.
+                // Step 2: group / key / known_host / pref / subscription.
+                // Step 3: host / snippet.
                 val phase2 = classification.recordPlans.filter {
                     it.entityType in setOf(
                         SshEntityTypes.GROUP,

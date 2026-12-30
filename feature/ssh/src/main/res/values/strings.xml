@@ -118,16 +118,8 @@
     <string name="ssh_copied_public_key">Public key copied</string>
     <string name="ssh_key_private_wrapped">Private key is wrapped by Keystore and never leaves the device.</string>
     <string name="ssh_key_created">Key generated</string>
-    <string name="ssh_placeholder_sync_title">Encrypted sync</string>
-    <string name="ssh_placeholder_sync_body">Sync opens in a later segment</string>
-    <string name="ssh_placeholder_connect_title">Connect</string>
-    <string name="ssh_placeholder_connect_body">Connection opens in a later segment</string>
     <string name="ssh_placeholder_keepalive_title">Keep-alive &amp; background</string>
-    <string name="ssh_placeholder_keepalive_body">Keep-alive and background open in a later segment</string>
     <string name="ssh_placeholder_help_title">Help</string>
-    <string name="ssh_placeholder_help_body">Help opens in a later segment</string>
-    <string name="ssh_placeholder_terminal_settings_title">Terminal settings</string>
-    <string name="ssh_placeholder_terminal_settings_body">Terminal settings open in a later segment</string>
     <string name="ssh_group_menu_rename">Rename</string>
     <string name="ssh_group_menu_delete">Delete group</string>
     <string name="ssh_node_picker_field">Node</string>
@@ -361,7 +353,7 @@
     <string name="ssh_help_keepalive_body">The app sends keepalive probes every 15s in the foreground and 30s in the background; 3 misses in a row count as a dropped connection. On the server we recommend ClientAliveInterval 60 and ClientAliveCountMax 3 in sshd_config.</string>
     <string name="ssh_help_reconnect_body">After a drop the app retries with 1/2/4/8/15/30/60s backoff (±20 percent jitter), forever unless a permanent error occurs. Input is never replayed; scrollback stays in memory only.</string>
     <string name="ssh_help_section_server">Server-side persistence</string>
-    <string name="ssh_help_server_body">With tmux the app runs tmux new-session -A -s &lt;name&gt; so tasks keep running on the server. If tmux is missing it tries screen; if both are missing the session is a plain shell. Enable lingering (loginctl enable-linger &lt;user&gt;) so services survive logout. Mosh and Eternal Terminal are not supported in phase one.</string>
+    <string name="ssh_help_server_body">With tmux the app runs tmux new-session -A -s &lt;name&gt; so tasks keep running on the server. If tmux is missing it tries screen; if both are missing the session is a plain shell. Enable lingering (loginctl enable-linger &lt;user&gt;) so services survive logout. Mosh and Eternal Terminal are not supported.</string>
     <string name="ssh_help_section_forward">Port forwarding</string>
     <string name="ssh_help_forward_body">Port forwarding rules (-L local, -R remote, -D dynamic SOCKS5) are managed from the ⋯ menu on a connected terminal. Rules start and stop with the session. Local and dynamic rules bind 127.0.0.1 by default; allowing LAN access requires an explicit switch and a local confirmation, and remote non-loopback binds also need GatewayPorts yes on the server. Agent and X11 forwarding remain disabled.</string>
     <string name="ssh_help_section_security">Security</string>
@@ -561,8 +553,8 @@
     <string name="ssh_import_error_not_private">This is not a private key</string>
     <string name="ssh_import_error_passphrase_required">This private key is encrypted; enter its passphrase to verify it</string>
     <string name="ssh_import_error_wrong_passphrase">Wrong passphrase: the private key could not be decrypted</string>
-    <string name="ssh_import_error_certificate">Certificate keys are not supported in phase one; nothing was imported</string>
-    <string name="ssh_import_error_curve">ECDSA curve %1$s is not supported in phase one; only P-256 is accepted</string>
+    <string name="ssh_import_error_certificate">Certificate keys are not supported; nothing was imported</string>
+    <string name="ssh_import_error_curve">ECDSA curve %1$s is not supported; only P-256 is accepted</string>
     <string name="ssh_import_error_rsa_small">RSA keys must be at least 2048 bits (this key is %1$d bits); refused</string>
     <string name="ssh_import_error_rsa_size">Only RSA 2048, 3072 or 4096 bits are accepted (this key is %1$d bits); refused</string>
     <string name="ssh_import_error_unsupported_type">Unsupported key type %1$s; nothing was imported</string>
@@ -819,7 +811,7 @@
     <string name="ssh_webdav_not_configured">Configure WebDAV first</string>
     <string name="ssh_webdav_need_unlock">Unlock sync first</string>
     <string name="ssh_webdav_need_setup">Set a sync passphrase first</string>
-    <string name="ssh_webdav_help_body">WebDAV sync stores only encrypted objects under starveil-sync/v1 (head.json + objects/&lt;rev&gt;-&lt;hash&gt;.bin); the server never sees plaintext hostnames or passwords. Only https is allowed with strict TLS validation; self-signed certificates are not supported in phase 1. Redirects follow same-host https only and never carry credentials to another host. Self-hosted WebDAV on Oracle/N100 is supported through one primary address; Google Drive and private Git are not supported. Routing follows the Kill Switch matrix: proxy running → ssh-in ssh-split; proxy stopped with KS off → explicit direct sync; KS blocking without proxy → blocked with a reason. Auto sync runs in the foreground only with a 30s debounce and resumes a pending flag on the next foreground; no WorkManager is used.</string>
+    <string name="ssh_webdav_help_body">WebDAV sync stores only encrypted objects under starveil-sync/v1 (head.json + objects/&lt;rev&gt;-&lt;hash&gt;.bin); the server never sees plaintext hostnames or passwords. Only https is allowed with strict TLS validation; self-signed certificates are not supported. Redirects follow same-host https only and never carry credentials to another host. Self-hosted WebDAV on Oracle/N100 is supported through one primary address; Google Drive and private Git are not supported. Routing follows the Kill Switch matrix: proxy running → ssh-in ssh-split; proxy stopped with KS off → explicit direct sync; KS blocking without proxy → blocked with a reason. Auto sync runs in the foreground only with a 30s debounce and resumes a pending flag on the next foreground; no WorkManager is used.</string>
 
     <string name="ssh_jump_section">Via jump host</string>
     <string name="ssh_jump_field">Jump hosts</string>

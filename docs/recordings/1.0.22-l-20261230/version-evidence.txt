@@ -1,0 +1,21 @@
+== app/build.gradle.kts ==
+37:val appVersionName = "1.0.22"
+
+== app/build/outputs/apk/debug/output-metadata.json (normal 1.0.22 debug build) ==
+applicationId: com.justnpcx.starveil
+armeabi-v7a versionCode=10022 versionName=1.0.22
+x86_64 versionCode=10022 versionName=1.0.22
+arm64-v8a versionCode=10022 versionName=1.0.22
+
+== aapt2 dump badging (normal debug APK, armeabi-v7a) ==
+package: name='com.justnpcx.starveil' versionCode='10022' versionName='1.0.22' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'29'
+
+== aapt2 dump badging (spike smoke APK, armeabi-v7a) ==
+package: name='com.justnpcx.starveil.spike' versionCode='10022' versionName='1.0.22' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'29'
+
+== Fire TV installed spike package during L-4 smoke ==
+versionCode=10022 minSdk=29 targetSdk=35
+versionName=1.0.22
+(official com.justnpcx.starveil remained versionCode=10021 / versionName=1.0.21)

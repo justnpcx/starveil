@@ -105,17 +105,28 @@ jobs:
       # updater reads `releases/latest` without a token, and a public
       # repository answers it. Publishing immediately because `latest` ignores
       # drafts, and the app has no notion of a draft to wait for.
+      # A release that ships its own notes (docs/release-notes/<tag>.md) gets
+      # them verbatim, in all three languages; older tags keep the generic body.
+      - name: Compose release body
+        run: |
+          if [ -f "docs/release-notes/${GITHUB_REF_NAME}.md" ]; then
+            cp "docs/release-notes/${GITHUB_REF_NAME}.md" "$RUNNER_TEMP/release-body.md"
+          else
+            cat > "$RUNNER_TEMP/release-body.md" <<'EOF'
+          APKs for the three supported ABIs, plus SHA256SUMS (run
+          sha256sum -c SHA256SUMS in the download directory to verify them).
+          What changed is in
+          [CHANGELOG.md](https://github.com/justnpcx/starveil/blob/main/CHANGELOG.md).
+          EOF
+          fi
+
       - name: Publish the release
         uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ github.ref_name }}
           name: Starveil ${{ github.ref_name }}
-          body: |
-            APKs for the three supported ABIs, plus SHA256SUMS (run
-            sha256sum -c SHA256SUMS in the download directory to verify them).
-            What changed is in
-            [CHANGELOG.md](https://github.com/justnpcx/starveil/blob/main/CHANGELOG.md).
+          body_path: ${{ runner.temp }}/release-body.md
           files: dist/*
           draft: false
           make_latest: true

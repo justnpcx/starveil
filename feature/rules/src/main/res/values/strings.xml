@@ -122,7 +122,7 @@
     <string name="rules_effective_user">%1$d of your own rules</string>
 
     <!-- The rule market. The entry sits beside the ad switch; the packs are a
-         closed, official list in phase one. -->
+         closed, official list shipped with the app. -->
     <string name="rules_version_date">Version %1$s</string>
     <string name="rules_version_title">Rule sets</string>
     <string name="rules_version_unknown">Not installed yet</string>

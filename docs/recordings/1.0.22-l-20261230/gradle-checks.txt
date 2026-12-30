@@ -1,0 +1,4 @@
+checkTranslations: 12 modules, 2296 strings, all translated
+uiTokenCheck: 0 files with raw dp (must be 0); no literal colours
+motionTokenCheck: 131 files, all animations use Motion
+BUILD SUCCESSFUL in 7s

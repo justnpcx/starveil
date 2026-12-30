@@ -9,11 +9,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The official packs, phase one.
+ * The official packs shipped with the app.
  *
  * Deliberately a small, closed list. The screen is a market in the sense that
  * there is something to choose from, not a registry: user-submitted sources are
- * phase two, and the extension point is this object plus [RulePackStore] —
+ * future packs, and the extension point is this object plus [RulePackStore] —
  * a pack is data, so adding one is a line here and a hash, not a new code path.
  *
  * Every file comes from `SagerNet/sing-geosite` at the commit the mainland

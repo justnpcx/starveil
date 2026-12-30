@@ -118,16 +118,8 @@
     <string name="ssh_copied_public_key">已复制公钥</string>
     <string name="ssh_key_private_wrapped">私钥由 Keystore 包裹保存，不会离开本机。</string>
     <string name="ssh_key_created">密钥已生成</string>
-    <string name="ssh_placeholder_sync_title">加密同步</string>
-    <string name="ssh_placeholder_sync_body">同步功能在后续段开放</string>
-    <string name="ssh_placeholder_connect_title">连接</string>
-    <string name="ssh_placeholder_connect_body">连接功能在后续段开放</string>
     <string name="ssh_placeholder_keepalive_title">保活与后台</string>
-    <string name="ssh_placeholder_keepalive_body">保活与后台功能在后续段开放</string>
     <string name="ssh_placeholder_help_title">使用帮助</string>
-    <string name="ssh_placeholder_help_body">使用帮助在后续段开放</string>
-    <string name="ssh_placeholder_terminal_settings_title">终端设置</string>
-    <string name="ssh_placeholder_terminal_settings_body">终端设置在后续段开放</string>
     <string name="ssh_group_menu_rename">重命名</string>
     <string name="ssh_group_menu_delete">删除分组</string>
     <string name="ssh_node_picker_field">节点</string>
@@ -361,7 +353,7 @@
     <string name="ssh_help_keepalive_body">应用前台每 15 秒、后台每 30 秒发送保活探测，连续 3 次失败视为断线。服务端建议在 sshd_config 设置 ClientAliveInterval 60 与 ClientAliveCountMax 3。</string>
     <string name="ssh_help_reconnect_body">断线后按 1/2/4/8/15/30/60 秒退避（±20% 抖动）无限重试，永久错误除外。输入不重放；scrollback 只存内存。</string>
     <string name="ssh_help_section_server">服务端不死</string>
-    <string name="ssh_help_server_body">有 tmux 时自动 tmux new-session -A -s &lt;名&gt;，任务在服务器上继续跑；无 tmux 试 screen；都没有则降级为普通会话。建议开启 linger（loginctl enable-linger &lt;user&gt;）。一期不做 Mosh / Eternal Terminal。</string>
+    <string name="ssh_help_server_body">有 tmux 时自动 tmux new-session -A -s &lt;名&gt;，任务在服务器上继续跑；无 tmux 试 screen；都没有则降级为普通会话。建议开启 linger（loginctl enable-linger &lt;user&gt;）。不支持 Mosh / Eternal Terminal。</string>
     <string name="ssh_help_section_forward">端口转发</string>
     <string name="ssh_help_forward_body">端口转发规则（-L 本地、-R 远程、-D 动态 SOCKS5）在已连接终端的 ⋯ 菜单中管理，随会话启动与停止。本地与动态规则默认只绑定 127.0.0.1；允许局域网访问需要显式开关并在本机确认，远程非回环绑定还要求服务器开启 GatewayPorts yes。agent 与 X11 转发仍保持关闭。</string>
     <string name="ssh_help_section_security">安全</string>
@@ -561,8 +553,8 @@
     <string name="ssh_import_error_not_private">这不是私钥</string>
     <string name="ssh_import_error_passphrase_required">这把私钥带口令，请输入口令验证</string>
     <string name="ssh_import_error_wrong_passphrase">口令错误，无法解密这把私钥</string>
-    <string name="ssh_import_error_certificate">证书密钥一期不支持，未导入</string>
-    <string name="ssh_import_error_curve">ECDSA 曲线 %1$s 一期不支持，仅接受 P-256</string>
+    <string name="ssh_import_error_certificate">不支持证书密钥，未导入</string>
+    <string name="ssh_import_error_curve">ECDSA 曲线 %1$s 不支持，仅接受 P-256</string>
     <string name="ssh_import_error_rsa_small">RSA 密钥至少 2048 位（这把是 %1$d 位），已拒绝</string>
     <string name="ssh_import_error_rsa_size">仅接受 RSA 2048/3072/4096 位（这把是 %1$d 位），已拒绝</string>
     <string name="ssh_import_error_unsupported_type">不支持的密钥类型 %1$s，未导入</string>
@@ -819,7 +811,7 @@
     <string name="ssh_webdav_not_configured">请先配置 WebDAV</string>
     <string name="ssh_webdav_need_unlock">请先解锁同步</string>
     <string name="ssh_webdav_need_setup">请先设置同步口令</string>
-    <string name="ssh_webdav_help_body">WebDAV 同步只在 starveil-sync/v1 下保存加密对象（head.json 与 objects/&lt;rev&gt;-&lt;hash&gt;.bin），服务器看不到明文主机名或密码。仅允许 https 且严格校验 TLS，第一阶段不支持自签名证书。重定向只跟随同主机 https，绝不把凭据带到其他主机。支持 Oracle/N100 自建 WebDAV，仅识别一个主地址；不支持 Google Drive 与私有 Git。路由遵循 Kill Switch 矩阵：代理运行 → 经 ssh-in ssh-split；代理未运行且 KS 关闭 → 明确直连同步；KS 阻止且无代理 → 明确阻止原因。自动同步仅在前台运行，数据变更 30 秒防抖，被杀后下次前台续传，不使用 WorkManager。</string>
+    <string name="ssh_webdav_help_body">WebDAV 同步只在 starveil-sync/v1 下保存加密对象（head.json 与 objects/&lt;rev&gt;-&lt;hash&gt;.bin），服务器看不到明文主机名或密码。仅允许 https 且严格校验 TLS，不支持自签名证书。重定向只跟随同主机 https，绝不把凭据带到其他主机。支持 Oracle/N100 自建 WebDAV，仅识别一个主地址；不支持 Google Drive 与私有 Git。路由遵循 Kill Switch 矩阵：代理运行 → 经 ssh-in ssh-split；代理未运行且 KS 关闭 → 明确直连同步；KS 阻止且无代理 → 明确阻止原因。自动同步仅在前台运行，数据变更 30 秒防抖，被杀后下次前台续传，不使用 WorkManager。</string>
 
     <string name="ssh_jump_section">经跳板</string>
     <string name="ssh_jump_field">跳板</string>

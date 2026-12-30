@@ -31,7 +31,7 @@ import org.bouncycastle.crypto.generators.BCrypt
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.connectbot.sshlib.SshKeys
 
-/** Algorithms the key vault stores. RSA is import-only in phase 1. */
+/** Algorithms the key vault stores. RSA is import-only. */
 enum class SshKeyAlgorithm(val id: String, val keyType: String) {
     ED25519("ed25519", "ssh-ed25519"),
     ECDSA_P256("ecdsa-p256", "ecdsa-sha2-nistp256"),
@@ -87,7 +87,7 @@ class SshKeyParseException(val error: SshKeyImportError) :
 /**
  * Key parsing/generation codec for the SSH key vault.
  *
- * Phase 1 rules:
+ * Rules:
  * - Generate Ed25519 and ECDSA P-256 only (RSA is import-only).
  * - Import OpenSSH and PEM (PKCS#1 RSA, SEC1 EC, PKCS#8) keys, encrypted or not.
  * - RSA accepts 2048/3072/4096 only; smaller sizes are rejected explicitly.
