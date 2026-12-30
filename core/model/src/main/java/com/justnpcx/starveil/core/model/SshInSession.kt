@@ -80,7 +80,7 @@ class SshInSession(
         const val NODE_PREFIX = "ssh-node-"
 
         /**
-         * Legacy sentinel token from phase one. Kept for reference only: the
+         * Legacy sentinel token from an earlier release. Kept for reference only: the
          * kernel now provisions concrete `ssh-node-<hash>` users and routes
          * each one to its node outbound.
          */

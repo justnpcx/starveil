@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
  *   never carry credentials to another host; https->http is rejected.
  * - TLS uses the platform trust store with endpoint identification (HTTPS
  *   hostname verification). There is no trust-all path and self-signed
- *   certificates are rejected in phase one.
+ *   certificates are rejected.
  * - No HTTP dependency is added: the small HTTP/1.1 exchange is implemented
  *   over the socket, matching the S0 probe conclusion.
  */

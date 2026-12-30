@@ -1,0 +1,11 @@
+== leak-scan ==
+leak-scan: clean
+
+== design-ratchet ==
+design-ratchet: 8 rule(s), 0 violations
+
+== design-ratchet fixture tests ==
+----------------------------------------------------------------------
+Ran 18 tests in 0.946s
+
+OK

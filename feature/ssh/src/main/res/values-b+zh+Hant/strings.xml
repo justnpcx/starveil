@@ -118,16 +118,8 @@
     <string name="ssh_copied_public_key">已複製公鑰</string>
     <string name="ssh_key_private_wrapped">私鑰由 Keystore 包裹儲存，不會離開本機。</string>
     <string name="ssh_key_created">金鑰已產生</string>
-    <string name="ssh_placeholder_sync_title">加密同步</string>
-    <string name="ssh_placeholder_sync_body">同步功能在後續階段開放</string>
-    <string name="ssh_placeholder_connect_title">連線</string>
-    <string name="ssh_placeholder_connect_body">連線功能在後續階段開放</string>
     <string name="ssh_placeholder_keepalive_title">保活與後台</string>
-    <string name="ssh_placeholder_keepalive_body">保活與後台功能在後續階段開放</string>
     <string name="ssh_placeholder_help_title">使用說明</string>
-    <string name="ssh_placeholder_help_body">使用說明在後續階段開放</string>
-    <string name="ssh_placeholder_terminal_settings_title">終端機設定</string>
-    <string name="ssh_placeholder_terminal_settings_body">終端機設定在後續階段開放</string>
     <string name="ssh_group_menu_rename">重新命名</string>
     <string name="ssh_group_menu_delete">刪除分組</string>
     <string name="ssh_node_picker_field">節點</string>
@@ -361,7 +353,7 @@
     <string name="ssh_help_keepalive_body">應用程式前景每 15 秒、背景每 30 秒傳送保活探測，連續 3 次失敗視為斷線。伺服器端建議在 sshd_config 設定 ClientAliveInterval 60 與 ClientAliveCountMax 3。</string>
     <string name="ssh_help_reconnect_body">斷線後按 1/2/4/8/15/30/60 秒退避（±20% 抖動）無限重試，永久錯誤除外。輸入不重放；scrollback 只存記憶體。</string>
     <string name="ssh_help_section_server">伺服器端不中斷</string>
-    <string name="ssh_help_server_body">有 tmux 時自動 tmux new-session -A -s &lt;名&gt;，任務在伺服器上繼續執行；無 tmux 試 screen；都沒有則降級為一般工作階段。建議開啟 linger（loginctl enable-linger &lt;user&gt;）。第一階段不做 Mosh / Eternal Terminal。</string>
+    <string name="ssh_help_server_body">有 tmux 時自動 tmux new-session -A -s &lt;名&gt;，任務在伺服器上繼續執行；無 tmux 試 screen；都沒有則降級為一般工作階段。建議開啟 linger（loginctl enable-linger &lt;user&gt;）。不支援 Mosh / Eternal Terminal。</string>
     <string name="ssh_help_section_forward">連接埠轉送</string>
     <string name="ssh_help_forward_body">連接埠轉送規則（-L 本機、-R 遠端、-D 動態 SOCKS5）在已連線終端的 ⋯ 選單中管理，隨工作階段啟動與停止。本機與動態規則預設只繫結 127.0.0.1；允許區域網路存取需要明確開關並在本機確認，遠端非回環繫結還要求伺服器開啟 GatewayPorts yes。agent 與 X11 轉送仍維持關閉。</string>
     <string name="ssh_help_section_security">安全</string>
@@ -561,8 +553,8 @@
     <string name="ssh_import_error_not_private">這不是私鑰</string>
     <string name="ssh_import_error_passphrase_required">這把私鑰有密語，請輸入密語驗證</string>
     <string name="ssh_import_error_wrong_passphrase">密語錯誤，無法解密這把私鑰</string>
-    <string name="ssh_import_error_certificate">憑證金鑰第一階段不支援，未匯入</string>
-    <string name="ssh_import_error_curve">ECDSA 曲線 %1$s 第一階段不支援，僅接受 P-256</string>
+    <string name="ssh_import_error_certificate">不支援憑證金鑰，未匯入</string>
+    <string name="ssh_import_error_curve">ECDSA 曲線 %1$s 不支援，僅接受 P-256</string>
     <string name="ssh_import_error_rsa_small">RSA 金鑰至少 2048 位（這把是 %1$d 位），已拒絕</string>
     <string name="ssh_import_error_rsa_size">僅接受 RSA 2048/3072/4096 位（這把是 %1$d 位），已拒絕</string>
     <string name="ssh_import_error_unsupported_type">不支援的金鑰類型 %1$s，未匯入</string>
@@ -819,7 +811,7 @@
     <string name="ssh_webdav_not_configured">請先設定 WebDAV</string>
     <string name="ssh_webdav_need_unlock">請先解鎖同步</string>
     <string name="ssh_webdav_need_setup">請先設定同步口令</string>
-    <string name="ssh_webdav_help_body">WebDAV 同步只在 starveil-sync/v1 下儲存加密物件（head.json 與 objects/&lt;rev&gt;-&lt;hash&gt;.bin），伺服器看不到明文主機名或密碼。僅允許 https 且嚴格校驗 TLS，第一階段不支援自簽憑證。重新導向只跟隨同主機 https，絕不把憑證帶到其他主機。支援 Oracle/N100 自建 WebDAV，僅識別一個主位址；不支援 Google Drive 與私有 Git。路由遵循 Kill Switch 矩陣：代理執行 → 經 ssh-in ssh-split；代理未執行且 KS 關閉 → 明確直連同步；KS 阻止且無代理 → 明確阻止原因。自動同步僅在前景執行，資料變更 30 秒防抖，被殺後下次前景續傳，不使用 WorkManager。</string>
+    <string name="ssh_webdav_help_body">WebDAV 同步只在 starveil-sync/v1 下儲存加密物件（head.json 與 objects/&lt;rev&gt;-&lt;hash&gt;.bin），伺服器看不到明文主機名或密碼。僅允許 https 且嚴格校驗 TLS，不支援自簽憑證。重新導向只跟隨同主機 https，絕不把憑證帶到其他主機。支援 Oracle/N100 自建 WebDAV，僅識別一個主位址；不支援 Google Drive 與私有 Git。路由遵循 Kill Switch 矩陣：代理執行 → 經 ssh-in ssh-split；代理未執行且 KS 關閉 → 明確直連同步；KS 阻止且無代理 → 明確阻止原因。自動同步僅在前景執行，資料變更 30 秒防抖，被殺後下次前景續傳，不使用 WorkManager。</string>
 
     <string name="ssh_jump_section">經跳板</string>
     <string name="ssh_jump_field">跳板</string>

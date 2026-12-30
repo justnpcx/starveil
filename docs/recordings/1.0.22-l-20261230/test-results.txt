@@ -1,0 +1,19 @@
+Command template (run per module serially, constrained memory):
+GOMAXPROCS=2 ./gradlew --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1536m -Dfile.encoding=UTF-8 -XX:+UseParallelGC" -Dkotlin.daemon.jvmargs="-Xmx1280m" :<module>:testDebugUnitTest
+
+module                tests  fail  err  skip classes
+core/model              129     0    0     0      23
+core/data               237     0    0     0      32
+core/subscription        65     0    0     0      11
+core/kernel             209     0    0     2      26
+core/probe               52     0    0     0      10
+core/ui                 189     0    0     0      52
+feature/dashboard       162     0    0     0      15
+feature/profiles        105     0    0     0      14
+feature/editor           25     0    0     0       6
+feature/rules            65     0    0     0      15
+feature/logs             16     0    0     0       4
+feature/settings        110     0    0     0      25
+feature/ssh             636     0    0    29      87
+app                      85     0    0     0      22
+TOTAL                  2085     0    0    31     342

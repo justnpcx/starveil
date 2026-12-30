@@ -6,9 +6,58 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
-## [Unreleased]
+## [1.0.22] — 2026-12-30
 
 ### Changed
+
+- **z71 A — node control row and group headers.** The node-page control row is
+  now unframed plain text: the left unit is the whole "group name · N nodes"
+  plus chevron (44dp hit, 8% ink press pill with a 12dp corner), the
+  manual / auto-fastest mode group is 88dp (44 + 44) with the selected tab in
+  ink1 SemiBold and a 14×2dp theme-accent underline centred 6dp below the
+  baseline, and the row has no overflow menu. Group headers render only in the
+  all-groups state (never for a single group or while searching), use the
+  shared `StarveilGroupHeading` with unit-labelled counts and the ⋮ menu, and
+  keep 24dp control→header, 8dp header→card and 24dp between groups. Long
+  names ellipsize on one line with counts and chevrons pinned; automatic
+  fastest selection sweeps latency and persists the picked node.
+
+- **z71 B — one line chevron.** Every chevron is the single `InlineChevron`
+  (24 viewport, 2 stroke scaled to 1.5dp, 18dp ink box) optically centred on
+  the adjacent text (≤0.5dp deviation); `⌄` means in-place expand/collapse and
+  `›` means navigate, with a 180° 200ms rotation and RTL mirroring. Glyph
+  arrows are gone from production code and strings; only the three declared
+  exemptions (bottom-bar indicator, ring glyph, brand marks) remain.
+
+- **z71 C — DNS five views.** The DNS log's five text-only radio tabs (All /
+  Anomalies / Recent / Most / Slowest) span 16..344dp with 44dp hits and an
+  accent underline; All and Anomalies are flat live-query lists (Anomalies
+  filters only, never regroups), while Recent / Most / Slowest group by domain
+  with unit-labelled counts and average latency; the anomaly empty state uses
+  the shared `StarveilEmptyState` ("No anomalies" / "Recent lookups all
+  resolved normally").
+
+- **z71 D — diagnostics and inputs.** The diagnostics page drops the whole
+  "this session" row (arrows and 0 B), the test input is a 52dp-min 16dp-corner
+  light-fill hairline field on the same 16..344 line as the chip row with no
+  redundant paste button (system long-press paste stays), and the warning
+  triangle becomes the 1.5-stroke line icon in a 20dp box. Across the app,
+  search, form and SSH inputs share one fill / hairline / no-hard-black-border
+  spec.
+
+- **z71 E — secondary title law (52 + 12).** Every secondary page and the
+  seven terminal subpages now put the title in a 52dp top bar with the 12dp
+  gap below it and a bare line back chevron; titles sit at x = 56 ± 1dp, back
+  targets are ≥ 44dp, and all 42 leaf routes were measured with ≤ 1dp
+  deviation.
+
+- **z71 F — one empty state and SSH host CTA.** The SSH host empty state is
+  one centred card with icon, title, subtitle and the single "Add first host"
+  CTA (52dp accent capsule, card 16..344dp, 96dp below the title slot); the
+  new-group action only appears when hosts exist. All handwritten empty states
+  collapse into `StarveilEmptyState`, SSH group headings use the shared
+  `StarveilGroupHeading` (13sp SemiBold, unit count, whole-row hit), and the
+  SSH `>_` icon uses the 1.5 stroke in a 30dp bed.
 
 - **z71 G1 — unified geometry.** Cards and dialogs now share a 20dp corner and
   bottom sheets use 28dp on the top corners only; primary and secondary buttons
