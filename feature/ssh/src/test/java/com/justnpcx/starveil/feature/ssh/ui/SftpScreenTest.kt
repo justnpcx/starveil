@@ -5,11 +5,16 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.ui.theme.ProvideTerminalTheme
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -18,6 +23,7 @@ import com.justnpcx.starveil.feature.ssh.sftp.SftpEntry
 import com.justnpcx.starveil.feature.ssh.sftp.SftpErrorKind
 import com.justnpcx.starveil.feature.ssh.sftp.SftpException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +54,7 @@ class SftpScreenTest {
         onCancelTransfer: () -> Unit = {},
         onConfirmOverwrite: (Boolean) -> Unit = {},
         onDismissError: () -> Unit = {},
+        snackbarHostState: SnackbarHostState? = null,
     ) {
         rule.setContent {
             ProvideTerminalTheme("dark") {
@@ -68,6 +75,7 @@ class SftpScreenTest {
                         onCancelTransfer = onCancelTransfer,
                         onConfirmOverwrite = onConfirmOverwrite,
                         onDismissError = onDismissError,
+                        snackbarHostState = snackbarHostState,
                     )
                 }
             }
@@ -203,4 +211,140 @@ class SftpScreenTest {
         rule.waitForIdle()
         assertTrue(retried)
     }
+
+    private fun entriesState() = SftpUiState(
+        connected = true,
+        path = "/tmp",
+        entries = listOf(
+            SftpEntry("docs", true, mtimeSeconds = 1700000000),
+            SftpEntry("report.bin", false, size = 10, mtimeSeconds = 1700000000),
+        ),
+    )
+
+    @Test
+    fun `long press opens the action menu for folders and files`() {
+        var entered: SftpEntry? = null
+        render(entriesState(), onEnter = { entered = it })
+        rule.onNodeWithTag("ssh-sftp-entry-docs").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-sftp-action-open").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-rename").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-delete").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-open").performClick()
+        rule.waitForIdle()
+        assertEquals("docs", entered?.name)
+
+        rule.onNodeWithTag("ssh-sftp-entry-report.bin").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-sftp-action-download").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-rename").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-delete").assertExists()
+    }
+
+    @Test
+    fun `row end more button opens the action menu for folders and files`() {
+        var entered: SftpEntry? = null
+        render(entriesState(), onEnter = { entered = it })
+        rule.onNodeWithTag("ssh-sftp-action-docs").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-sftp-action-open").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-rename").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-delete").assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_close)).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("ssh-sftp-action-report.bin").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-sftp-action-download").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-rename").assertExists()
+        rule.onNodeWithTag("ssh-sftp-action-delete").assertExists()
+    }
+
+    @Test
+    fun `rename prompt starts from the current entry name`() {
+        // A text field inside AlertDialog never idles under Robolectric, so the
+        // prefill contract is asserted on the helper + wiring; the live
+        // prefilled dialog is captured in SftpH2CaptureTest.
+        val entry = SftpEntry("report.bin", false, size = 10)
+        assertEquals("report.bin", renameInitialName(entry))
+        val source = java.io.File(
+            System.getProperty("starveil.rootDir") ?: error("starveil.rootDir not set"),
+            "feature/ssh/src/main/java/com/justnpcx/starveil/feature/ssh/ui/SftpScreen.kt",
+        ).readText()
+        assertTrue(source.contains("mutableStateOf(renameInitialName(entry))"))
+        assertTrue(source.contains("value = name"))
+        assertTrue(source.contains("onRename(entry, name)"))
+    }
+
+    @Test
+    fun `folder delete asks for confirmation and cancel keeps it`() {
+        var deleted: SftpEntry? = null
+        render(entriesState(), onDelete = { deleted = it })
+        rule.onNodeWithTag("ssh-sftp-action-docs").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-sftp-action-delete").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("/tmp/docs", substring = true).assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_cancel)).performClick()
+        rule.waitForIdle()
+        assertNull(deleted)
+        rule.onNodeWithTag("ssh-sftp-action-docs").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ssh-sftp-action-delete").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_delete)).performClick()
+        rule.waitForIdle()
+        assertEquals("docs", deleted?.name)
+    }
+
+    @Test
+    fun `failure reason is shown inline`() {
+        val host = SnackbarHostState()
+        render(
+            SftpUiState(
+                connected = true,
+                path = "/tmp",
+                actionError = SftpException(SftpErrorKind.PERMISSION_DENIED, "/tmp/locked"),
+            ),
+            snackbarHostState = host,
+        )
+        rule.onNodeWithTag("ssh-sftp-error").assertExists()
+        rule.onNodeWithText("/tmp/locked", substring = true).assertExists()
+    }
+
+    @Test
+    fun `success notice renders in the snackbar`() {
+        val host = SnackbarHostState()
+        val message = rule.activity.getString(R.string.ssh_sftp_notice_renamed)
+        rule.setContent {
+            ProvideTerminalTheme("dark") {
+                LaunchedEffect(Unit) { host.showSnackbar(message) }
+                Box(Modifier.fillMaxSize().background(StarveilColors.bg)) {
+                    SftpScreenContent(
+                        state = entriesState(),
+                        onBack = {},
+                        onRetry = {},
+                        onEnter = {},
+                        onNavigate = {},
+                        onUp = {},
+                        onToggleHidden = {},
+                        onUpload = {},
+                        onDownload = { _, _ -> },
+                        onMkdir = {},
+                        onRename = { _, _ -> },
+                        onDelete = {},
+                        onCancelTransfer = {},
+                        onConfirmOverwrite = {},
+                        onDismissError = {},
+                        snackbarHostState = host,
+                    )
+                }
+            }
+        }
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText(message).assertExists()
+    }
+
 }

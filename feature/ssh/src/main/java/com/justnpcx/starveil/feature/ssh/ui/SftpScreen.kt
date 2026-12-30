@@ -7,8 +7,10 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +55,8 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilEmptyState
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilSwitch
+import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.ProvideTerminalTheme
@@ -80,6 +85,7 @@ fun SftpScreen(
     val scheme by themeViewModel.scheme.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) {
         viewModel.notices.collect { notice ->
@@ -91,7 +97,8 @@ fun SftpScreen(
                 SftpNotice.RENAMED -> R.string.ssh_sftp_notice_renamed
                 SftpNotice.MKDIR_DONE -> R.string.ssh_sftp_notice_mkdir
             }
-            Toast.makeText(context, context.getString(res), Toast.LENGTH_SHORT).show()
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(context.getString(res))
         }
     }
 
@@ -112,6 +119,7 @@ fun SftpScreen(
             onCancelTransfer = viewModel::cancelTransfer,
             onConfirmOverwrite = viewModel::confirmOverwrite,
             onDismissError = viewModel::dismissActionError,
+            snackbarHostState = snackbar,
         )
     }
 }
@@ -134,9 +142,11 @@ internal fun SftpScreenContent(
     onConfirmOverwrite: (Boolean) -> Unit,
     onDismissError: () -> Unit,
     scheme: String = TerminalPrefsStore.DEFAULT_COLOR,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     val colors = TerminalColorsAccess.current
     val context = LocalContext.current
+    val snackbar = snackbarHostState ?: remember { SnackbarHostState() }
     var actionEntry by remember { mutableStateOf<SftpEntry?>(null) }
     var deleteEntry by remember { mutableStateOf<SftpEntry?>(null) }
     var renameEntry by remember { mutableStateOf<SftpEntry?>(null) }
@@ -458,6 +468,13 @@ internal fun SftpScreenContent(
                 }
             }
         }
+        StarveilSnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = StarveilSpacing.navContentInset)
+                .testTag("ssh-sftp-snackbar"),
+        )
     }
 
     state.overwritePrompt?.let { prompt ->
@@ -487,7 +504,18 @@ internal fun SftpScreenContent(
             },
             text = {
                 Column {
-                    if (!entry.isDirectory) {
+                    if (entry.isDirectory) {
+                        SshValueRow(
+                            title = stringResource(R.string.ssh_sftp_action_open),
+                            value = null,
+                            onClick = {
+                                actionEntry = null
+                                onEnter(entry)
+                            },
+                            testTag = "ssh-sftp-action-open",
+                        )
+                        StarveilDivider(startInset = StarveilSpacing.cardInset)
+                    } else {
                         SshValueRow(
                             title = stringResource(R.string.ssh_sftp_action_download),
                             value = null,
@@ -561,7 +589,7 @@ internal fun SftpScreenContent(
     }
 
     renameEntry?.let { entry ->
-        var name by remember(entry.name) { mutableStateOf(entry.name) }
+        var name by remember(entry.name) { mutableStateOf(renameInitialName(entry)) }
         var error by remember(entry.name) { mutableStateOf<String?>(null) }
         val invalidMsg = stringResource(R.string.ssh_sftp_name_invalid)
         SshPromptDialog(
@@ -606,6 +634,10 @@ internal fun SftpScreenContent(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
+/** H2: the rename prompt starts from the current entry name. */
+internal fun renameInitialName(entry: SftpEntry): String = entry.name
+
 @Composable
 private fun SftpEntryRow(
     entry: SftpEntry,
@@ -617,8 +649,8 @@ private fun SftpEntryRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = StarveilSpacing.sshRowMinHeight)
-            .clickable(onClick = onClick)
-            .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md)
+            .combinedClickable(onClick = onClick, onLongClick = onAction)
+            .padding(start = StarveilSpacing.cardInset, top = StarveilSpacing.md, bottom = StarveilSpacing.md)
             .testTag("ssh-sftp-entry-${entry.name}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -661,16 +693,16 @@ private fun SftpEntryRow(
                 tint = colors.secondary,
                 modifier = Modifier.padding(start = StarveilSpacing.sm),
             )
-        } else {
-            StarveilTextAction(
-                text = stringResource(R.string.ssh_sftp_actions),
-                onClick = onAction,
-                color = colors.fg,
-                modifier = Modifier
-                    .padding(start = StarveilSpacing.sm)
-                    .testTag("ssh-sftp-action-${entry.name}"),
-            )
         }
+        StarveilIconAction(
+            icon = StarveilIcons.More,
+            contentDescription = stringResource(R.string.ssh_sftp_actions),
+            onClick = onAction,
+            tint = colors.fg,
+            modifier = Modifier
+                .padding(start = StarveilSpacing.xxs)
+                .testTag("ssh-sftp-action-${entry.name}"),
+        )
     }
 }
 

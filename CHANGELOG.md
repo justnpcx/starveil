@@ -34,6 +34,25 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   `StarveilSheet` (28dp top corners, square bottom); and the 703-line
   `SshComponents.kt` is split into eight focused files of at most 200 lines.
 
+- **z71 H1 — terminal accent follows the theme.** The terminal cursor, prompt,
+  key-bar indicator and armed keys, SFTP transfer progress and Forward selected
+  segment now all read the app's theme accent token (light/dark/pure-black
+  schemes keep their surfaces and semantics); the terminal scheme tables no
+  longer pin a mist-purple accent, and switching the theme recolors an open
+  terminal page immediately without resetting the page state or connection.
+
+- **z71 H2 — SFTP rename and delete entries.** Both folders and files now open
+  the action menu from a long press or the row-end overflow button (open /
+  download, rename, delete); rename is prefilled with the current name, delete
+  asks for a second confirmation naming the full remote path, and success
+  notices appear in the page snackbar while failures show their reason inline.
+
+- **z71 H3 — scenes delete icon.** The scene delete action uses the app's own
+  24-viewport, 1.5-stroke line icon in a 20dp box with the semantic red token;
+  all remaining Material filled icon imports and usages are gone from the app
+  (only a bottom-bar selected state would be exempt, and none currently uses
+  them).
+
 ## [1.0.21] — 2026-12-29
 
 ### Added

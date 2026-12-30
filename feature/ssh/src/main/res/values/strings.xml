@@ -852,6 +852,7 @@
     <string name="ssh_sftp_file_meta">%1$s · %2$s</string>
     <string name="ssh_sftp_actions">Actions</string>
     <string name="ssh_sftp_action_download">Download</string>
+    <string name="ssh_sftp_action_open">Open</string>
     <string name="ssh_sftp_action_rename">Rename</string>
     <string name="ssh_sftp_action_delete">Delete</string>
     <string name="ssh_sftp_rename_title">Rename</string>

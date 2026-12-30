@@ -43,9 +43,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -527,12 +524,17 @@ private fun SceneCard(
                 }
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent),
+                    modifier = Modifier
+                        .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)
+                        .testTag("scene-delete-${scene.id}"),
                 ) {
                     Icon(
-                        Icons.Filled.Delete,
+                        imageVector = StarveilIcons.Delete,
                         contentDescription = deleteLabel,
-                        tint = StarveilColors.ink2,
+                        tint = StarveilColors.err,
+                        modifier = Modifier
+                            .size(StarveilSpacing.glyph20)
+                            .testTag("scene-delete-icon-${scene.id}"),
                     )
                 }
             }
