@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launch window's colour: #131314 in the night table. -->
+<!-- The launch window's colour: DarkPalette.bg (#121214), matching the app first frame. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#131314" />
+    <solid android:color="#121214" />
 </shape>

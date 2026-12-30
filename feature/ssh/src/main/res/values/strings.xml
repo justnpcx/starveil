@@ -137,7 +137,7 @@
     <string name="ssh_node_picker_unavailable">Current node is unavailable (deleted, renamed or ambiguous).</string>
     <string name="ssh_node_unavailable_short">Unavailable</string>
     <string name="ssh_node_selected">Selected</string>
-    <string name="ssh_node_group_count">%1$s · %2$d</string>
+    <string name="ssh_node_group_count">%1$s · %2$d nodes</string>
     <string name="ssh_error_node_required">Choose a node for the specific-node route.</string>
     <string name="ssh_key_detail_title">Key details</string>
     <string name="ssh_section_connection">Connection</string>
@@ -432,6 +432,8 @@
     <string name="ssh_input_mode_raw">Raw</string>
     <string name="ssh_input_mode_raw_sub">No local composition; Chinese cannot be typed directly. For English consoles or hardware keyboards.</string>
     <string name="ssh_toast_nothing_copy">Nothing to copy</string>
+    <string name="ssh_toast_nothing_paste">Clipboard is empty</string>
+    <string name="ssh_paste_failed">Can\'t paste right now</string>
     <string name="ssh_toast_copied_visible">Copied visible screen</string>
     <string name="ssh_toast_copied_all">Copied all output (scrollback limit 10000 lines)</string>
     <string name="ssh_toast_paste_sanitized">Control characters were removed from the pasted text</string>
@@ -734,6 +736,18 @@
     <string name="ssh_webdav_test_sub">Check TLS, auth and route</string>
     <string name="ssh_webdav_sync_now">Sync now</string>
     <string name="ssh_webdav_sync_now_sub">Read head, merge and upload</string>
+    <string name="ssh_sync_stage_testing">Testing connection…</string>
+    <string name="ssh_sync_stage_syncing">Syncing…</string>
+    <string name="ssh_sync_stage_force_pull">Pulling remote snapshot…</string>
+    <string name="ssh_sync_stage_force_upload">Uploading local snapshot…</string>
+    <string name="ssh_sync_stage_clear_old">Cleaning old versions…</string>
+    <string name="ssh_sync_stage_exporting">Exporting backup…</string>
+    <string name="ssh_sync_stage_importing">Importing backup…</string>
+    <string name="ssh_sync_stage_setup">Setting up encryption…</string>
+    <string name="ssh_sync_stage_passphrase">Updating passphrase…</string>
+    <string name="ssh_sync_stage_recovery">Regenerating recovery key…</string>
+    <string name="ssh_sync_stage_revoking">Revoking device…</string>
+    <string name="ssh_sync_busy_syncing">Sync in progress</string>
     <string name="ssh_webdav_auto_title">Auto sync</string>
     <string name="ssh_webdav_auto_sub_on">Foreground only; 30s debounce; resumes pending on next foreground (no background scheduler)</string>
     <string name="ssh_webdav_auto_sub_off">Off; manual sync only</string>

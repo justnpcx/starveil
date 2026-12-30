@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launch window's colour: pearl in the day table. -->
+<!-- The launch window's colour: LightPalette.bg (#F2F2F7), matching the app first frame. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#F7F5F0" />
+    <solid android:color="#F2F2F7" />
 </shape>

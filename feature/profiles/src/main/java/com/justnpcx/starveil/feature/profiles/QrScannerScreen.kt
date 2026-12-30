@@ -410,7 +410,7 @@ private fun RoundAction(
             imageVector = icon,
             contentDescription = description,
             tint = if (selected) StarveilColors.accent else Color.White,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(StarveilSpacing.iconDefaultSize),
         )
     }
 }

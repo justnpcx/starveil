@@ -22,7 +22,7 @@ fun StarveilDropdownMenuItem(
     enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
-    colors: androidx.compose.material3.MenuItemColors = MenuDefaults.itemColors(),
+    colors: androidx.compose.material3.MenuItemColors = starveilMenuItemColors(),
     contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
 ) {
     DropdownMenuItem(
@@ -36,3 +36,19 @@ fun StarveilDropdownMenuItem(
         contentPadding = contentPadding,
     )
 }
+
+/**
+ * J3: menu item colours come from the Starveil palette tokens rather than
+ * MaterialTheme.colorScheme, so overflow menus stay consistent across all five
+ * theme colours and dark / pure black.
+ */
+@Composable
+fun starveilMenuItemColors(): androidx.compose.material3.MenuItemColors =
+    MenuDefaults.itemColors(
+        textColor = StarveilColors.ink,
+        leadingIconColor = StarveilColors.ink2,
+        trailingIconColor = StarveilColors.ink2,
+        disabledTextColor = StarveilColors.ink3,
+        disabledLeadingIconColor = StarveilColors.ink3,
+        disabledTrailingIconColor = StarveilColors.ink3,
+    )

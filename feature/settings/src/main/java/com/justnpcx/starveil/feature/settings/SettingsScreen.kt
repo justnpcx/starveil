@@ -49,12 +49,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,9 +120,11 @@ import com.justnpcx.starveil.core.ui.theme.toColor
 import com.justnpcx.starveil.core.ui.theme.toThemeRgb
 import com.justnpcx.starveil.core.ui.theme.withCustomTheme
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
+import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.components.StarveilDialogCloseButton
 import com.justnpcx.starveil.core.ui.components.StarveilPillAction
 import com.justnpcx.starveil.core.ui.util.focusRing
+import kotlinx.coroutines.launch
 
 /**
  * Settings — theme, the Kill Switch three-way choice, and the leak self-check.
@@ -152,6 +156,8 @@ fun SettingsScreen(
     val backupMessage by viewModel.backupMessage.collectAsStateWithLifecycle()
     var tokenVisible by remember { mutableStateOf(false) }
     var editingCustom by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     // The version a beta user should quote in a bug report. Read from the
     // installed package rather than duplicated in a string, which is the same
@@ -365,6 +371,7 @@ fun SettingsScreen(
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -812,6 +819,7 @@ fun SettingsScreen(
                         )
                         StarveilPillAction(
                             text = stringResource(R.string.settings_local_api_copy),
+                            modifier = Modifier.testTag("settings-local-api-copy"),
                             enabled = state.apiToken.isNotEmpty(),
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
@@ -819,6 +827,12 @@ fun SettingsScreen(
                                 clipboard.setPrimaryClip(
                                     ClipData.newPlainText("Starveil local API token", state.apiToken),
                                 )
+                                scope.launch {
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    snackbar.showSnackbar(
+                                        context.getString(R.string.settings_copied),
+                                    )
+                                }
                             },
                         )
                         StarveilPillAction(
@@ -962,6 +976,14 @@ fun SettingsScreen(
                 onApply = { hex -> viewModel.selectCustomTheme(hex) },
             )
         }
+        StarveilSnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = StarveilSpacing.navContentInset)
+                .testTag("settings-snackbar"),
+        )
+    }
     }
 
 /**

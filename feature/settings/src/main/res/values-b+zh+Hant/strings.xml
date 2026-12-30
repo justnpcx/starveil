@@ -98,6 +98,7 @@
     <string name="settings_local_api_desc">相容 Clash；每個請求都需要權杖。</string>
     <string name="settings_local_api_address">正在監聽 %1$s，其他裝置無法存取。</string>
     <string name="settings_local_api_copy">複製 Token</string>
+    <string name="settings_copied">已複製</string>
     <string name="settings_local_api_reset">重設 Token</string>
     <string name="settings_local_api_reset_title">重設 Token？</string>
     <string name="settings_local_api_reset_body">所有使用目前 Token 的面板都會失效，直到填入新 Token。</string>

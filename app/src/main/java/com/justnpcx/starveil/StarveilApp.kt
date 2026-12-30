@@ -91,6 +91,12 @@ class StarveilApp : Application() {
         scope.launch {
             kernel.state.collect { StarveilWidget().updateAll(this@StarveilApp) }
         }
+        scope.launch {
+            preferences.pureBlack.collect { StarveilWidget().updateAll(this@StarveilApp) }
+        }
+        scope.launch {
+            preferences.themeMode.collect { StarveilWidget().updateAll(this@StarveilApp) }
+        }
 
         // Scheduled on every start, not once at install: the request lives in
         // WorkManager's store, and re-enqueueing it is how a changed interval

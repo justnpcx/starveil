@@ -255,15 +255,10 @@ fun ProvideTerminalTheme(
 
 /** Terminal geometry from the task book §设计律. */
 object TerminalDimens {
-    val topBarRow1 = 64.dp
     val topBarRow2 = 56.dp
     val topBarPad = 8.dp
     val topBarHorizontal = 12.dp
-    val topBarGap = 6.dp
-    val backSize = 48.dp
-    val backCorner = 14.dp
     val disconnectHeight = 48.dp
-    val disconnectCorner = 14.dp
     val disconnectPad = 12.dp
     val toolHeight = 40.dp
     val toolPad = 10.dp
@@ -275,29 +270,20 @@ object TerminalDimens {
     val terminalPadH = 8.dp
     val terminalPadV = 12.dp
     val keybarHeight = 48.dp
-    val keybarPagedHeight = 63.dp
     val indicatorHeight = 15.dp
     val indicatorDot = 5.dp
     val indicatorGap = 5.dp
     val keyWidth = 34.dp
     val keyHeight = 48.dp
     val keyGap = 3.dp
-    val keyCorner = 9.dp
     val keybarSidePad = 4.dp
-    val keybarFixedWidth = 193.dp
-    val keybarPageSide = 16.dp
     val keybarPageStep = 37.dp
-    val keybarBadge = 5.dp
     val ctrlLockedStroke = 2.dp
     val ctrlDot = 4.dp
     val ctrlSquare = 5.dp
-    val sheetPad = 16.dp
-    val sheetRow = 56.dp
-    val scopeRow = 48.dp
     val iconGlyph = 18.dp
     val dividerThickness = 1.dp
     val guidePadV = 6.dp
-    val guidePadH = 12.dp
     val linkDialogMax = 360.dp
     val keyFaceSize = 11.5.dp
     val statusDot = 8.dp
@@ -306,8 +292,6 @@ object TerminalDimens {
     val sheetHandleHeight = 5.dp
     val sheetHandleTop = 8.dp
     val sheetHandleBottom = 8.dp
-    val keybarArrowGlyph = 20.dp
-    val toolbarIconSize = 20.dp
 }
 
 object TerminalShapes {
@@ -323,7 +307,6 @@ object TerminalShapes {
 
 object TerminalAlphas {
     const val dim = 0.45f
-    const val mutedLine = 0.5f
     const val selection = 0.25f
     const val overlay = 0.92f
     const val scrim = 0.48f

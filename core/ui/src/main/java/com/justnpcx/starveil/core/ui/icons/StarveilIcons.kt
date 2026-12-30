@@ -73,25 +73,6 @@ object StarveilIcons {
         }
     }
 
-    /** Recent: a clock, for the rows that remember where the tunnel has been. */
-    val Clock: ImageVector by lazy {
-        strokeIcon("Line.Clock") {
-            iconPath {
-                moveTo(12f, 3f)
-                curveTo(16.97f, 3f, 21f, 7.03f, 21f, 12f)
-                curveTo(21f, 16.97f, 16.97f, 21f, 12f, 21f)
-                curveTo(7.03f, 21f, 3f, 16.97f, 3f, 12f)
-                curveTo(3f, 7.03f, 7.03f, 3f, 12f, 3f)
-                close()
-            }
-            iconPath {
-                moveTo(12f, 7f)
-                verticalLineTo(12f)
-                lineTo(15.5f, 14.2f)
-            }
-        }
-    }
-
     /** Nodes: a list of rows. */
     val Nodes: ImageVector by lazy {
         strokeIcon("Line.Nodes") {
@@ -335,22 +316,6 @@ object StarveilIcons {
         }
     }
 
-    /**
-     * More: a two-by-two grid.
-     *
-     * The destination is a page of other destinations, so the glyph is a set of
-     * places rather than the overflow dots — dots mean "the rest of this
-     * screen", and the hub is not that.
-     */
-    val Grid: ImageVector by lazy {
-        strokeIcon("Line.Grid") {
-            iconPath { roundRect(4.5f, 4.5f, 6f, 6f) }
-            iconPath { roundRect(13.5f, 4.5f, 6f, 6f) }
-            iconPath { roundRect(4.5f, 13.5f, 6f, 6f) }
-            iconPath { roundRect(13.5f, 13.5f, 6f, 6f) }
-        }
-    }
-
     /** Logs: three lines with their bullets, not a terminal prompt. */
     val List: ImageVector by lazy {
         strokeIcon("Line.List") {
@@ -409,22 +374,6 @@ object StarveilIcons {
 
 
 
-    /** Moon: shown while the app is light, to switch it to dark. */
-    val Moon: ImageVector by lazy {
-        strokeIcon("Line.Moon") {
-            iconPath {
-                moveTo(20.5f, 14.8f)
-                curveTo(19.2f, 15.9f, 17.6f, 16.5f, 15.8f, 16.5f)
-                curveTo(11.4f, 16.5f, 7.9f, 13f, 7.9f, 8.6f)
-                curveTo(7.9f, 6.8f, 8.5f, 5.2f, 9.6f, 3.9f)
-                curveTo(5.9f, 5.1f, 3.2f, 8.5f, 3.2f, 12.6f)
-                curveTo(3.2f, 17.5f, 7.2f, 21.5f, 12.1f, 21.5f)
-                curveTo(16.1f, 21.5f, 19.5f, 18.7f, 20.5f, 14.8f)
-                close()
-            }
-        }
-    }
-
     /** Sun: shown while the app is dark, to switch it to light. */
     val Sun: ImageVector by lazy {
         strokeIcon("Line.Sun") {
@@ -473,35 +422,6 @@ object StarveilIcons {
     }
 
 
-
-    /**
-     * Home: a house.
-     *
-     * The dashboard used to be a ring with a ring inside it — a target, which
-     * reads as "aim" rather than "start here", and which was one of two
-     * bullseye-shaped marks in the old navigation.
-     */
-    val Home: ImageVector by lazy {
-        strokeIcon("Line.Home") {
-            iconPath {
-                moveTo(3.5f, 11f)
-                lineTo(12f, 3.5f)
-                lineTo(20.5f, 11f)
-            }
-            iconPath {
-                moveTo(6f, 9.5f)
-                verticalLineTo(20f)
-                horizontalLineTo(18f)
-                verticalLineTo(9.5f)
-            }
-            iconPath {
-                moveTo(10f, 20f)
-                verticalLineTo(14.5f)
-                horizontalLineTo(14f)
-                verticalLineTo(20f)
-            }
-        }
-    }
 
     /** Scenes: stacked layers, which is what a scene is — a set, not a route. */
     val Scenes: ImageVector by lazy {
@@ -719,37 +639,6 @@ object StarveilIcons {
             }
         }
     }
-    /** Calendar: a page with two binding ticks, for a subscription's expiry ring. */
-    val Calendar: ImageVector by lazy {
-        strokeIcon("Line.Calendar") {
-            iconPath {
-                roundRect(4f, 5f, 16f, 15f, 2f)
-            }
-            iconPath {
-                moveTo(8f, 3f)
-                verticalLineTo(6f)
-                moveTo(16f, 3f)
-                verticalLineTo(6f)
-                moveTo(4f, 10f)
-                horizontalLineTo(20f)
-            }
-        }
-    }
-
-    /** Wave: the traffic pulse, drawn heavier for the 18dp ring glyph. */
-    val Wave: ImageVector by lazy {
-        strokeIcon("Line.Wave") {
-            iconPath {
-                moveTo(3f, 12.5f)
-                horizontalLineTo(6.5f)
-                lineTo(9.5f, 4.5f)
-                lineTo(14f, 19.5f)
-                lineTo(16.5f, 12.5f)
-                horizontalLineTo(21f)
-            }
-        }
-    }
-
     /** Wrench: a locally saved node, drawn at the 18dp ring glyph weight. */
     val Wrench: ImageVector by lazy {
         strokeIcon("Line.Wrench") {

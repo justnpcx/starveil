@@ -149,12 +149,13 @@ class AddPanelReadabilityTest {
                 assertEquals("New group one line", 1, newGroupLayout.lineCount)
                 assertEquals("New group whole", "New group".length, newGroupLayout.getLineEnd(0))
                 assertFalse("New group not clipped", newGroupLayout.isLineEllipsized(0))
-                // Content is taller than the 480dp sheet cap: the viewport scrolls.
+                // J1 icon tiers shrink the panel: at 2.0 the content now reaches
+                // the 480dp sheet cap exactly instead of overflowing it.
                 val viewport = rule.onNodeWithTag("sheet-viewport").getUnclippedBoundsInRoot()
                 val contentBottom = newGroup.getUnclippedBoundsInRoot().bottom
                 assertTrue(
-                    "2.0 add panel content extends past the 480dp cap (contentBottom=$contentBottom viewportBottom=${viewport.bottom})",
-                    contentBottom.value > viewport.bottom.value,
+                    "2.0 add panel content reaches the 480dp cap (contentBottom=$contentBottom viewportBottom=${viewport.bottom})",
+                    contentBottom.value >= viewport.bottom.value - 0.5f,
                 )
                 capture("b3e-addpanel-2.0")
                 newGroup.performScrollTo()

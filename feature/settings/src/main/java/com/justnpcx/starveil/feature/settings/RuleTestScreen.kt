@@ -865,7 +865,7 @@ fun RuleTestScreen(
                             imageVector = StarveilIcons.Check,
                             contentDescription = null,
                             tint = StarveilColors.ok,
-                            modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+                            modifier = Modifier.size(StarveilSpacing.glyph20),
                         )
                     }
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
@@ -1170,7 +1170,7 @@ private fun DoctorCleanRow() {
                 imageVector = StarveilIcons.Check,
                 contentDescription = null,
                 tint = StarveilColors.ok,
-                modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+                modifier = Modifier.size(StarveilSpacing.glyph20),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.sm))

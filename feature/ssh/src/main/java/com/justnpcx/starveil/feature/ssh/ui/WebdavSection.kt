@@ -70,6 +70,7 @@ private fun pausedReason(raw: String): String =
 internal fun WebdavSection(
     ui: SyncViewModel.UiState,
     busy: Boolean,
+    onBusyTap: () -> Unit = {},
     onEditConfig: () -> Unit,
     onTest: () -> Unit,
     onSyncNow: () -> Unit,
@@ -156,7 +157,7 @@ internal fun WebdavSection(
             title = stringResource(R.string.ssh_webdav_test),
             subtitle = stringResource(R.string.ssh_webdav_test_sub),
             value = null,
-            onClick = if (!busy) onTest else null,
+            onClick = if (busy) onBusyTap else onTest,
             modifier = Modifier.testTag("ssh-webdav-test"),
         )
         SshCardDivider()
@@ -164,7 +165,7 @@ internal fun WebdavSection(
             title = stringResource(R.string.ssh_webdav_sync_now),
             subtitle = stringResource(R.string.ssh_webdav_sync_now_sub),
             value = null,
-            onClick = if (!busy && ui.webdavConfigured) onSyncNow else null,
+            onClick = if (busy) onBusyTap else if (ui.webdavConfigured) onSyncNow else null,
             modifier = Modifier.testTag("ssh-webdav-sync-now"),
         )
         SshCardDivider()
@@ -211,7 +212,7 @@ internal fun WebdavSection(
             title = stringResource(R.string.ssh_webdav_clear_old),
             subtitle = stringResource(R.string.ssh_webdav_clear_old_sub),
             value = null,
-            onClick = if (!busy && ui.webdavConfigured) onClearOld else null,
+            onClick = if (busy) onBusyTap else if (ui.webdavConfigured) onClearOld else null,
             modifier = Modifier.testTag("ssh-webdav-clear-old"),
         )
         Text(
@@ -263,7 +264,7 @@ internal fun WebdavSection(
                 if (pullAvailable) {
                     StarveilButton(
                         text = stringResource(R.string.ssh_webdav_force_pull),
-                        onClick = { if (!busy) onForcePull() },
+                        onClick = { if (busy) onBusyTap() else onForcePull() },
                         confirm = true,
                         wide = true,
                         shape = StarveilShapes.sshButton,
@@ -289,7 +290,7 @@ internal fun WebdavSection(
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
                 StarveilButton(
                     text = stringResource(R.string.ssh_webdav_force_upload),
-                    onClick = { if (!busy) onForceUpload() },
+                    onClick = { if (busy) onBusyTap() else onForceUpload() },
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,

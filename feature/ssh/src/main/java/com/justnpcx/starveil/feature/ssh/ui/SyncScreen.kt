@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -373,6 +375,7 @@ fun SyncScreen(
     var dialog by remember { mutableStateOf<SyncDialog?>(null) }
     var dialogError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var busyStage by remember { mutableStateOf<Int?>(null) }
     var reentryNeeded by remember { mutableStateOf(false) }
     val importLimiter = remember { AuthGateLimiter() }
     val unlockLimiter = remember { AuthGateLimiter() }
@@ -383,6 +386,16 @@ fun SyncScreen(
 
     fun toastRes(res: Int, vararg args: Any) {
         toast(context.getString(res, *args))
+    }
+
+    fun beginBusy(stageRes: Int) {
+        busyStage = stageRes
+        busy = true
+    }
+
+    fun endBusy() {
+        busy = false
+        busyStage = null
     }
 
     suspend fun gate(promptRes: Int, cipher: Cipher? = null): AuthGateResult {
@@ -557,11 +570,11 @@ fun SyncScreen(
             return@rememberLauncherForActivityResult
         }
         scope.launch {
-            busy = true
+            beginBusy(R.string.ssh_sync_stage_exporting)
             val result = viewModel.prepareExport()
             val prepared = result.getOrNull()
             if (prepared == null) {
-                busy = false
+                endBusy()
                 val e = result.exceptionOrNull()
                 if (e is SshSyncRejectedException && e.code == SyncRejectCode.LOCKED) {
                     toastRes(R.string.ssh_sync_export_locked)
@@ -581,7 +594,7 @@ fun SyncScreen(
             }
             viewModel.completeExport(prepared, written)
             prepared.bytes.fill(0)
-            busy = false
+            endBusy()
             if (written) {
                 toastRes(R.string.ssh_sync_export_done, prepared.rev)
                 setDialog(SyncDialog.ExportReport(prepared.report))
@@ -598,15 +611,15 @@ fun SyncScreen(
         when (val read = readEnvelopeFile(context, uri)) {
             is FileReadResult.Ok -> {
                 scope.launch {
-                    busy = true
+                    beginBusy(R.string.ssh_sync_stage_importing)
                     val outcome = runCatching { viewModel.importBytes(read.bytes) }
                         .getOrElse {
                             read.bytes.fill(0)
                             toastRes(R.string.ssh_sync_import_failed)
-                            busy = false
+                            endBusy()
                             return@launch
                         }
-                    busy = false
+                    endBusy()
                     handleImportOutcome(outcome, read.bytes, forceOldRev = false, fromPassphrase = false)
                 }
             }
@@ -726,9 +739,9 @@ fun SyncScreen(
 
     fun onTestWebdav() {
         scope.launch {
-            busy = true
+            beginBusy(R.string.ssh_sync_stage_testing)
             val outcome = runCatching { viewModel.testWebdavConnection() }.getOrNull()
-            busy = false
+            endBusy()
             when (outcome) {
                 is WebdavTestOutcome.Success -> toastRes(R.string.ssh_webdav_test_ok)
                 is WebdavTestOutcome.Failure -> toast(
@@ -744,9 +757,9 @@ fun SyncScreen(
 
     fun onSyncWebdavNow() {
         scope.launch {
-            busy = true
+            beginBusy(R.string.ssh_sync_stage_syncing)
             val outcome = runCatching { viewModel.syncWebdavNow() }.getOrNull()
-            busy = false
+            endBusy()
             if (outcome == null) {
                 toastRes(R.string.ssh_webdav_fail_unknown)
             } else {
@@ -763,9 +776,9 @@ fun SyncScreen(
                 return@launch
             }
             setDialog(null)
-            busy = true
+            beginBusy(R.string.ssh_sync_stage_force_pull)
             val outcome = runCatching { viewModel.forcePullPaused() }.getOrNull()
-            busy = false
+            endBusy()
             if (outcome == null) {
                 toastRes(R.string.ssh_webdav_fail_unknown)
             } else {
@@ -782,9 +795,9 @@ fun SyncScreen(
                 return@launch
             }
             setDialog(null)
-            busy = true
+            beginBusy(R.string.ssh_sync_stage_force_upload)
             val outcome = runCatching { viewModel.forceUploadPaused() }.getOrNull()
-            busy = false
+            endBusy()
             if (outcome == null) {
                 toastRes(R.string.ssh_webdav_fail_unknown)
             } else {
@@ -796,9 +809,9 @@ fun SyncScreen(
     fun onClearOldVersions() {
         scope.launch {
             setDialog(null)
-            busy = true
+            beginBusy(R.string.ssh_sync_stage_clear_old)
             val res = viewModel.clearAllOldVersions()
-            busy = false
+            endBusy()
             val count = res.getOrNull()
             if (count != null) {
                 toastRes(R.string.ssh_webdav_clear_old_done, count)
@@ -811,7 +824,9 @@ fun SyncScreen(
     SyncScreenContent(
         ui = ui,
         busy = busy,
+        busyStage = busyStage,
         reentryNeeded = reentryNeeded,
+        onBusyTap = { toastRes(R.string.ssh_sync_busy_syncing) },
         onSetup = { setDialog(SyncDialog.Setup) },
         onUnlock = { onUnlockClick() },
         onLock = {
@@ -872,9 +887,9 @@ fun SyncScreen(
             onDismiss = { setDialog(null) },
             onConfirm = { pass ->
                 scope.launch {
-                    busy = true
+                    beginBusy(R.string.ssh_sync_stage_setup)
                     val res = viewModel.setupSync(pass)
-                    busy = false
+                    endBusy()
                     val text = res.getOrNull()
                     if (text != null) {
                         setDialog(SyncDialog.RecoveryKey(text, invalidated = false, canRegenerate = true))
@@ -891,7 +906,9 @@ fun SyncScreen(
             onDismiss = { setDialog(null) },
             onConfirm = { pass ->
                 scope.launch {
+                    beginBusy(R.string.ssh_sync_stage_passphrase)
                     val res = viewModel.changePassphrase(pass)
+                    endBusy()
                     if (res.isSuccess) {
                         toastRes(R.string.ssh_sync_passphrase_changed)
                         setDialog(null)
@@ -908,7 +925,9 @@ fun SyncScreen(
             onDismiss = { setDialog(null) },
             onConfirm = { pass ->
                 scope.launch {
+                    beginBusy(R.string.ssh_sync_stage_passphrase)
                     val res = viewModel.reenterPassphrase(pass)
+                    endBusy()
                     if (res.isSuccess) {
                         reentryNeeded = false
                         toastRes(R.string.ssh_sync_reenter_done)
@@ -963,14 +982,14 @@ fun SyncScreen(
                         dialogError = context.getString(R.string.ssh_sync_attempts_locked)
                         return@launch
                     }
-                    busy = true
+                    beginBusy(R.string.ssh_sync_stage_importing)
                     val outcome = viewModel.importBytes(
                         bytes = d.bytes,
                         passphrase = pass,
                         newPassphrase = pass,
                         forceOldRev = d.forceOldRev,
                     )
-                    busy = false
+                    endBusy()
                     handleImportOutcome(outcome, d.bytes, d.forceOldRev, fromPassphrase = true)
                 }
             },
@@ -990,9 +1009,9 @@ fun SyncScreen(
                         showGateResult(g)
                         return@launch
                     }
-                    busy = true
+                    beginBusy(R.string.ssh_sync_stage_importing)
                     val outcome = viewModel.importBytes(d.bytes, forceOldRev = true)
-                    busy = false
+                    endBusy()
                     handleImportOutcome(outcome, d.bytes, forceOldRev = true, fromPassphrase = false)
                 }
             },
@@ -1002,9 +1021,9 @@ fun SyncScreen(
             error = dialogError,
             onApply = { decisions ->
                 scope.launch {
-                    busy = true
+                    beginBusy(R.string.ssh_sync_stage_importing)
                     val outcome = viewModel.resolveImport(d.token, decisions)
-                    busy = false
+                    endBusy()
                     if (outcome is SyncImportOutcome.Completed) {
                         d.bytes?.fill(0)
                         setDialog(SyncDialog.MergeReport(outcome.report))
@@ -1042,7 +1061,9 @@ fun SyncScreen(
             onDismiss = { setDialog(null) },
             onRegenerate = {
                 scope.launch {
+                    beginBusy(R.string.ssh_sync_stage_recovery)
                     val res = viewModel.regenerateRecoveryKey()
+                    endBusy()
                     val text = res.getOrNull()
                     if (text != null) {
                         toastRes(R.string.ssh_sync_recovery_regenerate_done)
@@ -1106,14 +1127,14 @@ fun SyncScreen(
             onDismiss = { setDialog(null) },
             onConfirm = { newPass, oldPass, ack ->
                 scope.launch {
-                    busy = true
+                    beginBusy(R.string.ssh_sync_stage_revoking)
                     val res = viewModel.revokeDevice(
                         deviceId = d.device.deviceId,
                         newPassphrase = newPass,
                         oldPassphrase = oldPass,
                         webdavAck = ack,
                     )
-                    busy = false
+                    endBusy()
                     val outcome = res.getOrNull()
                     if (outcome?.rotated == true && outcome.newRecoveryKeyText != null) {
                         toastRes(R.string.ssh_sync_revoke_done)
@@ -1144,7 +1165,9 @@ fun SyncScreen(
 internal fun SyncScreenContent(
     ui: SyncViewModel.UiState,
     busy: Boolean = false,
+    busyStage: Int? = null,
     reentryNeeded: Boolean = false,
+    onBusyTap: () -> Unit = {},
     onSetup: () -> Unit = {},
     onUnlock: () -> Unit = {},
     onLock: () -> Unit = {},
@@ -1285,10 +1308,38 @@ internal fun SyncScreenContent(
             }
         }
 
+        if (busy) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = StarveilSpacing.sm)
+                    .testTag("ssh-sync-progress"),
+            ) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(StarveilSpacing.xs)
+                        .clip(StarveilShapes.chip),
+                    color = StarveilColors.accent,
+                    trackColor = StarveilColors.line,
+                )
+                if (busyStage != null) {
+                    Spacer(modifier = Modifier.height(StarveilSpacing.xs))
+                    Text(
+                        text = stringResource(busyStage),
+                        style = StarveilType.rowSub,
+                        color = StarveilColors.ink2,
+                        modifier = Modifier.testTag("ssh-sync-progress-stage"),
+                    )
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(StarveilSpacing.groupGap))
         WebdavSection(
             ui = ui,
             busy = busy,
+            onBusyTap = onBusyTap,
             onEditConfig = onEditWebdav,
             onTest = onTestWebdav,
             onSyncNow = onSyncWebdavNow,
@@ -1309,7 +1360,7 @@ internal fun SyncScreenContent(
                 title = stringResource(R.string.ssh_sync_export_title),
                 subtitle = stringResource(R.string.ssh_sync_export_sub),
                 value = null,
-                onClick = if (ui.configured && !busy) onExport else null,
+                onClick = if (busy) onBusyTap else if (ui.configured) onExport else null,
                 modifier = Modifier.testTag("ssh-sync-export"),
             )
             SshCardDivider()
@@ -1317,7 +1368,7 @@ internal fun SyncScreenContent(
                 title = stringResource(R.string.ssh_sync_import_title),
                 subtitle = stringResource(R.string.ssh_sync_import_sub),
                 value = null,
-                onClick = if (!busy) onImport else null,
+                onClick = if (busy) onBusyTap else onImport,
                 modifier = Modifier.testTag("ssh-sync-import"),
             )
             SshCardDivider()
@@ -1325,7 +1376,7 @@ internal fun SyncScreenContent(
                 title = stringResource(R.string.ssh_sync_view_recovery),
                 subtitle = stringResource(R.string.ssh_sync_view_recovery_sub),
                 value = null,
-                onClick = if (ui.configured && !busy) onViewRecovery else null,
+                onClick = if (busy) onBusyTap else if (ui.configured) onViewRecovery else null,
                 modifier = Modifier.testTag("ssh-sync-view-recovery"),
             )
             if (ui.configured) {
@@ -1334,14 +1385,14 @@ internal fun SyncScreenContent(
                     title = stringResource(R.string.ssh_sync_change_passphrase),
                     subtitle = stringResource(R.string.ssh_sync_change_passphrase_sub),
                     value = null,
-                    onClick = if (!busy) onChangePassphrase else null,
+                    onClick = if (busy) onBusyTap else onChangePassphrase,
                     modifier = Modifier.testTag("ssh-sync-change-passphrase"),
                 )
                 SshCardDivider()
                 SshValueRow(
                     title = stringResource(R.string.ssh_sync_reenter_button),
                     value = null,
-                    onClick = if (!busy) onReenter else null,
+                    onClick = if (busy) onBusyTap else onReenter,
                     modifier = Modifier.testTag("ssh-sync-reenter"),
                 )
             }

@@ -155,7 +155,7 @@ fun AddThemeColorDot(
             imageVector = StarveilIcons.Add,
             contentDescription = null,
             tint = StarveilColors.ink2,
-            modifier = Modifier.size(StarveilSpacing.themeCheckSize),
+            modifier = Modifier.size(StarveilSpacing.glyph18),
         )
     }
 }

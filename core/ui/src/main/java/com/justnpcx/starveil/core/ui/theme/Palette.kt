@@ -124,8 +124,6 @@ data class StarveilPalette(
     /** SSH field/status error ink: #B3261E light, #FF9D94 dark/pure black. */
     val errInk: Color,
 ) {
-    /** A hairline is one pixel at every density. */
-    val hairlineWidth = 1f
 
     /** The health curve's fill. */
     val curveFillAlpha = 0.14f
@@ -323,7 +321,6 @@ fun StarveilPalette.withCustomTheme(correctedLight: Color): StarveilPalette {
     val selBase = if (dark) PaletteHex.hexFF1C1C1E else PaletteHex.hexFFFFFFFF
     val selected = blendColors(accent, selBase, 0.10f)
     val ringTint = accent.copy(alpha = if (dark) 0.08f else 0.06f)
-    val selBgLightRgb = mix(lightRgb, ThemeRgb(255, 255, 255), 0.10)
     return copy(
         accent = accent,
         accentSolid = solid,
@@ -349,5 +346,3 @@ fun Color.toThemeRgb(): ThemeRgb = ThemeRgb(
 
 fun ThemeRgb.toColor(): Color = Color(r / 255f, g / 255f, b / 255f, 1f)
 
-/** The default palette. The theme always provides one explicitly. */
-val GlassPalette = LightPalette

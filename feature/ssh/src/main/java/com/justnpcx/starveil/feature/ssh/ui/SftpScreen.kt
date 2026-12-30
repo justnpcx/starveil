@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -154,6 +155,21 @@ internal fun SftpScreenContent(
     var pendingDownload by remember { mutableStateOf<SftpEntry?>(null) }
     val listState = rememberLazyListState()
     LaunchedEffect(state.path) { listState.scrollToItem(0) }
+    val crumbScroll = rememberScrollState()
+    LaunchedEffect(state.path) {
+        // J3: after the new breadcrumb row is laid out, bring the current
+        // directory (the last crumb) into view.
+        var lastMax = -1
+        while (true) {
+            withFrameNanos { }
+            val max = crumbScroll.maxValue
+            if (max == lastMax) break
+            lastMax = max
+        }
+        if (crumbScroll.maxValue > 0) {
+            crumbScroll.animateScrollTo(crumbScroll.maxValue)
+        }
+    }
 
     val uploadLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
@@ -216,7 +232,7 @@ internal fun SftpScreenContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
+                        .horizontalScroll(crumbScroll)
                         .testTag("ssh-sftp-breadcrumb"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -1117,7 +1117,7 @@ private fun LockBadge() {
             imageVector = StarveilIcons.Lock,
             contentDescription = null,
             tint = StarveilColors.ink2,
-            modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+            modifier = Modifier.size(StarveilSpacing.glyph20),
         )
     }
 }
@@ -1417,7 +1417,7 @@ private fun NewSiteLockDialog(
                                 imageVector = StarveilIcons.Check,
                                 contentDescription = null,
                                 tint = StarveilColors.accent,
-                                modifier = Modifier.size(StarveilSpacing.lg + StarveilSpacing.xs),
+                                modifier = Modifier.size(StarveilSpacing.glyph20),
                             )
                         }
                     },

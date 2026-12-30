@@ -2,9 +2,9 @@
 <resources>
     <!--
         Minimal Activity theme: window background only. All visual identity
-        lives in the Compose design system (:core:ui StarveilTheme). The pearl
-        background means the launch window does not flash black before the
-        first frame; values-night flips it for a device in dark mode.
+        lives in the Compose design system (:core:ui StarveilTheme). The launch
+        window uses the same page background as the app (light #F2F2F7, night
+        #121214) so a cold start never flashes a mismatched colour.
     -->
     <style name="Theme.Starveil" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@drawable/window_background</item>

@@ -2169,7 +2169,6 @@ internal fun SmallAction(
     contentDescription: String,
     onClick: () -> Unit,
     tint: androidx.compose.ui.graphics.Color = StarveilColors.ink2,
-    size: Dp = 34.dp,
     modifier: Modifier = Modifier,
     interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
@@ -2197,7 +2196,7 @@ internal fun SmallAction(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(size * 0.47f),
+            modifier = Modifier.size(StarveilSpacing.iconDefaultSize),
         )
     }
 }
@@ -2505,7 +2504,7 @@ private fun SearchFilterBar(
                             },
                         ),
                         tint = if (filterActive) StarveilColors.accent else StarveilColors.ink2,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(StarveilSpacing.glyph18),
                     )
                 }
                 if (filterActive) {
@@ -2790,7 +2789,7 @@ private fun GroupMenuRow(
                     contentDescription = selectedLabel,
                     tint = StarveilColors.selInk,
                     modifier = Modifier
-                        .size(StarveilSpacing.lg)
+                        .size(StarveilSpacing.glyph18)
                         .testTag("group-menu-current"),
                 )
             }
@@ -2848,7 +2847,7 @@ internal fun StarveilSheetRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = tint,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(StarveilSpacing.glyph20),
                 )
                 Spacer(modifier = Modifier.width(StarveilSpacing.md))
             }

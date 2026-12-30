@@ -252,7 +252,7 @@ fun SwipeDeleteRow(
                         imageVector = StarveilIcons.Delete,
                         contentDescription = null,
                         tint = zoneInk,
-                        modifier = Modifier.size(StarveilSpacing.stateIconSize).testTag("swipe-delete-icon"),
+                        modifier = Modifier.size(StarveilSpacing.glyph20).testTag("swipe-delete-icon"),
                     )
                     Text(
                         text = deleteLabel,

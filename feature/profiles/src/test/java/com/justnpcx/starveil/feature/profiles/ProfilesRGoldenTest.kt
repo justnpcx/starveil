@@ -80,12 +80,6 @@ class ProfilesRGoldenTest {
                                 contentDescription = "分组操作",
                                 onClick = {},
                             )
-                            SmallAction(
-                                icon = StarveilIcons.More,
-                                contentDescription = "分组操作",
-                                onClick = {},
-                                size = StarveilSpacing.homeIcon - StarveilSpacing.xxs,
-                            )
                             val source = remember { MutableInteractionSource() }
                             var pressed by remember { mutableStateOf(false) }
                             LaunchedEffect(pressed) {
@@ -159,7 +153,7 @@ class ProfilesRGoldenTest {
             ?: error("cannot read ${file.absolutePath}")
         assertTrue(
             "$name drifted from its baseline: ${differenceRatio(expected, actual)}",
-            differenceRatio(expected, actual) < 0.02,
+            differenceRatio(expected, actual) < 0.002,
         )
     }
 

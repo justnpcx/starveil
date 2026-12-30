@@ -505,6 +505,11 @@ class SshConnectionManager @Inject constructor(
     /** Test hook: expose current pending response types without Compose. */
     internal fun runtimeForTest(uuid: String): Any? = runtimes[uuid]
 
+    /** Test hook: publish a session row without dialling a real host. */
+    internal fun seedSessionForTest(ui: SessionUi) {
+        _sessions.value = _sessions.value.filterNot { it.uuid == ui.uuid } + ui
+    }
+
     /** Test hook: simulate a transport drop on a connected session. */
     internal suspend fun dropConnectionForTest(uuid: String) {
         val rt = runtimes[uuid] ?: return
