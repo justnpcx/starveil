@@ -92,9 +92,9 @@ class J3WindowBackgroundTest {
             root,
             "app/src/main/java/com/justnpcx/starveil/MainActivity.kt",
         ).readText()
-        assertTrue(mainActivity.contains("0xFF000000"))
-        assertTrue(mainActivity.contains("0xFF121214"))
-        assertTrue(mainActivity.contains("0xFFF2F2F7"))
+        assertTrue(mainActivity.contains("PureBlackPalette.bg.toArgb()"))
+        assertTrue(mainActivity.contains("DarkPalette.bg.toArgb()"))
+        assertTrue(mainActivity.contains("LightPalette.bg.toArgb()"))
     }
 
     @Test

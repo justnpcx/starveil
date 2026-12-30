@@ -52,7 +52,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -223,7 +222,7 @@ fun QrScannerScreen(
                 .fillMaxWidth(0.72f)
                 .aspectRatio(1f)
                 .border(
-                    width = 2.dp,
+                    width = StarveilSpacing.focusRingStroke,
                     color = StarveilColors.accent.copy(alpha = frameAlpha),
                     shape = StarveilShapes.card,
                 ),
@@ -399,7 +398,7 @@ private fun RoundAction(
 ) {
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(StarveilSpacing.touchTarget)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.45f))
             .focusRing(StarveilSpacing.focusRingRadiusPill, StarveilColors.accent)

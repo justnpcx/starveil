@@ -163,7 +163,7 @@ fun appearancePalette(
 /** Standard Night (the #1C1C1E page) for the pure-black comparison. */
 fun standardDarkMiniPalette(selection: String, customHex: String?): StarveilPalette =
     appearancePalette(dark = true, pureBlack = false, selection = selection, customHex = customHex)
-        .copy(bg = Color(0xFF1C1C1E))
+        .copy(bg = DarkPalette.card)
 
 /** The OLED pure-black page for the pure-black comparison. */
 fun pureBlackMiniPalette(selection: String, customHex: String?): StarveilPalette =

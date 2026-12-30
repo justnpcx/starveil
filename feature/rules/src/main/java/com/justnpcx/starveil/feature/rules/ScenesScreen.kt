@@ -67,7 +67,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -694,8 +693,8 @@ internal fun SceneSheet(
             Box(
                 modifier = Modifier
                     .padding(top = StarveilSpacing.sm, bottom = StarveilSpacing.xs)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .size(width = StarveilSpacing.homeHandleWidth, height = StarveilSpacing.homeHandleHeight)
+                    .clip(RoundedCornerShape(StarveilSpacing.xxs))
                     .background(StarveilColors.ink2.copy(alpha = 0.35f)),
             )
         },

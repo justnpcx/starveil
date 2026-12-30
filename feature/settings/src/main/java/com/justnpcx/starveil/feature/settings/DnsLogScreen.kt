@@ -69,7 +69,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.data.geo.DnsEntry
@@ -362,7 +361,7 @@ fun DnsLogScreen(
             text = {
                 Column(
                     modifier = Modifier
-                        .heightIn(max = 360.dp)
+                        .heightIn(max = StarveilSpacing.dnsPreviewMaxHeight)
                         .verticalScroll(rememberScrollState()),
                 ) {
                     Text(

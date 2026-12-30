@@ -51,6 +51,16 @@ jobs:
       # scan with a baseline — rather than a second Gradle plugin.
       - name: Design tokens
         run: ./gradlew uiTokenCheck --no-daemon
+      # z71 K: the eight zero-tolerance design ratchets. Every rule has an
+      # upper bound of zero and exits non-zero on any hit: glyph arrows as
+      # icons, bare sp, bare dp (no exemption list), hardcoded theme hex,
+      # TextStyle without fontFamily, raw M3 Dialog/Sheet calls, duplicate
+      # colour tokens, and Material filled icons. The fixture test proves each
+      # rule turns red on a deliberate violation.
+      - name: Design ratchet
+        run: python3 scripts/design-ratchet.py
+      - name: Design ratchet fixture tests
+        run: python3 scripts/design-ratchet.test.py
       # M1: one motion ruler. Every animation outside Motion.kt must use the
       # Motion object; no bare tween/spring/duration/easing/delay literals.
       - name: Motion tokens

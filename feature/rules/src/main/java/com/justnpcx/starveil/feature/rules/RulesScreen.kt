@@ -495,25 +495,25 @@ private fun RulesLoadingState() {
     ) {
         StarveilCard {
             Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
-                StarveilSkeletonBlock(alpha, Modifier.width(120.dp).height(14.dp))
+                StarveilSkeletonBlock(alpha, Modifier.width(StarveilSpacing.homeNodeSkeletonWidth).height(StarveilSpacing.skeletonTitleHeight))
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(StarveilSpacing.skeletonBlockHeight))
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(44.dp))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(StarveilSpacing.skeletonBlockHeight))
             }
         }
         StarveilCard {
             Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
-                StarveilSkeletonBlock(alpha, Modifier.width(90.dp).height(14.dp))
+                StarveilSkeletonBlock(alpha, Modifier.width(StarveilSpacing.skeletonWidthMedium).height(StarveilSpacing.skeletonTitleHeight))
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(36.dp))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(StarveilSpacing.pillActionHeight))
             }
         }
         StarveilCard {
             Column(modifier = Modifier.padding(StarveilSpacing.cardInset)) {
-                StarveilSkeletonBlock(alpha, Modifier.width(140.dp).height(14.dp))
+                StarveilSkeletonBlock(alpha, Modifier.width(StarveilSpacing.skeletonWidthWide).height(StarveilSpacing.skeletonTitleHeight))
                 Spacer(modifier = Modifier.height(StarveilSpacing.md))
-                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(72.dp))
+                StarveilSkeletonBlock(alpha, Modifier.fillMaxWidth().height(StarveilSpacing.nodeCardHeight))
             }
         }
     }
@@ -775,7 +775,7 @@ private fun RuleSetVersionRow(
             // here made a group title and a row title out of the same two words.
             Box(
                 modifier = Modifier
-                    .size(6.dp)
+                    .size(StarveilSpacing.statusDot)
                     .background(dotColor, CircleShape),
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))

@@ -1,0 +1,16 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as configuration cache cannot be reused because an input to build file 'build.gradle.kts' has changed.
+
+> Task :checkTranslations
+checkTranslations: 12 modules, 2304 strings, all translated
+
+> Task :uiTokenCheck
+uiTokenCheck: 0 files with raw dp (must be 0); no literal colours
+
+> Task :motionTokenCheck
+motionTokenCheck: 132 files, all animations use Motion
+
+BUILD SUCCESSFUL in 18s
+3 actionable tasks: 3 executed
+Configuration cache entry stored.

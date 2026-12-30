@@ -104,7 +104,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.justnpcx.starveil.core.ui.theme.StarveilShapes
 import com.justnpcx.starveil.core.ui.theme.StarveilType
 import com.justnpcx.starveil.core.ui.theme.withWeight
@@ -559,7 +558,7 @@ fun ProfilesScreen(
                                 x = -StarveilSpacing.sm - StarveilSpacing.xxs,
                                 y = StarveilSpacing.sm,
                             )
-                            .size(6.dp)
+                            .size(StarveilSpacing.statusDot)
                             .background(StarveilColors.accent, CircleShape)
                             .testTag("profiles-search-filter-dot"),
                     )
@@ -1833,7 +1832,7 @@ private fun QrCode(content: String, modifier: Modifier = Modifier) {
 
 /** Rendered at 512px and scaled down, so the code stays crisp when scanned. */
 private const val QR_PX = 512
-private val QR_SIZE = 200.dp
+private val QR_SIZE = StarveilSpacing.profileQrSize
 
 
 /**
@@ -2256,7 +2255,7 @@ private fun NodeDetailHeader(
                     R.string.profiles_detail_chart_desc,
                     profile.displayName(),
                 ),
-                height = 88.dp,
+                height = StarveilSpacing.detailHealthChartHeight,
             )
         }
     }
@@ -2346,7 +2345,7 @@ private fun MetaBadge(
         modifier = modifier
             .clip(RoundedCornerShape(StarveilSpacing.xs))
             .background(bed)
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+            .padding(horizontal = StarveilSpacing.typeBadgeHorizontal, vertical = StarveilSpacing.typeBadgeVertical),
     )
 }
 
@@ -2369,7 +2368,7 @@ private fun StatusDot(status: NodeStatus, modifier: Modifier = Modifier) {
             modifier = modifier
                 .size(STATUS_DOT_SIZE)
                 .clip(CircleShape)
-                .border(1.5.dp, StarveilColors.chipB, CircleShape)
+                .border(StarveilSpacing.strokeMid, StarveilColors.chipB, CircleShape)
                 .semantics { contentDescription = description },
         )
         return
@@ -2384,7 +2383,7 @@ private fun StatusDot(status: NodeStatus, modifier: Modifier = Modifier) {
     // node look lit rather than printed, and it costs one more circle.
     Box(
         modifier = modifier
-            .size(STATUS_DOT_SIZE + 6.dp)
+            .size(STATUS_DOT_SIZE + StarveilSpacing.statusDot)
             .clip(CircleShape)
             .background(face.copy(alpha = 0.16f))
             .semantics { contentDescription = description },
@@ -2440,7 +2439,7 @@ internal fun latencyReading(profile: Profile, health: NodeHealth?): LatencyReadi
 }
 
 /** §6.3 card metrics. */
-private val NODE_ROW_MIN_HEIGHT = 64.dp
+private val NODE_ROW_MIN_HEIGHT = StarveilSpacing.profileNodeRowMinHeight
 
 /** How many placeholders fill the card while the list is being read. */
 private const val SKELETON_ROWS = 5
@@ -2454,10 +2453,10 @@ private const val SKELETON_ROWS = 5
  * where a node is without a second traversal.
  */
 private data class NodeSection(val group: ProxyGroup?, val nodes: List<Profile>)
-private val SELECTED_BORDER_WIDTH = 2.dp
-private val STATUS_DOT_SIZE = 8.dp
-private val SPARKLINE_WIDTH = 64.dp
-private val SPARKLINE_HEIGHT = 20.dp
+private val SELECTED_BORDER_WIDTH = StarveilSpacing.selectedBorderWidth
+private val STATUS_DOT_SIZE = StarveilSpacing.profileStatusDot
+private val SPARKLINE_WIDTH = StarveilSpacing.sparklineWidth
+private val SPARKLINE_HEIGHT = StarveilSpacing.healthChartHeight
 
 /** §2.1's "GlowPrimaryDim": the halo a selected card is lit with. */
 private const val SELECTED_HALO_ALPHA = 0.16f
@@ -2511,8 +2510,8 @@ private fun SearchFilterBar(
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = (-6).dp, y = 6.dp)
-                            .size(6.dp)
+                            .offset(x = -StarveilSpacing.statusDot, y = StarveilSpacing.statusDot)
+                            .size(StarveilSpacing.statusDot)
                             .background(StarveilColors.accent, CircleShape)
                             .testTag("profiles-filter-active-dot"),
                     )
@@ -2654,13 +2653,13 @@ private fun FilterSection(text: String) {
 }
 
 /** Tap target padding around the latency badge. */
-private val LATENCY_TOUCH_CORNER = 8.dp
+private val LATENCY_TOUCH_CORNER = StarveilSpacing.latencyTouchCorner
 
 /**
  * The latency column: wide enough for "1023 ms" at the inline size and for
  * "timeout" in the mono face, so neither the unit nor the word is ever clipped.
  */
-private val LATENCY_COLUMN_WIDTH = 76.dp
+private val LATENCY_COLUMN_WIDTH = StarveilSpacing.latencyColumnWidth
 
 @Composable
 private fun Hint(text: String) {
@@ -2697,7 +2696,7 @@ internal fun GroupKindBadge(subscription: Boolean, modifier: Modifier = Modifier
         modifier = modifier,
         shape = CircleShape,
         color = if (subscription) StarveilColors.selBg else StarveilColors.accentSoft,
-        border = BorderStroke(1.dp, if (subscription) StarveilColors.selBg else StarveilColors.accentSoft),
+        border = BorderStroke(StarveilSpacing.hairline, if (subscription) StarveilColors.selBg else StarveilColors.accentSoft),
     ) {
         Text(
             text = stringResource(
@@ -3012,7 +3011,7 @@ private fun StageRow(stage: ProbeStage, outcome: StageOutcome, ms: Long, note: S
             text = stageLabel(stage),
             style = StarveilType.rowSub,
             color = StarveilColors.ink,
-            modifier = Modifier.widthIn(min = 96.dp),
+            modifier = Modifier.widthIn(min = StarveilSpacing.stageLabelMinWidth),
         )
         Text(
             text = when (outcome) {
@@ -3147,18 +3146,18 @@ private fun NodesLoadingState() {
             alpha = alpha,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp),
-            corner = 22.dp,
+                .height(StarveilSpacing.skeletonBlockHeight),
+            corner = StarveilSpacing.skeletonSearchCorner,
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.sm))
-        Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + 2.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.xs + StarveilSpacing.xxs)) {
             repeat(3) { index ->
                 StarveilSkeletonBlock(
                     alpha = alpha,
                     modifier = Modifier
-                        .width(if (index == 0) 58.dp else 76.dp)
-                        .height(34.dp),
-                    corner = 17.dp,
+                        .width(if (index == 0) StarveilSpacing.skeletonChipShortWidth else StarveilSpacing.skeletonChipWidth)
+                        .height(StarveilSpacing.skeletonChipHeight),
+                    corner = StarveilSpacing.skeletonChipCorner,
                 )
             }
         }
@@ -3174,12 +3173,12 @@ private fun NodesLoadingState() {
             Column(modifier = Modifier.padding(StarveilSpacing.md)) {
                 StarveilSkeletonBlock(
                     alpha = alpha,
-                    modifier = Modifier.fillMaxWidth(0.42f).height(14.dp),
+                    modifier = Modifier.fillMaxWidth(0.42f).height(StarveilSpacing.skeletonTitleHeight),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                 StarveilSkeletonBlock(
                     alpha = alpha,
-                    modifier = Modifier.fillMaxWidth(0.66f).height(11.dp),
+                    modifier = Modifier.fillMaxWidth(0.66f).height(StarveilSpacing.skeletonSubHeight),
                 )
             }
         }
@@ -3188,24 +3187,24 @@ private fun NodesLoadingState() {
             StarveilCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(72.dp),
+                    .height(StarveilSpacing.nodeCardHeight),
                 block = true,
             ) {
-                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
+                Column(modifier = Modifier.padding(horizontal = StarveilSpacing.skeletonCardInsetH, vertical = StarveilSpacing.skeletonCardInsetV)) {
                     StarveilSkeletonBlock(
                         alpha = alpha,
-                        modifier = Modifier.width(96.dp).height(16.dp),
-                        corner = 8.dp,
+                        modifier = Modifier.width(StarveilSpacing.skeletonCardTitleWidth).height(StarveilSpacing.skeletonLineHeightLarge),
+                        corner = StarveilSpacing.skeletonCardCorner,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     StarveilSkeletonBlock(
                         alpha = alpha,
-                        modifier = Modifier.fillMaxWidth(0.55f).height(13.dp),
+                        modifier = Modifier.fillMaxWidth(0.55f).height(StarveilSpacing.skeletonLineHeightSm),
                     )
-                    Spacer(modifier = Modifier.height(5.dp))
+                    Spacer(modifier = Modifier.height(StarveilSpacing.skeletonGapXs))
                     StarveilSkeletonBlock(
                         alpha = alpha,
-                        modifier = Modifier.fillMaxWidth(0.38f).height(9.dp),
+                        modifier = Modifier.fillMaxWidth(0.38f).height(StarveilSpacing.skeletonLineHeightXs),
                     )
                 }
             }

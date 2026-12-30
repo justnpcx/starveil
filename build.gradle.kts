@@ -207,8 +207,6 @@ tasks.register("uiTokenCheck") {
     group = "verification"
     description = "Fails on new raw dp values or any literal colour outside the design system."
 
-    val baselinePath = layout.projectDirectory.file("tools/ui-token-baseline.properties")
-        .asFile.absolutePath
     val ratchetPath = layout.projectDirectory.file("tools/ui-ratchet-baseline.properties")
         .asFile.absolutePath
     val rootPath = rootDir.absolutePath
@@ -244,7 +242,6 @@ tasks.register("uiTokenCheck") {
         }.files
     }.map { it.absolutePath }.sorted()
     inputs.files(sourceFiles)
-    inputs.file(baselinePath)
     inputs.file(ratchetPath)
 
     doLast {
@@ -262,14 +259,6 @@ tasks.register("uiTokenCheck") {
         val alias = Regex(
             """StarveilColors\.(?:surfaceGlass|surfaceThin|surfaceSolid|glassBorder|hairline|divider|accentText|errText|accentWash|bgTop|bgMid|bgBottom)\b""",
         )
-
-        val baseline = linkedMapOf<String, Int>()
-        java.io.File(baselinePath).readLines().forEach { line ->
-            val text = line.substringBefore('#').trim()
-            if (text.isEmpty() || !text.contains('=')) return@forEach
-            val (path, count) = text.split('=', limit = 2)
-            baseline[path.trim()] = count.trim().toIntOrNull() ?: 0
-        }
 
         val ratchet = linkedMapOf<String, Int>()
         java.io.File(ratchetPath).readLines().forEach { line ->
@@ -291,14 +280,11 @@ tasks.register("uiTokenCheck") {
             val source = file.readText()
 
             if (!isToken) {
-                val dpCount = dp.findAll(source).count()
-                if (dpCount > 0) {
+                dp.findAll(source).forEach { match ->
+                    val line = source.substring(0, match.range.first).count { it == '\n' } + 1
                     seen += path
-                    val allowed = baseline[path] ?: 0
-                    if (dpCount > allowed) {
-                        problems += "$path: $dpCount raw dp values, baseline allows $allowed " +
-                            "(use StarveilSpacing / a shared component)"
-                    }
+                    problems += "$path:$line: raw dp ${match.value} " +
+                        "(use StarveilSpacing / a shared component)"
                 }
             }
 
@@ -349,10 +335,6 @@ tasks.register("uiTokenCheck") {
                 }
             }
 
-        val stale = baseline.keys - seen
-        if (stale.isNotEmpty()) {
-            println("uiTokenCheck: ${stale.size} baseline entries are now clean (remove them to tighten the ratchet)")
-        }
         val ratchetStale = ratchet.keys - ratchetSeen
         if (ratchetStale.isNotEmpty()) {
             println("uiTokenCheck: ${ratchetStale.size} ratchet baseline entries are now clean (remove them to tighten the ratchet)")
@@ -362,7 +344,7 @@ tasks.register("uiTokenCheck") {
                 "Design-token check failed:\n" + problems.joinToString("\n") { "  - $it" },
             )
         }
-        println("uiTokenCheck: ${seen.size} files with existing dp debt, all within baseline; no literal colours")
+        println("uiTokenCheck: ${seen.size} files with raw dp (must be 0); no literal colours")
     }
 }
 

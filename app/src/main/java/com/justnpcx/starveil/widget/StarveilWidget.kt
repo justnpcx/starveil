@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.toArgb
 import androidx.glance.GlanceId
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
@@ -38,6 +38,10 @@ import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
 import com.justnpcx.starveil.core.kernel.KernelBridge
 import com.justnpcx.starveil.core.kernel.KernelState
 import com.justnpcx.starveil.core.model.ThemeMode
+import com.justnpcx.starveil.core.ui.theme.DarkPalette
+import com.justnpcx.starveil.core.ui.theme.LightPalette
+import com.justnpcx.starveil.core.ui.theme.PureBlackPalette
+import com.justnpcx.starveil.core.ui.theme.StarveilSpacing
 import com.justnpcx.starveil.feature.dashboard.ConnectionController
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -96,26 +100,29 @@ internal data class WidgetColors(
     val dim: Long,
 )
 
+private fun Color.argbLong(): Long = Integer.toUnsignedLong(toArgb())
+
 /**
  * J3: the widget lives outside Compose's theme, so it resolves the same palette
  * the app uses — including the pure-black surface that mirrors DarkPalette.
+ * K: the values are read from the palette tokens, never written as hex here.
  */
 internal fun widgetColors(dark: Boolean, pureBlack: Boolean): WidgetColors {
     if (!dark) {
         return WidgetColors(
-            surface = 0xFFFFFFFF,
-            dotConnected = 0xFF367255,
-            dotIdle = 0xFF8E8E93,
-            strong = 0xFF1C1C1E,
-            dim = 0xFF636366,
+            surface = LightPalette.card.argbLong(),
+            dotConnected = LightPalette.ok.argbLong(),
+            dotIdle = LightPalette.ink3.argbLong(),
+            strong = LightPalette.ink.argbLong(),
+            dim = LightPalette.ink2.argbLong(),
         )
     }
     return WidgetColors(
-        surface = if (pureBlack) 0xFF000000 else 0xFF1C1C1E,
-        dotConnected = 0xFF9AC7AB,
-        dotIdle = 0xFF8E8E93,
-        strong = 0xFFF2F2F7,
-        dim = 0xFFA7A7AD,
+        surface = (if (pureBlack) PureBlackPalette.bg else DarkPalette.card).argbLong(),
+        dotConnected = DarkPalette.ok.argbLong(),
+        dotIdle = DarkPalette.ink3.argbLong(),
+        strong = LightPalette.bg.argbLong(),
+        dim = DarkPalette.ink2.argbLong(),
     )
 }
 
@@ -173,8 +180,8 @@ internal fun WidgetContent(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(surface)
-            .cornerRadius(16.dp)
-            .padding(12.dp)
+            .cornerRadius(StarveilSpacing.lg)
+            .padding(StarveilSpacing.md)
             // The whole card is the target, not a small button inside it: a
             // widget cell is already a small thing to hit.
             .clickable(actionRunCallback<ToggleAction>()),
@@ -186,25 +193,30 @@ internal fun WidgetContent(
         ) {
             Box(
                 modifier = GlanceModifier
-                    .size(8.dp)
+                    .size(StarveilSpacing.sm)
                     .background(dot)
-                    .cornerRadius(4.dp),
+                    .cornerRadius(StarveilSpacing.xs),
             ) {}
-            Spacer(modifier = GlanceModifier.width(8.dp))
+            Spacer(modifier = GlanceModifier.width(StarveilSpacing.sm))
             Text(
                 text = stateShown,
                 style = TextStyle(
                     color = strong,
                     fontSize = com.justnpcx.starveil.core.ui.theme.StarveilType.navLabel.fontSize,
                     fontWeight = FontWeight.Medium,
+                    fontFamily = androidx.glance.text.FontFamily.SansSerif,
                 ),
                 maxLines = 1,
             )
         }
-        Spacer(modifier = GlanceModifier.height(6.dp))
+        Spacer(modifier = GlanceModifier.height(StarveilSpacing.widgetLineGap))
         Text(
             text = actionShown,
-            style = TextStyle(color = dim, fontSize = com.justnpcx.starveil.core.ui.theme.StarveilType.caption.fontSize),
+            style = TextStyle(
+                color = dim,
+                fontSize = com.justnpcx.starveil.core.ui.theme.StarveilType.caption.fontSize,
+                fontFamily = androidx.glance.text.FontFamily.SansSerif,
+            ),
             maxLines = 1,
         )
     }
