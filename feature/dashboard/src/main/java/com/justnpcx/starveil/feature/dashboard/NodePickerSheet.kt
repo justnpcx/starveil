@@ -116,7 +116,7 @@ fun NodePickerSheet(
                 shape = StarveilShapes.dialog,
                 color = StarveilColors.card,
                 modifier = Modifier
-                    .width(560.dp)
+                    .width(StarveilSpacing.nodePickerWidth)
                     .heightIn(max = maxHeight),
             ) {
                 PickerContent(
@@ -283,7 +283,7 @@ internal fun PickerContent(
                     role = Role.Button,
                     onClick = onManage,
                 )
-                .drawFocusRing(manageFocused, 12.dp, StarveilColors.accent)
+                .drawFocusRing(manageFocused, StarveilSpacing.focusRingRadius, StarveilColors.accent)
                 .padding(
                     horizontal = StarveilSpacing.sm,
                     vertical = StarveilSpacing.md,
@@ -371,16 +371,16 @@ private fun AutoRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .drawFocusRing(focused, 20.dp, accent)
-            .padding(horizontal = StarveilSpacing.md, vertical = 11.dp),
+            .drawFocusRing(focused, StarveilSpacing.focusRingRadiusCard, accent)
+            .padding(horizontal = StarveilSpacing.md, vertical = StarveilSpacing.pickerRowVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StarveilAutoRow(
             title = stringResource(R.string.dashboard_picker_auto),
             subtitle = sub,
             selected = auto,
-            iconSize = 36.dp,
-            badgeSize = 20.dp,
+            iconSize = StarveilSpacing.autoRowIconSize,
+            badgeSize = StarveilSpacing.autoRowBadgeSize,
         )
     }
 }
@@ -483,7 +483,7 @@ private fun Modifier.drawFocusRing(
         Modifier
     } else {
         Modifier.drawBehind {
-            val stroke = 2.dp.toPx()
+            val stroke = StarveilSpacing.focusRingStroke.toPx()
             drawRoundRect(
                 color = accent,
                 topLeft = Offset(stroke / 2, stroke / 2),

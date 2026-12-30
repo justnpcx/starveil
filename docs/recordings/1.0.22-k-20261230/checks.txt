@@ -1,0 +1,13 @@
+$ ./scripts/leak-scan.sh
+leak-scan: clean
+
+$ python3 scripts/design-ratchet.py
+design-ratchet: 8 rule(s), 0 violations
+
+$ python3 scripts/design-ratchet.test.py
+test_8_material_filled_icon_fails (__main__.RatchetFixtureTest.test_8_material_filled_icon_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.957s
+
+OK

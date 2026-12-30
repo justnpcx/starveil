@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -307,7 +306,7 @@ internal fun LogsContent(
                     itemsIndexed(state.lines, key = { _, line -> line.seq }) { index, line ->
                         LogRow(line, timeColumnWidth, levelColumnWidth)
                         if (index < state.lines.lastIndex) {
-                            StarveilDivider(startInset = 0.dp, endInset = 0.dp)
+                            StarveilDivider(startInset = StarveilSpacing.none, endInset = StarveilSpacing.none)
                         }
                     }
                 }

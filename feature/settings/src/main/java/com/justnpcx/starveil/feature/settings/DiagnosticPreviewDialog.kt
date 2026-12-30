@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.justnpcx.starveil.core.ui.components.StarveilDialogActions
 import com.justnpcx.starveil.core.ui.theme.StarveilColors
@@ -63,7 +62,7 @@ fun DiagnosticPreviewDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 380.dp)
+                        .heightIn(max = StarveilSpacing.diagnosticPreviewMaxHeight)
                         .verticalScroll(rememberScrollState()),
                 ) {
                     Text(text = text, style = StarveilType.mono, color = StarveilColors.ink2)

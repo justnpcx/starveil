@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.core.model.MatcherKind
@@ -375,7 +374,7 @@ private fun MatcherTile(
             .clip(StarveilShapes.menu)
             .background(if (selected) StarveilColors.accentStrong else StarveilColors.card)
             .border(
-                width = 1.dp,
+                width = StarveilSpacing.hairline,
                 color = if (selected) StarveilColors.accentStrong else StarveilColors.line,
                 shape = StarveilShapes.menu,
             )

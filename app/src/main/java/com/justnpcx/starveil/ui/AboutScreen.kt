@@ -41,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justnpcx.starveil.BuildConfig
@@ -127,8 +126,8 @@ fun AboutScreen(
                 // places. The hub's about row already sits in a rounded bed,
                 // so that instance is left alone.
                 modifier = Modifier
-                    .size(84.dp)
-                    .clip(RoundedCornerShape(18.9.dp))
+                    .size(StarveilSpacing.aboutBrandSize)
+                    .clip(RoundedCornerShape(StarveilSpacing.aboutBrandCorner))
                     .testTag("about-brand"),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.md))
@@ -355,8 +354,8 @@ internal fun AboutRow(
         )
         if (busy) {
             StarveilSpinner(
-                modifier = Modifier.size(14.dp),
-                strokeWidth = 1.5.dp,
+                modifier = Modifier.size(StarveilSpacing.aboutBusySpinnerSize),
+                strokeWidth = StarveilSpacing.strokeMid,
                 color = StarveilColors.selInk,
             )
             Spacer(modifier = Modifier.width(StarveilSpacing.xs))

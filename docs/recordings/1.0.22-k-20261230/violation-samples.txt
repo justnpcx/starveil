@@ -1,0 +1,48 @@
+=== glyph-arrow (fixture: feature/demo/src/main/java/demo/Demo.kt) ===
+fixture: val label = "›"
+exit: 1
+[glyph-arrow] feature/demo/src/main/java/demo/Demo.kt:1: glyph arrow in string "›" (use InlineChevron)
+design-ratchet: 1 violation(s) across 1 rule(s)
+
+=== bare-sp (fixture: feature/demo/src/main/java/demo/Demo.kt) ===
+fixture: val size = 13.sp
+exit: 1
+[bare-sp] feature/demo/src/main/java/demo/Demo.kt:1: raw sp 13.sp (use StarveilType)
+design-ratchet: 1 violation(s) across 1 rule(s)
+
+=== bare-dp (fixture: feature/demo/src/main/java/demo/Demo.kt) ===
+fixture: val gap = 12.dp
+exit: 1
+[bare-dp] feature/demo/src/main/java/demo/Demo.kt:1: raw dp 12.dp (use StarveilSpacing / a shared component)
+design-ratchet: 1 violation(s) across 1 rule(s)
+
+=== hardcoded-hex (fixture: feature/demo/src/main/java/demo/Demo.kt) ===
+fixture: val accent = Color(0xFF7868A4)
+exit: 1
+[hardcoded-hex] feature/demo/src/main/java/demo/Demo.kt:1: hardcoded colour Color(0xFF7868A4) (use StarveilColors / PaletteHex)
+design-ratchet: 1 violation(s) across 1 rule(s)
+
+=== textstyle-fontfamily (fixture: feature/demo/src/main/java/demo/Demo.kt) ===
+fixture: val style = TextStyle(color = Color.Red, fontSize = StarveilType.caption.fontSize)
+exit: 1
+[textstyle-fontfamily] feature/demo/src/main/java/demo/Demo.kt:1: TextStyle without fontFamily (use a StarveilType token or set fontFamily)
+design-ratchet: 1 violation(s) across 1 rule(s)
+
+=== raw-m3-dialog-sheet (fixture: feature/demo/src/main/java/demo/Demo.kt) ===
+fixture: val d = AlertDialog(onDismissRequest = {}, confirmButton = {})
+exit: 1
+[raw-m3-dialog-sheet] feature/demo/src/main/java/demo/Demo.kt:1: direct Material 3 dialog/sheet call (use StarveilDialog / StarveilSheet)
+design-ratchet: 1 violation(s) across 1 rule(s)
+
+=== duplicate-color-token (fixture: core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/B.kt) ===
+fixture: val b = Color(0xFF112233)
+exit: 1
+[duplicate-color-token] core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/B.kt:1: duplicate colour value 0xFF112233 (already defined in core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/A.kt)
+design-ratchet: 1 violation(s) across 1 rule(s)
+
+=== material-filled-icon (fixture: feature/demo/src/main/java/demo/Demo.kt) ===
+fixture: val icon = Icons.Filled.Home
+exit: 1
+[material-filled-icon] feature/demo/src/main/java/demo/Demo.kt:1: Material filled icon Icons.Filled.Home (use StarveilIcons)
+design-ratchet: 1 violation(s) across 1 rule(s)
+

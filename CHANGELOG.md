@@ -21,9 +21,9 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 - **z71 G2 — type scale and fonts closed.** Every production screen and
   component now uses the converged `StarveilType` roles (title 22, body 16,
   secondary 14, group heading 13, footnote 12; SemiBold/Regular) instead of
-  bare sp values; all 22 Compose TextStyles name a bundled font family (only
-  the Glance widget keeps two platform TextStyles because Glance has no
-  font-family API); the seven private group-label copies are gone and every
+  bare sp values; all 22 Compose TextStyles name a bundled font family (the
+  Glance widget's two TextStyles were given an explicit SansSerif family in
+  K); the seven private group-label copies are gone and every
   list group heading is the shared `StarveilGroupHeading`; the token check now
   rejects any bare sp outside the typography table.
 
@@ -96,6 +96,17 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   cold-start window background matches the first frame (#F2F2F7 light,
   #121214 dark, #000000 pure black) with no grey flash; and every group count
   string carries its unit.
+
+- **z71 K — anti-regression ratchets.** CI now runs eight zero-tolerance
+  design guards (`scripts/design-ratchet.py`) with a fixture test proving
+  each turns red on a deliberate violation: glyph arrows used as icons, bare
+  sp, bare dp (the per-file exemption list is deleted and the remaining 13
+  files' literals are named `StarveilSpacing` tokens), hardcoded theme hex,
+  `TextStyle` without `fontFamily` (including the Glance widget styles), raw
+  Material 3 dialog/sheet calls, duplicate colour token definitions, and
+  Material filled icons (with a hardcoded bottom-bar-selected allowlist).
+  `uiTokenCheck`'s radius ratchet is tightened by removing the two now-clean
+  radius entries; no existing threshold is relaxed.
 
 ## [1.0.21] — 2026-12-29
 

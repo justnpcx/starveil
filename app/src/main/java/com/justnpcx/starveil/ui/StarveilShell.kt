@@ -172,7 +172,7 @@ fun StarveilShell(
                                     },
                                 ),
                         ) {
-                            content(PaddingValues(0.dp))
+                            content(PaddingValues(StarveilSpacing.none))
                             // Z13 §2.3: the 38dp background fade above the
                             // dock, so scrolled rows fade out instead of
                             // running through the dock's words. It is a draw

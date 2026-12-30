@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,9 @@ import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.core.model.THEME_SELECTION_CUSTOM
 import com.justnpcx.starveil.core.model.ThemeRgb
 import com.justnpcx.starveil.core.ui.components.LocalAppSnackbar
+import com.justnpcx.starveil.core.ui.theme.DarkPalette
+import com.justnpcx.starveil.core.ui.theme.LightPalette
+import com.justnpcx.starveil.core.ui.theme.PureBlackPalette
 import com.justnpcx.starveil.core.ui.theme.StarveilTheme
 import com.justnpcx.starveil.core.kernel.KernelDiagnostics
 import com.justnpcx.starveil.core.probe.LeakCheckRunner
@@ -143,9 +147,9 @@ class MainActivity : AppCompatActivity() {
             // invisible status icons.
             LaunchedEffect(dark, pureBlack) {
                 val bg = when {
-                    dark && pureBlack -> 0xFF000000.toInt()
-                    dark -> 0xFF121214.toInt()
-                    else -> 0xFFF2F2F7.toInt()
+                    dark && pureBlack -> PureBlackPalette.bg.toArgb()
+                    dark -> DarkPalette.bg.toArgb()
+                    else -> LightPalette.bg.toArgb()
                 }
                 window.setBackgroundDrawable(ColorDrawable(bg))
             }

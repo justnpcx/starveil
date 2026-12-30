@@ -523,4 +523,59 @@ object StarveilSpacing {
     val nodeChoiceLeading = 36.dp
     /** The selected check badge's container: 20dp (z71 G1). */
     val checkBadgeSize = 20.dp
+
+    // ---- z71 K: the last page-level dp debts, moved into named roles. ----
+    /** About: the brand mark's 84dp plate and its launcher-mask corner. */
+    val aboutBrandSize = 84.dp
+    val aboutBrandCorner = 18.9.dp
+    /** About: the inline busy spinner beside a checking row. */
+    val aboutBusySpinnerSize = 14.dp
+    /** Glance widget: the gap between the state row and the action line. */
+    val widgetLineGap = 6.dp
+    /** Television node picker: the dialog's fixed 560dp measure. */
+    val nodePickerWidth = 560.dp
+    /** Node picker rows: the auto/manage row's 11dp vertical inset. */
+    val pickerRowVerticalPadding = 11.dp
+    /** Profiles: the share QR code's 200dp square. */
+    val profileQrSize = 200.dp
+    /** Profiles: the detail sheet's health chart height. */
+    val detailHealthChartHeight = 88.dp
+    /** Profiles: the protocol type badge's 5×1dp inset. */
+    val typeBadgeHorizontal = 5.dp
+    val typeBadgeVertical = 1.dp
+    /** Profiles: the node row's 64dp minimum height. */
+    val profileNodeRowMinHeight = 64.dp
+    /** Profiles: the selected card's 2dp border. */
+    val selectedBorderWidth = 2.dp
+    /** Profiles: the 8dp status dot. */
+    val profileStatusDot = 8.dp
+    /** Profiles: the row's 64×20dp sparkline. */
+    val sparklineWidth = 64.dp
+    /** Profiles: the latency badge's 8dp touch corner and 76dp column. */
+    val latencyTouchCorner = 8.dp
+    val latencyColumnWidth = 76.dp
+    /** Profiles: the probe stage label's 96dp minimum. */
+    val stageLabelMinWidth = 96.dp
+    /** Profiles/rules: the first-frame skeleton block height. */
+    val skeletonBlockHeight = 44.dp
+    /** Profiles: the first-frame skeleton geometry. */
+    val skeletonSearchCorner = 22.dp
+    val skeletonChipShortWidth = 58.dp
+    val skeletonChipWidth = 76.dp
+    val skeletonChipHeight = 34.dp
+    val skeletonChipCorner = 17.dp
+    val skeletonCardTitleWidth = 96.dp
+    val skeletonCardCorner = 8.dp
+    val skeletonCardInsetH = 10.dp
+    val skeletonCardInsetV = 9.dp
+    val skeletonSubHeight = 11.dp
+    val skeletonLineHeightLarge = 16.dp
+    val skeletonLineHeightSm = 13.dp
+    val skeletonLineHeightXs = 9.dp
+    val skeletonGapXs = 5.dp
+    val skeletonWidthMedium = 90.dp
+    val skeletonWidthWide = 140.dp
+    /** Settings previews: the two scrollable dialog caps. */
+    val dnsPreviewMaxHeight = 360.dp
+    val diagnosticPreviewMaxHeight = 380.dp
 }

@@ -105,14 +105,11 @@ class G2TypographyTokenTest {
             }
         }
         assertEquals(
-            "only the two Glance widget TextStyles may omit fontFamily",
-            listOf(
-                "app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt",
-                "app/src/main/java/com/justnpcx/starveil/widget/StarveilWidget.kt",
-            ),
+            "z71 K: every TextStyle (including Glance) must name a fontFamily",
+            emptyList<String>(),
             missing,
         )
-        assertEquals(22, composeCount)
+        assertEquals(24, composeCount)
     }
 
     @Test
