@@ -7,7 +7,7 @@ import java.nio.ByteBuffer
  * the Android-only JNI library (`jni_cb_term`) cannot be loaded. It carries no
  * terminal state and is never used by production code paths.
  */
-class NoopTerminalEmulator : TerminalEmulator {
+open class NoopTerminalEmulator : TerminalEmulator {
     override fun writeInput(data: ByteArray, offset: Int, length: Int) = Unit
     override fun writeInput(buffer: ByteBuffer, length: Int) = Unit
     override fun resize(newRows: Int, newCols: Int) = Unit

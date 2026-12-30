@@ -24,6 +24,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
+import java.text.Normalizer
 
 /**
  * A minimal invisible View that provides proper IME input handling for terminal emulation.
@@ -196,7 +197,7 @@ internal class ImeInputView(
             if (newText.isEmpty()) {
                 if (composingText.isNotEmpty()) {
                     // Composition cleared by IME; remove the projected text from the terminal.
-                    sendBackspaces(composingText.length)
+                    sendBackspaces(deleteCountFor(composingText))
                 }
                 composingText = ""
                 return true
@@ -211,13 +212,13 @@ internal class ImeInputView(
 
                 composingText.startsWith(newText) -> {
                     // IME removed characters from the end of the composition
-                    val deleteCount = composingText.length - newText.length
+                    val deleteCount = deleteCountFor(composingText) - deleteCountFor(newText)
                     sendBackspaces(deleteCount)
                 }
 
                 else -> {
                     // IME replaced the composition; rewrite it in the terminal
-                    sendBackspaces(composingText.length)
+                    sendBackspaces(deleteCountFor(composingText))
                     sendTextInput(newText)
                 }
             }
@@ -238,7 +239,7 @@ internal class ImeInputView(
             // Clear the internal Editable to prevent unbounded accumulation
             editable?.clear()
             if (!inCommitText && pending.isNotEmpty() && fullEditor) {
-                sendBackspaces(pending.length)
+                sendBackspaces(deleteCountFor(pending))
                 keyboardHandler.onCommittedText(pending)
             }
             return true
@@ -265,8 +266,11 @@ internal class ImeInputView(
 
             // TODO: Implement forward delete if rightLength > 0
             if (bounded > 0 && composingText.isNotEmpty()) {
-                val newLength = (composingText.length - bounded).coerceAtLeast(0)
-                composingText = composingText.substring(0, newLength)
+                composingText = if (fullEditor) {
+                    dropLastComposeClusters(composingText, bounded)
+                } else {
+                    dropLastCodePoints(composingText, bounded)
+                }
             }
 
             super.deleteSurroundingText(leftLength, rightLength)
@@ -319,7 +323,7 @@ internal class ImeInputView(
                 composingText = ""
                 if (committedText.isNotEmpty()) {
                     if (previousComposingText.isNotEmpty()) {
-                        sendBackspaces(previousComposingText.length)
+                        sendBackspaces(deleteCountFor(previousComposingText))
                     }
                     // When in TYPE_NULL mode, Gboard sends regular characters (a-z, etc.) via BOTH
                     // sendKeyEvent AND a raw View.dispatchKeyEvent.
@@ -366,7 +370,7 @@ internal class ImeInputView(
             postEnterSubmittedText = null
             if (committedText.isNotEmpty()) {
                 if (previousComposingText.isNotEmpty()) {
-                    sendBackspaces(previousComposingText.length)
+                    sendBackspaces(deleteCountFor(previousComposingText))
                 }
                 keyboardHandler.onCommittedText(committedText)
             }
@@ -374,6 +378,22 @@ internal class ImeInputView(
             editable?.clear()
             return true
         }
+
+        /**
+         * Number of DEL key events needed to remove [text] from the terminal side.
+         * Compose mode deletes one grapheme cluster (base + trailing combining
+         * marks) per Backspace; raw mode forwards each code point separately, so
+         * one DEL per code point. Counting UTF-16 units sent an extra DEL for
+         * surrogate pairs (emoji) and combining sequences; once the compose
+         * buffer was empty that DEL fell through to the shell and deleted a
+         * remote character.
+         */
+        private fun deleteCountFor(text: String): Int =
+            if (fullEditor) {
+                composeDeleteCount(text)
+            } else {
+                Character.codePointCount(text, 0, text.length)
+            }
 
         private fun sendBackspaces(count: Int) {
             repeat(count.coerceAtLeast(0)) {
@@ -403,4 +423,51 @@ internal class ImeInputView(
         /** Upper bound on [InputConnection.deleteSurroundingText]'s `leftLength`. */
         private const val MAX_DELETE_SURROUNDING = 4096
     }
+}
+
+/** Number of compose-mode Backspaces that clear [text] (NFC, one per base code point). */
+private fun composeDeleteCount(text: String): Int {
+    if (text.isEmpty()) return 0
+    val normalized = Normalizer.normalize(text, Normalizer.Form.NFC)
+    var end = normalized.length
+    var count = 0
+    while (end > 0) {
+        while (end > 0) {
+            val cp = normalized.codePointBefore(end)
+            if (!isCombiningMark(cp)) break
+            end -= Character.charCount(cp)
+        }
+        if (end > 0) {
+            val cp = normalized.codePointBefore(end)
+            end -= Character.charCount(cp)
+        }
+        count++
+    }
+    return count
+}
+
+/** Drops the last [count] grapheme clusters from [text], matching [ComposeMode.deleteLastChar]. */
+private fun dropLastComposeClusters(text: String, count: Int): String {
+    var end = text.length
+    var remaining = count
+    while (remaining > 0 && end > 0) {
+        while (end > 0) {
+            val cp = text.codePointBefore(end)
+            end -= Character.charCount(cp)
+            if (!isCombiningMark(cp)) break
+        }
+        remaining--
+    }
+    return text.substring(0, end)
+}
+
+/** Drops the last [count] code points from [text]. */
+private fun dropLastCodePoints(text: String, count: Int): String {
+    var end = text.length
+    var remaining = count
+    while (remaining > 0 && end > 0) {
+        end -= Character.charCount(text.codePointBefore(end))
+        remaining--
+    }
+    return text.substring(0, end)
 }

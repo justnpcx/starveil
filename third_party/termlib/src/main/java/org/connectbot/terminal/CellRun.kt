@@ -49,7 +49,7 @@ internal class CellRun {
     // Characters in this run (UTF-16, may include surrogate pairs)
     var chars: CharArray = CharArray(256)
 
-    // Number of cells this run covers (not necessarily chars.size due to wide chars)
+    // Number of UTF-16 chars written into [chars] (native getCellRun return value).
     var runLength: Int = 0
 
     /**

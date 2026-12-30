@@ -56,22 +56,16 @@ internal class ComposeMode {
 
     fun deleteLastChar() {
         if (!isActive || buffer.isEmpty()) return
-        // Starveil patch: delete a whole code point so surrogate pairs (emoji)
-        // and combining sequences are not cut in half.
+        // Starveil patch: delete one trailing grapheme cluster — trailing
+        // combining marks together with their base code point — without
+        // cutting surrogate pairs in half. (The earlier patch walked backwards
+        // past a base code point and left the base behind when the cluster was
+        // decomposed, e.g. "e\u0301" became "e".)
         var end = buffer.length
-        val cp = buffer.codePointBefore(end)
-        end -= Character.charCount(cp)
         while (end > 0) {
-            val previous = buffer.codePointBefore(end)
-            val type = Character.getType(previous)
-            if (type == Character.NON_SPACING_MARK.toInt() ||
-                type == Character.COMBINING_SPACING_MARK.toInt() ||
-                type == Character.ENCLOSING_MARK.toInt()
-            ) {
-                end -= Character.charCount(previous)
-            } else {
-                break
-            }
+            val cp = buffer.codePointBefore(end)
+            end -= Character.charCount(cp)
+            if (!isCombiningMark(cp)) break
         }
         buffer = buffer.substring(0, end)
     }
@@ -97,4 +91,12 @@ internal class ComposeMode {
         if (!isActive) return
         buffer = ""
     }
+}
+
+/** True for Unicode combining marks that attach to a preceding base code point. */
+internal fun isCombiningMark(codepoint: Int): Boolean {
+    val type = Character.getType(codepoint)
+    return type == Character.NON_SPACING_MARK.toInt() ||
+        type == Character.COMBINING_SPACING_MARK.toInt() ||
+        type == Character.ENCLOSING_MARK.toInt()
 }
