@@ -1,0 +1,18 @@
+Fire TV UI dump (uiautomator) — OSC 52 逐主机验证
+设备：Fire TV Stick 4K Max (AFTKRT, Android 11 / API 30)
+IP 已脱敏为 TEST-NET 192.0.2.218
+
+1) Lab（OSC52 开，tmux set-clipboard on）执行 /tmp/osc52_hello.sh：
+   时间 2026-12-30 20:37:33 CST
+   [299,2250][781,2304] '已复制到剪贴板（来自 Lab）'
+   （tmux 3.5a 默认 set-clipboard external 时 tmux 会吞掉 OSC 52；改为 on 或关闭主机 tmux 后到达 App，见 manifest 新发现）
+
+2) Lab（OSC52 开）执行 /tmp/osc52_big.sh（写入 70000B，超过 64KiB/次上限）：
+   时间 2026-12-30 20:37:48 CST
+   [320,2250][760,2304] 'OSC 52 写入超限，已丢弃'
+
+3) Lab2（OSC52 默认关）执行 /tmp/osc52_hello.sh：
+   未出现“已复制到剪贴板”提示；主机设置中“允许服务器复制到剪贴板”保持关闭（仅对这台主机生效，默认关）。
+
+4) 本地复制/粘贴：终端菜单“复制可见屏”/“粘贴”使用系统剪贴板，不依赖 OSC 52 开关；
+   本地复制后粘贴弹窗正常显示多行内容确认，OSC 52 策略未影响本地复制粘贴。

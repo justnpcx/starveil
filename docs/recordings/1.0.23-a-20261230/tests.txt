@@ -1,0 +1,36 @@
+A 段定向单测 / Robolectric（feature:ssh）— 2026-12-30
+命令（受本机内存约束模板）：
+cd <repo> && GOMAXPROCS=2 ./gradlew --no-daemon --max-workers=1 \
+  -Dorg.gradle.jvmargs="-Xmx1536m -Dfile.encoding=UTF-8 -XX:+UseParallelGC" \
+  -Dkotlin.daemon.jvmargs="-Xmx1280m" \
+  :feature:ssh:testDebugUnitTest \
+  --tests 'com.justnpcx.starveil.feature.ssh.connect.RoutePreflightTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.connect.HostKeyTrustTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.connect.ReconnectPolicyTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.Osc52PolicyTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.ClipboardSensitiveTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.TerminalPasteTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.SshHostKeyFramesTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.TerminalKeyBarTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.KeybarModelTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.SshKbdFixtureTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.TmuxPolicyTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.WebdavSyncServiceTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.WebdavPausedRetentionTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.WebdavAutoSyncTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.WebdavTransportTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.WebdavProtocolTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.SshSyncServiceTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.SshSyncMergeTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.SshEnvelopeTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.sync.SshSyncKeyManagerTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.WebdavSectionTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.ui.SyncScreenTest' \
+  --tests 'com.justnpcx.starveil.feature.ssh.session.SshConnectionManagerSyncTest'
+
+结果：BUILD SUCCESSFUL in 1m 36s
+XML 汇总：tests=169, failures=0, errors=0, skipped=0
+
+静态检查：
+- scripts/leak-scan.sh → leak-scan: clean
+- scripts/design-ratchet.py → design-ratchet: 8 rule(s), 0 violations
