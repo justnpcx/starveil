@@ -142,3 +142,29 @@ following local patches. Everything else is unmodified upstream source.
       that happens to be valid base64 (e.g. `TEST`) was corrupted
       (`TEST` -> `LD?`). It now uses the payload after `;` as-is (libvterm is
       the single base64 decoder); `?` read requests remain ignored.
+17. **Wide-character cell runs use UTF-16 char count consistently**
+    - `Terminal.cpp getCellRun` returns the number of UTF-16 chars written
+      into `chars[]`, not the number of columns. `TerminalEmulator.updateLine`
+      looped while `cellsInRun < runLength` where `cellsInRun` counted columns;
+      a wide cell advances `cellsInRun` by 2 but only consumes 1 char, so the
+      loop stopped early and re-fetched the remainder of the run on the next
+      iteration. The loop is now bounded by `charIndex < runLength`.
+    - `getCellRun` also wrote surrogate pairs and empty cells without checking
+      the 256-entry stack buffer (a supplementary code point at slot 255 wrote
+      `chars[256]`). Writes are bounds-checked, and a wide char's continuation
+      column (`chars[0] == (uint32_t)-1`) is emitted as a blank column instead
+      of a garbage surrogate pair.
+    - `CellRun.runLength` comment now documents the UTF-16 char-count meaning.
+18. **Compose/IME backspace counts use code points and grapheme clusters**
+    - `ComposeMode.deleteLastChar()` skipped combining marks *before* the last
+      code point instead of trailing marks after it, so deleting a decomposed
+      cluster ("e\u0301") removed only the accent and left the base behind.
+      It now removes the trailing combining marks together with their base
+      code point (surrogate pairs still stay whole).
+    - `ImeInputView` counted `composingText.length` (UTF-16 units) when sending
+      DEL events to reconcile composition/commit. A surrogate pair (emoji) or
+      combining sequence therefore sent one extra DEL; once the compose buffer
+      was empty that DEL fell through to `KeyboardHandler` and deleted a
+      character on the remote shell. Counts now use compose clusters
+      (NFC + base code points) in compose mode and code points in raw mode;
+      `deleteSurroundingText` truncation matches the same unit.

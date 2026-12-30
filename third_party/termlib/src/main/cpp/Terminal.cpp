@@ -466,9 +466,17 @@ int Terminal::getCellRun(JNIEnv* env, int row, int col, jobject runObject) {
             break;
         }
 
-        // Add character(s) to run
+        // Add character(s) to run. The run is bounded by the 256-entry stack
+        // buffer: a surrogate pair needs two slots, so check before writing.
         if (currentCell.chars[0] == 0) {
             // Empty cell
+            if (runLength >= 256) break;
+            chars[runLength++] = ' ';
+        } else if (currentCell.chars[0] == (uint32_t)-1) {
+            // Continuation column of a wide character (only reachable if the
+            // caller started mid-cell); render it as a blank column instead of
+            // encoding 0xFFFFFFFF as a garbage surrogate pair.
+            if (runLength >= 256) break;
             chars[runLength++] = ' ';
         } else {
             // Convert UTF-32 to UTF-16 (handle surrogate pairs)
@@ -476,8 +484,10 @@ int Terminal::getCellRun(JNIEnv* env, int row, int col, jobject runObject) {
                 uint32_t codepoint = currentCell.chars[i];
 
                 if (codepoint <= 0xFFFF) {
+                    if (runLength >= 256) break;
                     chars[runLength++] = (jchar)codepoint;
                 } else {
+                    if (runLength + 2 > 256) break;
                     // Surrogate pair for codepoints > U+FFFF
                     codepoint -= 0x10000;
                     chars[runLength++] = (jchar)(0xD800 + (codepoint >> 10));

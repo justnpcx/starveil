@@ -98,6 +98,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.connectbot.sshlib.AuthHandler
@@ -445,11 +447,15 @@ class SshConnectionManager @Inject constructor(
     }
 
     suspend fun sendInput(uuid: String, bytes: ByteArray) {
+        if (bytes.isEmpty()) return
         val rt = runtimes[uuid] ?: return
-        val channel = rt.channel ?: return
-        if (rt.phase != SessionPhase.CONNECTED) return
-        runCatching { channel.write(bytes) }
-        touchLastActive(rt, force = false)
+        val wrote = rt.inputMutex.withLock {
+            if (rt.phase != SessionPhase.CONNECTED) return@withLock false
+            val channel = rt.channel ?: return@withLock false
+            runCatching { channel.write(bytes) }
+            true
+        }
+        if (wrote) touchLastActive(rt, force = false)
     }
 
     suspend fun sendLine(uuid: String, text: String) {
@@ -508,6 +514,26 @@ class SshConnectionManager @Inject constructor(
     /** Test hook: publish a session row without dialling a real host. */
     internal fun seedSessionForTest(ui: SessionUi) {
         _sessions.value = _sessions.value.filterNot { it.uuid == ui.uuid } + ui
+    }
+
+    /** Test hook: attach a connected runtime with a fake shell channel. */
+    internal fun attachChannelForTest(uuid: String, channel: SshSession) {
+        val entity = SshSessionEntity(
+            uuid = uuid,
+            hostUuid = "test-host",
+            tmuxName = "test",
+            ordinal = 0,
+            state = "connected",
+            hostNameSnapshot = "test",
+            hostAddressSnapshot = "127.0.0.1",
+            routeSnapshot = "{}",
+            createdAt = 0L,
+            lastActiveAt = 0L,
+        )
+        val rt = Runtime(entity, null)
+        rt.phase = SessionPhase.CONNECTED
+        rt.channel = channel
+        runtimes[uuid] = rt
     }
 
     /** Test hook: simulate a transport drop on a connected session. */
@@ -1068,7 +1094,9 @@ class SshConnectionManager @Inject constructor(
                 }
                 rt.attachCommand = command
                 if (command != null) {
-                    runCatching { channel.write((command + "\n").toByteArray(Charsets.UTF_8)) }
+                    rt.inputMutex.withLock {
+                        runCatching { channel.write((command + "\n").toByteArray(Charsets.UTF_8)) }
+                    }
                 }
                 rt.established = true
                 rt.userInitiated = false
@@ -1682,7 +1710,7 @@ class SshConnectionManager @Inject constructor(
             }
         }
         val now = clock()
-        val result = probeOnShell(channel, now)
+        val result = probeOnShell(rt, channel, now)
         probeCache.put(host.uuid, result)
         return when (result) {
             is ProbeResult.Detected -> result.multiplexer
@@ -1696,11 +1724,13 @@ class SshConnectionManager @Inject constructor(
      * printf %s), so only real output matches; the consumed probe output is
      * discarded so the user's terminal starts clean.
      */
-    private suspend fun probeOnShell(channel: SshSession, now: Long): ProbeResult {
+    private suspend fun probeOnShell(rt: Runtime, channel: SshSession, now: Long): ProbeResult {
         val begin = "__SV_MUXB__"
         val end = "__SV_MUXE__"
         val cmd = "printf '\\n__SV_%s__%s|%s__SV_%s__\\n' MUXB \"\$(command -v tmux 2>/dev/null)\" \"\$(command -v screen 2>/dev/null)\" MUXE\n"
-        runCatching { channel.write(cmd.toByteArray(Charsets.UTF_8)) }
+        rt.inputMutex.withLock {
+            runCatching { channel.write(cmd.toByteArray(Charsets.UTF_8)) }
+        }
         val sb = StringBuilder()
         val deadline = clock() + MultiplexerPolicy.PROBE_TIMEOUT_MS
         val collected = withTimeoutOrNull(MultiplexerPolicy.PROBE_TIMEOUT_MS) {
@@ -1747,16 +1777,24 @@ class SshConnectionManager @Inject constructor(
         when (action) {
             is MultiplexerPolicy.EndAction.KillTmux -> {
                 // Detach (Ctrl-b d), then run the kill command in the shell.
-                runCatching { channel.write(byteArrayOf(0x02) + "d".toByteArray(Charsets.US_ASCII)) }
+                rt.inputMutex.withLock {
+                    runCatching { channel.write(byteArrayOf(0x02) + "d".toByteArray(Charsets.US_ASCII)) }
+                }
                 delay(400)
-                runCatching { channel.write((action.command + "\n").toByteArray(Charsets.UTF_8)) }
+                rt.inputMutex.withLock {
+                    runCatching { channel.write((action.command + "\n").toByteArray(Charsets.UTF_8)) }
+                }
                 delay(300)
             }
             is MultiplexerPolicy.EndAction.ScreenQuit -> {
                 // Detach (Ctrl-a d), then run screen's quit command.
-                runCatching { channel.write(byteArrayOf(0x01) + "d".toByteArray(Charsets.US_ASCII)) }
+                rt.inputMutex.withLock {
+                    runCatching { channel.write(byteArrayOf(0x01) + "d".toByteArray(Charsets.US_ASCII)) }
+                }
                 delay(400)
-                runCatching { channel.write((action.command + "\n").toByteArray(Charsets.UTF_8)) }
+                rt.inputMutex.withLock {
+                    runCatching { channel.write((action.command + "\n").toByteArray(Charsets.UTF_8)) }
+                }
                 delay(300)
             }
             MultiplexerPolicy.EndAction.DisconnectOnly -> Unit
@@ -2701,6 +2739,10 @@ class SshConnectionManager @Inject constructor(
         val forwardStatuses = LinkedHashMap<String, ForwardRuleStatus>()
         var channel: SshSession? = null
         var transport: SocketTransport? = null
+        // Serializes shell-channel writes: keyboard/IME input arrives as many
+        // small per-codepoint writes, and SessionChannel.write() is not safe to
+        // run concurrently (window accounting + packet ordering).
+        val inputMutex = Mutex()
         val transports = ArrayList<Transport>()
         var jumpHostNames: List<String> = emptyList()
         var hopRoute: RouteSnapshot? = null

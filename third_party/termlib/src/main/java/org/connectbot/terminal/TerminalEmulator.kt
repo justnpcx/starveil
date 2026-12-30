@@ -1115,11 +1115,16 @@ internal class TerminalEmulatorImpl(
             val fgColor = Color(cellRun.fgRed, cellRun.fgGreen, cellRun.fgBlue)
             val bgColor = Color(cellRun.bgRed, cellRun.bgGreen, cellRun.bgBlue)
 
-            // Process characters in the run
+            // Process characters in the run. [runLength] counts UTF-16 code
+            // units returned by getCellRun (not columns), so bound the loop by
+            // it directly and track columns separately via [cellsInRun]. Using
+            // cellsInRun < runLength stopped early on wide characters (a wide
+            // cell advances cellsInRun by 2 but only consumes 1 char) and
+            // re-fetched the rest of the run on the next iteration.
             var charIndex = 0
             var cellsInRun = 0
 
-            while (charIndex < cellRun.chars.size && cellsInRun < runLength) {
+            while (charIndex < runLength && charIndex < cellRun.chars.size) {
                 val char = cellRun.chars[charIndex]
                 if (char == 0.toChar()) break
 
@@ -1175,7 +1180,13 @@ internal class TerminalEmulatorImpl(
                 }
             }
 
-            col += cellsInRun
+            if (cellsInRun == 0) {
+                // Defensive: a malformed run must still advance one column.
+                cells.add(TerminalLine.Cell(char = ' ', fgColor = fgColor, bgColor = bgColor))
+                col += 1
+            } else {
+                col += cellsInRun
+            }
         }
 
         // Check if this line is soft-wrapped (the next line is a continuation).
