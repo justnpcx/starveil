@@ -26,7 +26,12 @@
 - tag `v1.0.22` 在 L 段 PR 合并后的 main 发版 commit 上创建并推送（沿用 1.0.21 先例：tag 指向 main merge commit，触发 `.github/workflows/release.yml`）。
 - Release 资产沿用 1.0.21 先例：`starveil-v1.0.22-{arm64-v8a,armeabi-v7a,x86_64}.apk` + `SHA256SUMS`，签名沿用仓库 secrets 中的 release keystore（`CN=Starveil, O=justnpcx, C=CN`）。
 - Release notes 通过新增的 `docs/release-notes/v1.0.22.md`（zh-Hans / zh-Hant / en 三语齐全）发布；`.github/workflows/release.yml` 新增 `Compose release body` 步骤：tag 对应 notes 文件存在时用其正文，否则回退原通用英文说明（不改变旧 tag 行为）。
-- 发版后核验结果（tag 指向、Release run success、三 ABI APK + SHA256SUMS 可下载、签名指纹）记录在后续 docs 提交与最终交付报告；核验命令：`gh release view v1.0.22 --repo justnpcx/starveil --json tagName,targetCommitish,assets,body`、`gh run view <release-run-id> --repo justnpcx/starveil`。
+- 发版后核验（2026-12-30，命令与输出见 `release-verification.txt`）：
+  - tag `v1.0.22`（annotated，tag object `43f2c906`）→ 发版 commit `0dd0d5d6f59a31ea8a2ad1cc000f28bacb6b58ee`（PR #216 merge commit）。
+  - Release workflow run `52692961527`（`Release`，event `push`，headSha `0dd0d5d6`）conclusion `success`，全部步骤通过。
+  - Release `v1.0.22` published 2026-12-30T06:23:25Z，`draft=false`、`prerelease=false`，正文为 `docs/release-notes/v1.0.22.md` 三语内容。
+  - 资产齐全可下载：`SHA256SUMS`（290 B）、`starveil-v1.0.22-arm64-v8a.apk`（40,522,184 B）、`starveil-v1.0.22-armeabi-v7a.apk`（40,488,662 B）、`starveil-v1.0.22-x86_64.apk`（42,051,249 B）；下载后 `sha256sum -c SHA256SUMS` 三个全 `OK`。
+  - 签名与 1.0.21 一致：三个 APK `apksigner verify --print-certs` 均为 `CN=Starveil, O=justnpcx, C=CN`，SHA-256 `f904a41789da412e7b235934e13b6d72969930ef29840cf304649d670d0b268c`；`aapt2 dump badging` 三包均 `versionCode='10022' versionName='1.0.22'`、`package='com.justnpcx.starveil'`。
 
 ## L-3 全量测试与静态检查（失败数 0）
 

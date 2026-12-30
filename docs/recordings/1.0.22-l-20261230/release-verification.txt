@@ -1,0 +1,40 @@
+v1.0.22 发布核验记录（2026-12-30）
+
+tag ref (API):
+  refs/tags/v1.0.22 tag object 43f2c906f3e2aa2a16ce550f8e3b93e589d7a8a2
+  v1.0.22 -> 0dd0d5d6f59a31ea8a2ad1cc000f28bacb6b58ee (PR #216 merge commit)
+
+Release workflow:
+  run 52692961527  Release  event=push  headSha=0dd0d5d6f59a31ea8a2ad1cc000f28bacb6b58ee  conclusion=success
+  steps: Set up job / checkout / JDK 17 / Android SDK / Gradle / Decode signing key /
+         Assemble release / Expect three ABI APKs / Name the APKs / Write SHA256SUMS /
+         Keep the mapping file / Compose release body / Publish the release / post steps / Complete job
+
+Release metadata:
+  url=https://github.com/justnpcx/starveil/releases/tag/v1.0.22
+  tagName=v1.0.22  targetCommitish=main  isDraft=false  isPrerelease=false
+  publishedAt=2026-12-30T06:23:25Z
+  body starts: "# Starveil 1.0.22\n\n## 简体中文\n\nz71 合并整改版本..."
+
+Assets:
+  SHA256SUMS                              290 B
+  starveil-v1.0.22-arm64-v8a.apk     40522184 B
+  starveil-v1.0.22-armeabi-v7a.apk   40488662 B
+  starveil-v1.0.22-x86_64.apk        42051249 B
+
+sha256sum -c SHA256SUMS:
+  starveil-v1.0.22-arm64-v8a.apk: OK
+  starveil-v1.0.22-armeabi-v7a.apk: OK
+  starveil-v1.0.22-x86_64.apk: OK
+
+SHA256SUMS content:
+  0a89fe02a7b0adbcc06c257a878a20637864d5eb30a5324b59fd196fd08a960f  starveil-v1.0.22-arm64-v8a.apk
+  7d0a7b72456a7a90d6f30a80b58e04fb07884b42bcd4080596ab3e9c2f07f3ab  starveil-v1.0.22-armeabi-v7a.apk
+  66e81d45dd9f60e7a737d21c2d6a7523a8c504aac914163c449581d8a72289f6  starveil-v1.0.22-x86_64.apk
+
+apksigner verify --print-certs (all three APKs):
+  certificate DN: CN=Starveil, O=justnpcx, C=CN
+  SHA-256 digest: f904a41789da412e7b235934e13b6d72969930ef29840cf304649d670d0b268c
+
+aapt2 dump badging (all three APKs):
+  package: name='com.justnpcx.starveil' versionCode='10022' versionName='1.0.22'

@@ -2091,3 +2091,18 @@ DNS p50：设备上这次采样是 193 ms（`b8-settings-dns-row.png`），远�
 | `x86_64` | 无 | **未执行** | 当前没有 x86_64 真机连接；在 Fire TV 上安装报 `INSTALL_FAILED_NO_MATCHING_ABIS`（仅验证 ABI 门禁，不代表 x86_64 真机安装通过） |
 
 **结论**：v1.0.21 仅 `armeabi-v7a` 完成真机安装与启动核验；**`arm64-v8a` 与 `x86_64` 真机安装未执行**。
+
+## v1.0.22 发布资产核验与真机冒烟 — 2026-12-30
+
+**发布包**：GitHub Release `v1.0.22`（tag `v1.0.22` → 发版 commit `0dd0d5d6`，Release run `52692961527` success）。
+三个 ABI APK + `SHA256SUMS` 可下载，下载后 `sha256sum -c SHA256SUMS` 三个全 OK；
+`apksigner verify --print-certs` 签名均为 `CN=Starveil, O=justnpcx, C=CN`（SHA-256 `f904a417…0b268c`，与 1.0.21 一致）；
+`aapt2 dump badging` 三包均 `versionCode='10022' versionName='1.0.22'`。Release 正文为三语 Release notes
+（`docs/release-notes/v1.0.22.md`）。
+
+| 项 | 设备 | 结果 | 证据 / 说明 |
+|---|---|---|---|
+| 真机冒烟（L-4） | Fire TV Stick 4K Max（AFTKRT，SDK 30） | **通过** | 使用同版本源码构建的 debug 冒烟包 `com.justnpcx.starveil.spike`（1.0.22 / 10022，临时 `applicationIdSuffix=".spike"`，不覆盖正式包 `com.justnpcx.starveil` 1.0.21 / 10021）；首页环、节点页控件行、SSH 主机空态/列表、终端连接、DNS 五视图五面截图无崩溃无明显错位，见 `docs/recordings/1.0.22-l-20261230/`；验后已卸载 `.spike` 并恢复设备环境 |
+| 正式 Release APK 真机安装 | — | **未执行** | 本段冒烟使用 debug `.spike` 包；三个 ABI 正式包未在真机安装，仅完成下载 / SHA256 / 签名 / badging 核验 |
+
+**结论**：v1.0.22 发布资产（三 ABI APK + SHA256SUMS）校验通过；真机冒烟以同版本 debug `.spike` 包完成；正式 Release APK 的 `armeabi-v7a` / `arm64-v8a` / `x86_64` 真机安装均未执行。
