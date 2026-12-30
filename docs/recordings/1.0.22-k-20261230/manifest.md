@@ -38,7 +38,7 @@ CI 新增两步（`.github/workflows/build.yml`，位于 Design tokens 之后）
 - `./gradlew checkTranslations uiTokenCheck motionTokenCheck` → `BUILD SUCCESSFUL`（12 modules / 2304 strings；uiTokenCheck 0 raw dp；132 files motion）
 - `./scripts/leak-scan.sh` → `clean`
 
-CI 记录（K-1 链接）：见 `ci-run.txt`（推送后回填：run URL / conclusion success / Design ratchet 与 Design ratchet fixture tests 两步 success）。
+CI 记录（K-1 链接）：https://github.com/justnpcx/starveil/actions/runs/52682574102 （conclusion success；`Design ratchet` 与 `Design ratchet fixture tests` 两步均 success；完整 job/step 清单见 `ci-run.txt`）。
 
 ## K-2 八项各有违规样本变红证据
 

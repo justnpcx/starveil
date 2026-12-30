@@ -1,0 +1,31 @@
+CI run: 52682574102
+URL: https://github.com/justnpcx/starveil/actions/runs/52682574102
+Branch: feat/1.0.22-k
+Head SHA: 29e7602fae601e551a8a5a76408d26315f5e2283
+Status: completed
+Conclusion: success
+Created: 2026-12-30T04:54:51Z
+Updated: 2026-12-30T05:06:24Z
+
+Jobs:
+- build: status=completed conclusion=success
+    - Set up job: success
+    - Run actions/checkout@v7: success
+    - Set up JDK 17: success
+    - Set up Android SDK: success
+    - Set up Gradle: success
+    - Translations: success
+    - Leak scan: success
+    - Design tokens: success
+    - Design ratchet: success
+    - Design ratchet fixture tests: success
+    - Motion tokens: success
+    - Assemble debug: success
+    - Unit tests: success
+    - CI watcher tests: success
+    - Lint: success
+    - Upload the arm64 debug APK: success
+    - Post Set up Gradle: success
+    - Post Set up JDK 17: success
+    - Post Run actions/checkout@v7: success
+    - Complete job: success
