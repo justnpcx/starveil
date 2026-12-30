@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | I1-1 长文本单行省略（节点组头与订阅名、SSH 主机名与地址、密钥名、常用命令、SFTP 文件名与面包屑、DNS 域名、规则名、场景名、终端顶栏标题；Ellipsis 尾省略，地址/路径类保尾中段省略；尾部元素=计数/chevron/⋮/开关/延迟值/状态点不被顶出） | 过 | `core/ui` `I1EllipsisTest.group heading keeps long name on one line with tail ellipsis and pinned count and menu`；`feature/ssh` `I1SshEllipsisTest.host rows keep long names and addresses on one line with stable height` / `keyvault key names and metadata stay one line with ellipsis and stable height` / `command names and command text stay one line with tag pinned` / `sftp long file names and breadcrumb stay single line with actions pinned` / `terminal top bar title stays single line with disconnect pinned`；`feature/settings` `I1DnsEllipsisTest.dns query feed and grouped domain rows middle ellipsize with trailing values pinned`；`feature/rules` `ScenesDeleteIconH3Test.scene name stays one line with middle ellipsis and delete pinned`、`RulesScreensCaptureTest.long domain notation truncates at 360dp keeping star and tail` | `i1-group-heading-1.0-zh-Hans-ltr-light-inkblue.png`、`i1-middle-ellipsis-1.0-zh-Hans-ltr-light-inkblue.png`、`i1-host-row-1.0-zh-Hans-ltr-light-inkblue.png`、`i1-host-row-1.0-en-ltr-dark-inkblue.png`、`i1-host-row-1.0-zh-Hant-ltr-black-clay.png`、`i1-host-row-1.0-zh-Hans-rtl-light-mossgreen.png`、`i1-keyvault-1.0-zh-Hans-ltr-light-inkblue.png`、`i1-commands-1.0-zh-Hans-ltr-light-inkblue.png`、`i1-sftp-1.0-zh-Hans-ltr-light-inkblue.png`、`i1-terminal-1.0-zh-Hans-ltr-light-inkblue.png`、`i1-dns-1.0-zh-Hans-ltr-light-inkblue.png`、`i1-scenes-1.0-zh-Hans-ltr-light-inkblue.png` |
 | I1-2 行高不增长；尾部元素不被顶出 | 过 | 同 I1-1：host/key 行高 short==long（±0.6dp）；command/sftp 行高 short==long；group heading 1.0 行盒 18.67±1dp、2.0 单行省略；DNS 行内 duration/count/avg/chevron 边界断言；terminal disconnect 在栏内；scene delete 在名称右侧 | 同 I1-1 |
-| I2-1 143 处 `height(52dp)` 改 `heightIn(min = 52dp)`（或 minHeight token）；同类固定高文本容器扫描 | 过 | `I1EllipsisTest.fixed height text containers use heightIn min in main sources`（扫 main 源码禁止 `.height(StarveilSpacing.buttonHeight/searchFieldHeight/controlRowHeight)` 与 `.height(TerminalDimens.toolHeight)`；断言 `buttonHeight == 52.dp`）；受影响模块全量单测 1197 例通过 | 代码对账见下 |
+| I2-1 143 处 `height(52dp)` 改 `heightIn(min = 52dp)`（或 minHeight token）；同类固定高文本容器扫描 | 过 | `I1EllipsisTest.fixed height text containers use heightIn min in main sources`（扫 main 源码禁止 `.height(StarveilSpacing.buttonHeight/searchFieldHeight/controlRowHeight)` 与 `.height(TerminalDimens.toolHeight)`；断言 `buttonHeight == 52.dp`）；受影响模块全量单测 1359 例通过 | 代码对账见下 |
 | I2-2 fontScale 2.0 禁止半字裁切；1.0/1.3/1.5/2.0 档 | 过 | `I1EllipsisTest.button grows at font scale 2_0 instead of clipping half a glyph`（1.0=52±1dp；1.3/1.5/2.0 高度≥52dp 且不回落，标签单行且按钮盒 ≥ 标签行高；2.0 高度 >52dp）；`I1EllipsisTest.group heading...` 2.0 单行省略不裁切；既有 `DiagnosticsReadabilityTest` 2.0 字段增长通过 | `i2-button-2.0-zh-Hans-ltr-light-inkblue.png`、`i1-group-heading-2.0-zh-Hans-ltr-light-inkblue.png` |
 
 ## 截图 manifest
@@ -146,6 +146,7 @@
 ## §0.4 自决与新发现
 
 - **新发现：编辑器输入框高度从 52dp 变 56dp。** `ProfileEditorScreen` 的粘贴链接行把 `StarveilTextField` 的固定高改为 `heightIn(min=52dp)` 后，Material3 `OutlinedTextField` 默认 bodyLarge 24sp 行高 + 上下 16dp 内边距需要 56dp，旧固定高 52dp 实际在裁切；按 I2 要求不再裁切，重新生成 `docs/ui-baselines/q-round/editor/editor-*.png` 7 张基线（同 D 段做法）。
+- **新发现：节点组头行高。** `StarveilGroupHeading` 从 `.height(rowHeight)` 改 `.heightIn(min=rowHeight)` 后，CJK 回退字体行盒使 picker/列表组头在 1.0 下略高于 18dp；给名称/计数/模式文本加 `lineHeightBox(sectionHeading/sectionCount)` 固定行盒（sp 随 fontScale 缩放），dashboard 162 例与 picker/首页 golden 全部保持通过。
 - **新发现：终端顶栏 CJK 行高增长 1.33dp。** 标题/副标题改为单行省略后，CJK 回退字体行盒高于 `subPageTitle`/`footnote` 指定行高，1.0 下顶栏从 52dp 长到 53.33dp；为满足 I1-2 行高不增长，将 `MiddleEllipsisText` 的 `lineHeightBox` 公开并用于顶栏两行文本（行高为 sp，随 fontScale 缩放，2.0 仍增长不裁切）。
 - **新发现：`MiddleEllipsisText` 测试缝。** 新增可选参数 `textTestTag: String? = null`，仅给内层显示 Text 加 testTag，供 `GetTextLayoutResult` 读取实际显示文本；语义 `contentDescription` 仍保留全文，不改变生产行为。规则行 `RuleRow` 同步传 `textTestTag`。
 - **豁免口径：** 纯图形（色点/滑条/色板、骨架块、图表、进度条、环形图、主题预览、dock/把手/遮罩、终端固定键栏）、分隔线（hairline/Spacer 分组间隔）、Spacer 间距、`lineHeightBox`/`tileLineHeight` 文本行盒（sp 随 fontScale 缩放）、`IntrinsicSize.Min`（取内容高）均不作为固定高文本容器。
@@ -161,5 +162,6 @@
 | `feature/rules` | 65 | 0 | 0 |
 | `feature/profiles` | 105 | 0 | 0 |
 | `feature/editor` | 25 | 0 | 0 |
+| `feature/dashboard` | 162 | 0 | 0 |
 | `app` | 78 | 0 | 0 |
-| **合计** | **1197** | **0** | **29** |
+| **合计** | **1359** | **0** | **29** |
