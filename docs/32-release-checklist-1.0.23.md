@@ -42,7 +42,7 @@
 
 ## 3. 真机冒烟
 
-- [ ] 设备：Fire TV Stick 4K Max（AFTKRT，`192.168.50.118`，Android 11 / API 30，`armeabi-v7a`）
+- [ ] 设备：Fire TV Stick 4K Max（AFTKRT，Android 11 / API 30，`armeabi-v7a`；连接地址按当前局域网记录，不写入仓库）
 - [ ] 构建 debug 冒烟包：临时在 `app/build.gradle.kts` 加 `applicationIdSuffix = ".spike"`，`versionName=1.0.23` / `versionCode=10023`，构建后还原源码
 - [ ] 安装前记录正式包 `com.justnpcx.starveil` 版本；`.spike` 不覆盖正式包；验后确认正式包仍在且版本未变
 - [ ] 临时 `wm size 1080x2400`、`wm density 480`（360dp×800dp）、`font_scale=1.0`；按验收要求补 1.3/1.5/2.0 与 en / zh-Hant / 深色 / 纯黑 / RTL 面
@@ -97,7 +97,7 @@
 ## 附：常用核验命令
 
 ```bash
-export TOK=$(grep '^GH_TOKEN=' /root/smart-home/.env | head -1 | cut -d= -f2- | tr -d '"'"'"'')
+export GH_TOKEN=<有 repo 权限的 GitHub token>
 
 # tag 指向
 gh api repos/justnpcx/starveil/git/refs/tags/v1.0.23 --jq '.ref + " " + .object.type + " " + .object.sha'
