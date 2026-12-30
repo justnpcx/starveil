@@ -234,7 +234,7 @@ internal fun StarveilTopBar(
                 .fillMaxWidth()
                 .background(StarveilColors.bg)
                 .statusBarsPadding()
-                .height(barHeight)
+                .heightIn(min = barHeight)
                 .testTag("topbar")
                 // C3: start keeps the old 4dp inset so the back arrow and the
                 // title's left edge do not move; end is the page margin so

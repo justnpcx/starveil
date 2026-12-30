@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -53,6 +54,8 @@ fun MiddleEllipsisText(
      * width the parent hands down.
      */
     fillWidth: Boolean = true,
+    /** Optional tag on the inner Text, for tests that read the shown line. */
+    textTestTag: String? = null,
 ) {
     BoxWithConstraints(modifier = if (fillWidth) modifier.fillMaxWidth() else modifier) {
         val measurer = rememberTextMeasurer()
@@ -93,6 +96,7 @@ fun MiddleEllipsisText(
             // (S1: full name readable by screen reader).
             modifier = Modifier
                 .lineHeightBox(style)
+                .then(if (textTestTag != null) Modifier.testTag(textTestTag) else Modifier)
                 .semantics { contentDescription = text },
         )
     }
@@ -104,7 +108,7 @@ fun MiddleEllipsisText(
  * and centred, so their ink draws inside the line box instead of being clipped.
  */
 @Composable
-private fun Modifier.lineHeightBox(style: TextStyle): Modifier {
+fun Modifier.lineHeightBox(style: TextStyle): Modifier {
     if (!style.lineHeight.isSp) return this
     val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
     if (lineHeight.value <= 0f) return this

@@ -18,9 +18,13 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justnpcx.starveil.core.data.dao.SiteLockDao
@@ -251,6 +255,12 @@ class RulesScreensCaptureTest {
             ).fetchSemanticsNodes().isNotEmpty()
         }
         rule.waitForIdle()
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithTag("rule-title-text-5", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        val layout = results.first()
+        assertEquals("long rule name stays one line", 1, layout.lineCount)
+        assertTrue("long rule name is ellipsized", layout.layoutInput.text.text.contains("…"))
         capture("d-custom-long-domain-360dp")
     }
 }

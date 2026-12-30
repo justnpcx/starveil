@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -1203,7 +1204,7 @@ internal fun SyncScreenContent(
                             shape = StarveilShapes.sshButton,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.buttonHeight)
+                                .heightIn(min = StarveilSpacing.buttonHeight)
                                 .testTag("ssh-sync-setup"),
                         )
                     }
@@ -1229,7 +1230,7 @@ internal fun SyncScreenContent(
                             shape = StarveilShapes.sshButton,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.buttonHeight)
+                                .heightIn(min = StarveilSpacing.buttonHeight)
                                 .testTag("ssh-sync-unlock"),
                         )
                     }
@@ -1276,7 +1277,7 @@ internal fun SyncScreenContent(
                             shape = StarveilShapes.sshButton,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(StarveilSpacing.buttonHeight)
+                                .heightIn(min = StarveilSpacing.buttonHeight)
                                 .testTag("ssh-sync-lock"),
                         )
                     }
@@ -1589,7 +1590,7 @@ internal fun SyncPassphraseDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-sync-passphrase-confirm"),
             )
         },
@@ -1600,7 +1601,7 @@ internal fun SyncPassphraseDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -1662,7 +1663,7 @@ internal fun SyncUnlockDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-sync-unlock-confirm"),
             )
         },
@@ -1673,7 +1674,7 @@ internal fun SyncUnlockDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -1754,7 +1755,7 @@ internal fun SyncImportPassphraseDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-sync-import-passphrase-confirm"),
             )
         },
@@ -1765,7 +1766,7 @@ internal fun SyncImportPassphraseDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -1869,7 +1870,7 @@ internal fun SyncConflictDialog(
                                         shape = StarveilShapes.sshButton,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(StarveilSpacing.buttonHeight)
+                                            .heightIn(min = StarveilSpacing.buttonHeight)
                                             .testTag("ssh-sync-conflict-keep-local-${conflict.key.uuid}"),
                                     )
                                     StarveilButton(
@@ -1880,7 +1881,7 @@ internal fun SyncConflictDialog(
                                         shape = StarveilShapes.sshButton,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(StarveilSpacing.buttonHeight)
+                                            .heightIn(min = StarveilSpacing.buttonHeight)
                                             .testTag("ssh-sync-conflict-cancel-${conflict.key.uuid}"),
                                     )
                                 }
@@ -1894,7 +1895,7 @@ internal fun SyncConflictDialog(
                                         shape = StarveilShapes.sshButton,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(StarveilSpacing.buttonHeight)
+                                            .heightIn(min = StarveilSpacing.buttonHeight)
                                             .testTag("ssh-sync-conflict-keep-local-${conflict.key.uuid}"),
                                     )
                                     StarveilButton(
@@ -1905,7 +1906,7 @@ internal fun SyncConflictDialog(
                                         shape = StarveilShapes.sshButton,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(StarveilSpacing.buttonHeight)
+                                            .heightIn(min = StarveilSpacing.buttonHeight)
                                             .testTag("ssh-sync-conflict-use-incoming-${conflict.key.uuid}"),
                                     )
                                 }
@@ -1919,7 +1920,7 @@ internal fun SyncConflictDialog(
                                         shape = StarveilShapes.sshButton,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(StarveilSpacing.buttonHeight)
+                                            .heightIn(min = StarveilSpacing.buttonHeight)
                                             .testTag("ssh-sync-conflict-delete-${conflict.key.uuid}"),
                                     )
                                     StarveilButton(
@@ -1930,7 +1931,7 @@ internal fun SyncConflictDialog(
                                         shape = StarveilShapes.sshButton,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(StarveilSpacing.buttonHeight)
+                                            .heightIn(min = StarveilSpacing.buttonHeight)
                                             .testTag("ssh-sync-conflict-keep-${conflict.key.uuid}"),
                                     )
                                 }
@@ -1963,7 +1964,7 @@ internal fun SyncConflictDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-sync-conflict-apply"),
             )
         },
@@ -1974,7 +1975,7 @@ internal fun SyncConflictDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -2089,7 +2090,7 @@ internal fun MergeReportDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-sync-report-close"),
             )
         },
@@ -2160,7 +2161,7 @@ internal fun ExportReportDialog(
                 confirm = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -2259,7 +2260,7 @@ internal fun RecoveryKeyDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-sync-recovery-close"),
             )
         },
@@ -2390,7 +2391,7 @@ internal fun RevokeDeviceDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-sync-revoke-confirm"),
             )
         },
@@ -2401,7 +2402,7 @@ internal fun RevokeDeviceDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -2455,7 +2456,7 @@ fun SshDbMigrationFailedScreen(backupPath: String?, onBack: () -> Unit) {
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-db-migration-failed-back"),
         )
     }
@@ -2492,7 +2493,7 @@ fun SshDbUpgradeScreen(onBack: () -> Unit) {
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-db-upgrade-back"),
         )
     }

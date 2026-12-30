@@ -862,6 +862,7 @@ private fun RuleRow(
                     style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
                     modifier = Modifier.fillMaxWidth().testTag("rule-title-$position"),
+                    textTestTag = "rule-title-text-$position",
                     ellipsis = { value, keep -> notationEllipsis(value, keep) },
                     // R-05: measured/truncated on the logical string, then
                     // isolated; TalkBack contentDescription stays clean.

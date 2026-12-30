@@ -44,6 +44,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
 import com.justnpcx.starveil.core.ui.components.StarveilIconAction
+import com.justnpcx.starveil.core.ui.components.MiddleEllipsisText
 import com.justnpcx.starveil.core.ui.components.StarveilMoreMenu
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
@@ -421,7 +422,7 @@ internal fun HostListContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = StarveilSpacing.pageMargin, vertical = StarveilSpacing.md)
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-add-host"),
         )
         }
@@ -476,7 +477,7 @@ internal fun HostListContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -613,16 +614,20 @@ private fun HostRow(
                     text = host.name,
                     style = StarveilType.rowTitle,
                     color = StarveilColors.ink,
-                    maxLines = 2,
+                    maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("ssh-host-name-${host.uuid}"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
-                Text(
+                MiddleEllipsisText(
                     text = hostSubtitle(host),
                     style = StarveilType.rowSub,
                     color = StarveilColors.ink2,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("ssh-host-subtitle-${host.uuid}"),
+                    textTestTag = "ssh-host-subtitle-text-${host.uuid}",
                 )
             }
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
@@ -720,13 +725,17 @@ internal fun SshRestoreSheet(
                             .padding(vertical = StarveilSpacing.sm)
                             .testTag("ssh-restore-row-${session.uuid}"),
                     ) {
-                        Text(
+                        MiddleEllipsisText(
                             text = "${session.hostName} · ${session.username}@${session.hostAddress}",
                             style = StarveilType.rowTitle,
                             color = StarveilColors.ink,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("ssh-restore-title-${session.uuid}"),
+                            textTestTag = "ssh-restore-title-text-${session.uuid}",
                         )
                         Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
-                        Text(
+                        MiddleEllipsisText(
                             text = stringResource(
                                 R.string.ssh_restore_row_meta,
                                 session.username,
@@ -736,6 +745,10 @@ internal fun SshRestoreSheet(
                             ),
                             style = StarveilType.rowSub,
                             color = StarveilColors.ink2,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("ssh-restore-meta-${session.uuid}"),
+                            textTestTag = "ssh-restore-meta-text-${session.uuid}",
                         )
                         Spacer(modifier = Modifier.height(StarveilSpacing.xs))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -762,7 +775,7 @@ internal fun SshRestoreSheet(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-restore-sheet-close"),
                 )
             }

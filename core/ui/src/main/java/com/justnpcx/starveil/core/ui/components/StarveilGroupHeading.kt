@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,7 +63,7 @@ fun StarveilGroupHeading(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(rowHeight),
+            .heightIn(min = rowHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -82,6 +82,7 @@ fun StarveilGroupHeading(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .then(if (nameMinWidth != null) Modifier.widthIn(min = nameMinWidth) else Modifier)
+                    .lineHeightBox(StarveilType.sectionHeading)
                     .testTag("group-name"),
             )
             if (countText.isNotEmpty()) {
@@ -89,7 +90,9 @@ fun StarveilGroupHeading(
                     text = "·",
                     style = StarveilType.sectionCount,
                     color = StarveilColors.ink2,
-                    modifier = Modifier.padding(horizontal = StarveilSpacing.xs),
+                    modifier = Modifier
+                        .padding(horizontal = StarveilSpacing.xs)
+                        .lineHeightBox(StarveilType.sectionCount),
                 )
                 Text(
                     text = countText,
@@ -98,7 +101,9 @@ fun StarveilGroupHeading(
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip,
-                    modifier = Modifier.testTag("group-count"),
+                    modifier = Modifier
+                        .lineHeightBox(StarveilType.sectionCount)
+                        .testTag("group-count"),
                 )
             }
             if (!modeLabel.isNullOrEmpty()) {
@@ -109,6 +114,7 @@ fun StarveilGroupHeading(
                     color = StarveilColors.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.lineHeightBox(StarveilType.sectionCount),
                 )
             }
         }

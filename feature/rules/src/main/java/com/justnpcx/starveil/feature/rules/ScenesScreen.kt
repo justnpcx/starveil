@@ -494,7 +494,8 @@ private fun SceneCard(
                         text = scene.name,
                         style = StarveilType.rowTitle,
                         color = StarveilColors.ink,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("scene-name-${scene.id}"),
+                        textTestTag = "scene-name-text-${scene.id}",
                     )
                     if (active) {
                         val time = if (appliedAtMs > 0L) {

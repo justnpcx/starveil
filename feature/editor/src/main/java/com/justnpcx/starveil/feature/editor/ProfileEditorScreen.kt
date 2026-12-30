@@ -878,7 +878,7 @@ private fun ProtocolCell(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(StarveilSpacing.touchTarget)
+            .heightIn(min = StarveilSpacing.touchTarget)
             .semantics { this.selected = selected },
         shape = StarveilShapes.field,
         color = if (selected) StarveilColors.accentStrong else StarveilColors.card,
@@ -961,13 +961,13 @@ private fun PasteLinkRow(
                 ),
                 modifier = Modifier
                     .weight(1f)
-                    .height(StarveilSpacing.buttonHeight),
+                    .heightIn(min = StarveilSpacing.buttonHeight),
             )
             StarveilButton(
                 text = stringResource(R.string.editor_paste_fill),
                 enabled = text.isNotBlank(),
                 shape = StarveilShapes.field,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 onClick = {
                     if (onPaste(text)) {
                         text = ""
@@ -1051,7 +1051,7 @@ private fun SaveBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .padding(horizontal = StarveilSpacing.pageMargin),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(StarveilSpacing.sm),
@@ -1060,7 +1060,7 @@ private fun SaveBar(
                 text = stringResource(R.string.editor_cancel),
                 secondary = true,
                 shape = StarveilShapes.field,
-                modifier = Modifier.weight(1f).height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.weight(1f).heightIn(min = StarveilSpacing.buttonHeight),
                 onClick = onCancel,
             )
             StarveilButton(
@@ -1068,7 +1068,7 @@ private fun SaveBar(
                 enabled = !saving,
                 confirm = true,
                 shape = StarveilShapes.field,
-                modifier = Modifier.weight(2f).height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.weight(2f).heightIn(min = StarveilSpacing.buttonHeight),
                 onClick = onSave,
             )
         }

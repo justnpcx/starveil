@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -307,7 +308,7 @@ internal fun KeyvaultContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .weight(1f)
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-keyvault-import"),
             )
             StarveilButton(
@@ -317,7 +318,7 @@ internal fun KeyvaultContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .weight(1f)
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-keyvault-generate"),
             )
         }
@@ -364,7 +365,15 @@ internal fun KeyvaultContent(
             },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(key.name, style = StarveilType.rowTitle, color = StarveilColors.ink)
+                    Text(
+                        text = key.name,
+                        style = StarveilType.rowTitle,
+                        color = StarveilColors.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("ssh-key-detail-name"),
+                    )
                     Spacer(modifier = Modifier.height(StarveilSpacing.sm))
                     KeyValue(stringResource(R.string.ssh_key_algorithm), key.algorithm)
                     KeyValue(stringResource(R.string.ssh_key_fingerprint), key.fingerprint)
@@ -502,7 +511,7 @@ internal fun KeyvaultContent(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .clip(StarveilShapes.sshButton)
                             .background(StarveilColors.segBg)
                             .clickable(role = Role.Button) { pendingDeleteUuid = key.uuid }
@@ -525,7 +534,7 @@ internal fun KeyvaultContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -624,7 +633,7 @@ internal fun KeyvaultContent(
                     destructive = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
             dismissButton = {
@@ -634,7 +643,7 @@ internal fun KeyvaultContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -664,18 +673,33 @@ private fun KeyListRow(
             .padding(horizontal = StarveilSpacing.cardInset, vertical = StarveilSpacing.md)
             .testTag("ssh-key-row-${key.uuid}"),
     ) {
-        Text(text = key.name, style = StarveilType.rowTitle, color = StarveilColors.ink)
+        Text(
+            text = key.name,
+            style = StarveilType.rowTitle,
+            color = StarveilColors.ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag("ssh-key-name-${key.uuid}"),
+        )
         Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
         Text(
             text = "${key.algorithm} · ${key.fingerprint}",
             style = StarveilType.rowSub,
             color = StarveilColors.ink2,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag("ssh-key-meta-${key.uuid}"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
         Text(
             text = "$source · $sync",
             style = StarveilType.rowSub,
             color = StarveilColors.ink2,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -763,7 +787,7 @@ private fun GenerateKeyDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-key-generate-confirm"),
             )
         },
@@ -774,7 +798,7 @@ private fun GenerateKeyDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -870,7 +894,7 @@ private fun ImportKeyDialog(
                         secondary = true,
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .testTag("ssh-key-import-file"),
                     )
                     Spacer(modifier = Modifier.width(StarveilSpacing.sm))
@@ -987,7 +1011,7 @@ private fun ImportKeyDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-key-import-confirm"),
             )
         },
@@ -998,7 +1022,7 @@ private fun ImportKeyDialog(
                 secondary = true,
                 wide = true,
                 shape = StarveilShapes.sshButton,
-                modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
             )
         },
     )
@@ -1246,6 +1270,9 @@ internal fun KeyExportScreen(
             text = "${key.name} · ${key.algorithm} · ${key.fingerprint}",
             style = StarveilType.rowSub,
             color = StarveilColors.ink2,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.md))
         StarveilCard(
@@ -1355,7 +1382,7 @@ internal fun KeyExportScreen(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-key-export-save"),
         )
         Spacer(modifier = Modifier.height(StarveilSpacing.xxl))

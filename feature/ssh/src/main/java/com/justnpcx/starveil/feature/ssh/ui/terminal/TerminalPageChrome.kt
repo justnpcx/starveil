@@ -50,6 +50,7 @@ import com.justnpcx.starveil.core.ui.theme.TerminalShapes
 import com.justnpcx.starveil.feature.ssh.R
 import com.justnpcx.starveil.core.ui.components.InlineChevron
 import com.justnpcx.starveil.core.ui.components.ChevronDirection
+import com.justnpcx.starveil.core.ui.components.lineHeightBox
 
 internal data class LinkTarget(val url: String, val anchor: String?)
 
@@ -101,8 +102,11 @@ internal fun TerminalTopBar(
                 style = StarveilType.subPageTitle,
                 color = colors.fg,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("ssh-terminal-hostname"),
+                modifier = Modifier
+                    .lineHeightBox(StarveilType.subPageTitle)
+                    .testTag("ssh-terminal-hostname"),
             )
             val statusColor = if (connected) colors.ok else colors.err
             val sub = buildAnnotatedString {
@@ -118,8 +122,11 @@ internal fun TerminalTopBar(
                 text = sub,
                 style = SublineStyle,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("ssh-terminal-subline"),
+                modifier = Modifier
+                    .lineHeightBox(SublineStyle)
+                    .testTag("ssh-terminal-subline"),
             )
         }
         if (hasSession) {
@@ -226,7 +233,7 @@ private fun ToolTextButton(
     val colors = TerminalColorsAccess.current
     Box(
         modifier = Modifier
-            .height(TerminalDimens.toolHeight)
+            .heightIn(min = TerminalDimens.toolHeight)
             .clip(TerminalShapes.tool)
             .background(colors.card)
             .clickable(role = Role.Button, onClick = onClick)
@@ -258,7 +265,7 @@ private fun ToolIconButton(
     Box(
         modifier = Modifier
             .width(width)
-            .height(TerminalDimens.toolHeight)
+            .heightIn(min = TerminalDimens.toolHeight)
             .clip(TerminalShapes.tool)
             .background(colors.card)
             .clickable(role = Role.Button, onClick = onClick)
@@ -496,6 +503,7 @@ internal fun TerminalSubpageTopBar(
             style = StarveilType.subPageTitle,
             color = colors.fg,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).testTag("ssh-subpage-title"),
         )

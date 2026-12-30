@@ -145,7 +145,7 @@ internal fun ForwardScreenContent(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-forward-add"),
                 )
                 state.error?.let { error ->
@@ -278,7 +278,7 @@ internal fun ForwardScreenContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -573,7 +573,7 @@ internal fun ForwardEditDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-forward-save"),
             )
         },
@@ -585,7 +585,7 @@ internal fun ForwardEditDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-forward-cancel"),
             )
         },

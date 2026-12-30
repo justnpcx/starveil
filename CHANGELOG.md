@@ -53,6 +53,22 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   (only a bottom-bar selected state would be exempt, and none currently uses
   them).
 
+- **z71 I1 — long text stays on one line.** Node group and subscription names,
+  SSH host names and addresses, key names and metadata, saved commands, SFTP
+  file names and breadcrumbs, DNS domains, rule names, scene names and the
+  terminal top-bar title now ellipsize on one line: names keep a tail ellipsis,
+  address/path-like text keeps both ends with a middle ellipsis, and trailing
+  counts, chevrons, overflow menus, switches, latency values and status dots
+  stay pinned without growing the row height.
+
+- **z71 I2 — fixed-height text containers can grow.** The 143 call sites that
+  pinned buttons and text containers to a literal 52dp height (plus search
+  fields, control rows, SSH fields, the shell top bar, terminal tool buttons
+  and group headings) now use `heightIn(min = ...)` with the existing height
+  tokens, so text no longer clips half a glyph at fontScale 2.0 while the 1.0
+  geometry stays on the same token. Pure graphics, dividers, rings, key bars
+  and skeletons keep their fixed heights.
+
 ## [1.0.21] — 2026-12-29
 
 ### Added

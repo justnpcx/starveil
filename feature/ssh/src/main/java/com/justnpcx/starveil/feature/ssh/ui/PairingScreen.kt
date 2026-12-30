@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -327,7 +328,7 @@ private fun PairingLandingSection(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .testTag("ssh-pairing-open-sync"),
                     )
                 }
@@ -348,7 +349,7 @@ private fun PairingLandingSection(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight),
+                            .heightIn(min = StarveilSpacing.buttonHeight),
                     )
                 }
                 HostPrecondition.LOCKED -> {
@@ -368,7 +369,7 @@ private fun PairingLandingSection(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight),
+                            .heightIn(min = StarveilSpacing.buttonHeight),
                     )
                 }
                 HostPrecondition.READY -> HostReadyContent(
@@ -423,7 +424,7 @@ private fun PairingLandingSection(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-pairing-scan-qr"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -435,7 +436,7 @@ private fun PairingLandingSection(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-pairing-enter-manual"),
                 )
             }
@@ -476,7 +477,7 @@ private fun HostReadyContent(
                 enabled = !state.hostBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-show-qr"),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -489,7 +490,7 @@ private fun HostReadyContent(
                 enabled = !state.hostBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-show-manual"),
             )
         }
@@ -586,7 +587,7 @@ private fun HostReadyContent(
                 enabled = !state.hostBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-host-refresh"),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -598,7 +599,7 @@ private fun HostReadyContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-host-cancel"),
             )
         }
@@ -657,7 +658,7 @@ private fun HostReadyContent(
                 enabled = !state.hostBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-approve"),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -669,7 +670,7 @@ private fun HostReadyContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-reject"),
             )
         }
@@ -699,7 +700,7 @@ private fun HostReadyContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-host-done-button"),
             )
         }
@@ -726,7 +727,7 @@ private fun HostReadyContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-host-refresh"),
             )
         }
@@ -747,7 +748,7 @@ private fun HostReadyContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight),
+                    .heightIn(min = StarveilSpacing.buttonHeight),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
             StarveilButton(
@@ -758,7 +759,7 @@ private fun HostReadyContent(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight),
+                    .heightIn(min = StarveilSpacing.buttonHeight),
             )
         }
     }
@@ -845,7 +846,7 @@ private fun JoinCredentialsSection(
                 enabled = !state.joinBusy && !state.joinTesting,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-join-test"),
             )
             if (state.joinTested) {
@@ -876,7 +877,7 @@ private fun JoinCredentialsSection(
                 enabled = !state.joinBusy && state.joinTested,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-join-continue"),
             )
             Spacer(modifier = Modifier.height(StarveilSpacing.sm))
@@ -888,7 +889,7 @@ private fun JoinCredentialsSection(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight),
+                    .heightIn(min = StarveilSpacing.buttonHeight),
             )
         }
     }
@@ -957,7 +958,7 @@ private fun JoinWaitingSection(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-join-cancel"),
             )
         }
@@ -1003,7 +1004,7 @@ private fun JoinDoneSection(
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-pairing-join-done-button"),
             )
         }
@@ -1202,7 +1203,7 @@ internal fun PairingScanScreen(
                         shape = StarveilShapes.sshButton,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(StarveilSpacing.buttonHeight)
+                            .heightIn(min = StarveilSpacing.buttonHeight)
                             .testTag("ssh-pairing-scan-use-manual"),
                     )
                 }
@@ -1214,7 +1215,7 @@ internal fun PairingScanScreen(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-pairing-scan-cancel"),
                 )
             }

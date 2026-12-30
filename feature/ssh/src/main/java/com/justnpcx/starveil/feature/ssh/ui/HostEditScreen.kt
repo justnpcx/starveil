@@ -884,7 +884,7 @@ internal fun HostEditContent(
             shape = StarveilShapes.sshButton,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(StarveilSpacing.buttonHeight)
+                .heightIn(min = StarveilSpacing.buttonHeight)
                 .testTag("ssh-edit-save"),
         )
         if (form.uuid != null) {
@@ -996,7 +996,7 @@ internal fun HostEditContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -1082,7 +1082,7 @@ internal fun HostEditContent(
                                     shape = StarveilShapes.sshButton,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(StarveilSpacing.buttonHeight),
+                                        .heightIn(min = StarveilSpacing.buttonHeight),
                                 )
                                 StarveilButton(
                                     text = stringResource(R.string.ssh_save),
@@ -1108,7 +1108,7 @@ internal fun HostEditContent(
                                     shape = StarveilShapes.sshButton,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(StarveilSpacing.buttonHeight)
+                                        .heightIn(min = StarveilSpacing.buttonHeight)
                                         .testTag("ssh-edit-new-group-save"),
                                 )
                             }
@@ -1124,7 +1124,7 @@ internal fun HostEditContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -1206,7 +1206,7 @@ internal fun HostEditContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -1305,7 +1305,7 @@ internal fun HostEditContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -1365,7 +1365,7 @@ internal fun HostEditContent(
                     secondary = true,
                     wide = true,
                     shape = StarveilShapes.sshButton,
-                    modifier = Modifier.height(StarveilSpacing.buttonHeight),
+                    modifier = Modifier.heightIn(min = StarveilSpacing.buttonHeight),
                 )
             },
         )
@@ -1562,7 +1562,7 @@ private fun SshDangerTextButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.buttonHeight)
+            .heightIn(min = StarveilSpacing.buttonHeight)
             .clip(StarveilShapes.sshButton)
             .background(StarveilColors.segBg)
             .clickable(role = Role.Button, onClick = onClick),

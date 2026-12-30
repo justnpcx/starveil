@@ -149,7 +149,7 @@ fun StarveilSearchField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(StarveilSpacing.searchFieldHeight)
+            .heightIn(min = StarveilSpacing.searchFieldHeight)
             .clip(StarveilShapes.search)
             .background(StarveilColors.fieldBg)
             .border(

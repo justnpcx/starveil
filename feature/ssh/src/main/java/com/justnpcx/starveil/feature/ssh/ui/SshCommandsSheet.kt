@@ -175,7 +175,7 @@ internal fun SshCommandsSheet(
                     shape = StarveilShapes.sshButton,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(StarveilSpacing.buttonHeight)
+                        .heightIn(min = StarveilSpacing.buttonHeight)
                         .testTag("ssh-commands-new"),
                 )
             }
@@ -188,7 +188,7 @@ internal fun SshCommandsSheet(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-commands-done"),
             )
         },
@@ -263,8 +263,10 @@ private fun CommandRow(
                     text = snippet.name,
                     style = StarveilType.rowTitle,
                     color = if (disabled) StarveilColors.ink3 else StarveilColors.ink,
-                    maxLines = 2,
+                    maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("ssh-command-name-${snippet.uuid}"),
                 )
                 Spacer(modifier = Modifier.height(StarveilSpacing.xxs))
                 Text(
@@ -272,7 +274,9 @@ private fun CommandRow(
                     style = StarveilType.mono,
                     color = if (disabled) StarveilColors.ink3 else StarveilColors.ink2,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("ssh-command-text-${snippet.uuid}"),
                 )
             }
             Spacer(modifier = Modifier.width(StarveilSpacing.sm))
@@ -336,6 +340,8 @@ private fun SshTagCapsule(text: String, modifier: Modifier = Modifier) {
             style = StarveilType.footnote.withWeight(FontWeight(600)),
             color = StarveilColors.ink2,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -457,7 +463,7 @@ private fun SshCommandEditDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-command-save"),
             )
         },
@@ -469,7 +475,7 @@ private fun SshCommandEditDialog(
                 wide = true,
                 shape = StarveilShapes.sshButton,
                 modifier = Modifier
-                    .height(StarveilSpacing.buttonHeight)
+                    .heightIn(min = StarveilSpacing.buttonHeight)
                     .testTag("ssh-command-cancel"),
             )
         },
