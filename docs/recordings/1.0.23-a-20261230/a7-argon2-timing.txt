@@ -1,0 +1,25 @@
+Argon2id 解锁/创建耗时实测 — Fire TV Stick 4K Max (AFTKRT, Android 11 / API 30)
+设备环境：1080x2400 / density 480（360x800dp），font_scale 1.0，zh-Hans，light 主题
+验证包：com.justnpcx.starveil.spike (1.0.22/10022)
+参数：SshEnvelope.KdfParams 默认 mKiB=64*1024 (64 MiB), t=3, p=1 (Argon2id, BouncyCastle)
+
+测量方法：adb shell input tap 注入提交点击后，用 uiautomator dump 轮询界面文本变化，记录从注入到目标界面出现的时间
+（uiautomator dump 单次约 1.5-2s，故为上限估计；同时采集 logcat 确认无 ANR/FATAL）。
+
+1) 创建同步口令（设置同步口令 → 创建同步 → 恢复密钥页）
+   2026-12-30 20:52:38-20:52:47 CST (12:52:38-12:52:47Z)
+   tap 注入 → 首次轮询 7917 ms 仍为口令对话框 → 10912 ms 检测到“恢复密钥”页
+   记录：约 7.9-10.9 s（≤ 11.0 s）；恢复密钥仅显示一次，已脱敏不入仓。
+   logcat（app pid 10886）：无 FATAL EXCEPTION / ANR；20:52:46.616 keystore 清理/创建 USRPKEY_starveil.ssh.sync.recovery 记录；
+   Argon2 分配 64MiB 期间 GC 日志正常（20:52:42-47，无卡死）。
+
+2) 解锁同步（立即锁定 → 解锁同步 → 输入口令 → 解锁 → 已就绪）
+   2026-12-30 20:53:49-20:53:56 CST (12:53:49-12:53:56Z)
+   tap 注入 → 4952 ms 首次 dump 空（界面切换中）→ 7069 ms 检测到“已就绪，可导出或导入”
+   记录：7069 ms（约 7.1 s）；无 ANR/FATAL。
+   logcat：20:53:54.354/54.697 出现 Argon2 内存分配相关 GC（freed 67MB），无 ANR。
+
+对照：既有 F 段 Fire TV 实测 setupMs=12389 / importMs=8196（docs/evidence/ssh/F/evidence.md），量级一致。
+结论：Fire TV 上 Argon2id(64MiB,t=3,p=1) 解锁/创建约 7-11 s，UI 未发生 ANR（logcat 无 ANR/FATAL）；
+      同步口令/密钥库解锁耗时在该设备上可接受但明显高于手机，记录为观察项，不在 A 段改参数（KDF 参数属安全规格）。
+注：轮询期间曾出现一次 uiautomator 进程自身 NullPointerException（pid 32334），非应用进程（app pid 10886），不影响结论。
