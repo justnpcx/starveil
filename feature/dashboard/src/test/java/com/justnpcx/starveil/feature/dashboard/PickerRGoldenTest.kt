@@ -166,7 +166,7 @@ class PickerRGoldenTest {
             ?: error("cannot read ${file.absolutePath}")
         assertTrue(
             "$name drifted from its baseline: ${differenceRatio(expected, actual)}",
-            differenceRatio(expected, actual) < 0.02,
+            differenceRatio(expected, actual) < 0.002,
         )
     }
 

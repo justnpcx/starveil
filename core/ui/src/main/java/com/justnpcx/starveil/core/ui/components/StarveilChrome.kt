@@ -205,7 +205,7 @@ fun StarveilSearchField(
                     imageVector = StarveilIcons.Close,
                     contentDescription = stringResource(R.string.core_search_clear),
                     tint = StarveilColors.ink2,
-                    modifier = Modifier.size(StarveilSpacing.glyph16),
+                    modifier = Modifier.size(StarveilSpacing.glyph20),
                 )
             }
         }

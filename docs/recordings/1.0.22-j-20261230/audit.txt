@@ -1,0 +1,140 @@
+## J1-2 图标容器尺寸分布
+tier token -> value dp, main usages:
+- glyph18 = 18dp, hits=4
+- glyph20 = 20dp, hits=14
+- iconDefaultSize = 24dp, hits=7
+- stateIconSize = 24dp, hits=1
+- warningIconSize = 20dp, hits=4
+- chevronInline = 18dp, hits=6
+- chevronRowEnd = 20dp, hits=18
+- sshGlyphSize = 18dp, hits=4
+- addPanelGlyphSize = 24dp, hits=1
+- addPanelRowGlyph = 18dp, hits=1
+- homeRefreshGlyph = 20dp, hits=0
+used icon container sizes: {18: ['glyph18', 'chevronInline', 'sshGlyphSize', 'addPanelRowGlyph'], 20: ['glyph20', 'warningIconSize', 'chevronRowEnd'], 24: ['iconDefaultSize', 'stateIconSize', 'addPanelGlyphSize']}
+declared exemptions:
+- hubIconBed = 30dp (F2 row-front bed 30dp)
+- iconBed = 40dp (About icon bed 40dp)
+- addPanelIconBed = 38dp (add-panel icon bed 38dp)
+- themeSwatchSize = 30dp (theme swatch 30dp)
+- themeSwatchFace = 24dp (theme swatch face 24dp)
+- themeSwatchFaceSelected = 22dp (theme swatch face selected 22dp)
+- themeCheckSize = 12dp (in-swatch check glyph 12dp (inside 22dp face))
+RESULT: PASS
+
+## J3-4 组计数单位
+- core/ui/src/main/res/values/strings.xml:41 core_node_count = '%1$d nodes' -> unit
+- core/ui/src/main/res/values/strings.xml:42 core_node_count_one = '%1$d node' -> unit
+- core/ui/src/main/res/values-b+zh+Hant/strings.xml:34 core_node_count = '%1$d 個節點' -> unit
+- core/ui/src/main/res/values-b+zh+Hant/strings.xml:35 core_node_count_one = '%1$d 個節點' -> unit
+- core/ui/src/main/res/values-zh/strings.xml:34 core_node_count = '%1$d 个节点' -> unit
+- core/ui/src/main/res/values-zh/strings.xml:35 core_node_count_one = '%1$d 个节点' -> unit
+- feature/profiles/src/main/res/values/strings.xml:183 profiles_group_delete_body_count = '%1$d nodes are in this group. Delete the group only to keep them in your list, or delete both.' -> unit
+- feature/profiles/src/main/res/values/strings.xml:197 profiles_group_node_count = '%1$d nodes' -> unit
+- feature/profiles/src/main/res/values/strings.xml:198 profiles_group_node_count_one = '%1$d node' -> unit
+- feature/profiles/src/main/res/values-b+zh+Hant/strings.xml:175 profiles_group_delete_body_count = '這個分組裡有 %1$d 個節點。只刪分組會把節點保留在清單裡；也可以連同節點一起刪除。' -> unit
+- feature/profiles/src/main/res/values-b+zh+Hant/strings.xml:189 profiles_group_node_count = '%1$d 個節點' -> unit
+- feature/profiles/src/main/res/values-b+zh+Hant/strings.xml:190 profiles_group_node_count_one = '%1$d 個節點' -> unit
+- feature/profiles/src/main/res/values-zh/strings.xml:175 profiles_group_delete_body_count = '这个分组里有 %1$d 个节点。只删分组会把节点保留在列表里；也可以连同节点一起删除。' -> unit
+- feature/profiles/src/main/res/values-zh/strings.xml:189 profiles_group_node_count = '%1$d 个节点' -> unit
+- feature/profiles/src/main/res/values-zh/strings.xml:190 profiles_group_node_count_one = '%1$d 个节点' -> unit
+- feature/ssh/src/main/res/values/strings.xml:12 ssh_group_count = '%1$d hosts' -> unit
+- feature/ssh/src/main/res/values/strings.xml:140 ssh_node_group_count = '%1$s · %2$d nodes' -> unit
+- feature/ssh/src/main/res/values-b+zh+Hant/strings.xml:12 ssh_group_count = '%1$d台主機' -> unit
+- feature/ssh/src/main/res/values-b+zh+Hant/strings.xml:140 ssh_node_group_count = '%1$s · %2$d 個節點' -> unit
+- feature/ssh/src/main/res/values-zh/strings.xml:12 ssh_group_count = '%1$d台主机' -> unit
+- feature/ssh/src/main/res/values-zh/strings.xml:140 ssh_node_group_count = '%1$s · %2$d 个节点' -> unit
+group count strings checked=21, without unit=0
+raw literal group count assignments: 0
+RESULT: PASS
+
+## J3-5 死 token 删除对账
+
+### core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt
+- Spacing.kt:212 `tileVerticalInset` -> deleted, refs=0
+- Spacing.kt:213 `tileTopRow` -> deleted, refs=0
+- Spacing.kt:214 `tileValueRow` -> deleted, refs=0
+- Spacing.kt:223 `emptyStateHeight` -> deleted, refs=0
+- Spacing.kt:229 `exitStatusColumn` -> deleted, refs=0
+- Spacing.kt:232 `exitMetaWidth` -> deleted, refs=0
+- Spacing.kt:235 `exitMetaColumn` -> deleted, refs=0
+- Spacing.kt:238 `exitMetaGap` -> deleted, refs=0
+- Spacing.kt:241 `flagGap` -> deleted, refs=0
+- Spacing.kt:244 `protocolChipWidth` -> deleted, refs=0
+- Spacing.kt:283 `controlArrowSize` -> deleted, refs=0
+- Spacing.kt:287 `dnsTabWideExtra` -> deleted, refs=0
+- Spacing.kt:289 `dnsTabGapMin` -> deleted, refs=0
+- Spacing.kt:296 `controlInset` -> deleted, refs=0
+- Spacing.kt:315 `themeSwatchGap` -> deleted, refs=0
+- Spacing.kt:320 `themePreviewDivider` -> deleted, refs=0
+- Spacing.kt:324 `themeModeRingGap` -> deleted, refs=0
+- Spacing.kt:336 `themeSwatchSlot` -> deleted, refs=0
+- Spacing.kt:342 `statusColumn` -> deleted, refs=0
+- Spacing.kt:345 `dnsChevronSize` -> deleted, refs=0
+- Spacing.kt:348 `outcomeColumn` -> deleted, refs=0
+- Spacing.kt:373 `headerRowHeight` -> deleted, refs=0
+- Spacing.kt:376 `groupHeaderLineTrim` -> deleted, refs=0
+- Spacing.kt:403 `homeBaseLogicalHeight` -> deleted, refs=0
+- Spacing.kt:405 `homeTitleToRing` -> deleted, refs=0
+- Spacing.kt:407 `homeRingZoneHeight` -> deleted, refs=0
+- Spacing.kt:409 `homeRingToPanel` -> deleted, refs=0
+- Spacing.kt:411 `homePanelToBottom` -> deleted, refs=0
+- Spacing.kt:412 `homePanelToBottomMax` -> deleted, refs=0
+- Spacing.kt:413 `homePanelToBottomMin` -> deleted, refs=0
+- Spacing.kt:415 `homePanelHeight` -> deleted, refs=0
+- Spacing.kt:416 `homePanelPaddingVertical` -> deleted, refs=0
+- Spacing.kt:418 `homeNodeRowHeight` -> deleted, refs=0
+- Spacing.kt:419 `homeSubRowHeight` -> deleted, refs=0
+- Spacing.kt:420 `homeHistoryRowHeight` -> deleted, refs=0
+- Spacing.kt:422 `homePanelHairlineInset` -> deleted, refs=0
+- Spacing.kt:426 `homeNodeIcon` -> deleted, refs=0
+- Spacing.kt:428 `homeSubIcon` -> deleted, refs=0
+- Spacing.kt:430 `homeHistoryIcon` -> deleted, refs=0
+- Spacing.kt:432 `homeHistoryTextGap` -> deleted, refs=0
+- Spacing.kt:434 `homeSubHeader` -> deleted, refs=0
+- Spacing.kt:436 `homeSubLower` -> deleted, refs=0
+- Spacing.kt:438 `homeNodeTextGap` -> deleted, refs=0
+- Spacing.kt:440 `homeRefreshTouch` -> deleted, refs=0
+- Spacing.kt:444 `homeNodeEmptyGlyph` -> deleted, refs=0
+- Spacing.kt:446 `homeRingSize` -> deleted, refs=0
+- Spacing.kt:448 `homeRingIcon` -> deleted, refs=0
+- Spacing.kt:450 `homeIconTextGap` -> deleted, refs=0
+- Spacing.kt:456 `homeSubTrailingWidth` -> deleted, refs=0
+- Spacing.kt:458 `homeNodePillWidth` -> deleted, refs=0
+- Spacing.kt:462 `homeDotSize` -> deleted, refs=0
+- Spacing.kt:532 `skeletonCardHeight` -> deleted, refs=0
+- Spacing.kt:544 `sshGroupHeaderMinHeight` -> deleted, refs=0
+
+### core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Spacing.kt
+- Spacing.kt:578 `glyph16` -> deleted, refs=0
+- Spacing.kt:581 `glyph22` -> deleted, refs=0
+- Spacing.kt:582 `glyph28` -> deleted, refs=0
+- Spacing.kt:583 `glyph36` -> deleted, refs=0
+- Spacing.kt:584 `glyph38` -> deleted, refs=0
+
+### core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/TerminalTheme.kt
+- TerminalTheme.kt:258 `topBarRow1` -> deleted, refs=0
+- TerminalTheme.kt:262 `topBarGap` -> deleted, refs=0
+- TerminalTheme.kt:263 `backSize` -> deleted, refs=0
+- TerminalTheme.kt:264 `backCorner` -> deleted, refs=0
+- TerminalTheme.kt:266 `disconnectCorner` -> deleted, refs=0
+- TerminalTheme.kt:278 `keybarPagedHeight` -> deleted, refs=0
+- TerminalTheme.kt:285 `keyCorner` -> deleted, refs=0
+- TerminalTheme.kt:287 `keybarFixedWidth` -> deleted, refs=0
+- TerminalTheme.kt:288 `keybarPageSide` -> deleted, refs=0
+- TerminalTheme.kt:290 `keybarBadge` -> deleted, refs=0
+- TerminalTheme.kt:294 `sheetPad` -> deleted, refs=0
+- TerminalTheme.kt:295 `sheetRow` -> deleted, refs=0
+- TerminalTheme.kt:296 `scopeRow` -> deleted, refs=0
+- TerminalTheme.kt:300 `guidePadH` -> deleted, refs=0
+- TerminalTheme.kt:309 `keybarArrowGlyph` -> deleted, refs=0
+- TerminalTheme.kt:310 `toolbarIconSize` -> deleted, refs=0
+- TerminalTheme.kt:326 `mutedLine` -> deleted, refs=0
+
+### core/ui/src/main/java/com/justnpcx/starveil/core/ui/theme/Palette.kt
+- Palette.kt:128 `hairlineWidth` -> deleted, refs=0
+- Palette.kt:326 `selBgLightRgb` -> deleted, refs=0
+- Palette.kt:353 `GlassPalette` -> deleted, refs=0
+
+dead tokens accounted: J3=73 (Spacing 53 + TerminalTheme 17 + Palette 3) + J1 legacy glyph tiers 5 = 78; still referenced=0
+RESULT: PASS

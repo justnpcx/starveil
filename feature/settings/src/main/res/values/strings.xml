@@ -100,6 +100,7 @@
     <string name="settings_local_api_desc">Clash-compatible; every request needs the token.</string>
     <string name="settings_local_api_address">Listening on %1$s — not reachable from other devices.</string>
     <string name="settings_local_api_copy">Copy token</string>
+    <string name="settings_copied">Copied</string>
     <string name="settings_local_api_reset">Reset token</string>
     <string name="settings_local_api_reset_title">Reset the token?</string>
     <string name="settings_local_api_reset_body">Every dashboard using the current token stops working until it is given the new one.</string>

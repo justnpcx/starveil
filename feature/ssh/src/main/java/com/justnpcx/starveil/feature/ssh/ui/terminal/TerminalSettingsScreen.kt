@@ -162,13 +162,6 @@ fun TerminalSettingsScreen(
                             )
                             StarveilDivider(startInset = StarveilSpacing.cardInset)
                             SshValueRow(
-                                title = stringResource(R.string.ssh_font_family),
-                                value = "JetBrains Mono",
-                                onClick = null,
-                                testTag = "ssh-settings-font-family",
-                            )
-                            StarveilDivider(startInset = StarveilSpacing.cardInset)
-                            SshValueRow(
                                 title = stringResource(R.string.ssh_color_scheme),
                                 value = colorSchemeLabel(scheme),
                                 onClick = { colorDialogOpen = true },

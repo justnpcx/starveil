@@ -34,8 +34,10 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.justnpcx.starveil.R
+import com.justnpcx.starveil.core.data.preferences.PreferencesRepository
 import com.justnpcx.starveil.core.kernel.KernelBridge
 import com.justnpcx.starveil.core.kernel.KernelState
+import com.justnpcx.starveil.core.model.ThemeMode
 import com.justnpcx.starveil.feature.dashboard.ConnectionController
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -63,6 +65,9 @@ class StarveilWidget : GlanceAppWidget() {
             WidgetEntryPoint::class.java,
         )
         val connected = entry.kernelBridge().state.first() == KernelState.Running
+        val prefs = entry.preferences()
+        val pureBlack = prefs.pureBlack.first()
+        val themeMode = prefs.themeMode.first()
         val stateText = context.getString(
             if (connected) R.string.widget_connected else R.string.widget_disconnected,
         )
@@ -71,14 +76,58 @@ class StarveilWidget : GlanceAppWidget() {
         )
 
         provideContent {
-            WidgetContent(connected = connected, stateText = stateText, actionText = actionText)
+            WidgetContent(
+                connected = connected,
+                pureBlack = pureBlack,
+                themeMode = themeMode,
+                stateText = stateText,
+                actionText = actionText,
+            )
         }
     }
 }
 
+/** J3: resolved widget colours, mirrored from core/ui/theme/Palette.kt. */
+internal data class WidgetColors(
+    val surface: Long,
+    val dotConnected: Long,
+    val dotIdle: Long,
+    val strong: Long,
+    val dim: Long,
+)
+
+/**
+ * J3: the widget lives outside Compose's theme, so it resolves the same palette
+ * the app uses — including the pure-black surface that mirrors DarkPalette.
+ */
+internal fun widgetColors(dark: Boolean, pureBlack: Boolean): WidgetColors {
+    if (!dark) {
+        return WidgetColors(
+            surface = 0xFFFFFFFF,
+            dotConnected = 0xFF367255,
+            dotIdle = 0xFF8E8E93,
+            strong = 0xFF1C1C1E,
+            dim = 0xFF636366,
+        )
+    }
+    return WidgetColors(
+        surface = if (pureBlack) 0xFF000000 else 0xFF1C1C1E,
+        dotConnected = 0xFF9AC7AB,
+        dotIdle = 0xFF8E8E93,
+        strong = 0xFFF2F2F7,
+        dim = 0xFFA7A7AD,
+    )
+}
+
 @SuppressLint("LocalContextConfigurationRead")
 @Composable
-private fun WidgetContent(connected: Boolean, stateText: String, actionText: String) {
+internal fun WidgetContent(
+    connected: Boolean,
+    pureBlack: Boolean,
+    themeMode: ThemeMode,
+    stateText: String,
+    actionText: String,
+) {
     // The glass palette, spelled out: Glance has its own theming, and a widget
     // is a RemoteViews tree that cannot read a CompositionLocal. These are the
     // resolved values from core/ui/theme/Palette.kt — the translucent card
@@ -86,20 +135,21 @@ private fun WidgetContent(connected: Boolean, stateText: String, actionText: Str
     // wallpaper.
     // The widget lives outside Compose's theme, so it reads the night mode
     // itself. These are the Z13 cool-grey tokens, mirrored from Palette.kt.
-    val dark = (LocalContext.current.resources.configuration.uiMode and
+    val systemDark = (LocalContext.current.resources.configuration.uiMode and
         android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
         android.content.res.Configuration.UI_MODE_NIGHT_YES
-    val surface = ColorProvider(if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF))
+    val dark = when (themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val resolved = widgetColors(dark, pureBlack && dark)
+    val surface = ColorProvider(Color(resolved.surface))
     val dot = ColorProvider(
-        when {
-            connected && dark -> Color(0xFF9AC7AB)
-            connected -> Color(0xFF367255)
-            dark -> Color(0xFF8E8E93)
-            else -> Color(0xFF8E8E93)
-        },
+        Color(if (connected) resolved.dotConnected else resolved.dotIdle),
     )
-    val strong = ColorProvider(if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1C1E))
-    val dim = ColorProvider(if (dark) Color(0xFFA7A7AD) else Color(0xFF636366))
+    val strong = ColorProvider(Color(resolved.strong))
+    val dim = ColorProvider(Color(resolved.dim))
 
     // B1 P1-2: Glance 1.2.0 Text has no overflow parameter, so the two
     // single-line labels are ellipsized against the real widget width before
@@ -212,4 +262,5 @@ class StarveilWidgetReceiver : GlanceAppWidgetReceiver() {
 interface WidgetEntryPoint {
     fun kernelBridge(): KernelBridge
     fun connectionController(): ConnectionController
+    fun preferences(): PreferencesRepository
 }

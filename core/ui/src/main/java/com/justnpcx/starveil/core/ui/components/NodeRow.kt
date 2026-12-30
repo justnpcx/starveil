@@ -297,7 +297,7 @@ private fun NodeRowAction(
             contentDescription = null,
             tint = tint,
             modifier = Modifier
-                .size(StarveilSpacing.glyph16)
+                .size(StarveilSpacing.glyph20)
                 .graphicsLayer {
                     scaleX = pressScale * fillScale.value
                     scaleY = pressScale * fillScale.value

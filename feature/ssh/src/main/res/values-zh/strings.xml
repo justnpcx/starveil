@@ -137,7 +137,7 @@
     <string name="ssh_node_picker_unavailable">当前节点不可用（已删除、改名或定义歧义）。</string>
     <string name="ssh_node_unavailable_short">不可用</string>
     <string name="ssh_node_selected">已选中</string>
-    <string name="ssh_node_group_count">%1$s · %2$d</string>
+    <string name="ssh_node_group_count">%1$s · %2$d 个节点</string>
     <string name="ssh_error_node_required">指定节点走法需要先选择一个节点。</string>
     <string name="ssh_key_detail_title">密钥详情</string>
     <string name="ssh_section_connection">连接</string>
@@ -432,6 +432,8 @@
     <string name="ssh_input_mode_raw">Raw</string>
     <string name="ssh_input_mode_raw_sub">不启用本地组合，中文不可直输；仅适合英文控制台或外接键盘。</string>
     <string name="ssh_toast_nothing_copy">没有可复制的内容</string>
+    <string name="ssh_toast_nothing_paste">剪贴板为空</string>
+    <string name="ssh_paste_failed">当前无法粘贴</string>
     <string name="ssh_toast_copied_visible">已复制可见屏</string>
     <string name="ssh_toast_copied_all">已复制全部输出（上限 10000 行）</string>
     <string name="ssh_toast_paste_sanitized">已移除粘贴文本中的控制字符</string>
@@ -734,6 +736,18 @@
     <string name="ssh_webdav_test_sub">检查 TLS、认证与路由</string>
     <string name="ssh_webdav_sync_now">立即同步</string>
     <string name="ssh_webdav_sync_now_sub">读取 head、合并并上传</string>
+    <string name="ssh_sync_stage_testing">正在测试连接…</string>
+    <string name="ssh_sync_stage_syncing">正在同步…</string>
+    <string name="ssh_sync_stage_force_pull">正在拉取远端快照…</string>
+    <string name="ssh_sync_stage_force_upload">正在上传本地快照…</string>
+    <string name="ssh_sync_stage_clear_old">正在清理旧版本…</string>
+    <string name="ssh_sync_stage_exporting">正在导出备份…</string>
+    <string name="ssh_sync_stage_importing">正在导入备份…</string>
+    <string name="ssh_sync_stage_setup">正在设置加密…</string>
+    <string name="ssh_sync_stage_passphrase">正在更新口令…</string>
+    <string name="ssh_sync_stage_recovery">正在重新生成恢复密钥…</string>
+    <string name="ssh_sync_stage_revoking">正在撤销设备…</string>
+    <string name="ssh_sync_busy_syncing">同步中</string>
     <string name="ssh_webdav_auto_title">自动同步</string>
     <string name="ssh_webdav_auto_sub_on">仅前台运行；数据变更 30 秒防抖；被杀后下次前台续传（不使用后台调度）</string>
     <string name="ssh_webdav_auto_sub_off">已关闭；仅手动同步</string>

@@ -11,7 +11,6 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +41,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -81,6 +82,7 @@ import com.justnpcx.starveil.core.ui.components.StarveilButton
 import com.justnpcx.starveil.core.ui.components.StarveilCard
 import com.justnpcx.starveil.core.ui.components.StarveilDivider
 import com.justnpcx.starveil.core.ui.components.StarveilDropdownMenuItem
+import com.justnpcx.starveil.core.ui.components.StarveilSnackbarHost
 import com.justnpcx.starveil.core.ui.components.StarveilTextAction
 import com.justnpcx.starveil.core.ui.icons.StarveilIcons
 import com.justnpcx.starveil.core.ui.theme.ProvideTerminalTheme
@@ -118,6 +120,7 @@ import com.justnpcx.starveil.feature.ssh.ui.terminal.InsertPlan
 import com.justnpcx.starveil.feature.ssh.ui.terminal.KeyBytes
 import com.justnpcx.starveil.feature.ssh.ui.terminal.KeyId
 import com.justnpcx.starveil.feature.ssh.ui.terminal.KeybarPreset
+import kotlinx.coroutines.launch
 import com.justnpcx.starveil.feature.ssh.ui.terminal.LinkTarget
 import com.justnpcx.starveil.feature.ssh.ui.terminal.ModifierState
 import com.justnpcx.starveil.feature.ssh.ui.terminal.Osc52Decision
@@ -150,6 +153,7 @@ fun TerminalScreen(
     onOpenEdit: (String) -> Unit = {},
     onOpenFiles: (hostUuid: String, sessionUuid: String) -> Unit = { _, _ -> },
     onOpenForward: (hostUuid: String, sessionUuid: String) -> Unit = { _, _ -> },
+    emulatorOverride: TerminalEmulator? = null,
 ) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val interactions by viewModel.interactions.collectAsStateWithLifecycle()
@@ -174,6 +178,12 @@ fun TerminalScreen(
     var linkTarget by remember { mutableStateOf<LinkTarget?>(null) }
     var askedNotifications by rememberSaveable { mutableStateOf(false) }
     var notifEnabled by remember { mutableStateOf(notificationsEnabled(context)) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    fun showFeedback(message: String) {
+        snackbar.currentSnackbarData?.dismiss()
+        scope.launch { snackbar.showSnackbar(message) }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -222,19 +232,13 @@ fun TerminalScreen(
             when (val decision = osc52Policy.evaluate(enabled, copy.text)) {
                 is Osc52Decision.Write -> {
                     writeSensitiveClipboard(context, decision.text, "Starveil terminal")
-                    Toast.makeText(
-                        context,
+                    showFeedback(
                         context.getString(R.string.ssh_toast_osc52_copied, h?.name.orEmpty()),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    )
                 }
                 is Osc52Decision.Dropped -> {
                     if (decision.notify) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.ssh_toast_osc52_dropped),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        showFeedback(context.getString(R.string.ssh_toast_osc52_dropped))
                     }
                 }
                 Osc52Decision.IgnoredDisabled, Osc52Decision.IgnoredReadRequest -> Unit
@@ -278,8 +282,12 @@ fun TerminalScreen(
             var guideDismissed by remember { mutableStateOf(guideStore.dismissed()) }
 
             val connected = current?.phase == SessionPhase.CONNECTED
-            val emulator = remember(current?.uuid, connected) {
-                if (connected && current != null) viewModel.emulatorFor(current.uuid) else null
+            val emulator = remember(current?.uuid, connected, emulatorOverride) {
+                emulatorOverride ?: if (connected && current != null) {
+                    viewModel.emulatorFor(current.uuid)
+                } else {
+                    null
+                }
             }
 
             fun applyFont(scope: FontScope, dp: Double?) {
@@ -300,20 +308,14 @@ fun TerminalScreen(
                     is InsertPlan.Send -> {
                         viewModel.sendKey(session.uuid, plan.payload)
                         if (plan.removed) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.ssh_toast_paste_sanitized),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            showFeedback(context.getString(R.string.ssh_toast_paste_sanitized))
                         }
                         focusTerminal()
                     }
                     is InsertPlan.Warn -> pendingInsert = plan
-                    InsertPlan.TooLarge -> Toast.makeText(
-                        context,
+                    InsertPlan.TooLarge -> showFeedback(
                         context.getString(R.string.ssh_paste_too_large),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    )
                     InsertPlan.Empty -> Unit
                 }
             }
@@ -324,23 +326,30 @@ fun TerminalScreen(
             }
             fun doCopy(text: String, toastRes: Int) {
                 if (text.isBlank()) {
-                    Toast.makeText(context, context.getString(R.string.ssh_toast_nothing_copy), Toast.LENGTH_SHORT).show()
+                    showFeedback(context.getString(R.string.ssh_toast_nothing_copy))
                 } else {
                     writeSensitiveClipboard(context, text, "Starveil terminal")
-                    Toast.makeText(context, context.getString(toastRes), Toast.LENGTH_SHORT).show()
+                    showFeedback(context.getString(toastRes))
                 }
             }
             fun doPaste() {
                 val text = readClipboardRawText(context)
                 val emu = emulator
                 val session = current
-                if (text.isNullOrEmpty() || emu == null || session == null) return
+                if (text.isNullOrEmpty()) {
+                    showFeedback(context.getString(R.string.ssh_toast_nothing_paste))
+                    return
+                }
+                if (emu == null || session == null) {
+                    showFeedback(context.getString(R.string.ssh_paste_failed))
+                    return
+                }
                 sendPlan(TerminalInputPipeline.prepare(text, emu.isBracketedPasteEnabled))
             }
             fun doShare() {
                 val text = emulator?.getVisibleText().orEmpty()
                 if (text.isBlank()) {
-                    Toast.makeText(context, context.getString(R.string.ssh_toast_nothing_copy), Toast.LENGTH_SHORT).show()
+                    showFeedback(context.getString(R.string.ssh_toast_nothing_copy))
                     return
                 }
                 val send = Intent(Intent.ACTION_SEND).apply {
@@ -537,6 +546,7 @@ fun TerminalScreen(
                         onPasteRequest = { doPaste() },
                         focusTerminalNonce = focusTerminalNonce,
                         onOpenEdit = onOpenEdit,
+                        onCopyFeedback = { message -> showFeedback(message) },
                     )
                 }
             }
@@ -581,6 +591,7 @@ fun TerminalScreen(
                         onConfirm = {
                             pendingDisconnect = null
                             viewModel.disconnectSession(session.uuid)
+                            showFeedback(context.getString(R.string.ssh_terminal_status_disconnected))
                         },
                         onDismiss = { pendingDisconnect = null },
                     )
@@ -593,6 +604,7 @@ fun TerminalScreen(
                     onConfirm = {
                         pendingEnd = null
                         viewModel.endSession(session.uuid)
+                        showFeedback(context.getString(R.string.ssh_terminal_status_disconnected))
                     },
                     onDismiss = { pendingEnd = null },
                 )
@@ -663,18 +675,10 @@ fun TerminalScreen(
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
                             }.onFailure {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.ssh_toast_link_open_failed),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                                showFeedback(context.getString(R.string.ssh_toast_link_open_failed))
                             }
                         } else {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.ssh_toast_link_open_failed),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            showFeedback(context.getString(R.string.ssh_toast_link_open_failed))
                         }
                     },
                 )
@@ -710,11 +714,7 @@ fun TerminalScreen(
                         if (session != null) {
                             viewModel.sendKey(session.uuid, plan.payload)
                             if (plan.removed) {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.ssh_toast_paste_sanitized),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                                showFeedback(context.getString(R.string.ssh_toast_paste_sanitized))
                             }
                             focusTerminal()
                         }
@@ -722,6 +722,13 @@ fun TerminalScreen(
                     onDismiss = { pendingInsert = null },
                 )
             }
+            StarveilSnackbarHost(
+                hostState = snackbar,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = StarveilSpacing.navContentInset)
+                    .testTag("ssh-terminal-snackbar"),
+            )
         }
         }
     }
@@ -817,6 +824,7 @@ internal fun TerminalContent(
     onPasteRequest: () -> Unit = {},
     focusTerminalNonce: Int = 0,
     onOpenEdit: (String) -> Unit = {},
+    onCopyFeedback: (String) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -865,6 +873,7 @@ internal fun TerminalContent(
                     onOpenHelp = onOpenHelp,
                     onPasteRequest = onPasteRequest,
                     focusTerminalNonce = focusTerminalNonce,
+                    onCopyFeedback = onCopyFeedback,
                 )
             } else {
                 ConnectedContent(session, onSendLine)
@@ -1169,6 +1178,7 @@ private fun ConnectedTerminalContent(
     onOpenHelp: () -> Unit,
     onPasteRequest: () -> Unit,
     focusTerminalNonce: Int,
+    onCopyFeedback: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val colors = TerminalColorsAccess.current
@@ -1348,11 +1358,7 @@ private fun ConnectedTerminalContent(
                 },
                 onCopyToClipboard = { text ->
                     writeSensitiveClipboard(context, text, "Starveil terminal")
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.ssh_toast_copied_selection),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    onCopyFeedback(context.getString(R.string.ssh_toast_copied_selection))
                 },
             )
         }

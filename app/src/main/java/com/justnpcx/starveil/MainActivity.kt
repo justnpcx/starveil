@@ -1,6 +1,7 @@
 package com.justnpcx.starveil
 
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
@@ -140,6 +141,14 @@ class MainActivity : AppCompatActivity() {
             // the palette: dark glyphs on the light page, light glyphs on the
             // dark one. Leaving it fixed is how a dark theme ends up with
             // invisible status icons.
+            LaunchedEffect(dark, pureBlack) {
+                val bg = when {
+                    dark && pureBlack -> 0xFF000000.toInt()
+                    dark -> 0xFF121214.toInt()
+                    else -> 0xFFF2F2F7.toInt()
+                }
+                window.setBackgroundDrawable(ColorDrawable(bg))
+            }
             LaunchedEffect(dark) {
                 val style = if (dark) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)

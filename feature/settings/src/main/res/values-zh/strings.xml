@@ -98,6 +98,7 @@
     <string name="settings_local_api_desc">兼容 Clash；每个请求都需要令牌。</string>
     <string name="settings_local_api_address">正在监听 %1$s，其他设备无法访问。</string>
     <string name="settings_local_api_copy">复制 Token</string>
+    <string name="settings_copied">已复制</string>
     <string name="settings_local_api_reset">重置 Token</string>
     <string name="settings_local_api_reset_title">重置 Token？</string>
     <string name="settings_local_api_reset_body">所有使用当前 Token 的面板都会失效，直到填入新 Token。</string>

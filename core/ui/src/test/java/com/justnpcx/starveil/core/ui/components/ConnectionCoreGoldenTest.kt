@@ -138,7 +138,7 @@ class ConnectionCoreGoldenTest {
             ?: error("cannot read ${file.absolutePath}")
         assertTrue(
             "ring layout drifted from $name",
-            differenceRatio(expected, actual) < 0.02,
+            differenceRatio(expected, actual) < 0.002,
         )
     }
 

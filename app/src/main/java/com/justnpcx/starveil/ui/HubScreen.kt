@@ -344,7 +344,7 @@ internal fun HubRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = hubBedInk(),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(StarveilSpacing.glyph20),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))
@@ -428,7 +428,7 @@ internal fun HubAboutRow(
                 imageVector = StarveilIcons.Star,
                 contentDescription = null,
                 tint = hubBedInk(),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(StarveilSpacing.glyph20),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))

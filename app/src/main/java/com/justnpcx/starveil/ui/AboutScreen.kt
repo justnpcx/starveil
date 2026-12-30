@@ -343,7 +343,7 @@ internal fun AboutRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = StarveilColors.ink2,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(StarveilSpacing.glyph20),
             )
         }
         Spacer(modifier = Modifier.width(StarveilSpacing.md))

@@ -3,6 +3,8 @@ package com.justnpcx.starveil.core.ui.components
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -47,6 +49,12 @@ fun StarveilMoreMenu(
         containerColor = StarveilColors.card,
         tonalElevation = StarveilSpacing.none,
         shadowElevation = StarveilSpacing.none,
-        content = content,
+        content = {
+            // J3: every menu surface resolves its ink from the active palette,
+            // including inside the terminal's ProvideTerminalTheme.
+            CompositionLocalProvider(LocalContentColor provides StarveilColors.ink) {
+                content()
+            }
+        },
     )
 }

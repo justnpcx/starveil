@@ -209,9 +209,6 @@ object StarveilSpacing {
 
     /** A home bento tile is 72dp tall (including border) with two fixed rows. */
     val tileHeight = 72.dp
-    val tileVerticalInset = 10.dp
-    val tileTopRow = 20.dp
-    val tileValueRow = 32.dp
 
     /** The home page's recent-history row is 48dp. */
     val historyRowHeight = 48.dp
@@ -219,29 +216,15 @@ object StarveilSpacing {
     /** Every button's height: 52dp. */
     val buttonHeight = 52.dp
 
-    /** The empty-state placeholder block: one height on every page. */
-    val emptyStateHeight = 160.dp
 
     /** z71 F1: an empty-state card's top edge sits 96dp below the top bar. */
     val emptyStateTopInset = 96.dp
 
-    /** The exit tile's status-dot column: fixed 8dp, colour only changes. */
-    val exitStatusColumn = 8.dp
 
-    /** The exit tile's meta subline: fixed 4-character slot, right aligned. */
-    val exitMetaWidth = 48.dp
 
-    /** The exit tile's right meta block: 8dp dot + 48dp text inside 78dp. */
-    val exitMetaColumn = 78.dp
 
-    /** The gap between the exit status dot and its word. */
-    val exitMetaGap = 6.dp
 
-    /** The gap between a node flag and its name in a home tile. */
-    val flagGap = 5.dp
 
-    /** A node card's protocol chip: fixed width so the address column aligns. */
-    val protocolChipWidth = 44.dp
 
     /** The compact diagnostics input is 52dp tall (Material field tightened). */
     val inputFieldHeight = 52.dp
@@ -279,21 +262,8 @@ object StarveilSpacing {
     val sectionHeadingHeight = 18.dp
     /** z71 F4: SSH host list heading ink → card: 16dp (an explicit per-surface exception). */
     val sshHeadingToCard = lg
-    /** B (z45②): the 12×12 ink box of the control-bar group capsule's down arrow. */
-    val controlArrowSize = 12.dp
     /** C (z45③): baseline pixel ink gap between adjacent DNS view tabs (14sp). */
     val dnsTabInkGap = 16.dp
-    /** C (z45③): extra whitespace between the filter pair and the sort triple (ink gap +20). */
-    val dnsTabWideExtra = 20.dp
-    /** C (z45③): smallest base ink gap when all five tabs must still fit without scrolling. */
-    val dnsTabGapMin = 8.dp
-    /**
-     * B (z45②): horizontal inset inside the control-bar capsules. Six rather
-     * than twelve: at 360dp/en the 14sp "Auto fastest" segments plus a
-     * four-character group name and its unit count only fit with this inset
-     * (see the width ledger in NodeControlBar).
-     */
-    val controlInset = 6.dp
 
     /** A standalone pill action's visual capsule is 36dp; its touch target stays 48dp. */
     val pillActionHeight = 36.dp
@@ -312,16 +282,13 @@ object StarveilSpacing {
     val themePreviewLargeHeight = 112.dp
     val themeSwatchFace = 24.dp
     val themeSwatchFaceSelected = 22.dp
-    val themeSwatchGap = 2.dp
     val themeCheckSize = 12.dp
     val themeDashLength = 4.dp
     val themeDashGap = 3.dp
     val themeDashStroke = 1.dp
-    val themePreviewDivider = 1.dp
     val themePreviewSmallWidth = 44.dp
     val themePreviewSmallHeight = 40.dp
     val themeModeRing = 2.dp
-    val themeModeRingGap = 2.dp
     val themeCheckBed = 20.dp
     /** Pure-black dual previews: a 16dp check badge and a 16dp label row. */
     val themeModeBadge = 16.dp
@@ -333,19 +300,12 @@ object StarveilSpacing {
     val themeHueThumb = 20.dp
     val themePadHeight = 120.dp
     val themePadThumb = 16.dp
-    val themeSwatchSlot = 40.dp
 
     /** A reading pill's fixed width, on every page. */
     val pillWidth = 64.dp
 
-    /** A connection's status word column. */
-    val statusColumn = 44.dp
 
-    /** E1: the conclusion bar and group row chevron glyph: 18dp. */
-    val dnsChevronSize = 18.dp
 
-    /** A DNS outcome column. */
-    val outcomeColumn = 88.dp
 
     /** Service availability: three fixed columns, no nested frame. */
     val serviceNameColumn = 120.dp
@@ -369,11 +329,7 @@ object StarveilSpacing {
     /** The hub's icon bed and the divider inset that starts after it. */
     val iconBed = 40.dp
 
-    /** A group header's reported row height (glyph-to-card stays 8±1dp). */
-    val headerRowHeight = 14.dp
 
-    /** E3: line-height vs ink-height trim for the group caption row. */
-    val groupHeaderLineTrim = 2.dp
 
     /** E3: a value in an entry row is capped so the title keeps >= 120dp. */
     val entryRowValueMaxWidth = 118.dp
@@ -399,67 +355,13 @@ object StarveilSpacing {
     // ---- Z7 home: ring core + one sunken data panel (64 / 80 / 52 rows). ----
     /** The shared top bar height for the four tab pages and secondary pages. */
     val topBarHeight = 56.dp
-    /** The breathing rhythm's base logical window height: 360×800. */
-    val homeBaseLogicalHeight = 800.dp
-    /** Title → ring breathing room: 20dp. */
-    val homeTitleToRing = 20.dp
-    /** The ring zone height (Ø200 face + 20dp glow reserve top and bottom). */
-    val homeRingZoneHeight = 240.dp
-    /** Ring → data panel breathing room: 28dp. */
-    val homeRingToPanel = 28.dp
-    /** Data panel → bottom bar: 44dp at 360×800, capped at 64 on tall screens. */
-    val homePanelToBottom = 44.dp
-    val homePanelToBottomMax = 64.dp
-    val homePanelToBottomMin = 16.dp
-    /** The one data panel: 328×232, 28dp corners, sunken face, no shadow. */
-    val homePanelHeight = 232.dp
-    val homePanelPaddingVertical = 18.dp
-    /** The panel's three rows: node 64, subscription/source 80, history 52. */
-    val homeNodeRowHeight = 64.dp
-    val homeSubRowHeight = 80.dp
-    val homeHistoryRowHeight = 52.dp
-    /** The panel hairline starts on the text line (x=62 → 48 inside the row). */
-    val homePanelHairlineInset = 48.dp
     /** The node flag circle: 32dp; the history flag: 28dp. */
     val homeIcon = 32.dp
-    /** The current-node row's flag circle. */
-    val homeNodeIcon = homeIcon
-    /** The subscription row's two dimension rings: 32dp. */
-    val homeSubIcon = homeIcon
-    /** A history row's flag circle: 28dp. */
-    val homeHistoryIcon = 28.dp
-    /** The history flag-to-text gap: 8dp (14+28+8=50). */
-    val homeHistoryTextGap = sm
-    /** The subscription row's header line: 18dp. */
-    val homeSubHeader = 18.dp
-    /** The subscription row's lower dimension area: 38dp. */
-    val homeSubLower = 38.dp
-    /** The 6dp gap between the node name and its exit subline. */
-    val homeNodeTextGap = 6.dp
-    /** The refresh/edit button's 48dp touch target (overflows the 18dp header). */
-    val homeRefreshTouch = touchTarget
-    /** The refresh glyph inside that target: 16dp. */
-    val homeRefreshGlyph = 16.dp
-    /** The empty node circle's Nodes glyph: 20dp. */
-    val homeNodeEmptyGlyph = 20.dp
-    /** The subscription ring: 32dp diameter, 4dp stroke, 16dp icon. */
-    val homeRingSize = 32.dp
+    /** J1: the refresh glyph inside that target: row-end tier 20dp. */
+    val homeRefreshGlyph = 20.dp
     val homeRingStroke = 4.dp
-    val homeRingIcon = 16.dp
-    /** The icon-to-text gap on the home rows (node, subscription, history rings): 16dp. */
-    val homeIconTextGap = 16.dp
-    /**
-     * The subscription header's trailing text slot (update time / local
-     * config): 110dp, leaving 8dp to the refresh/edit button slot (right edge
-     * stays at x=314, update text left edge at x=178).
-     */
-    val homeSubTrailingWidth = 110.dp
-    /** The node row's fixed latency pill: 50dp (other pages keep 56dp). */
-    val homeNodePillWidth = 50.dp
     /** A reading pill's visual height: 20dp. */
     val homePillHeight = 20.dp
-    /** The small dot column before the exit line: fixed 8dp. */
-    val homeDotSize = 8.dp
 
     // ---- Z12.1 home: single ring + node name row + handle + info sheet. ----
     /** The ring centre sits at 42% of the window height (360×800 → y=336). */
@@ -528,8 +430,6 @@ object StarveilSpacing {
     /** Log columns, shared by rows and their skeleton. */
     val logTimeColumn = 64.dp
     val logLevelColumn = 14.dp
-    /** A skeleton card's placeholder height, for list cards. */
-    val skeletonCardHeight = 72.dp
     /** Skeleton line heights, shared by every static placeholder. */
     val skeletonLineHeight = 10.dp
     val skeletonTitleHeight = 14.dp
@@ -540,8 +440,6 @@ object StarveilSpacing {
     val hubIconBedCorner = 9.dp
     /** A list/entry row: min-height 60 (z71 G1), padding 12/16. */
     val sshRowMinHeight = 60.dp
-    /** A group header row's minimum height: 32dp. */
-    val sshGroupHeaderMinHeight = 32.dp
     /** Form field minimum height: 40dp; password EditText inner height: 32dp. */
     val sshFieldMinHeight = 40.dp
     val sshPasswordInputMinHeight = 32.dp
@@ -574,14 +472,14 @@ object StarveilSpacing {
     // ---- z71 G3: component-internal geometry (no bare dp in components). ----
     /** The default 24dp icon viewport. */
     val iconDefaultSize = 24.dp
-    /** Small glyph containers shared by component chrome. */
-    val glyph16 = 16.dp
+    /**
+     * J1: icon glyph containers collapse to the three tiers — 18dp inline,
+     * 20dp row-end, and [iconDefaultSize] 24dp for a standalone button. The
+     * F2 30dp row-front bed ([hubIconBed]) and the frozen bottom bar are the
+     * only declared exceptions; badge-inner check marks scale with the badge.
+     */
     val glyph18 = 18.dp
     val glyph20 = 20.dp
-    val glyph22 = 22.dp
-    val glyph28 = 28.dp
-    val glyph36 = 36.dp
-    val glyph38 = 38.dp
     /** A 1.5dp stroke: icon outlines, chart traces and switch shadows. */
     val strokeMid = 1.5.dp
     /** The switch's 52×32 track and Ø26 thumb. */
@@ -611,8 +509,8 @@ object StarveilSpacing {
     val autoRowBadgeSize = 20.dp
     /** The add-panel's tile and glyph geometry. */
     val addPanelTileMinHeight = 96.dp
-    val addPanelGlyphSize = 28.dp
-    val addPanelRowGlyph = 22.dp
+    val addPanelGlyphSize = 24.dp
+    val addPanelRowGlyph = 18.dp
     val addPanelIconBed = 38.dp
     /** The star action's 30dp touch glyph. */
     val starSize = 30.dp

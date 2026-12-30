@@ -69,6 +69,34 @@ Milestone N ships as `0.N.0`; `versionCode` is derived from it.
   geometry stays on the same token. Pure graphics, dividers, rings, key bars
   and skeletons keep their fixed heights.
 
+- **z71 J1 — one icon system.** Every non-brand, non-filled glyph in
+  `StarveilIcons` now uses the single 1.5 stroke (brand marks `Star`/`GitHub`
+  and the solid `StarFilled` are the declared exemptions), six unused icons
+  (Clock, Grid, Moon, Home, Calendar, Wave) are deleted, and icon containers
+  collapse to three tiers — 18dp inline, 20dp row-end, 24dp standalone — with
+  the F2 30dp row-front bed, 40dp icon bed and in-swatch check declared as
+  exemptions; legacy 16/22/28/36/38 tokens are gone.
+
+- **z71 J2 — feedback instead of silence.** Terminal disconnect and paste
+  failures now report through the page snackbar (paste success stays quiet,
+  disconnect success says "Disconnected"); encrypted sync shows a themed
+  linear progress bar with the current stage label while busy, and busy
+  WebDAV/backup rows answer taps with a "syncing" notice instead of swallowing
+  them; copying the local API token in Settings confirms with a "Copied"
+  snackbar; and the dead font-family row in terminal settings is deleted.
+
+- **z71 J3 — P2/P3 sweep.** The home-screen widget resolves the pure-black
+  surface (#000000) and dark tokens from the same palettes as the app; the
+  command-row overflow menu reads its surface, text and selected ink from
+  palette tokens across all five theme colours plus dark and pure black; SFTP
+  breadcrumbs scroll horizontally and auto-scroll the current directory into
+  view at depth; golden visual regression tolerance is tightened from 2% to
+  0.2% with updated baselines; 73 dead token definitions (53 spacing, 17
+  terminal theme, 3 palette) plus 5 legacy icon tiers are removed; the
+  cold-start window background matches the first frame (#F2F2F7 light,
+  #121214 dark, #000000 pure black) with no grey flash; and every group count
+  string carries its unit.
+
 ## [1.0.21] — 2026-12-29
 
 ### Added
