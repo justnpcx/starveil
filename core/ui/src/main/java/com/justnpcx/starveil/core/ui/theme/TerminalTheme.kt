@@ -87,22 +87,22 @@ private val DarkTerminal = TerminalColors(
     warn = PaletteHex.hexFFE5C07B,
     err = PaletteHex.hexFFFF9D94,
     muted = Color(0xFF9A9AA3),
-    prompt = PaletteHex.hexFFB3A6D9,
-    accent = PaletteHex.hexFFB3A6D9,
-    accentSolid = PaletteHex.hexFF7868A4,
-    accentStrong = PaletteHex.hexFF74659F,
-    onAccent = PaletteHex.hexFFFFFFFF,
-    selectionBg = Color(0x40B3A6D9),
+    prompt = DarkPalette.accent,
+    accent = DarkPalette.accent,
+    accentSolid = DarkPalette.accentSolid,
+    accentStrong = DarkPalette.accentStrong,
+    onAccent = DarkPalette.onAccent,
+    selectionBg = DarkPalette.accent.copy(alpha = TerminalAlphas.selection),
     selectionFg = PaletteHex.hexFFF2F2F7,
-    composeOverlayBg = PaletteHex.hexFF7868A4,
-    composeOverlayText = PaletteHex.hexFFFFFFFF,
+    composeOverlayBg = DarkPalette.accentSolid,
+    composeOverlayText = DarkPalette.onAccent,
     ctrlCBg = Color(0xFF3D1A18),
     ctrlCFg = Color(0xFFFFB4AB),
     keyBg = PaletteHex.hexFF2C2C2E,
     keyFg = PaletteHex.hexFFF2F2F7,
     keyBorder = PaletteHex.hexFF3A3A3C,
-    keyArmedBg = PaletteHex.hexFF74659F,
-    keyArmedFg = PaletteHex.hexFFFFFFFF,
+    keyArmedBg = DarkPalette.accentStrong,
+    keyArmedFg = DarkPalette.onAccent,
     keyLockedBorder = PaletteHex.hexFFF2F2F7,
     keySecondBadge = PaletteHex.hexFFAEAEB2,
     keyPressedBg = PaletteHex.hexFF3A3A3C,
@@ -140,22 +140,22 @@ private val LightTerminal = TerminalColors(
     warn = PaletteHex.hexFF9A5206,
     err = PaletteHex.hexFFB3261E,
     muted = PaletteHex.hexFF636366,
-    prompt = PaletteHex.hexFF6941C6,
-    accent = PaletteHex.hexFF6941C6,
-    accentSolid = PaletteHex.hexFF7868A4,
-    accentStrong = PaletteHex.hexFF74659F,
-    onAccent = PaletteHex.hexFFFFFFFF,
-    selectionBg = Color(0x406941C6),
+    prompt = LightPalette.accent,
+    accent = LightPalette.accent,
+    accentSolid = LightPalette.accentSolid,
+    accentStrong = LightPalette.accentStrong,
+    onAccent = LightPalette.onAccent,
+    selectionBg = LightPalette.accent.copy(alpha = TerminalAlphas.selection),
     selectionFg = PaletteHex.hexFF1C1C1E,
-    composeOverlayBg = PaletteHex.hexFF7868A4,
-    composeOverlayText = PaletteHex.hexFFFFFFFF,
+    composeOverlayBg = LightPalette.accentSolid,
+    composeOverlayText = LightPalette.onAccent,
     ctrlCBg = Color(0xFFFBE9E7),
     ctrlCFg = PaletteHex.hexFFB3261E,
     keyBg = PaletteHex.hexFFFFFFFF,
     keyFg = PaletteHex.hexFF1C1C1E,
     keyBorder = PaletteHex.hexFFD9D9DE,
-    keyArmedBg = PaletteHex.hexFF74659F,
-    keyArmedFg = PaletteHex.hexFFFFFFFF,
+    keyArmedBg = LightPalette.accentStrong,
+    keyArmedFg = LightPalette.onAccent,
     keyLockedBorder = PaletteHex.hexFF1C1C1E,
     keySecondBadge = PaletteHex.hexFF636366,
     keyPressedBg = PaletteHex.hexFFE9E9EA,
@@ -175,6 +175,26 @@ object TerminalColorsAccess {
     val current: TerminalColors
         @Composable @ReadOnlyComposable get() = LocalTerminalColors.current
 }
+
+/**
+ * z71 H1: the terminal accent roles follow the app's chosen theme colour.
+ *
+ * The scheme table still owns surfaces and semantics (dark / pure black /
+ * light), but cursor, key-bar indicator, SFTP progress, Forward selection and
+ * the prompt are signal-layer roles and must move with the five theme presets.
+ */
+fun TerminalColors.withAccent(outer: StarveilPalette): TerminalColors = copy(
+    prompt = outer.accent,
+    accent = outer.accent,
+    accentSolid = outer.accentSolid,
+    accentStrong = outer.accentStrong,
+    onAccent = outer.onAccent,
+    selectionBg = outer.accent.copy(alpha = TerminalAlphas.selection),
+    composeOverlayBg = outer.accentSolid,
+    composeOverlayText = outer.onAccent,
+    keyArmedBg = outer.accentStrong,
+    keyArmedFg = outer.onAccent,
+)
 
 /** Maps the terminal scheme onto the app palette so shared components follow it. */
 fun TerminalColors.asStarveilPalette(outer: StarveilPalette): StarveilPalette {
@@ -224,7 +244,7 @@ fun ProvideTerminalTheme(
     content: @Composable () -> Unit,
 ) {
     val outer = LocalStarveilPalette.current
-    val colors = terminalColorsFor(scheme)
+    val colors = terminalColorsFor(scheme).withAccent(outer)
     val palette = colors.asStarveilPalette(outer)
     CompositionLocalProvider(
         LocalTerminalColors provides colors,

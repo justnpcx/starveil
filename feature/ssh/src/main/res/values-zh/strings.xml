@@ -852,6 +852,7 @@
     <string name="ssh_sftp_file_meta">%1$s · %2$s</string>
     <string name="ssh_sftp_actions">操作</string>
     <string name="ssh_sftp_action_download">下载</string>
+    <string name="ssh_sftp_action_open">打开</string>
     <string name="ssh_sftp_action_rename">重命名</string>
     <string name="ssh_sftp_action_delete">删除</string>
     <string name="ssh_sftp_rename_title">重命名</string>
