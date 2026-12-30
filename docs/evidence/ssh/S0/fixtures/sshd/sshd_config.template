@@ -17,3 +17,5 @@ AuthorizedKeysFile /tmp/starveil-sshd/authorized_keys
 StrictModes no
 Subsystem sftp internal-sftp
 MaxStartups 20:30:60
+# Integration tests intentionally exercise failed auth; keep loopback tests deterministic.
+PerSourcePenalties no
