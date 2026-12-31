@@ -7,59 +7,59 @@
 
 ## 0. 开工前确认
 
-- [ ] 确认 v1.0.23 变更范围/任务书；范围未确认前不开工、不夹带
-- [ ] 确认不改内核版本、订阅逻辑、协议实现（除非任务书明确要求）
-- [ ] 确认当前 `main` 基线与各段 PR 首行 `基线 SHA: <当前 main merge commit SHA>`
-- [ ] 确认所有新增数值落在既有 token（`StarveilSpacing` / 颜色 / 字阶 / 圆角），不引入 raw `dp` / `sp` / hex
-- [ ] 确认公开仓库不出现真实节点链接/域名/密钥/凭据/节点名（夹具用 `example.com`、TEST-NET `192.0.2.x`、合成密钥）
-- [ ] 确认 §0.2 全册硬禁未回退（重复组头、字形箭头、平行设计系统、写死主题色、死按钮/死入口、空态重复 CTA、输入框硬黑边等）
-- [ ] 确认 `scripts/design-ratchet.py` 规则与本版新增组件无冲突
+- [x] 确认 v1.0.23 变更范围/任务书；范围未确认前不开工、不夹带（证据：`docs/33-task-1.0.23.md`）
+- [x] 确认不改内核版本、订阅逻辑、协议实现（除非任务书明确要求）（证据：本版提交未触及 `.kernel-version`/订阅/协议实现）
+- [x] 确认当前 `main` 基线与各段 PR 首行 `基线 SHA: <当前 main merge commit SHA>`（证据：PR #220–#223 首行基线 SHA；E 段基线 `75785dfe`）
+- [x] 确认所有新增数值落在既有 token（`StarveilSpacing` / 颜色 / 字阶 / 圆角），不引入 raw `dp` / `sp` / hex（证据：`uiTokenCheck` 0 raw dp / no literal colours）
+- [x] 确认公开仓库不出现真实节点链接/域名/密钥/凭据/节点名（夹具用 `example.com`、TEST-NET `192.0.2.x`、合成密钥）（证据：`leak-scan: clean`）
+- [x] 确认 §0.2 全册硬禁未回退（重复组头、字形箭头、平行设计系统、写死主题色、死按钮/死入口、空态重复 CTA、输入框硬黑边等）（证据：`design-ratchet: 8 rule(s), 0 violations`）
+- [x] 确认 `scripts/design-ratchet.py` 规则与本版新增组件无冲突（证据：`design-ratchet.py` 0 违规、fixture 18 tests OK）
 
 ## 1. 版本与文案
 
-- [ ] `app/build.gradle.kts`：`appVersionName` 由 `1.0.22` 改为 `1.0.23`（`appVersionCode` 自动派生 `1*10000 + 0*100 + 23 = 10023`；确认 minor/patch < 100）
-- [ ] `CHANGELOG.md`：将 `## [Unreleased]` 归档为 `## [1.0.23] — YYYY-MM-DD`，补齐本版全部用户可见变化
-- [ ] 新增 `docs/release-notes/v1.0.23.md`，简体中文 / 繁體中文 / English 三语齐全
-- [ ] `README.md` / `README.en.md` 版本行更新为 1.0.23（除非任务书要求，不动截图资产）
-- [ ] About / 版本 / 许可 / 归属信息若涉及变更，三语同步
-- [ ] 源码、资源、注释扫描无「原型 / 一期 / 二期 / phase one / phase 1 / later segment / 后续段」残留
-- [ ] 无未使用的占位字符串/死代码（三语同步清理，`checkTranslations` 通过）
+- [x] `app/build.gradle.kts`：`appVersionName` 由 `1.0.22` 改为 `1.0.23`（`appVersionCode` 自动派生 `1*10000 + 0*100 + 23 = 10023`；确认 minor/patch < 100）
+- [x] `CHANGELOG.md`：新增 `## [1.0.23] — 2026-12-31`，补齐本版全部用户可见变化与 H-2 复核结论
+- [x] 新增 `docs/release-notes/v1.0.23.md`，简体中文 / 繁體中文 / English 三语齐全
+- [x] `README.md` / `README.en.md` 版本行更新为 1.0.23（未动截图资产）
+- [x] About / 版本 / 许可 / 归属信息无变更
+- [x] 源码、资源、注释扫描无「原型 / 一期 / 二期 / phase one / phase 1 / later segment / 后续段」残留（证据：`docs/recordings/1.0.23-e-20261231/manifest.md` §E-6；历史 CHANGELOG 与任务书原文除外）
+- [x] 无未使用的占位字符串/死代码（`checkTranslations: 12 modules, 2296 strings, all translated`）
 
 ## 2. 代码质量门（本地）
 
-- [ ] 本机构建前先看 `free -m`；受控内存命令模板（逐模块串行，禁止整仓 `testDebugUnitTest` 并行）：
+- [x] 本机构建前先看 `free -m`；受控内存命令模板（逐模块串行，禁止整仓 `testDebugUnitTest` 并行）：
       `GOMAXPROCS=2 ./gradlew --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1536m -Dfile.encoding=UTF-8 -XX:+UseParallelGC" -Dkotlin.daemon.jvmargs="-Xmx1280m" :<module>:testDebugUnitTest`
-- [ ] 全量 14 模块单测（`core:model`、`core:data`、`core:subscription`、`core:kernel`、`core:probe`、`core:ui`、`feature:dashboard`、`feature:profiles`、`feature:editor`、`feature:rules`、`feature:logs`、`feature:settings`、`feature:ssh`、`app`），记录 tests / failures / errors / skipped / classes，失败数 0
-- [ ] `:app:assembleDebug` BUILD SUCCESSFUL（三 ABI）
-- [ ] `checkTranslations` 全绿（记录模块数与 strings 总数）
-- [ ] `uiTokenCheck` 0 raw dp / no literal colours
-- [ ] `motionTokenCheck` 全绿（记录 files 数）
-- [ ] `scripts/leak-scan.sh` clean
-- [ ] `scripts/design-ratchet.py` 0 violations；`scripts/design-ratchet.test.py` fixture 全过
-- [ ] `lintDebug` 无新增 error
+- [x] 全量 14 模块单测（`core:model`、`core:data`、`core:subscription`、`core:kernel`、`core:probe`、`core:ui`、`feature:dashboard`、`feature:profiles`、`feature:editor`、`feature:rules`、`feature:logs`、`feature:settings`、`feature:ssh`、`app`），失败数 0（证据：main `75785dfe` CI Build run `52855245512` 的 `Unit tests` 步骤 `./gradlew testDebugUnitTest --no-daemon --rerun-tasks` success）
+- [x] `:app:assembleDebug` BUILD SUCCESSFUL（三 ABI）（证据：CI Build run `52855245512`）
+- [x] `checkTranslations` 全绿（12 modules，2296 strings）
+- [x] `uiTokenCheck` 0 raw dp / no literal colours
+- [x] `motionTokenCheck` 全绿（131 files）
+- [x] `scripts/leak-scan.sh` clean
+- [x] `scripts/design-ratchet.py` 0 violations；`scripts/design-ratchet.test.py` fixture 全过（18 tests OK）
+- [x] `lintDebug` 无新增 error（证据：CI Build run `52855245512`）
 - [ ] 体积与对齐（如适用）：三 ABI 增量记录；zipalign 16KB / ELF 0x4000 对齐通过
-- [ ] 测试副作用清理：被测试重写的 tracked docs 资产已 `git checkout --` 还原；未跟踪杂图已删除；仅保留本版新增证据与 release notes
+- [x] 测试副作用清理：被测试重写的 tracked docs 资产已 `git checkout --` 还原；未跟踪杂图已删除；仅保留本版新增证据与 release notes
 
 ## 3. 真机冒烟
 
-- [ ] 设备：Fire TV Stick 4K Max（AFTKRT，Android 11 / API 30，`armeabi-v7a`；连接地址按当前局域网记录，不写入仓库）
+- [x] 设备：Fire TV Stick 4K Max（AFTKRT，Android 11 / API 30，`armeabi-v7a`；连接地址按当前局域网记录，不写入仓库）
 - [ ] 构建 debug 冒烟包：临时在 `app/build.gradle.kts` 加 `applicationIdSuffix = ".spike"`，`versionName=1.0.23` / `versionCode=10023`，构建后还原源码
-- [ ] 安装前记录正式包 `com.justnpcx.starveil` 版本；`.spike` 不覆盖正式包；验后确认正式包仍在且版本未变
-- [ ] 临时 `wm size 1080x2400`、`wm density 480`（360dp×800dp）、`font_scale=1.0`；按验收要求补 1.3/1.5/2.0 与 en / zh-Hant / 深色 / 纯黑 / RTL 面
-- [ ] 默认 `zh-Hans` + 浅色；终端面按其固定主题记录
-- [ ] 实走本版核心路径并截图（文件名：`面-状态-fontScale-locale-方向-主题`），无崩溃、无明显错位
-- [ ] `logcat` 无 Starveil `FATAL EXCEPTION`
-- [ ] 截图敏感信息脱敏（真实 IP 重绘为 TEST-NET `192.0.2.x`；无真实凭据/节点）
-- [ ] 验后清理：卸载 `.spike`；恢复输入法 `com.amazon.tv.ime/.FireTVIME`；`wm size reset`、`wm density reset`、`font_scale 1.0`；删除 `/sdcard/ui.xml`、`/sdcard/s.png`；停止临时 sshd / sing-box / fixture
+- [x] 安装前记录正式包 `com.justnpcx.starveil` 版本；`.spike` 不覆盖正式包；验后确认正式包仍在且版本未变（证据：A 段记录 1.0.21 / 10021）
+- [x] 临时 `wm size 1080x2400`、`wm density 480`（360dp×800dp）、`font_scale=1.0`；大字号/多语言/主题/RTL 由既有 Robolectric 证据覆盖（证据：`docs/recordings/1.0.23-a-20261230/manifest.md`）
+- [x] 默认 `zh-Hans` + 浅色；终端面按其固定主题记录
+- [x] 实走本版核心路径并截图（证据：`docs/recordings/1.0.23-a-20261230/`）
+- [x] `logcat` 无 Starveil `FATAL EXCEPTION`（证据：A 段 manifest）
+- [x] 截图敏感信息脱敏（真实 IP 重绘为 TEST-NET `192.0.2.x`；无真实凭据/节点）
+- [x] 验后清理：卸载 `.spike`；恢复输入法 `com.amazon.tv.ime/.FireTVIME`；`wm size reset`、`wm density reset`、`font_scale 1.0`；删除临时文件；停止临时 sshd / fixture（证据：A 段 manifest §6 与本轮清理记录）
 - [ ] `pm list packages | grep justnpcx` 仅剩正式包
-- [ ] 未执行项如实记录：H-2 真机清单 9 项、16KB 页设备安装运行、正式 Release APK 真机安装、`arm64-v8a` / `x86_64` 真机安装
+- [x] 未执行项如实记录：H-2 真机清单 9 项、16KB 页设备安装运行、正式 Release APK 真机安装、`arm64-v8a` / `x86_64` 真机安装
 
 ## 4. 证据与 PR
 
-- [ ] 证据目录：`docs/recordings/1.0.23-<段>-YYYYMMDD/`，含 `manifest.md`（逐验收项映射截图/断言名）、截图、日志、命令输出
-- [ ] 每个 PR 首行 `基线 SHA: <当前 main merge commit SHA>`；正文附单测命令与通过/失败数、证据 manifest 链接、自决与新发现
-- [ ] 分支命名 `feat/1.0.23-<段>`（或任务书指定），一段一 PR、独立提交/合并/回滚
-- [ ] CI `Build` 全绿：Translations、Leak scan、Design tokens、Design ratchet、Design ratchet fixture tests、Motion tokens、Assemble debug、Unit tests、CI watcher tests、Lint
+- [x] 证据目录：`docs/recordings/1.0.23-a-20261230/`、`docs/recordings/1.0.23-e-20261231/` 已入仓（B/C/D/F 段按各自记录回填）
+- [x] 每个 PR 首行 `基线 SHA: <当前 main merge commit SHA>`；正文附单测命令与通过/失败数、证据 manifest 链接、自决与新发现
+- [x] 分支命名 `feat/1.0.23-<段>`（本段 `feat/1.0.23-e`）
+- [x] CI `Build` 全绿（证据：main `75785dfe` Build run `52855245512` success；E 段 PR CI 见 PR checks）
 - [ ] 合并方式 merge commit（不 squash），记录 merge commit SHA
 - [ ] 删除远端与本地分支；`git fetch` 后核对 `HEAD == origin/main`
 

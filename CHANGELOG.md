@@ -6,6 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
+## [1.0.23] — 2026-12-31
+
+### Fixed
+
+- **SSH key import — Ed25519 PKCS#8.** PKCS#8 Ed25519 private keys (OID
+  `1.3.101.112`) are accepted even when the security provider reports the
+  algorithm name as the bare OID string; error messages for known OIDs show
+  the algorithm name instead of a raw OID.
+- **SSH terminal — CJK / IME input and rendering.** Every shell-channel write
+  is serialized per runtime (keyboard/IME input, tmux attach, multiplexer
+  probe/kill), removing the concurrent per-codepoint write race that could
+  reorder or drop UTF-8 bytes. IME backspaces are counted by code point /
+  grapheme cluster instead of UTF-16 units, `ComposeMode.deleteLastChar`
+  removes a whole trailing grapheme cluster, and `TerminalEmulator.updateLine`
+  treats the native `getCellRun` run length as a UTF-16 character count.
+  Native `getCellRun` now bounds-checks its buffer and renders wide-character
+  continuation cells safely.
+- **SSH fixture tests.** The fixture client key is imported through
+  `SshStore.importKey` so its public key and fingerprint match the private
+  key, the loopback sshd fixture disables `PerSourcePenalties` so intentional
+  failed-auth tests do not delay later connections, and `run-fixture.sh`
+  reuses existing fixture keys.
+
+### Verification
+
+- Fire TV H-2 A-segment re-check: the CJK/IME defect found in A-1/A-8 is
+  fixed in this release; A-2, A-3, A-4 (host-key mismatch block), A-5 and A-7
+  passed. A-6 WebDAV was not executed (no trusted https test service), the
+  A-4 update-trust path and Baidu/vivo IME matrices were not executed, B-2
+  biometrics and B-3 DocumentsUI were not executed on Fire TV, and
+  `arm64-v8a` / `x86_64` plus 16KB-page device installs were not executed
+  (no devices).
+
 ## [1.0.22] — 2026-12-30
 
 ### Changed
