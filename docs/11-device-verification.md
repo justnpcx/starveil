@@ -2106,3 +2106,16 @@ DNS p50：设备上这次采样是 193 ms（`b8-settings-dns-row.png`），远�
 | 正式 Release APK 真机安装 | — | **未执行** | 本段冒烟使用 debug `.spike` 包；三个 ABI 正式包未在真机安装，仅完成下载 / SHA256 / 签名 / badging 核验 |
 
 **结论**：v1.0.22 发布资产（三 ABI APK + SHA256SUMS）校验通过；真机冒烟以同版本 debug `.spike` 包完成；正式 Release APK 的 `armeabi-v7a` / `arm64-v8a` / `x86_64` 真机安装均未执行。
+
+## v1.0.23 发布核验与 H-2 复核 — 2026-12-31
+
+**发布包**：GitHub Release `v1.0.23`（tag `v1.0.23`，发版 commit 为对应 main merge commit；发布资产与安装核验结果在 F 段回填）。
+
+| 项 | 设备 | 结果 | 证据 / 说明 |
+|---|---|---|---|
+| H-2 A 段复核 | Fire TV Stick 4K Max（AFTKRT，SDK 30） | **A-1/A-8 缺陷已修复；A-2/A-3/A-4（阻断）/A-5/A-7 通过** | A-1/A-8 原 CJK 宽字符与远端字节缺陷在 v1.0.23 修复（PR #222），Fire TV `.spike` 包复测中文输入/远端字节完整；证据见 `docs/recordings/1.0.23-a-20261230/manifest.md` |
+| 未执行项（H-2 / 平台） | — | **未执行** | A-6 WebDAV（无受信任 https 测试服务）；A-4 更新信任成功路径（Fire TV 无设备凭据 Activity）；百度/vivo 输入法矩阵（用户既定 Fire TV 设备规则）；B-2 生物识别、B-3 DocumentsUI（Fire TV 无硬件/组件） |
+| 正式 Release APK 真机安装 | Fire TV Stick 4K Max（AFTKRT，SDK 30） | **待发版后执行 / 未执行** | 发版前无 1.0.23 正式包；按任务书 F-5 在 Release 发布后用 `armeabi-v7a` 正式包完成升级与冒烟并回填本节 |
+| `arm64-v8a` / `x86_64` 真机与 16KB 页设备安装 | 无 | **未执行** | 当前无对应设备；按任务书保持未执行，不宣称通过 |
+
+**结论**：v1.0.23 修复了 Ed25519 PKCS#8 导入与 SSH 终端 CJK/IME 输入渲染缺陷，并修复了 SSH 测试夹具；Fire TV H-2 A 段可覆盖项已复核，未执行项与正式包安装核验按 F 段回填。
