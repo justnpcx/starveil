@@ -43,7 +43,7 @@
 ## 3. 真机冒烟
 
 - [x] 设备：Fire TV Stick 4K Max（AFTKRT，Android 11 / API 30，`armeabi-v7a`；连接地址按当前局域网记录，不写入仓库）
-- [ ] 构建 debug 冒烟包：临时在 `app/build.gradle.kts` 加 `applicationIdSuffix = ".spike"`，`versionName=1.0.23` / `versionCode=10023`，构建后还原源码
+- [x] 构建 debug 冒烟包：临时在 `app/build.gradle.kts` 加 `applicationIdSuffix = ".spike"`，`versionName=1.0.23` / `versionCode=10023`，构建后还原源码（证据：A/F 段 `.spike` 验证与源码已还原）
 - [x] 安装前记录正式包 `com.justnpcx.starveil` 版本；`.spike` 不覆盖正式包；验后确认正式包仍在且版本未变（证据：A 段记录 1.0.21 / 10021）
 - [x] 临时 `wm size 1080x2400`、`wm density 480`（360dp×800dp）、`font_scale=1.0`；大字号/多语言/主题/RTL 由既有 Robolectric 证据覆盖（证据：`docs/recordings/1.0.23-a-20261230/manifest.md`）
 - [x] 默认 `zh-Hans` + 浅色；终端面按其固定主题记录
@@ -61,7 +61,7 @@
 - [x] 分支命名 `feat/1.0.23-<段>`（本段 `feat/1.0.23-e`）
 - [x] CI `Build` 全绿（证据：main `75785dfe` Build run `52855245512` success；E 段 PR CI 见 PR checks）
 - [x] 合并方式 merge commit（不 squash），记录 merge commit SHA（E 段 PR #224 merge `f25fa118`；发版 commit 即该 merge commit）
-- [ ] 删除远端与本地分支；`git fetch` 后核对 `HEAD == origin/main`
+- [x] 删除远端与本地分支；`git fetch` 后核对 `HEAD == origin/main`（证据：`feat/1.0.23-e`、`feat/1.0.23-f`、`fix/cjk-terminal-render`、`fix/e2e-fixture-tests`、`fix/ssh-key-import-return` 远端/本地均已删除；`git fetch --prune` 后仅剩 `main`）
 
 ## 5. 发版
 
@@ -82,9 +82,9 @@
 
 - [x] 回填发版核验记录：`docs/recordings/1.0.23-f-20261231/release-verification.txt`、`manifest.md`、`docs/11-device-verification.md`
 - [x] 核验记录走独立 PR（基线 `f25fa118`），CI 绿后合并
-- [ ] 清理：远端/本地分支、临时目录（下载的 APK、测试脚本）、临时 QA 服务、Fire TV 测试包与临时文件
+- [x] 清理：远端/本地分支、临时目录（下载的 APK、测试脚本）、临时 QA 服务、Fire TV 测试包与临时文件（证据：F manifest §清理记录）
 - [x] 确认 Fire TV 正式包未受影响（仅剩 `com.justnpcx.starveil` 1.0.23；临时测试主机已删除；IME 已恢复）
-- [ ] 最终交付报告：各验收项二值结论、测试数、证据路径、tag/Release 链接与资产清单、自决与未宣称项
+- [x] 最终交付报告：各验收项二值结论、测试数、证据路径、tag/Release 链接与资产清单、自决与未宣称项（证据：`docs/recordings/1.0.23-f-20261231/delivery-report.md`）
 
 ## 7. 本版承接/待确认项
 

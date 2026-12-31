@@ -19,7 +19,7 @@
 | F-4 资产齐全且校验通过 | **过** | 三 ABI APK + `SHA256SUMS` 全部可下载；`sha256sum -c` 三个 OK；`apksigner` 三包签名 `CN=Starveil, O=justnpcx, C=CN` / SHA-256 `f904a417…0b268c` 与 1.0.22 一致；`aapt2` 三包 `package='com.justnpcx.starveil'`、`versionCode='10023'`、`versionName='1.0.23'`；`zipalign -c -P 16` 三包 rc=0，arm64/x86_64 ELF `PT_LOAD` 对齐均 `0x4000`；明细见 `release-verification.txt` |
 | F-5 正式 Release APK 真机安装/冒烟 | **过（终端登录未完成，见下）** | Fire TV AFTKRT `armeabi-v7a` 正式包从 `1.0.21/10021` 升级到 `1.0.23/10023`，`primaryCpuAbi=armeabi-v7a`，启动 `MainActivity`；首页环、节点页、规则页、More、SSH 主机页、DNS 日志、诊断页、日志页正常，logcat 0 条 FATAL。临时添加本地 fixture 主机后终端页可打开，但连接在认证前被重置（未完成登录）；连接与中文渲染已在 A 段同版本代码 `.spike` 包验证。验后已删除临时主机、恢复 IME、停止 fixture |
 | F-6 回填发版核验 | **过** | 本目录 `release-verification.txt`、`manifest.md`；更新 `docs/11-device-verification.md` 与 `docs/32-release-checklist-1.0.23.md`；走独立 PR（基线 `f25fa118`） |
-| F-7 收尾 | **部分** | 临时下载 APK、截图、fixture sshd、设备临时文件已清理；Fire TV 正式包 `com.justnpcx.starveil` 1.0.23 保留、测试主机已删、IME 恢复。远端/本地分支清理与最终交付报告待本 PR 合并后执行 |
+| F-7 收尾 | **过** | 临时下载 APK、截图、fixture sshd、设备临时文件已清理；Fire TV 正式包 `com.justnpcx.starveil` 1.0.23 保留、测试主机已删、IME 恢复；远端/本地分支已全部删除并 prune；本机 `/tmp/starveil-*`、`/tmp/sshdb` 已清理；最终交付报告见 `delivery-report.md` |
 
 ## 未宣称 / 未执行
 
@@ -38,4 +38,6 @@
 
 - 本机：删除下载的 `/tmp/v1023-rel/`（三 ABI APK + SHA256SUMS）、截图/日志临时文件、PR body 临时文件；停止本地 2222 fixture sshd 并删除临时配置/pid。
 - Fire TV：删除临时测试主机（SSH 主机页恢复「No hosts yet」）；恢复默认输入法 `com.amazon.tv.ime/.FireTVIME`（启用 FireTVIME + 搜狗）；`font_scale=1.0`；删除 `/data/local/tmp/ui.xml`、`/sdcard/ui.xml`、`/sdcard/s.png`；`pm list packages | grep justnpcx` 仅剩正式包 `com.justnpcx.starveil`。
-- 分支：`feat/1.0.23-e`、`feat/1.0.23-f` 及旧修复分支待 F-7 清理。
+- 分支：`feat/1.0.23-e`、`feat/1.0.23-f`、`fix/cjk-terminal-render`、`fix/e2e-fixture-tests`、`fix/ssh-key-import-return` 远端与本地均已删除；`git fetch --prune` 后仅剩 `main`，`HEAD == origin/main`。
+- 本机收尾：删除 `/tmp/starveil-*`、`/tmp/sshdb` 等临时测试日志/目录；无残留 fixture sshd 进程。
+- 最终交付报告：`docs/recordings/1.0.23-f-20261231/delivery-report.md`。
