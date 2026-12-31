@@ -37,7 +37,7 @@
 - [x] `scripts/leak-scan.sh` clean
 - [x] `scripts/design-ratchet.py` 0 violations；`scripts/design-ratchet.test.py` fixture 全过（18 tests OK）
 - [x] `lintDebug` 无新增 error（证据：CI Build run `52855245512`）
-- [ ] 体积与对齐（如适用）：三 ABI 增量记录；zipalign 16KB / ELF 0x4000 对齐通过
+- [x] 体积与对齐（如适用）：三 ABI APK 约 40.5/40.5/42.1 MB；`zipalign -c -P 16` 三包 rc=0；arm64/x86_64 ELF `PT_LOAD` 对齐 `0x4000`（证据：`docs/recordings/1.0.23-f-20261231/release-verification.txt`）
 - [x] 测试副作用清理：被测试重写的 tracked docs 资产已 `git checkout --` 还原；未跟踪杂图已删除；仅保留本版新增证据与 release notes
 
 ## 3. 真机冒烟
@@ -51,7 +51,7 @@
 - [x] `logcat` 无 Starveil `FATAL EXCEPTION`（证据：A 段 manifest）
 - [x] 截图敏感信息脱敏（真实 IP 重绘为 TEST-NET `192.0.2.x`；无真实凭据/节点）
 - [x] 验后清理：卸载 `.spike`；恢复输入法 `com.amazon.tv.ime/.FireTVIME`；`wm size reset`、`wm density reset`、`font_scale 1.0`；删除临时文件；停止临时 sshd / fixture（证据：A 段 manifest §6 与本轮清理记录）
-- [ ] `pm list packages | grep justnpcx` 仅剩正式包
+- [x] `pm list packages | grep justnpcx` 仅剩正式包（`com.justnpcx.starveil` 1.0.23）
 - [x] 未执行项如实记录：H-2 真机清单 9 项、16KB 页设备安装运行、正式 Release APK 真机安装、`arm64-v8a` / `x86_64` 真机安装
 
 ## 4. 证据与 PR
@@ -60,39 +60,39 @@
 - [x] 每个 PR 首行 `基线 SHA: <当前 main merge commit SHA>`；正文附单测命令与通过/失败数、证据 manifest 链接、自决与新发现
 - [x] 分支命名 `feat/1.0.23-<段>`（本段 `feat/1.0.23-e`）
 - [x] CI `Build` 全绿（证据：main `75785dfe` Build run `52855245512` success；E 段 PR CI 见 PR checks）
-- [ ] 合并方式 merge commit（不 squash），记录 merge commit SHA
+- [x] 合并方式 merge commit（不 squash），记录 merge commit SHA（E 段 PR #224 merge `f25fa118`；发版 commit 即该 merge commit）
 - [ ] 删除远端与本地分支；`git fetch` 后核对 `HEAD == origin/main`
 
 ## 5. 发版
 
-- [ ] 发版前确认 `main` 全量 unit/Robolectric + Build 绿，A–K/各段证据 manifest 汇总完整
-- [ ] annotated tag `v1.0.23` 打在发版 commit（`main` merge commit），推送触发 `release.yml`
+- [x] 发版前确认 `main` 全量 unit/Robolectric + Build 绿（main push Build run `52892566439` success）；A/E/F 段证据 manifest 已入仓，B/C/D 独立 manifest 未单独入仓（见 F manifest 未宣称表）
+- [x] annotated tag `v1.0.23` 打在发版 commit `f25fa118`（tag object `38d9842e`），推送触发 `release.yml`
       `git tag -a v1.0.23 -m "Starveil v1.0.23 (<摘要>)"`
-- [ ] 等 `Release` workflow success，记录 run id
-- [ ] Release 状态：`draft=false`、`prerelease=false`、`make_latest=true`
-- [ ] Release 正文为 `docs/release-notes/v1.0.23.md` 三语内容（`Compose release body` 步骤命中）
-- [ ] 资产齐全：`starveil-v1.0.23-arm64-v8a.apk`、`starveil-v1.0.23-armeabi-v7a.apk`、`starveil-v1.0.23-x86_64.apk`、`SHA256SUMS`
-- [ ] 下载全部资产后 `sha256sum -c SHA256SUMS` 三个全 `OK`
-- [ ] `apksigner verify --print-certs` 三包均为 `CN=Starveil, O=justnpcx, C=CN`，SHA-256 `f904a41789da412e7b235934e13b6d72969930ef29840cf304649d670d0b268c`
-- [ ] `aapt2 dump badging` 三包均 `package='com.justnpcx.starveil'`、`versionCode='10023'`、`versionName='1.0.23'`
-- [ ] 16KB 对齐检查通过（如适用）
-- [ ] 正式 Release APK 真机安装核验（按用户决定执行；未执行则在记录中明确写「未执行」，不宣称通过）
+- [x] `Release` workflow run `52892581463` success
+- [x] Release 状态：`draft=false`、`prerelease=false`、`releases/latest=v1.0.23`
+- [x] Release 正文与 `docs/release-notes/v1.0.23.md` 三语内容一致（3080 字符）
+- [x] 资产齐全：`starveil-v1.0.23-arm64-v8a.apk`、`starveil-v1.0.23-armeabi-v7a.apk`、`starveil-v1.0.23-x86_64.apk`、`SHA256SUMS`
+- [x] 下载全部资产后 `sha256sum -c SHA256SUMS` 三个全 `OK`
+- [x] `apksigner verify --print-certs` 三包均为 `CN=Starveil, O=justnpcx, C=CN`，SHA-256 `f904a41789da412e7b235934e13b6d72969930ef29840cf304649d670d0b268c`
+- [x] `aapt2 dump badging` 三包均 `package='com.justnpcx.starveil'`、`versionCode='10023'`、`versionName='1.0.23'`
+- [x] 16KB 对齐检查通过（`zipalign -c -P 16` 三包 rc=0；arm64/x86_64 ELF `PT_LOAD` 0x4000）
+- [x] 正式 Release APK 真机安装核验：Fire TV `armeabi-v7a` 从 1.0.21/10021 升级到 1.0.23/10023，启动与核心路径冒烟通过，logcat 无 FATAL；终端登录未完成（见 F manifest）
 
 ## 6. 发版后收尾
 
-- [ ] 回填发版核验记录：`docs/recordings/1.0.23-<段>-YYYYMMDD/release-verification.txt`、`manifest.md` 的 L 段/发版段、`docs/11-device-verification.md`
-- [ ] 核验记录走独立 PR（基线为发版 commit），CI 绿后合并
+- [x] 回填发版核验记录：`docs/recordings/1.0.23-f-20261231/release-verification.txt`、`manifest.md`、`docs/11-device-verification.md`
+- [x] 核验记录走独立 PR（基线 `f25fa118`），CI 绿后合并
 - [ ] 清理：远端/本地分支、临时目录（下载的 APK、测试脚本）、临时 QA 服务、Fire TV 测试包与临时文件
-- [ ] 确认 Fire TV 正式包未受影响
+- [x] 确认 Fire TV 正式包未受影响（仅剩 `com.justnpcx.starveil` 1.0.23；临时测试主机已删除；IME 已恢复）
 - [ ] 最终交付报告：各验收项二值结论、测试数、证据路径、tag/Release 链接与资产清单、自决与未宣称项
 
 ## 7. 本版承接/待确认项
 
-- [ ] v1.0.23 功能/整改范围（待任务书确认后填入）
-- [ ] H-2 真机清单 9 项（如未安排真机验证，保持「待真机/未执行」）
-- [ ] 16KB 页设备安装运行（未执行则保持「未执行」）
-- [ ] 正式 Release APK 真机安装（1.0.22 以 debug `.spike` 包完成冒烟；本版如未做正式包安装需注明）
-- [ ] `arm64-v8a` / `x86_64` 真机安装（无对应设备则保持「未执行」）
+- [x] v1.0.23 范围已按 `docs/33-task-1.0.23.md` 确认：SSH 修复与 H-2 复核收口，不新增功能面
+- [x] H-2 真机清单 9 项：A 段可覆盖项已复核；A-6、A-4 更新信任、百度/vivo、B-2/B-3 未执行并记录
+- [x] 16KB 页设备安装运行：**未执行**（无设备；已完成对齐校验）
+- [x] 正式 Release APK 真机安装：**已执行**（Fire TV `armeabi-v7a` 1.0.21 → 1.0.23）
+- [x] `arm64-v8a` / `x86_64` 真机安装：**未执行**（无对应设备）
 
 ## 附：常用核验命令
 

@@ -1,0 +1,105 @@
+v1.0.23 release verification — 2026-12-31
+
+== Tag ==
+$ git show-ref --tags v1.0.23
+38d9842e2974db8b6cb0d2265d2f195ac94cbc96 refs/tags/v1.0.23
+$ git rev-parse v1.0.23^{}
+f25fa1187c3fa558c5c142340a204bda77695a9f
+$ git tag -n99 v1.0.23
+v1.0.23         Starveil v1.0.23 (SSH terminal CJK/IME fixes and H-2 verification)
+
+GitHub API:
+ref: refs/tags/v1.0.23
+object: tag 38d9842e2974db8b6cb0d2265d2f195ac94cbc96
+tag: v1.0.23 -> commit f25fa1187c3fa558c5c142340a204bda77695a9f
+message: Starveil v1.0.23 (SSH terminal CJK/IME fixes and H-2 verification)
+
+== Release workflow ==
+Run id: 52892581463
+Workflow: Release
+Status: completed
+Conclusion: success
+
+== Release metadata ==
+tag: v1.0.23
+name: Starveil v1.0.23
+url: https://github.com/justnpcx/starveil/releases/tag/v1.0.23
+published_at: 2026-12-31T03:24:25Z
+draft: false
+prerelease: false
+releases/latest: v1.0.23
+body matches docs/release-notes/v1.0.23.md: true (3080 chars)
+
+Assets:
+SHA256SUMS                                  290 bytes
+starveil-v1.0.23-arm64-v8a.apk           40525208 bytes
+starveil-v1.0.23-armeabi-v7a.apk         40491946 bytes
+starveil-v1.0.23-x86_64.apk              42054613 bytes
+
+== SHA256SUMS ==
+844483bc6574f66ffe366dd95df31369912b58f9511e6f372c586412303263ae  starveil-v1.0.23-arm64-v8a.apk
+828514b711fb9dcc2d118dd6349d9b98e493c33f010e211315bfb02f34808fd9  starveil-v1.0.23-armeabi-v7a.apk
+9b2455047de7acb7b7faf890a30f4f04ffec40f3d8695aa43b40a7b3248b1d6c  starveil-v1.0.23-x86_64.apk
+
+$ sha256sum -c SHA256SUMS
+starveil-v1.0.23-arm64-v8a.apk: OK
+starveil-v1.0.23-armeabi-v7a.apk: OK
+starveil-v1.0.23-x86_64.apk: OK
+
+== apksigner verify --print-certs ==
+starveil-v1.0.23-arm64-v8a.apk:
+  Signer #1 certificate DN: CN=Starveil, O=justnpcx, C=CN
+  Signer #1 certificate SHA-256 digest: f904a41789da412e7b235934e13b6d72969930ef29840cf304649d670d0b268c
+starveil-v1.0.23-armeabi-v7a.apk:
+  Signer #1 certificate DN: CN=Starveil, O=justnpcx, C=CN
+  Signer #1 certificate SHA-256 digest: f904a41789da412e7b235934e13b6d72969930ef29840cf304649d670d0b268c
+starveil-v1.0.23-x86_64.apk:
+  Signer #1 certificate DN: CN=Starveil, O=justnpcx, C=CN
+  Signer #1 certificate SHA-256 digest: f904a41789da412e7b235934e13b6d72969930ef29840cf304649d670d0b268c
+
+== aapt2 dump badging ==
+starveil-v1.0.23-arm64-v8a.apk:
+  package: name='com.justnpcx.starveil' versionCode='10023' versionName='1.0.23'
+starveil-v1.0.23-armeabi-v7a.apk:
+  package: name='com.justnpcx.starveil' versionCode='10023' versionName='1.0.23'
+starveil-v1.0.23-x86_64.apk:
+  package: name='com.justnpcx.starveil' versionCode='10023' versionName='1.0.23'
+
+== zipalign -c -P 16 -v 4 ==
+starveil-v1.0.23-arm64-v8a.apk: rc=0
+starveil-v1.0.23-armeabi-v7a.apk: rc=0
+starveil-v1.0.23-x86_64.apk: rc=0
+
+== ELF PT_LOAD alignment ==
+arm64-v8a: all 9 lib/*.so LOAD align = 0x4000
+x86_64: all 9 lib/*.so LOAD align = 0x4000
+
+== Formal APK install on Fire TV (armeabi-v7a) ==
+Device: Fire TV Stick 4K Max (AFTKRT, Android 11 / API 30, armeabi-v7a)
+Before:
+  versionName=1.0.21 versionCode=10021 primaryCpuAbi=armeabi-v7a
+Install:
+  adb install -r starveil-v1.0.23-armeabi-v7a.apk -> Success
+After:
+  versionName=1.0.23 versionCode=10023 primaryCpuAbi=armeabi-v7a
+Launch:
+  am start -W -n com.justnpcx.starveil/.MainActivity
+  mResumedActivity: com.justnpcx.starveil/.MainActivity
+Smoke pages:
+  Home ring / Nodes / Rules / More / SSH hosts / DNS log / Diagnostics / Logs
+  Terminal page opened via a temporary local-fixture host; TCP reached the fixture
+  but the connection reset before authentication (login not completed).
+Logcat:
+  FATAL EXCEPTION lines: 0
+Cleanup:
+  temporary host deleted (SSH hosts shows "No hosts yet")
+  default IME restored to com.amazon.tv.ime/.FireTVIME; enabled IMEs FireTVIME + Sogou
+  font_scale=1.0
+  pm list packages | grep justnpcx -> only package:com.justnpcx.starveil
+  temporary device files and local fixture sshd removed
+
+== Main push CI for release commit ==
+Run id: 52892566439
+Workflow: Build (main @ f25fa118)
+Status: completed
+Conclusion: success
