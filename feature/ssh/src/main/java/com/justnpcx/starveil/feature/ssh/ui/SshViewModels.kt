@@ -166,6 +166,12 @@ class HostEditViewModel @Inject constructor(
     private val _host = MutableStateFlow<SshHostEntity?>(null)
     val host: StateFlow<SshHostEntity?> = _host
 
+    /** Draft survives navigating to the key vault and back. */
+    private var formDraft: HostEditFormState? = null
+
+    internal fun formState(host: SshHostEntity?): HostEditFormState =
+        formDraft ?: HostEditFormState(HostForm.from(host)).also { formDraft = it }
+
     private val _loaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = _loaded
 

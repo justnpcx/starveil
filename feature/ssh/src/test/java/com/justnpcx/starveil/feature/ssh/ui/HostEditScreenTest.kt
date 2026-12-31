@@ -9,6 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -511,5 +514,68 @@ class HostEditScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("ssh-jump-picker-error").assertExists()
         rule.onAllNodesWithText(rule.activity.getString(R.string.ssh_jump_err_cycle))[0].assertExists()
+    }
+
+    @Test
+    fun `form draft survives opening key vault and auto-selects the sole imported key`() {
+        val draft = HostEditFormState(HostForm.from(null))
+        var visible by mutableStateOf(true)
+        var keys by mutableStateOf(emptyList<SshKeyEntity>())
+        var saved: HostSaveRequest? = null
+        rule.setContent {
+            StarveilTheme(darkTheme = false) {
+                if (visible) {
+                    HostEditContent(
+                        initialHost = null,
+                        groups = emptyList(),
+                        keys = keys,
+                        allHosts = emptyList(),
+                        knownHosts = emptyList(),
+                        onOpenKeyvault = { visible = false },
+                        onSave = { req, done ->
+                            saved = req
+                            done(Result.success(SaveOutcome(req.uuid ?: "new", true, false)))
+                        },
+                        onDelete = {},
+                        onCreateGroup = { _, done -> done(true, null) },
+                        onClearKnownHosts = { _, done -> done(true) },
+                        formState = draft,
+                    )
+                }
+            }
+        }
+        rule.onNodeWithTag("ssh-edit-name").performTextInput("prod")
+        rule.onNodeWithTag("ssh-edit-address").performTextInput("10.0.0.10")
+        rule.onNodeWithTag("ssh-edit-username").performTextInput("ubuntu")
+        rule.onNodeWithTag("ssh-edit-login-method").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_login_key_section)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_login_open_keyvault)).performClick()
+        rule.waitForIdle()
+        assertFalse(visible)
+
+        keys = listOf(
+            SshKeyEntity(
+                uuid = "k-rsa",
+                name = "orace",
+                algorithm = "rsa",
+                publicKey = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQTest",
+                fingerprint = "SHA256:testfingerprint",
+                createdAt = 100,
+            ),
+        )
+        visible = true
+        rule.waitForIdle()
+
+        rule.onNodeWithText(rule.activity.getString(R.string.ssh_login_key, "orace")).assertExists()
+        saveButton().performClick()
+        rule.waitForIdle()
+        val req = saved!!
+        assertEquals("prod", req.name)
+        assertEquals("10.0.0.10", req.address)
+        assertEquals("ubuntu", req.username)
+        assertEquals("key", req.authMethod)
+        assertEquals("k-rsa", req.keyUuid)
     }
 }
