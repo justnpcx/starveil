@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +98,7 @@ fun HostEditScreen(
         knownHosts = knownHosts,
         nodes = nodes,
         onOpenKeyvault = onOpenKeyvault,
+        formState = viewModel.formState(host),
         onSave = { req, done ->
             scope.launch {
                 val result = viewModel.save(req)
@@ -226,6 +228,10 @@ internal data class HostForm(
     }
 }
 
+internal class HostEditFormState(initial: HostForm) {
+    val formState = mutableStateOf(initial)
+}
+
 @Composable
 internal fun HostEditContent(
     initialHost: SshHostEntity?,
@@ -240,9 +246,21 @@ internal fun HostEditContent(
     onCreateGroup: (String, (Boolean, String?) -> Unit) -> Unit,
     onClearKnownHosts: (String, (Boolean) -> Unit) -> Unit,
     onClearMultiplexerProbe: () -> Unit = {},
+    formState: HostEditFormState? = null,
 ) {
     val context = LocalContext.current
-    var form by remember(initialHost?.uuid) { mutableStateOf(HostForm.from(initialHost)) }
+    val state = formState ?: remember(initialHost?.uuid) {
+        HostEditFormState(HostForm.from(initialHost))
+    }
+    var form by state.formState
+
+    // Returning from the key vault after importing a key leaves Key auth
+    // selected without a key id; pick the sole available key automatically.
+    LaunchedEffect(keys, form.authMethod) {
+        if (form.authMethod == "key" && form.keyUuid == null && keys.size == 1) {
+            form = form.copy(keyUuid = keys.single().uuid)
+        }
+    }
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var addressError by remember { mutableStateOf<String?>(null) }
