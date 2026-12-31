@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Milestone N ships as `0.N.0`; `versionCode` is derived from it.
 
+## [1.0.24] — 2026-12-31
+
+### Fixed
+
+- **SSH host editor — key vault round trip.** The host-edit form draft is now
+  held by the view model, so navigating to the key vault to import a key and
+  returning no longer clears the host fields or flips the login method back to
+  password. When Key auth is selected, no key is chosen yet and exactly one key
+  exists, the imported key is selected automatically. This fixes hosts that
+  were saved with password authentication after importing a key, causing the
+  connection to be rejected.
+
 ## [1.0.23] — 2026-12-31
 
 ### Fixed
