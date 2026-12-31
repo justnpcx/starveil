@@ -2107,15 +2107,16 @@ DNS p50：设备上这次采样是 193 ms（`b8-settings-dns-row.png`），远�
 
 **结论**：v1.0.22 发布资产（三 ABI APK + SHA256SUMS）校验通过；真机冒烟以同版本 debug `.spike` 包完成；正式 Release APK 的 `armeabi-v7a` / `arm64-v8a` / `x86_64` 真机安装均未执行。
 
-## v1.0.23 发布核验与 H-2 复核 — 2026-12-31
+## v1.0.23 发布资产核验与真机冒烟 — 2026-12-31
 
-**发布包**：GitHub Release `v1.0.23`（tag `v1.0.23`，发版 commit 为对应 main merge commit；发布资产与安装核验结果在 F 段回填）。
+**发布包**：GitHub Release `v1.0.23`（annotated tag `v1.0.23` tag object `38d9842e` → 发版 commit `f25fa118`，Release run `52892581463` success；main push Build run `52892566439` success）。三个 ABI APK + `SHA256SUMS` 可下载，下载后 `sha256sum -c SHA256SUMS` 三个全 OK；`apksigner verify --print-certs` 签名均为 `CN=Starveil, O=justnpcx, C=CN`（SHA-256 `f904a417…0b268c`，与 1.0.22 一致）；`aapt2 dump badging` 三包均 `versionCode='10023' versionName='1.0.23'`；`zipalign -c -P 16` 三包 rc=0，arm64/x86_64 的 ELF `PT_LOAD` 对齐均为 `0x4000`。Release 正文为三语 Release notes（`docs/release-notes/v1.0.23.md`）。
 
 | 项 | 设备 | 结果 | 证据 / 说明 |
 |---|---|---|---|
+| 正式 Release APK 真机安装 | Fire TV Stick 4K Max（AFTKRT，SDK 30） | **通过** | `adb install -r starveil-v1.0.23-armeabi-v7a.apk` → `Success`；正式包 `com.justnpcx.starveil` 由 `1.0.21 / 10021` 升级为 `1.0.23 / 10023`，`primaryCpuAbi=armeabi-v7a`；启动 `MainActivity` 成功，`mResumedActivity` 为该 Activity，logcat 无 FATAL |
+| 正式包核心路径冒烟 | Fire TV Stick 4K Max（AFTKRT，SDK 30） | **通过（终端登录未完成）** | 首页环、节点页、规则页、More、SSH 主机页、DNS 日志、诊断页、日志页正常；临时添加本地 fixture 主机后终端页可打开，但连接在认证前被重置（未完成登录）；连接与中文渲染已在 A 段同版本代码 `.spike` 包验证，见 `docs/recordings/1.0.23-a-20261230/manifest.md` |
 | H-2 A 段复核 | Fire TV Stick 4K Max（AFTKRT，SDK 30） | **A-1/A-8 缺陷已修复；A-2/A-3/A-4（阻断）/A-5/A-7 通过** | A-1/A-8 原 CJK 宽字符与远端字节缺陷在 v1.0.23 修复（PR #222），Fire TV `.spike` 包复测中文输入/远端字节完整；证据见 `docs/recordings/1.0.23-a-20261230/manifest.md` |
 | 未执行项（H-2 / 平台） | — | **未执行** | A-6 WebDAV（无受信任 https 测试服务）；A-4 更新信任成功路径（Fire TV 无设备凭据 Activity）；百度/vivo 输入法矩阵（用户既定 Fire TV 设备规则）；B-2 生物识别、B-3 DocumentsUI（Fire TV 无硬件/组件） |
-| 正式 Release APK 真机安装 | Fire TV Stick 4K Max（AFTKRT，SDK 30） | **待发版后执行 / 未执行** | 发版前无 1.0.23 正式包；按任务书 F-5 在 Release 发布后用 `armeabi-v7a` 正式包完成升级与冒烟并回填本节 |
-| `arm64-v8a` / `x86_64` 真机与 16KB 页设备安装 | 无 | **未执行** | 当前无对应设备；按任务书保持未执行，不宣称通过 |
+| `arm64-v8a` / `x86_64` 真机与 16KB 页设备安装 | 无 | **未执行** | 当前无对应设备；已完成三包资产/签名/对齐核验，不宣称真机安装通过 |
 
-**结论**：v1.0.23 修复了 Ed25519 PKCS#8 导入与 SSH 终端 CJK/IME 输入渲染缺陷，并修复了 SSH 测试夹具；Fire TV H-2 A 段可覆盖项已复核，未执行项与正式包安装核验按 F 段回填。
+**结论**：v1.0.23 发布资产（三 ABI APK + SHA256SUMS）校验通过；正式 `armeabi-v7a` 包在 Fire TV 完成升级安装与核心路径冒烟，logcat 无 FATAL；终端登录因 fixture 连接在认证前被重置未完成（A 段同代码 spike 已覆盖）；`arm64-v8a`/`x86_64` 真机与 16KB 页设备安装未执行。完整核验见 `docs/recordings/1.0.23-f-20261231/`。
